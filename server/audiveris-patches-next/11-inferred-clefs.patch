@@ -1,4 +1,4 @@
-From dde64133c9bc18c99e217e216a7b34f2268abf4c Mon Sep 17 00:00:00 2001
+From ed391e657ce2d15acefb1a31ee9c4db18eac320e Mon Sep 17 00:00:00 2001
 From: lab <lab@localhost>
 Date: Sat, 12 Dec 2026 18:56:52 +0000
 Subject: [PATCH] Clefs inferred where none is recognized at a staff's start
@@ -6,16 +6,16 @@ Subject: [PATCH] Clefs inferred where none is recognized at a staff's start
  else the same staff in the previous system
 
 ---
- .../audiveris/omr/sheet/clef/ClefBuilder.java | 95 +++++++++++++++++++
- .../omr/sheet/header/HeaderBuilder.java       |  3 +
- .../audiveris/omr/sig/inter/ClefInter.java    | 24 +++++
- 3 files changed, 122 insertions(+)
+ .../audiveris/omr/sheet/clef/ClefBuilder.java | 101 ++++++++++++++++++
+ .../omr/sheet/header/HeaderBuilder.java       |   3 +
+ .../audiveris/omr/sig/inter/ClefInter.java    |  24 +++++
+ 3 files changed, 128 insertions(+)
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
-index f09eeaa91..334590eb8 100644
+index f09eeaa91..92471c1d5 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
-@@ -663,6 +663,97 @@ public class ClefBuilder
+@@ -663,6 +663,103 @@ public class ClefBuilder
              return maxClefOffset;
          }
  
@@ -24,8 +24,8 @@ index f09eeaa91..334590eb8 100644
 +        //-------------------//
 +        /**
 +         * For each staff where no clef sign was recognized, infer one when the context tells:
-+         * the same staff (same part, same index in part) of the previous system in the page,
-+         * else the other staff of a two-staff part (a piano: treble above, bass below).
++         * the other staff of a two-staff part (a piano: treble above, bass below), else the same
++         * staff of the previous system in the page when both systems have the same layout.
 +         * Without a clef the staff would be read as treble (Audiveris default), which turns a
 +         * whole line of bass notes into wrong pitches (a tenth or so off).
 +         */
@@ -86,17 +86,23 @@ index f09eeaa91..334590eb8 100644
 +                }
 +            }
 +
-+            // Same staff in the previous system of the page
++            // Same staff in the previous system of the page, only when both systems have the same layout (same
++            // number of staves, this staff's part as many staves there): when a system's staves were grouped
++            // differently (a brace missed, a system split in two), part ids and indices point at another staff
 +            final List<SystemInfo> systems = system.getPage().getSystems();
 +            final int si = systems.indexOf(system);
 +
 +            if (si > 0) {
 +                final SystemInfo prev = systems.get(si - 1);
++                final List<Staff> here = system.getStaves();
++                final List<Staff> there = prev.getStaves();
 +
-+                for (Staff ps : prev.getStaves()) {
++                if (here.size() == there.size()) {
++                    final Staff ps = there.get(here.indexOf(staff));
 +                    final org.audiveris.omr.sheet.Part pp = ps.getPart();
 +
-+                    if ((pp != null) && (pp.getId() == part.getId()) && (ps.getIndexInPart() == idx)) {
++                    if ((pp != null) && (pp.getStaves().size() == staves.size())
++                            && (ps.getIndexInPart() == idx)) {
 +                        final ClefInter pc = ps.getHeader().clef;
 +                        final ClefKind k = (pc != null) ? pc.getKind() : null;
 +
@@ -113,7 +119,7 @@ index f09eeaa91..334590eb8 100644
          //-------------//
          // selectClefs //
          //-------------//
-@@ -728,6 +819,10 @@ public class ClefBuilder
+@@ -728,6 +825,10 @@ public class ClefBuilder
                  1.0,
                  "Minimum weight for clef glyph");
  
