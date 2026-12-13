@@ -28,6 +28,12 @@ check("repeat a middle passage", order([{}, { marks: fwd }, { end: back() }, {}]
 check("repeat three times", order([{ marks: fwd }, { end: back(3) }, {}]), [1, 2, 1, 2, 1, 2, 3]);
 check("first and second endings", order([{ marks: fwd }, {}, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, {}]), [1, 2, 3, 1, 2, 4, 5]);
 check("two repeats in a row", order([{ marks: fwd }, { end: back() }, { marks: fwd }, { end: back() }]), [1, 2, 1, 2, 3, 4, 3, 4]);
+// endings a reader saw where there are none (an 8va line or a tuplet bracket taken for a volta bracket) have no repeat
+// sign: they mustn't make bars be skipped
+check("endings without a repeat sign are ignored", order([{}, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, { marks: ending("2", "start") }, {}, {}]), [1, 2, 3, 4, 5]);
+check("a second ending that never stops skips nothing", order([{}, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}, { marks: ending("2", "start") }, {}, {}, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}]), [1, 2, 3, 4, 5, 6, 7, 8]);
+check("first ending without a second bracket", order([{ marks: fwd }, {}, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, {}]), [1, 2, 3, 1, 2, 4]);
+check("first ending ending with D.C.", order([{}, { marks: ending("1", "start"), end: ending("1", "stop", "right"), raw: sound('dacapo="yes"') }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, {}]), [1, 2, 1, 3, 4]);
 check("D.C. al Fine (sound marks)", order([{}, { raw: sound('fine="yes"') }, {}, { raw: sound('dacapo="yes"') }]), [1, 2, 3, 4, 1, 2]);
 check("D.C. al Fine (words only)", order([{}, { marks: dir("<words>Fine</words>") }, {}, { marks: dir("<words>D.C. al Fine</words>") }]), [1, 2, 3, 4, 1, 2]);
 check("D.C. with repeats skipped after the jump", order([{ marks: fwd }, { end: back() }, { raw: sound('dacapo="yes"') }]), [1, 2, 1, 2, 3, 1, 2, 3]);
