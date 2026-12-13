@@ -1,0 +1,86 @@
+ScoreAtlas fix for Audiveris 5.9.0: segno and coda signs, and "To Coda" text, were never exported, so D.S. al Coda pieces played back to the start and never reached the coda. (1) StaffBarlineInter.getRelatedInters looked only at its member bars' relations, while markers are linked to the staff barline itself: no segno or coda was ever exported, even one right on a barline. (2) A sign printed beside a barline or at the start of a measure or line found no overlapping barline and stayed unlinked: now the closest barline within 3 interlines, else the barline starting its measure. (3) A jump text (coda, segno, fine, capo, D.C., D.S.) after the last chord of its measure found no chord near and was dropped: now linked to the measure's closest chord. Test pieces with D.S. al Coda (segno mid-line and at a line start): 36 bars each before (back to bar 1, no coda), the true 24 and 22 now.
+
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/MarkerInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/MarkerInter.java
+index 29efca4e6..6d65b69e1 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/MarkerInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/MarkerInter.java
+@@ -115,6 +115,25 @@ public class MarkerInter
+ 
+         if ((staffBar != null) && (GeoUtil.xOverlap(box, staffBar.getBounds()) > 0)) {
+             link = new Link(staffBar, new MarkerBarRelation(), true);
++        } else if (staffBar != null) {
++            // ScoreAtlas patch 13: a segno or coda printed just beside a barline, or at the start of a measure or of a
++            // line (after the clef and key), was left unlinked and so never exported. Take the closest barline when
++            // it is within 3 interlines, else the barline that starts the measure the sign sits in.
++            final int interline = getStaff().getSpecificInterline();
++            StaffBarlineInter pick = null;
++            if (Math.abs(staffBar.getCenter().x - center.x) <= 3 * interline) {
++                pick = staffBar;
++            } else {
++                for (StaffBarlineInter b : staffBars) {
++                    final int bx = b.getCenter().x;
++                    if ((bx <= center.x) && ((pick == null) || (bx > pick.getCenter().x))) {
++                        pick = b;
++                    }
++                }
++            }
++            if (pick != null) {
++                link = new Link(pick, new MarkerBarRelation(), true);
++            }
+         }
+ 
+         return (link == null) ? Collections.emptyList() : Collections.singleton(link);
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/SentenceInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/SentenceInter.java
+index b35791567..50067b2b8 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/SentenceInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/SentenceInter.java
+@@ -450,11 +450,20 @@ public class SentenceInter
+                             final Rectangle box = new Rectangle(bounds);
+                             box.grow(xGapMax, 0);
+ 
+-                            final AbstractChordInter chord = stack.getEventChord(
++                            AbstractChordInter chord = stack.getEventChord(
+                                     location,
+                                     box,
+                                     true);
+ 
++                            // ScoreAtlas patch 13: a jump instruction ("To Coda", "D.S. al Coda", "Fine") written after
++                            // the last chord of its measure found no chord near and was never exported: link it to
++                            // the closest chord of the measure, whatever the distance.
++                            final String v = getValue();
++                            if ((chord == null) && (v != null) && v.toLowerCase().matches(
++                                    "(?s).*(coda|segno|fine|capo|d\\. ?[cs]\\.|\\.s\\.).*")) {
++                                chord = stack.getEventChord(location, null, true);
++                            }
++
+                             if (chord != null) {
+                                 sig.addEdge(chord, this, new ChordSentenceRelation());
+                             } else {
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/StaffBarlineInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/StaffBarlineInter.java
+index ce94d3707..123f4ffbc 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/StaffBarlineInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/StaffBarlineInter.java
+@@ -604,13 +604,17 @@ public final class StaffBarlineInter
+             }
+         }
+ 
+-        if (bars.isEmpty()) {
+-            for (Relation rel : sig.getRelations(this, relationClass)) {
+-                if (related == null) {
+-                    related = new ArrayList<>();
+-                }
++        // ScoreAtlas patch 13: a segno or coda is linked to the staff barline itself (MarkerInter.searchLinks), so it
++        // was never found when the staff barline has member bars, and no segno or coda was ever exported.
++        for (Relation rel : sig.getRelations(this, relationClass)) {
++            if (related == null) {
++                related = new ArrayList<>();
++            }
++
++            final Inter other = sig.getOppositeInter(this, rel);
+ 
+-                related.add(sig.getOppositeInter(this, rel));
++            if (!related.contains(other)) {
++                related.add(other);
+             }
+         }
+ 

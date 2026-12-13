@@ -34,12 +34,12 @@ Team into it, and their local copy then conflicts with our changes when they pul
   (score.js `playOrder`): a D.S. whose segno wasn't read is no longer taken back to bar 1; "To Coda" goes to the bar
   after the D.S. bar when the coda sign wasn't read; "D.S. al Coda" with its D lost ("' .S. lCod") is recognized. Pieces
   added before are made again once when their order changes (app `PLAY_ORDER` 2, sections carry `endings: 2`).
-  **Audiveris patch 13** (`server/audiveris-patches/13-segno-coda.patch`, on the branch, not yet on the server): no
+  **Audiveris patch 13** (`server/audiveris-patches/13-segno-coda.patch`, on the server since Reader 12): no
   segno or coda had ever been exported (`StaffBarlineInter.getRelatedInters` ignored a barline's own relations when it
   has member bars), markers now link to the closest barline, jump texts after a bar's last chord to its closest chord;
   test pieces with D.S. al Coda read 36 bars (back to bar 1) before, the true 24 and 22 now; the test pieces, Warm-ups
   and EOA read the same; Count on Me finds its segno (111 → 146 bars played; its "2nd time To Coda" is under the
-  watermark, so the second pass plays on to the D.S.). Ships to the server after the public scans are read with it.
+  watermark, so the second pass plays on to the D.S.). On the public scans (no D.S. in them) the play order of all 36 readings is unchanged.
   **Tempo words** (score.js `wordTempos`, `SCORE_SETTINGS.tempoWords`, off): Allegro, Andante, Tempo I... set the tempo
   where no metronome mark was read; public run-throughs 91.66 → 92.77 but all from one piece (Pathétique 36.5 → 94.6;
   Scriabin 5 80.6 → 71.6: "Languido", "Meno vivo" far slower than the words say), owner Schumann +0.9: practice
@@ -62,6 +62,10 @@ Team into it, and their local copy then conflicts with our changes when they pul
   played. Pieces added before: `reorder` (on open, after refitMeters) makes the sheet music again when the order comes
   out differently (sections carry `endings: 1`); takes are labeled with the old order's bars, so learning starts
   afresh (the tempo learned is kept). Tests: score-unit (4 checks), `tests/endings.cjs`. sw.js cache v22.
+- **Reader 12 (the reading server, 2026-12-13):** Reader 11 plus patch 13 (segno, coda and "To Coda" exported; see
+  1.2.4). Checked: the public scans' play orders unchanged (36 readings), the Docker image built here and read the two
+  D.S. al Coda test pages through the real API (segno, coda, To Coda; 24 and 22 bars played, as written). Reader
+  VERSION 12; the open-source page lists the fix. Pieces read before keep their reading until "Read this PDF again".
 - **Reader 11 (the reading server, 2026-12-13):** Audiveris 5.9.0 with our patches 01–12 (`server/audiveris-patches/`,
   applied in order by the Dockerfile, each with a one-line reason at its top; switches on by default: 08 strong heads
   0.4, 09 clef clears heads 0.7, 10 chord times rescued, 11 missing opening clefs inferred; 12 a timed-out step no longer
