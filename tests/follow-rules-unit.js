@@ -20,8 +20,9 @@ const query = (f0, seconds = 2.5) => Array.from({ length: Math.round(seconds * F
 
 // barStartCost
 {
-  const off = new Searcher(flat, { ...base, barStartCost: 0 });
-  const on = new Searcher(flat, { ...base, barStartCost: 0.15 });
+  // (the piece-start bonus, on since 1.2.4, also changes fromStart searches: kept out of these checks)
+  const off = new Searcher(flat, { ...base, barStartCost: 0, pieceStartBonus: 0 });
+  const on = new Searcher(flat, { ...base, barStartCost: 0.15, pieceStartBonus: 0 });
   check("bar starts are known", !!on.barStart && on.barStart.some((x) => x) && on.barStart.some((x) => !x));
   check("off: no bar starts kept", off.barStart === null);
   const q = query(firstFrame(9));
@@ -40,6 +41,23 @@ const query = (f0, seconds = 2.5) => Array.from({ length: Math.round(seconds * F
   const endm = mid + qm.length - 1;
   check("on: mid-bar query costs more from the start", f.candidates[0].cost > e.candidates[0].cost);
   check("on: mid-bar query still finds its bar (or a copy)", fits(f, endm), `${f.candidates[0].frame} vs ${endm}`);
+}
+
+// pieceStartBonus (1.2.4): after a restart, matches whose path begins at the piece's first bar cost (1 - bonus) as much
+{
+  const off = new Searcher(flat, { ...base, barStartCost: 0, pieceStartBonus: 0 });
+  const on = new Searcher(flat, { ...base, barStartCost: 0, pieceStartBonus: 0.3 });
+  check("shipped default: piece start 0.3", FOLLOW_SETTINGS.pieceStartBonus === 0.3, `${FOLLOW_SETTINGS.pieceStartBonus}`);
+  const q = query(firstFrame(0) + 25);
+  const a = off.search(q, { fromStart: true }), b = on.search(q), c = on.search(q, { fromStart: true });
+  check("on: without a restart nothing changes", a.row.every((x, j) => Math.abs(x - b.row[j]) < 1e-12));
+  check("on: after a restart costs never go up", c.row.every((x, j) => x <= a.row[j] + 1e-12));
+  check("on: some costs go down by 30%", c.row.some((x, j) => Math.abs(x - 0.7 * a.row[j]) < 1e-9 && a.row[j] > 0));
+  const bar = (res) => flat.measure[res.candidates[0].frame];
+  check("on: a restart at the top is found at the top", bar(c) === flat.measure[firstFrame(0) + 24] || Math.abs(bar(c) - flat.measure[firstFrame(0) + 24]) <= 1, `${bar(c)}`);
+  // a restart in the middle of the piece still lands there
+  const qm = query(firstFrame(9)), d = on.search(qm, { fromStart: true });
+  check("on: a restart elsewhere still lands in its bar (or a copy)", Math.abs(flat.measure[d.candidates[0].frame] - flat.measure[firstFrame(9) + qm.length - 1]) <= 1 || flat.measure[d.candidates[0].frame] % 8 === flat.measure[firstFrame(9) + qm.length - 1] % 8, `${flat.measure[d.candidates[0].frame]}`);
 }
 
 // notes.vouch
