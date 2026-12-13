@@ -1306,7 +1306,11 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
      and instructions into the notes or CLAUDE.md, in their own words where it matters. Update the current-state page
      before and after context compaction; after compacting, re-read it and CLAUDE.md and check nothing is missing.
   4. Everything that can't be recreated goes to Drive: the owner's recordings and PDFs, answer keys, transcriptions, trained
-     piano-sound models, Audiveris patches. A file too big to upload: tell the owner, who adds it.
+     piano-sound models, Audiveris patches. The Drive connector takes about 7.5 MB a file. **Readings bundle (owner,
+     2026-12-13):** "split it into two files, each under the size limit ... Put my readings and transcriptions (Schumann,
+     Encourage One Another) in one file and the public test scans' readings in the other. Keep doing it this way whenever
+     the bundle grows past the limit, and tell me if a single file is ever too big to split." (S/save.sh does it:
+     lab-readings-owner, lab-readings-public, each split again into -1, -2, ... past the limit.)
   5. Keep working memory lean: big logs and outputs go to files; only the summary lines in chat. Write results into the notes
      as they come.
   6. Quality stays the same: test on the big public set and the owner's recordings; ship only what helps on both.
