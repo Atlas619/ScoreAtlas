@@ -19,10 +19,35 @@ Team into it, and their local copy then conflicts with our changes when they pul
 0.1.1 · Test 3 (Teach and Follow) 0.2 · Test 4 (practice mode) 0.2.1 · Test 5 (sections) 0.2.2 · Test 6 (fixes)
 0.2.2.1 · Test 7 (sheet music) 0.3 · Test 8 0.3.1 · Test 9 0.3.2 and its fixes 0.3.2.1 · Test 10 0.3.3 · Test 11
 (library, Pencil, display, offline) 0.4 · Test 12 (design pass) 0.4.0.1 · Test 13 0.4.1 · Test 14 0.4.2 · Test 15
-(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · 1.2.2 (the notes vouch for the place while following by notes; iPad 1.2.2 build 24) · 1.2.3 (your tempo: the sheet music made again at the pace the pianist plays it; iPad 1.2.3 build 25) · **1.2.3.1** (false ending brackets no longer skip passages; iPad 1.2.3 build 26; current, not uploaded: the owner uploads when they say; 1.1–1.2.3 were never uploaded). The "Test N" entries below are those releases.
+(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · 1.2.2 (the notes vouch for the place while following by notes; iPad 1.2.2 build 24) · 1.2.3 (your tempo: the sheet music made again at the pace the pianist plays it; iPad 1.2.3 build 25) · 1.2.3.1 (false ending brackets no longer skip passages; iPad 1.2.3 build 26) · **1.2.4** (restarts from the top found faster, D.S. al Coda followed; iPad 1.2.4 build 27; current, not uploaded: the owner uploads when they say; 1.1–1.2.4 were never uploaded). The "Test N" entries below are those releases.
 
 ## Status
 
+- **1.2.4 (restarts from the top, D.S. al Coda, iPad 1.2.4 build 27, 2026-12-13; not uploaded):** from the owner's
+  "make following as good as possible" weekend (lab notes NOTES6 in Drive). **Piece start** (`FOLLOW_SETTINGS.
+  pieceStartBonus` 0.3, search.js): after a restart (or the first look), a match whose path begins at the piece's first
+  bar costs 0.7 as much (path origins tracked by a second pass over the same rows): the owner goes back to the very top
+  often (Encourage One Another: most restarts). Owner memos pooled: EOA by sound 71.9 → 74.6, by notes 82.4 → 83.7;
+  Schumann a tie (65.2 → 65.3, notes 76.9 = 76.9); with simulated page flips EOA 72.8 → 73.7, Schumann 66.8 → 66.9.
+  Public (50 pieces): practice with random restarts a tie (84.41 vs 84.37), practice where 30% of restarts go to the top
+  (follow.mjs `--tops`) 83.75 → 84.45, run-throughs 91.66 → 91.76; synthetic suites unchanged. **D.S. al Coda**
+  (score.js `playOrder`): a D.S. whose segno wasn't read is no longer taken back to bar 1; "To Coda" goes to the bar
+  after the D.S. bar when the coda sign wasn't read; "D.S. al Coda" with its D lost ("' .S. lCod") is recognized. Pieces
+  added before are made again once when their order changes (app `PLAY_ORDER` 2, sections carry `endings: 2`).
+  **Audiveris patch 13** (`server/audiveris-patches/13-segno-coda.patch`, on the branch, not yet on the server): no
+  segno or coda had ever been exported (`StaffBarlineInter.getRelatedInters` ignored a barline's own relations when it
+  has member bars), markers now link to the closest barline, jump texts after a bar's last chord to its closest chord;
+  test pieces with D.S. al Coda read 36 bars (back to bar 1) before, the true 24 and 22 now; the test pieces, Warm-ups
+  and EOA read the same; Count on Me finds its segno (111 → 146 bars played; its "2nd time To Coda" is under the
+  watermark, so the second pass plays on to the D.S.). Ships to the server after the public scans are read with it.
+  **Tempo words** (score.js `wordTempos`, `SCORE_SETTINGS.tempoWords`, off): Allegro, Andante, Tempo I... set the tempo
+  where no metronome mark was read; public run-throughs 91.66 → 92.77 but all from one piece (Pathétique 36.5 → 94.6;
+  Scriabin 5 80.6 → 71.6: "Languido", "Meno vivo" far slower than the words say), owner Schumann +0.9: practice
+  pending. **Not shipped:** density starting tempo (a tempo guessed from how busy the music is: public first sessions
+  +2–3 points, but a synthetic suite case fails: test pieces start at 143 against their performances at 90-ish);
+  trackRatio 0.45 (ties); "go back a few bars" prior (the owner's Schumann restarts land > 30 bars away 62% of the
+  time). Tests: follow-rules-unit (piece start), score-unit 62 (D.S., tempo words), endings.cjs (play order 2).
+  sw.js cache v23.
 - **1.2.3.1 (false ending brackets, iPad 1.2.3 build 26, 2026-12-13; not uploaded):** Audiveris can take an 8va line or a
   tuplet bracket for a first/second ending; `playOrder` (score.js) then skipped whole passages (no repeat sign sends
   the player back, so the bars of "ending 1" or "ending 2" were left out of one pass or the other). Now a group of
@@ -1161,7 +1186,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v22`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v23`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.

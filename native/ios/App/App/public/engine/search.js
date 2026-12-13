@@ -135,6 +135,15 @@ export class Searcher {
       }
       this.barStart = any ? bs : null;
     }
+    // Pianists often go back to the very top: after a restart, a match whose path begins at the piece's first bar (coarse
+    // positions within one of its first frame) costs (1 - pieceStartBonus) as much
+    this.pieceStartBonus = settings.pieceStartBonus || 0;
+    this.pieceStart = null;
+    if (this.pieceStartBonus > 0 && L.played) {
+      let f0 = -1;
+      for (let f = 0; f < L.length; f++) if (L.played[f] >= 0) { f0 = f; break; }
+      if (f0 >= 0) { const c = this.coarseIndex(f0); this.pieceStart = new Set([c - 1, c, c + 1].filter((x) => x >= 0 && x < M)); }
+    }
   }
 
   // The pianist's takes, coarsened like the lesson, each coarse position mapped (foldTo) to the sheet music's coarse
@@ -336,6 +345,26 @@ export class Searcher {
     }
     const row = new Float64Array(M);
     for (let j = 0; j < M; j++) row[j] = prev[j] / n;
+    // (where each match's path begins: a second pass over the same rows, only when pieceStartBonus is on)
+    if ((resumed || opts.fromStart) && this.pieceStart) {
+      let pv = new Float64Array(M), cu = new Float64Array(M), po = new Int32Array(M), co = new Int32Array(M);
+      const r0 = pcRow(0);
+      for (let j = 0; j < M; j++) { pv[j] = r0[j]; po[j] = j; }
+      for (let i = 1; i < n; i++) {
+        const rr = pcRow(i);
+        for (let j = 0; j < M; j++) {
+          const f0 = first[j];
+          let b = pv[j] + cfg.stayCost, o = po[j];
+          if (j - 1 >= f0 && pv[j - 1] < b) { b = pv[j - 1]; o = po[j - 1]; }
+          if (j - 2 >= f0 && pv[j - 2] + cfg.skip2Cost < b) { b = pv[j - 2] + cfg.skip2Cost; o = po[j - 2]; }
+          if (j - 3 >= f0 && pv[j - 3] + cfg.skip3Cost < b) { b = pv[j - 3] + cfg.skip3Cost; o = po[j - 3]; }
+          cu[j] = b + rr[j]; co[j] = o;
+        }
+        let t = pv; pv = cu; cu = t;
+        const u = po; po = co; co = u;
+      }
+      for (let j = 0; j < M; j++) if (this.pieceStart.has(po[j])) row[j] *= 1 - this.pieceStartBonus;
+    }
     // The pianist's own takes as a second opinion on the sheet music's places: real playing fits real playing better
     // than synthesized sheet music does, so their costs are first scaled to the sheet music's typical cost; then where a
     // take covers a place, the place's cost is the mean of the sheet music's and the best take's (so a take can count

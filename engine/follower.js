@@ -40,7 +40,9 @@ export const FOLLOW_SETTINGS = {
   pause: 1.0, // seconds of silence after which the pianist may restart anywhere
   queryLength: 2.5, // seconds of recent playing that are looked up
   barStartCost: 0, // after a restart, a place away from a bar's start costs this much more in the first look (see search.js)
-  pieceStartBonus: 0, // after a restart, a match that begins at the piece's first bar costs (1 - this) as much (see search.js)
+  // after a restart, a match that begins at the piece's first bar costs (1 - this) as much (see search.js; 1.2.4: the owner
+  // restarts at the top often, EOA +2.7 by sound; public practice with restarts at the top 83.75 -> 84.45, otherwise a tie)
+  pieceStartBonus: 0.3,
   repeatTwins: false, // a repeat's passes are the same written bars: each candidate's twins join the lookup (see withTwins)
   opinionWeight: 0.5, // where the pianist's own takes cover a place, how much they count beside the sheet music (see search.js)
   // The takes can overrule "tracking well" (1.1.2): while the tracker still fits where it is, a far place that a take

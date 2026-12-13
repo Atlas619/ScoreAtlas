@@ -712,14 +712,14 @@ window.pageTurner = {
   marks: () => marks.data(),
   get key() { return state.key; },
   get hands() { return hands; },
-  get hearing() { return hear ? { played: hearPlayed(), speed: hear.speed } : null; },
+  get hearing() { return hear ? { played: hearPlayed(), speed: hear.speed, seconds: hear.starts[hear.starts.length - 1] - hear.starts[hear.k0] } : null; },
   get loop() { return loop ? { ...loop } : null; },
   get zoom() { return { ...zoom }; },
   // the sheet music's bar lengths as followed (bars read too long fitted to the meter, 1.2.1), for tests
   // the tempo the sheet music is made at (1: as printed; engine/tempo.js, 1.2.3), for tests
   get tempo() { const sec = scoreSectionOf(); return sec ? { scale: sec.tempoScale || 1, taughtAt: sec.taughtAt || 0 } : null; },
-  // the played order's length and whether it was made with endings checked (1.2.3.1), for tests
-  get played() { const sec = scoreSectionOf(); return sec && sec.order ? { length: sec.order.length, endings: !!sec.endings, taughtAt: sec.taughtAt || 0 } : null; },
+  // the played order's length and the play order's version it was made with (1.2.3.1: 1, 1.2.4: 2), for tests
+  get played() { const sec = scoreSectionOf(); return sec && sec.order ? { length: sec.order.length, endings: sec.endings || 0, taughtAt: sec.taughtAt || 0 } : null; },
   get meters() { const sec = scoreSectionOf(); return sec ? { fitted: !!sec.meters, taughtAt: sec.taughtAt || 0, quarters: (sec.barInfo || []).map((b) => b.quarters) } : null; },
   get scoreVoiceTag() { const sec = scoreSectionOf(); return sec ? sec.voiceTag || 0 : null; },
   get followBar() { return follower && follower.status === "following" && follower.lesson.played[follower.position] >= 0 ? follower.lesson.measure[follower.position] : null; },
@@ -2044,7 +2044,7 @@ async function addScore(bytes, name, options = {}) {
       readByApp: !!(options.readByApp || (options.readByApp === undefined && sec0ReadByApp(bytes))),
       layoutVersion: LAYOUT_VERSION,
       meters: 1, // bar lengths fitted to the meter (1.2.1)
-      endings: 1, // ending brackets without a repeat sign ignored (1.2.3.1)
+      endings: PLAY_ORDER, // the play order's version (see reorder)
       partList: full.parts.map((p) => ({ name: p.name, staves: p.staves, notes: p.notes, bars: p.bars, along: p.along })),
       // bar numbers as printed on the pianist's pages (they differ from another edition's)
       barInfo: score.measures.map((m, i) => ({ number: anchors ? String(barNo[i]) : m.number, quarters: m.quarters, tempo: m.tempo })),
@@ -2823,7 +2823,8 @@ async function startHear(fromPlayed = null) {
   try {
     const order = Array.from(sec.order);
     const score = keepHand(scoreOf(sec), hands);
-    const { starts, notes } = timeline(score, order);
+    // at the pianist's tempo when it was learned from their playing (1.2.3), like the sheet music followed
+    const { starts, notes } = timeline(score, order, 90, sec.tempoScale > 0 ? sec.tempoScale : 1);
     let k0 = fromPlayed;
     if (k0 === null) {
       // the first bar on the page showing (the first time it comes, in playing order)
@@ -3925,12 +3926,15 @@ async function refitMeters(key) {
 // second ending, and the play order used to skip bars for it (engine/score.js now ignores endings without a repeat
 // sign). When the order comes out differently now, the sheet music is made again; what was learned from the pianist's
 // playing is labeled with the old order's bars, so it starts afresh (the tempo learned is kept)
+// (1.2.3.1, version 1). Version 2 (1.2.4): a D.S. whose segno wasn't read is no longer taken back to bar 1, and "To
+// Coda" goes to the bar after the D.S. when the coda sign wasn't read (engine/score.js playOrder).
+const PLAY_ORDER = 2;
 async function reorder(key) {
   const sec = scoreSectionOf();
-  if (!sec || !sec.scoreFile || !sec.order || sec.endings || mode !== "idle" || state.key !== key) return;
+  if (!sec || !sec.scoreFile || !sec.order || (sec.endings || 0) >= PLAY_ORDER || mode !== "idle" || state.key !== key) return;
   try {
     const now = playOrder(scoreAsFollowed(sec));
-    if (now.length === sec.order.length && now.every((m, i) => m === sec.order[i])) { sec.endings = 1; return; }
+    if (now.length === sec.order.length && now.every((m, i) => m === sec.order[i])) { sec.endings = PLAY_ORDER; return; }
     await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, readByApp: sec.readByApp });
   } catch { /* stays as it was */ }
 }
