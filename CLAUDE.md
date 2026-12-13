@@ -23,6 +23,14 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Reader 11 (the reading server, 2026-12-13):** Audiveris 5.9.0 with our patches 01–12 (`server/audiveris-patches/`,
+  applied in order by the Dockerfile, each with a one-line reason at its top; switches on by default: 08 strong heads
+  0.4, 09 clef clears heads 0.7, 10 chord times rescued, 11 missing opening clefs inferred; 12 a timed-out step no longer
+  loses the whole book), `indentations=false`, pages Audiveris can't read at 300 dpi redrawn larger or smaller
+  (`pageScale` in clean.mjs: staff lines under 13 px apart drawn at about 20; over 19.5 Mpx drawn smaller), pages that
+  break down listed as `skipped` in the job (reader VERSION 11). Measured: public scans followed (32 both read) 55.6 →
+  56.4% and 37 of 38 read instead of 32; owner memos pooled by sound Schumann 61.6 → 65.4, EOA 55.8 → 57.8, by notes
+  70.6 → 73.2, 72.8 → 74.1. The app needs nothing new (skipped pages are shown once the app reads `skipped`).
 - **1.2.3 (your tempo, iPad 1.2.3 build 25, 2026-12-13; not uploaded):** found during the owner's "make following as
   good as possible" weekend (lab notes NOTES6 in Drive). Readings without a tempo mark (both owner pieces; Audiveris
   rarely exports one) were synthesized at 90 quarter notes a minute; the owner plays Encourage One Another about 2.1–2.4x
@@ -1306,7 +1314,11 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
      and instructions into the notes or CLAUDE.md, in their own words where it matters. Update the current-state page
      before and after context compaction; after compacting, re-read it and CLAUDE.md and check nothing is missing.
   4. Everything that can't be recreated goes to Drive: the owner's recordings and PDFs, answer keys, transcriptions, trained
-     piano-sound models, Audiveris patches. A file too big to upload: tell the owner, who adds it.
+     piano-sound models, Audiveris patches. The Drive connector takes about 7.5 MB a file. **Readings bundle (owner,
+     2026-12-13):** "split it into two files, each under the size limit ... Put my readings and transcriptions (Schumann,
+     Encourage One Another) in one file and the public test scans' readings in the other. Keep doing it this way whenever
+     the bundle grows past the limit, and tell me if a single file is ever too big to split." (S/save.sh does it:
+     lab-readings-owner, lab-readings-public, each split again into -1, -2, ... past the limit.)
   5. Keep working memory lean: big logs and outputs go to files; only the summary lines in chat. Write results into the notes
      as they come.
   6. Quality stays the same: test on the big public set and the owner's recordings; ship only what helps on both.
