@@ -1,5 +1,5 @@
 // Unit checks of reading MusicXML and the order measures are played in.  node tests/score-unit.js
-import { readScore, playOrder, keepParts, withPageStarts, parsePageStarts, suggestParts, shiftPages, fitMeters } from "../engine/score.js";
+import { readScore, playOrder, keepParts, withPageStarts, parsePageStarts, suggestParts, shiftPages, fitMeters, tempoWord, wordTempos, timeline } from "../engine/score.js";
 
 // A one-staff score; each measure: { notes: "C4 D4" (quarters), marks: MusicXML to put first, end: MusicXML to put last }
 function xml(measures, { divisions = 1 } = {}) {
@@ -132,6 +132,28 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   // a cadenza written as one long bar is left as it is
   const d = readScore(xml([{}, {}, { notes: "C4 D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5" }, {}]));
   check("a cadenza bar (12 quarters in 4/4) left alone", fitMeters(d).fitted, 0);
+}
+// Tempo words where no metronome mark was read (off in the app until it measures better; score.js wordTempos)
+{
+  const ts = (b, t) => `<attributes><time><beats>${b}</beats><beat-type>${t}</beat-type></time></attributes>`;
+  const w = (t) => dir(`<words>${t}</words>`);
+  const r = (t) => { const x = tempoWord(t); return x.bpm ? Math.round(x.bpm) : x; };
+  check("tempo words: Allegro, Andante, Grave", [r("Allegro"), r("Andante"), r("Grave")], [132, 76, 35]);
+  check("... molto, non troppo, OCR-garbled letters", [r("Allegro molto"), r("Allegro ma non troppo"), r("Allegromoltoeconbrio"), r("FAndante espressxvo")], [152, 122, 152, 76]);
+  check("... Tempo I, a tempo, più mosso, attacca", [tempoWord("Tempo I").first, tempoWord("a tempo").back, tempoWord("Più mosso").mul, tempoWord("Attacca subito l'Allegro")], [true, true, 1.15, {}]);
+  check("... not violento, lentamente or allargando", [tempoWord("violento").bpm, tempoWord("allargando").bpm, tempoWord("lentamente").bpm], [undefined, undefined, undefined]);
+  // Grave (in 4/4: quarters) then Allegro in 2/2 (halves) then Tempo I
+  const s = readScore(xml([{ marks: w("Grave") }, {}, { marks: ts(2, 2) + w("Allegro di molto") }, {}, { marks: ts(4, 4) + w("Tempo I") }, {}]));
+  const wt = wordTempos(s, 90).map((x) => Math.round(x));
+  check("Grave, Allegro in 2/2 (a half note a beat), Tempo I back to the Grave", wt, [35, 0, 304, 0, 35, 0]);
+  check("... timeline: off by default", Math.round(timeline(s, playOrder(s), 90, 1).tempoAt(2)), 90);
+  check("... timeline with tempo words", [0, 2, 4].map((k) => Math.round(timeline(s, playOrder(s), 90, 1, true).tempoAt(k))), [35, 304, 35]);
+  // a metronome mark wins over the words beside it, and is the tempo Tempo I goes back to
+  const m = readScore(xml([{ marks: w("Allegro") + sound('tempo="120"') }, {}, { marks: w("Adagio") }, { marks: w("Tempo I") }]));
+  check("a metronome mark wins over its words, and Tempo I goes back to it", wordTempos(m, 90).map((x) => Math.round(x)), [120, 0, 60, 120]);
+  // a printed 6/4 the reader kept after the music went back to 4/4: the beat stays a quarter
+  const stale = readScore(xml([{ marks: ts(6, 4), notes: "C4 C4 C4 C4 C4 C4" }, { marks: w("Andante"), notes: "C4 C4 C4 C4" }, {}, {}, {}]));
+  check("a stale 6/4 (bars of 4 quarters around): Andante's beat is a quarter", Math.round(wordTempos(stale, 90)[1]), 76);
 }
 // Pages: Audiveris numbers each page by its sheet in the PDF (a sheet it couldn't read leaves a gap); other files count new-page
 {

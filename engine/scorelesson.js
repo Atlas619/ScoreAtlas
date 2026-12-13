@@ -17,6 +17,8 @@ export const SCORE_SETTINGS = {
   // learnedMix blends the two (1 = learned only). Sections carry the sound they were made with (section.refSound).
   refSound: "synth",
   learnedMix: 1,
+  // tempo words (Allegro, Andante, Tempo I...) set the tempo where no metronome mark was read (score.js wordTempos)
+  tempoWords: false,
   // optional: pedal ("bar": notes held to the end of their bar), voice (overtone strengths per key; from the calibration tried in 0.8), trust (doubtful
   // bars count less: barTrust; tried, not used: 58.6% → 53.4% on the owner's memo), ring (seconds), withNotes
 };
@@ -52,7 +54,7 @@ export function scoreSection(score, settings = SCORE_SETTINGS) {
   const order = playOrder(score);
   if (!order.length) throw new Error("The sheet music has no measures.");
   const scale = settings.tempoScale > 0 ? settings.tempoScale : 1; // the pianist's tempo, learned (engine/tempo.js)
-  let { starts, notes, tempoAt } = timeline(score, order, 90, scale);
+  let { starts, notes, tempoAt } = timeline(score, order, 90, scale, !!settings.tempoWords);
   // pedaling like the pianist: notes held to the end of their bar (pedal changed with the bar), or ringing longer
   if (settings.pedal === "bar") notes = notes.map((n) => ({ ...n, t1: Math.max(n.t1, starts[n.played + 1] ?? n.t1) }));
   if (!notes.length) throw new Error("No notes were found in the sheet music.");

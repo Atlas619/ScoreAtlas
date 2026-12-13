@@ -86,7 +86,7 @@ export function readScore(input) {
             if (tm && !m.time) {
               const beats = (textOf(tm, "beats") || "").split("+").reduce((a, b) => a + (parseFloat(b) || 0), 0);
               const type = parseFloat(textOf(tm, "beat-type"));
-              if (beats > 0 && type > 0) m.time = (4 * beats) / type;
+              if (beats > 0 && type > 0) { m.time = (4 * beats) / type; m.beats = beats; m.beatType = type; }
             }
             break;
           }
@@ -126,7 +126,9 @@ export function readScore(input) {
             markSound(m, sound);
             if (children(el, "direction-type").some((dt) => child(dt, "segno"))) m.segno = true;
             if (children(el, "direction-type").some((dt) => child(dt, "coda"))) m.coda = true;
-            markWords(m, words(el));
+            const w = words(el);
+            if (w) (m.words || (m.words = [])).push(w); // kept for tempo words (wordTempos)
+            markWords(m, w);
             break;
           }
           case "sound":
@@ -290,8 +292,10 @@ export function playOrder(score) {
 
 // Seconds for each played measure at the written tempo (quarter notes per minute; 90 if none is written),
 // and every note's start and end in seconds
-export function timeline(score, order, defaultTempo = 90, scale = 1) {
-  // scale: every tempo multiplied (the sheet music made at the pianist's own tempo, engine/tempo.js)
+export function timeline(score, order, defaultTempo = 90, scale = 1, tempoWords = false) {
+  // scale: every tempo multiplied (the sheet music made at the pianist's own tempo, engine/tempo.js); tempoWords: the
+  // tempo words (Allegro, Andante, Tempo I...) set the tempo where no metronome mark was read (wordTempos)
+  const WT = tempoWords ? wordTempos(score, defaultTempo) : null;
   let tempo = defaultTempo;
   const starts = new Float64Array(order.length + 1);
   const notes = [];
@@ -299,6 +303,7 @@ export function timeline(score, order, defaultTempo = 90, scale = 1) {
   order.forEach((mi, k) => {
     const m = score.measures[mi];
     if (m.tempo > 0) tempo = m.tempo;
+    else if (WT && WT[mi] > 0) tempo = WT[mi];
     const q = 60 / (tempo * scale);
     starts[k] = t;
     for (const note of m.notes) notes.push({ midi: note.midi, t0: t + note.start * q, t1: t + (note.start + note.length) * q, played: k });
@@ -307,9 +312,96 @@ export function timeline(score, order, defaultTempo = 90, scale = 1) {
   starts[order.length] = t;
   return { starts, notes, tempoAt: (k) => {
     let tp = defaultTempo;
-    for (let j = 0; j <= k; j++) if (score.measures[order[j]].tempo > 0) tp = score.measures[order[j]].tempo;
+    for (let j = 0; j <= k; j++) {
+      const m = score.measures[order[j]];
+      if (m.tempo > 0) tp = m.tempo;
+      else if (WT && WT[order[j]] > 0) tp = WT[order[j]];
+    }
     return tp * scale;
   } };
+}
+
+// Tempo words: Grave, Andante, Allegro molto, Tempo I, più mosso... as a tempo in quarter notes a minute, for readings
+// without metronome marks (Audiveris rarely reads one). OCR-garbled words are matched on their letters only.
+const TEMPO_WORDS = [["prestissimo", 200], ["presto", 176], ["vivacissimo", 168], ["vivace", 152], ["allegretto", 110],
+  ["allegro", 132], ["moderato", 100], ["andantino", 84], ["andante", 76], ["adagietto", 70], ["adagio", 60],
+  ["larghetto", 60], ["largo", 50], ["lento", 50], ["grave", 35], ["maestoso", 84]];
+const TEMPO_REL = /(piu|poco|meno)(mosso|animato|allegro|vivo|presto|lento|adagio|largo|tranquillo|sostenuto)|doppiomovimento|stretto|animato/g;
+// { bpm } a tempo in beats a minute, { first } back to the opening tempo (Tempo I), { back } back to the tempo before
+// (a tempo), { mul } faster or slower than the tempo before (più mosso, meno mosso, doppio movimento)
+export function tempoWord(text) {
+  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const L = t.replace(/[^a-z]/g, ""), A = t.replace(/[^a-z0-9]/g, "");
+  const out = {};
+  if (/attacca|segue/.test(L)) return out;
+  if (/tempo(i|l|1|primo)(?!n)|comeprima|tempodelprincipio/.test(A)) out.first = true;
+  else if (/(^|[^a-z])a ?tempo/.test(t) || /^atempo/.test(L)) out.back = true;
+  for (const r of L.match(TEMPO_REL) || []) {
+    if (r === "doppiomovimento") out.mul = 2;
+    else if (/^(meno(mosso|allegro|vivo|presto)|piu(lento|adagio|largo|tranquillo|sostenuto))/.test(r)) out.mul = 0.87;
+    else if (/^meno/.test(r)) out.mul = 1.15; // meno lento
+    else out.mul = /poco/.test(L) ? 1.08 : 1.15;
+  }
+  const found = [];
+  let rest = L.replace(TEMPO_REL, "");
+  for (const [w, v] of TEMPO_WORDS) {
+    const i = rest.indexOf(w);
+    if (i < 0) continue;
+    if (w === "lento" && /(vio|lentamente)/.test(rest.slice(Math.max(0, i - 3), i + 10))) continue; // violento, lentamente
+    if (w === "largo" && rest.slice(Math.max(0, i - 3), i).endsWith("al")) continue; // allargando
+    found.push(v);
+    rest = rest.slice(0, i) + rest.slice(i + w.length);
+  }
+  if (found.length) {
+    let v = Math.exp(found.reduce((a, b) => a + Math.log(b), 0) / found.length);
+    if (/nontroppo|nontanto|nonmolto|poco/.test(L)) v = 100 + (v - 100) * 0.7;
+    else if (/molto|assai/.test(L)) v = v >= 100 ? v * 1.15 : v * 0.85;
+    if (/conmoto/.test(L)) v *= 1.1;
+    out.bpm = v;
+  }
+  return out;
+}
+// quarter notes in a beat of a meter (2/2: a half; 6/8: a dotted quarter; 3/8: a dotted quarter when fast)
+function beatQuarters(beats, type, bpm) {
+  if (!beats || !type) return 1;
+  const compound = beats % 3 === 0 && beats > 3;
+  if (type === 2) return compound ? 3 : 2;
+  if (type === 4) return compound ? 3 : 1;
+  if (type === 8) return compound ? 1.5 : beats === 3 && bpm >= 100 ? 1.5 : 0.5;
+  if (type === 16) return compound ? 0.75 : 0.25;
+  return 1;
+}
+// The tempo (quarter notes a minute) per measure where tempo words or a metronome mark set one, else 0. A printed
+// meter counts only while the bars around have its length (a reader can miss a change back); "Tempo I" goes back to
+// the opening tempo (a word or mark in the first two bars, else defaultTempo), "a tempo" to the tempo before.
+export function wordTempos(score, defaultTempo = 90) {
+  const M = score.measures, out = new Array(M.length).fill(0);
+  let beats = 4, type = 4, first = 0, firstAt = -1, base = defaultTempo, cur = defaultTempo;
+  const len = (i) => {
+    const q = [];
+    for (let j = i; j < Math.min(M.length, i + 8); j++) if (M[j].notes.length) q.push(M[j].quarters);
+    q.sort((a, b) => a - b);
+    return q.length ? q[q.length >> 1] : 0;
+  };
+  M.forEach((m, i) => {
+    if (m.beats) { beats = m.beats; type = m.beatType; }
+    let q = 0;
+    for (const w of m.words || []) {
+      const r = tempoWord(w);
+      if (r.bpm) { const l = len(i); q = r.bpm * (l && Math.abs(l - (4 * beats) / type) > 0.3 ? 1 : beatQuarters(beats, type, r.bpm)); }
+      else if (r.first) q = first || defaultTempo;
+      else if (r.back) q = base;
+      if (r.mul) q = (q || cur) * r.mul;
+      else if (q) { base = q; if (!first && i < 2) { first = q; firstAt = i; } }
+    }
+    if (m.tempo > 0) { // a metronome mark wins over the words beside it
+      q = m.tempo;
+      base = q;
+      if (i < 2 && (!first || firstAt === i)) { first = q; firstAt = i; }
+    }
+    if (q) { out[i] = q; cur = q; }
+  });
+  return out;
 }
 
 // Only the notes of the parts the pianist plays (part indices; null or empty keeps every part)
