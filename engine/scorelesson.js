@@ -9,7 +9,6 @@ import { playOrder, timeline, sameBars, fitMeters } from "./score.js";
 import { synthesize, SYNTH_SETTINGS } from "./synth.js";
 import { writtenNotes } from "./notes.js";
 import { learnedChroma } from "./lref.js";
-import { LEARNED_SOUND } from "./lrefmodel.js";
 
 export const SCORE_SETTINGS = {
   sampleRate: 22050,
@@ -22,8 +21,11 @@ export const SCORE_SETTINGS = {
   // bars count less: barTrust; tried, not used: 58.6% → 53.4% on the owner's memo), ring (seconds), withNotes
 };
 
-// The learned sound a section is made with (settings.model for tests, else the app's), or null for the synth's
-const soundOf = (settings) => (settings.refSound === "learned" ? settings.model || LEARNED_SOUND : null);
+// The learned sound a section is made with, or null for the synth's. The model (engine/lrefmodel.js, trained on the
+// MAESTRO recordings, CC BY-NC-SA 4.0) is passed in as settings.model by whoever turns the learned sound on, so the
+// app doesn't load it (or carry it offline) while the synth's sound is used: without a model, refSound "learned" is
+// the synth's.
+const soundOf = (settings) => (settings.refSound === "learned" ? settings.model || null : null);
 // What a section made with these settings sounds like, so the app can tell when a piece needs making again
 export function soundTag(settings = SCORE_SETTINGS) {
   const m = soundOf(settings);

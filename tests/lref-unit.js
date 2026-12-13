@@ -27,7 +27,7 @@ check("the model's id is set", typeof LEARNED_SOUND.id === "string" && LEARNED_S
 
 // a section made with the learned sound: same frames, other chroma, tagged
 const score = readScore(fs.readFileSync("samples/warm-ups.musicxml"));
-const a = scoreSection(score), b = scoreSection(score, { ...SCORE_SETTINGS, refSound: "learned" });
+const a = scoreSection(score), b = scoreSection(score, { ...SCORE_SETTINGS, refSound: "learned", model: LEARNED_SOUND });
 check("synth section tagged", a.refSound === "synth" && soundTag({ ...SCORE_SETTINGS, refSound: "synth" }) === "synth", a.refSound);
 check("learned section tagged with the model", b.refSound === `learned:${LEARNED_SOUND.id}:1`, b.refSound);
 check("same frames and bars", a.length === b.length && a.measure.every((m, i) => m === b.measure[i]));
@@ -35,6 +35,8 @@ let diff = 0;
 for (let i = 0; i < a.chroma.length; i++) diff += Math.abs(a.chroma[i] - b.chroma[i]);
 check("the learned chroma differs from the synth's", diff > 100, diff.toFixed(0));
 check("only the chroma changes (onsets kept)", a.onset.every((x, i) => x === b.onset[i]));
-const half = scoreSection(score, { ...SCORE_SETTINGS, refSound: "learned", learnedMix: 0.5 });
+const half = scoreSection(score, { ...SCORE_SETTINGS, refSound: "learned", model: LEARNED_SOUND, learnedMix: 0.5 });
 check("a blend is tagged with its share", half.refSound === `learned:${LEARNED_SOUND.id}:0.5`, half.refSound);
+const none = scoreSection(score, { ...SCORE_SETTINGS, refSound: "learned" });
+check("without a model the learned sound is the synth's (the app doesn't load the model)", none.refSound === "synth" && none.chroma.every((x, i) => x === a.chroma[i]), none.refSound);
 process.exit(fails ? 1 : 0);
