@@ -1,0 +1,31 @@
+ScoreAtlas fix for Audiveris 5.9.0: Book file: when a step times out (2 minutes, easily reached on a busy server), its thread is abandoned with the book's zip file still open, so every later store, sheet reload and the export of the whole book failed with FileSystemAlreadyExistsException and nothing was exported; the open zip file system is now reused (Beethoven sonata 11-1 with a forced timeout: 0 of 10 pages exported before, 9 of 10 now; a clean piece reads identically).
+
+diff --git a/app/src/main/java/org/audiveris/omr/util/ZipFileSystem.java b/app/src/main/java/org/audiveris/omr/util/ZipFileSystem.java
+index 1bf47cb2c..9ac5fe10f 100644
+--- a/app/src/main/java/org/audiveris/omr/util/ZipFileSystem.java
++++ b/app/src/main/java/org/audiveris/omr/util/ZipFileSystem.java
+@@ -24,6 +24,7 @@ package org.audiveris.omr.util;
+ import java.io.IOException;
+ import java.net.URI;
+ import java.nio.file.FileSystem;
++import java.nio.file.FileSystemAlreadyExistsException;
+ import java.nio.file.FileSystems;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -108,7 +109,15 @@ public abstract class ZipFileSystem
+ 
+         final Map<String, String> env = new HashMap<>(); // Empty map
+         final URI uri = URI.create("jar:" + path.toUri());
+-        final FileSystem fs = FileSystems.newFileSystem(uri, env, null);
++        FileSystem fs;
++
++        try {
++            fs = FileSystems.newFileSystem(uri, env, null);
++        } catch (FileSystemAlreadyExistsException ex) {
++            // Still open: a step that timed out may have left it so (its thread is abandoned, not stopped).
++            // Reuse it rather than fail every later store, sheet reload and the export of the whole book.
++            fs = FileSystems.getFileSystem(uri);
++        }
+ 
+         return fs.getPath(fs.getSeparator());
+     }
