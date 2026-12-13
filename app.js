@@ -712,7 +712,7 @@ window.pageTurner = {
   marks: () => marks.data(),
   get key() { return state.key; },
   get hands() { return hands; },
-  get hearing() { return hear ? { played: hearPlayed(), speed: hear.speed } : null; },
+  get hearing() { return hear ? { played: hearPlayed(), speed: hear.speed, seconds: hear.starts[hear.starts.length - 1] - hear.starts[hear.k0] } : null; },
   get loop() { return loop ? { ...loop } : null; },
   get zoom() { return { ...zoom }; },
   // the sheet music's bar lengths as followed (bars read too long fitted to the meter, 1.2.1), for tests
@@ -2823,7 +2823,8 @@ async function startHear(fromPlayed = null) {
   try {
     const order = Array.from(sec.order);
     const score = keepHand(scoreOf(sec), hands);
-    const { starts, notes } = timeline(score, order);
+    // at the pianist's tempo when it was learned from their playing (1.2.3), like the sheet music followed
+    const { starts, notes } = timeline(score, order, 90, sec.tempoScale > 0 ? sec.tempoScale : 1);
     let k0 = fromPlayed;
     if (k0 === null) {
       // the first bar on the page showing (the first time it comes, in playing order)

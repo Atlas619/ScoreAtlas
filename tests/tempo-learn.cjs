@@ -1,8 +1,9 @@
 // Your tempo learned from your playing (1.2.3, engine/tempo.js) in the real browser: the Warm-ups sample played 1.6x
 // faster than its sheet music is made (tools/synth_wav.mjs samples/warm-ups.musicxml tests/output/scores/warmups_fast.wav
 // 100 1.6) through the fake microphone. After a session the sheet music is made again at about 1.6x (what was learned
-// kept), the Piece panel says so, a reload keeps it, a session at that tempo leaves it as it is and pages turn on time,
-// Forget what it learned goes back to the printed tempo, and with Learn from my playing off nothing changes.
+// kept), the Piece panel says so, a reload keeps it, Hear the music plays at it too, a session at that tempo leaves it as
+// it is and pages turn on time, Forget what it learned goes back to the printed tempo, and with Learn from my playing off
+// nothing changes.
 //   NODE_PATH="$(npm root -g)" node tests/tempo-learn.cjs
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -43,6 +44,16 @@ async function session(page, until) {
   return { turns };
 }
 const info = (page) => page.$eval('#lessonInfo', (e) => e.textContent);
+// Hear the music from the page showing: how long it plays to the end, in seconds (then Done)
+async function hearSeconds(page) {
+  if (await page.isHidden('#practiceMenu')) await page.click('#practiceBtn');
+  await page.click('#hearBtn');
+  await page.waitForFunction(() => window.pageTurner.hearing, null, { timeout: 30000 }).catch(() => {});
+  const h = await page.evaluate(() => window.pageTurner.hearing);
+  await page.click('#hearClose').catch(() => {});
+  await page.waitForFunction(() => window.pageTurner.mode === 'idle', null, { timeout: 10000 }).catch(() => {});
+  return h ? h.seconds : null;
+}
 
 (async () => {
   if (!fs.existsSync(WAV)) { console.log('FAIL  make the fast recording first (see the top of this file)'); process.exit(1); }
@@ -56,6 +67,7 @@ const info = (page) => page.$eval('#lessonInfo', (e) => e.textContent);
   let a = await open(dir);
   const before = await a.page.evaluate(() => window.pageTurner.tempo);
   check('the sheet music starts at its printed tempo', before && before.scale === 1, JSON.stringify(before));
+  const heard1 = await hearSeconds(a.page);
   await session(a.page, 75);
   const t0 = Date.now();
   await a.page.waitForFunction(() => window.pageTurner.tempo && window.pageTurner.tempo.scale !== 1 && window.pageTurner.mode === 'idle', null, { timeout: 300000 }).catch(() => {});
@@ -71,6 +83,8 @@ const info = (page) => page.$eval('#lessonInfo', (e) => e.textContent);
   a = await open(dir);
   const kept = await a.page.evaluate(() => window.pageTurner.tempo);
   check('kept after a reload', kept.scale === made.tempo.scale, `${kept.scale}`);
+  const heard2 = await hearSeconds(a.page);
+  check('Hear the music plays at that tempo too', heard1 > 0 && heard2 > 0 && Math.abs(heard1 / heard2 / kept.scale - 1) < 0.03, `${heard1 && heard1.toFixed(1)} s, now ${heard2 && heard2.toFixed(1)} s`);
   const second = await session(a.page, page2 + 25);
   const turn = second.turns.find((t) => t.page === 2);
   check('page 2 comes a little before its first bar', turn && turn.time < page2 && turn.time > page2 - 3, turn ? `${(turn.time - page2).toFixed(2)} s` : 'no turn');
