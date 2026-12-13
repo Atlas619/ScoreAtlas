@@ -19,6 +19,10 @@ export const TEMPO_SETTINGS = {
   window: 4, // seconds of following in one measure
   step: 2, // seconds between windows
   minWindows: 5, // fewer than this: no measure for the session (about 12 s of following)
+  // the share of the session the windows cover (windows x step over its length): under this the follower was mostly
+  // lost or unsure, and what it was sure of may be the wrong place (public set: a Beethoven sonata followed 39% right
+  // at the default tempo read 0.35x for 2.3x, covering 20%; every reading covering 25% or more was within about 20%)
+  minShare: 0.25,
   jump: 4, // seconds of the reference the follower may move on between two looks (a catch-up jump); more: a restart
   trim: 0.2, // the share of windows left out at each end
   back: 0.3, // seconds of the reference the follower may step back (a small correction) inside a window
@@ -31,7 +35,7 @@ export const TEMPO_SETTINGS = {
 
 // time: each logged frame's time (s); pos: the follower's lesson frame when sure, else -1; n: frames logged;
 // frameRate: lesson frames a second; keep(j): false for lesson frames not to count (e.g. a taught section).
-// Returns { windows, ratio } (ratio = reference seconds per second played) or null.
+// Returns { windows, share, ratio } (ratio = reference seconds per second played) or null.
 export function playedPace(time, pos, n, frameRate = 50, keep = null, cfg = TEMPO_SETTINGS) {
   if (!n) return null;
   // the place every cfg.sample seconds (null where the log has a gap)
@@ -60,12 +64,14 @@ export function playedPace(time, pos, n, frameRate = 50, keep = null, cfg = TEMP
     ratios.push(moved / (seconds * frameRate));
   }
   if (ratios.length < cfg.minWindows) return null;
+  const share = (ratios.length * cfg.step) / Math.max(time[n - 1] - time[0], 1e-9);
+  if (share < cfg.minShare) return null;
   // a trimmed mean (the middle 60%): catch-up jumps make the windows' ratios come in two kinds (one jump or two), whose
   // median is off; held chords and wrong jumps fall in the trimmed ends
   ratios.sort((x, y) => x - y);
   const cut = Math.floor(ratios.length * cfg.trim), mid = ratios.slice(cut, ratios.length - cut);
   const ratio = mid.reduce((a, b) => a + b, 0) / mid.length;
-  return { windows: ratios.length, ratio: Math.round(ratio * 1000) / 1000 };
+  return { windows: ratios.length, share: Math.round(Math.min(1, share) * 100) / 100, ratio: Math.round(ratio * 1000) / 1000 };
 }
 
 // current: the scale the sheet music is made at now; history: the pianist's pace in the last sessions, each as a

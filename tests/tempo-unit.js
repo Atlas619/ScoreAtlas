@@ -48,6 +48,12 @@ r = playedPace(L.time, L.pos, L.n, R);
 check("restarts every 30 s: the pace while playing", r && Math.abs(r.ratio - 1.8) < 0.05, JSON.stringify(r));
 
 // the scale the sheet music is made at, from the measured pace of the last sessions (pace x the scale then)
+// 8. a session the follower was mostly lost in: what it was sure of (here 20 s of 3 minutes) may be the wrong place
+L = log(180, (t) => (t >= 60 && t < 80 ? Math.round(0.35 * R * t) : -1));
+check("mostly lost: no pace (under a quarter of the session)", playedPace(L.time, L.pos, L.n, R) === null);
+L = log(180, (t) => (t >= 60 && t < 120 ? Math.round(2 * R * t) : -1));
+r = playedPace(L.time, L.pos, L.n, R);
+check("a third of the session followed: its pace, and the share", r && Math.abs(r.ratio - 2) < 0.02 && r.share >= 0.25 && r.share < 0.4, JSON.stringify(r));
 check("first session at 2x: made at 2", nextScale(1, [2]) === 2);
 check("within 25% of the scale now: kept", nextScale(2, [2.2, 2.1]) === 2 && nextScale(1, [1.2]) === 1 && nextScale(1, [0.85]) === 1);
 check("the median of the last sessions", nextScale(1, [2, 1.9, 2.4, 0.7, 2.1]) === 2);
