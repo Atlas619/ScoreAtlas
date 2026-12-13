@@ -38,6 +38,9 @@ check("D.C. al Fine (sound marks)", order([{}, { raw: sound('fine="yes"') }, {},
 check("D.C. al Fine (words only)", order([{}, { marks: dir("<words>Fine</words>") }, {}, { marks: dir("<words>D.C. al Fine</words>") }]), [1, 2, 3, 4, 1, 2]);
 check("D.C. with repeats skipped after the jump", order([{ marks: fwd }, { end: back() }, { raw: sound('dacapo="yes"') }]), [1, 2, 1, 2, 3, 1, 2, 3]);
 check("D.S. al Coda", order([{}, { marks: dir("<segno/>") + sound('segno="s"') }, { raw: sound('tocoda="c"') }, { raw: sound('dalsegno="s"') }, { marks: dir("<coda/>") + sound('coda="c"') }, {}]), [1, 2, 3, 4, 2, 3, 5, 6]);
+check("To Coda with the coda sign not read: the coda starts after the D.S.", order([{}, { marks: dir("<segno/>") + sound('segno="s"') }, { marks: dir("<words>To Coda</words>") }, {}, { raw: sound('dalsegno="s"') }, {}, {}]), [1, 2, 3, 4, 5, 2, 3, 6, 7]);
+check("only the To Coda sign read: still the bar after the D.S.", order([{}, { marks: dir("<segno/>") + sound('segno="s"') }, { marks: dir("<words>To Coda</words>") + dir("<coda/>") + sound('coda="c"') }, { raw: sound('dalsegno="s"') }, {}]), [1, 2, 3, 4, 2, 3, 5]);
+check("D.S. al Coda read with its D lost", order([{}, { marks: dir("<segno/>") + sound('segno="s"') }, { marks: dir("<words>To Coda</words>") }, { marks: dir("<words>‘ .S. lCod</words>") }, {}]), [1, 2, 3, 4, 2, 3, 5]);
 check("al Fine with the Fine not read: stop at the repeat sign", order([{ marks: fwd }, { end: back() }, {}, { marks: dir("<words>Da Capo a ine</words>") }]), [1, 2, 1, 2, 3, 4, 1, 2]);
 
 // Reading notes: chords, two voices (backup), ties, rests
