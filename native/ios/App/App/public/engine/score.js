@@ -210,6 +210,18 @@ export function playOrder(score) {
     while (j < n && !(M[j].ending && M[j].ending.stop && j >= i)) j++;
     for (let k = i; k <= Math.min(j, n - 1); k++) endingOf[k] = M[i].ending.numbers;
   }
+  // Written endings always send the player back: one of them ends with a repeat sign (or a D.C./D.S.). Brackets a reader
+  // took for endings where there are none (an 8va line, a tuplet bracket) have no repeat sign and would make whole
+  // passages be skipped, so a group of endings without one is ignored.
+  for (let a = 0; a < n; ) {
+    if (!endingOf[a]) { a++; continue; }
+    let b = a;
+    while (b + 1 < n && endingOf[b + 1]) b++;
+    let back = false;
+    for (let k = a; k <= b; k++) if (M[k].backward || M[k].dacapo || M[k].dalsegno) back = true;
+    if (!back) for (let k = a; k <= b; k++) endingOf[k] = null;
+    a = b + 1;
+  }
   const lastEnding = new Array(n).fill(0);
   for (let i = 0; i < n; i++) {
     if (!endingOf[i]) continue;

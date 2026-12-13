@@ -180,7 +180,7 @@ async function openPdf(data, name) {
     updateLessonInfo();
     updateButtons();
     applyRead(key); // sheet music the reader brought back while this piece was closed
-    relayout(key).then(() => refitMeters(key)).then(() => resound(key)).then(() => writtenNotes(key)); // bar boxes found by an older version: find them again
+    relayout(key).then(() => refitMeters(key)).then(() => reorder(key)).then(() => resound(key)).then(() => writtenNotes(key)); // bar boxes found by an older version: find them again
     loadLesson(`${key}|bookmarks`).then((b) => { if (state.key === key) { bookmarks = (b && b.list) || []; pager?.update(); } }, () => {});
   }
   return true;
@@ -718,6 +718,8 @@ window.pageTurner = {
   // the sheet music's bar lengths as followed (bars read too long fitted to the meter, 1.2.1), for tests
   // the tempo the sheet music is made at (1: as printed; engine/tempo.js, 1.2.3), for tests
   get tempo() { const sec = scoreSectionOf(); return sec ? { scale: sec.tempoScale || 1, taughtAt: sec.taughtAt || 0 } : null; },
+  // the played order's length and whether it was made with endings checked (1.2.3.1), for tests
+  get played() { const sec = scoreSectionOf(); return sec && sec.order ? { length: sec.order.length, endings: !!sec.endings, taughtAt: sec.taughtAt || 0 } : null; },
   get meters() { const sec = scoreSectionOf(); return sec ? { fitted: !!sec.meters, taughtAt: sec.taughtAt || 0, quarters: (sec.barInfo || []).map((b) => b.quarters) } : null; },
   get scoreVoiceTag() { const sec = scoreSectionOf(); return sec ? sec.voiceTag || 0 : null; },
   get followBar() { return follower && follower.status === "following" && follower.lesson.played[follower.position] >= 0 ? follower.lesson.measure[follower.position] : null; },
@@ -2042,6 +2044,7 @@ async function addScore(bytes, name, options = {}) {
       readByApp: !!(options.readByApp || (options.readByApp === undefined && sec0ReadByApp(bytes))),
       layoutVersion: LAYOUT_VERSION,
       meters: 1, // bar lengths fitted to the meter (1.2.1)
+      endings: 1, // ending brackets without a repeat sign ignored (1.2.3.1)
       partList: full.parts.map((p) => ({ name: p.name, staves: p.staves, notes: p.notes, bars: p.bars, along: p.along })),
       // bar numbers as printed on the pianist's pages (they differ from another edition's)
       barInfo: score.measures.map((m, i) => ({ number: anchors ? String(barNo[i]) : m.number, quarters: m.quarters, tempo: m.tempo })),
@@ -3915,6 +3918,20 @@ async function refitMeters(key) {
   try {
     if (!fitMeters(keepParts(readScore(sec.scoreFile), sec.options && sec.options.parts)).fitted) { sec.meters = 1; return; }
     await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp });
+  } catch { /* stays as it was */ }
+}
+
+// Sheet music added before 1.2.3.1 may skip passages: a reader can take an 8va line or a tuplet bracket for a first or
+// second ending, and the play order used to skip bars for it (engine/score.js now ignores endings without a repeat
+// sign). When the order comes out differently now, the sheet music is made again; what was learned from the pianist's
+// playing is labeled with the old order's bars, so it starts afresh (the tempo learned is kept)
+async function reorder(key) {
+  const sec = scoreSectionOf();
+  if (!sec || !sec.scoreFile || !sec.order || sec.endings || mode !== "idle" || state.key !== key) return;
+  try {
+    const now = playOrder(scoreAsFollowed(sec));
+    if (now.length === sec.order.length && now.every((m, i) => m === sec.order[i])) { sec.endings = 1; return; }
+    await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, readByApp: sec.readByApp });
   } catch { /* stays as it was */ }
 }
 
