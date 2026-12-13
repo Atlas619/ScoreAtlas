@@ -21,6 +21,7 @@ import { makeBackup, restoreBackup, shareFile, wavFile, markedPdf } from "./shar
 import { expectedNotes, checkNotes, noteName } from "./engine/notecheck.js";
 import { readScore, keepParts, keepHand, withPageStarts, shiftPages, parsePageStarts, playOrder, suggestParts, timeline, barNumbers, sameBars, fitMeters } from "./engine/score.js";
 import { scoreSection, SCORE_SETTINGS, soundTag } from "./engine/scorelesson.js";
+import { playedPace, nextScale } from "./engine/tempo.js";
 import { findMeasures, findMeasuresByCount, systemCounts, systemsOnPage, staffInkInBoxes } from "./engine/layout.js";
 import { solveBarNumbers, barMap, printedToReading, readingToPrinted, repairBars } from "./engine/barnumbers.js";
 import { MeasureMarker } from "./engine/marker.js";
@@ -537,7 +538,7 @@ function handLesson(hand) {
   if (handCache.has(key)) return handCache.get(key);
   const score = keepHand(scoreOf(sec), hand);
   if (!score.measures.some((m) => m.notes.length)) throw new Error(`the sheet music has no ${hand}-hand notes`);
-  const hs = scoreSection(score);
+  const hs = scoreSection(score, sec.tempoScale > 0 && sec.tempoScale !== 1 ? { ...SCORE_SETTINGS, tempoScale: sec.tempoScale } : SCORE_SETTINGS);
   for (const k of ["layout", "measures", "pages", "name", "order", "scoreFile", "options", "partList", "barInfo"]) hs[k] = sec[k];
   hs.hand = hand;
   const lesson = { version: 2, sections: [hs] };
@@ -715,6 +716,8 @@ window.pageTurner = {
   get loop() { return loop ? { ...loop } : null; },
   get zoom() { return { ...zoom }; },
   // the sheet music's bar lengths as followed (bars read too long fitted to the meter, 1.2.1), for tests
+  // the tempo the sheet music is made at (1: as printed; engine/tempo.js, 1.2.3), for tests
+  get tempo() { const sec = scoreSectionOf(); return sec ? { scale: sec.tempoScale || 1, taughtAt: sec.taughtAt || 0 } : null; },
   get meters() { const sec = scoreSectionOf(); return sec ? { fitted: !!sec.meters, taughtAt: sec.taughtAt || 0, quarters: (sec.barInfo || []).map((b) => b.quarters) } : null; },
   get scoreVoiceTag() { const sec = scoreSectionOf(); return sec ? sec.voiceTag || 0 : null; },
   get followBar() { return follower && follower.status === "following" && follower.lesson.played[follower.position] >= 0 ? follower.lesson.measure[follower.position] : null; },
@@ -840,7 +843,7 @@ function updateLessonInfo() {
   const fromScore = sections.find((s) => s.fromScore);
   const taught = sections.filter((s) => !s.fromScore && !s.learned);
   const learnedSecs = sections.filter((s) => s.learned);
-  $("forgetLearnedBtn").hidden = !(learnedSecs.length || ownTakes(fromScore)) || mode !== "idle";
+  $("forgetLearnedBtn").hidden = !(learnedSecs.length || ownTakes(fromScore) || (fromScore && (fromScore.tempoScale || 1) !== 1)) || mode !== "idle";
   const parts = [];
   if (fromScore) {
     const placed = fromScore.layout ? fromScore.layout.filter(Boolean).length : 0;
@@ -861,6 +864,10 @@ function updateLessonInfo() {
     const bars = new Set();
     for (const t of takes) for (let j = 0; j < t.length; j += 10) if (t.measure[j] >= 0) bars.add(t.measure[j]);
     parts.push(`Learned from your playing: ${clock(takes.reduce((n, t) => n + t.length, 0) / FRAME_RATE)} of it, in ${plural(bars.size, "bar")}.`);
+  }
+  if (fromScore && (fromScore.tempoScale || 1) !== 1) {
+    const first = (fromScore.barInfo || []).find((b) => b.tempo > 0);
+    parts.push(`At your tempo, learned from your playing (about ${Math.round((first ? first.tempo : 90) * fromScore.tempoScale)} quarter notes a minute).`);
   }
   if (!state.pdf) el.textContent = "";
   else el.textContent = parts.length ? parts.join(" ") : "This piece has no sheet music and hasn't been taught yet.";
@@ -1205,6 +1212,7 @@ function finishPractice() {
   renderReport();
   setReport(true);
   learnTakes(practice, sec, key).catch((err) => console.warn("learning failed", err));
+  learnTempo(practice, sec, key).catch((err) => console.warn("learning the tempo failed", err));
   learnTranslationFrom(practice);
   // On a device that hears notes fast (several times real time), the notes are checked by themselves after a session
   // of at least a minute: the evidence for correcting misread notes (correctFromPlaying) builds up without asking
@@ -1266,6 +1274,35 @@ async function learnFrom(log, sec, key) {
     await saveLesson(`${key}|own`, { scoreTag: sec.taughtAt, takes });
     if (state.key === key) { own = { key, tag: sec.taughtAt, takes }; updateLessonInfo(); }
   }
+}
+
+// Your tempo (engine/tempo.js, 1.2.3): sheet music is made at its printed tempo (90 quarter notes a minute when none is
+// printed), often far from how the piece is played. After each session the app measures how fast the pianist moved
+// through the sheet music where it was sure of the place; when the last sessions settle more than 25% away from the
+// tempo the sheet music is made at, it is made again at the pianist's tempo, keeping what was learned (takes, notes
+// corrected). Not with one hand (a different reference), and only with Learn from my playing on.
+async function learnTempo(log, sec, key) {
+  if (!settings.learn || !sec || !sec.scoreFile || sessionHands !== "both" || !log || !log.lesson || !log.lesson.played) return;
+  const played = log.lesson.played;
+  const pace = playedPace(log.time, log.pos, log.n, FRAME_RATE, (j) => played[j] >= 0);
+  if (!pace) return;
+  const now = sec.tempoScale || 1;
+  const kept = await loadLesson(`${key}|tempo`).catch(() => null);
+  const history = [...(kept && kept.scoreTag === sec.taughtAt ? kept.history : []), Math.round(pace.ratio * now * 100) / 100].slice(-10);
+  await saveLesson(`${key}|tempo`, { scoreTag: sec.taughtAt, history });
+  const next = nextScale(now, history);
+  if (next === now) return;
+  // made again once the look back over the session is done and the app is idle, if the sheet music is still the same
+  while (learningTakes || mode !== "idle") await new Promise((r) => setTimeout(r, 500));
+  if (state.key !== key || scoreSectionOf() !== sec) return;
+  await addScore(sec.scoreFile, sec.name, { ...sec.options, tempoScale: next, quiet: true, keepLearned: true, readByApp: sec.readByApp });
+  const made = scoreSectionOf();
+  if (made && made !== sec && (made.tempoScale || 1) === next) toast("Following at your tempo now: the sheet music was made again at the pace you play it.", 4500);
+}
+function retagTempo(key, from, to) {
+  loadLesson(`${key}|tempo`).then((t) => {
+    if (t && t.scoreTag === from) return saveLesson(`${key}|tempo`, { ...t, scoreTag: to });
+  }).catch(() => {});
 }
 
 function setReport(open) {
@@ -1992,11 +2029,15 @@ async function addScore(bytes, name, options = {}) {
     }
     setStatus("Learning how the music sounds…");
     await breathe();
-    const section = scoreSection(score, SCORE_SETTINGS);
+    // the pianist's tempo learned from their playing (engine/tempo.js): kept while the same file is made again
+    const before0 = scoreSectionOf();
+    const sameFile = !!(before0 && before0.scoreFile === bytes);
+    const tempoScale = options.tempoScale > 0 ? options.tempoScale : sameFile ? before0.tempoScale || 1 : 1;
+    const section = scoreSection(score, tempoScale !== 1 ? { ...SCORE_SETTINGS, tempoScale } : SCORE_SETTINGS);
     Object.assign(section, {
       layout, rests, measures: score.measures.length, pages: score.pages, name,
       order: Int16Array.from(playOrder(score)), // played-order index -> measure, for the highlight
-      scoreFile: bytes, options: { parts: options.parts || null, pageStarts: byBars ? options.pageStarts : [], firstPage, printedCounts: options.printedCounts || null, fixes: options.fixes || null },
+      scoreFile: bytes, options: { parts: options.parts || null, pageStarts: byBars ? options.pageStarts : [], firstPage, printedCounts: options.printedCounts || null, fixes: options.fixes || null, tempoScale: tempoScale !== 1 ? tempoScale : undefined },
       barAnchors: anchors,
       readByApp: !!(options.readByApp || (options.readByApp === undefined && sec0ReadByApp(bytes))),
       layoutVersion: LAYOUT_VERSION,
@@ -2020,6 +2061,9 @@ async function addScore(bytes, name, options = {}) {
       own.tag = section.taughtAt;
       saveLesson(`${state.key}|own`, { scoreTag: section.taughtAt, takes: own.takes }).catch(() => {});
     } else if (!keepLearned) forgetLesson(`${state.key}|own`).catch(() => {});
+    // the pace measured in earlier sessions belongs to this file's tempo markings: kept with it, forgotten with another
+    if (sameFile) retagTempo(state.key, before0.taughtAt, section.taughtAt);
+    else forgetLesson(`${state.key}|tempo`).catch(() => {});
     setStatus(null);
     updateLessonInfo();
     updateButtons();
@@ -2102,6 +2146,10 @@ $("forgetLearnedBtn").addEventListener("click", async () => {
   ownGen++;
   await forgetLesson(`${key}|own`).catch(() => {});
   if (own && own.key === key) own = { key, tag: null, takes: [] };
+  await forgetLesson(`${key}|tempo`).catch(() => {});
+  const sec = scoreSectionOf();
+  if (sec && sec.scoreFile && (sec.tempoScale || 1) !== 1 && state.key === key)
+    await addScore(sec.scoreFile, sec.name, { ...sec.options, tempoScale: 1, quiet: true, keepLearned: true, readByApp: sec.readByApp });
   updateLessonInfo();
   toast("Forgot what it learned from your playing. Following uses the sheet music again.", 3500);
 });

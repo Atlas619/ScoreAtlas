@@ -19,10 +19,47 @@ Team into it, and their local copy then conflicts with our changes when they pul
 0.1.1 · Test 3 (Teach and Follow) 0.2 · Test 4 (practice mode) 0.2.1 · Test 5 (sections) 0.2.2 · Test 6 (fixes)
 0.2.2.1 · Test 7 (sheet music) 0.3 · Test 8 0.3.1 · Test 9 0.3.2 and its fixes 0.3.2.1 · Test 10 0.3.3 · Test 11
 (library, Pencil, display, offline) 0.4 · Test 12 (design pass) 0.4.0.1 · Test 13 0.4.1 · Test 14 0.4.2 · Test 15
-(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · **1.2.2** (the notes vouch for the place while following by notes; iPad 1.2.2 build 24; current, not uploaded: the owner uploads when they say; 1.1–1.2.1 were never uploaded). The "Test N" entries below are those releases.
+(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · 1.2.2 (the notes vouch for the place while following by notes; iPad 1.2.2 build 24) · **1.2.3** (your tempo: the sheet music made again at the pace the pianist plays it; iPad 1.2.3 build 25; current, not uploaded: the owner uploads when they say; 1.1–1.2.2 were never uploaded). The "Test N" entries below are those releases.
 
 ## Status
 
+- **1.2.3 (your tempo, iPad 1.2.3 build 25, 2026-12-13; not uploaded):** found during the owner's "make following as
+  good as possible" weekend (lab notes NOTES6 in Drive). Readings without a tempo mark (both owner pieces; Audiveris
+  rarely exports one) were synthesized at 90 quarter notes a minute; the owner plays Encourage One Another about 2.1–2.4x
+  and the Schumann about 1.3–1.5x that (answer keys, `tools/tempo.mjs` in the lab), so the follower trailed. **Shipped:
+  `engine/tempo.js`**: `playedPace(time, pos, n, frameRate, keep)` measures, after a session, how fast the follower moved
+  through the reference where it was sure (samples every 0.5 s, 4 s windows every 2 s, every sample sure, catch-up jumps
+  up to 4 s of the reference per 0.5 s counted (the follower creeps at about its own pace and catches up by small jumps:
+  without them EOA at 90 read 1.1x, with them 2.0–2.4x), back at most 0.3 s, at least 1 s moved; trimmed mean of the
+  middle 60%; at least 5 windows covering `minShare` 0.25 of the session: on the public set a Beethoven sonata followed
+  39% right read 0.35x for its real 2.3x from 20% of the session, every reading covering a quarter or more was within
+  about 20%); `nextScale(current, history)`: the median of the last 5 sessions (each pace × the scale it was followed
+  at), clamped 0.5–3, changed only when 1.25x away. `timeline(score, order, 90, scale)`, `scoreSection` settings
+  `tempoScale` (section.tempoScale). App: `learnTempo` after each session (Learn from my playing on, both hands, sheet
+  music frames only) keeps `<key>|tempo` { scoreTag, history (last 10) }; when the scale changes, waits for the look
+  back (takes) and idle, then `addScore(..., { tempoScale, keepLearned })` (takes and corrected notes kept, `retagTempo`);
+  the scale stays in the options for the same file, another file forgets it; one hand made at the same scale; Forget
+  what it learned resets it (and remakes at 1); the Piece panel says "At your tempo, learned from your playing (about N
+  quarter notes a minute)"; `pageTurner.tempo`. sw.js cache v21. `tools/synth_wav.mjs` takes a tempo scale (4th
+  argument) and adds a faint hiss (without it the noise learner took a clean WAV for silence). Measured (connected %
+  right): **owner memos with the tempo learned from the OTHER memos** by sound: Schumann p2 59.4 → 63.7, new 59.5 →
+  66.5, p1 64.9 → 67.2; by notes (+ vouching): p2 71.2 → 74.0, new 78.5 → 79.1, p1 77.0 → 78.4 (pooled 75.1 → 76.9);
+  EOA with the reference at 180 (what a session teaches): by sound pooled 55.8 → 71.9 (t1 67.4 → 71.7, t2 55.9 → 61.3,
+  t3 58.2 → 81.8, t4 52.2 → 71.3, t5 45.3 → 81.3), by notes t1 76.1 → 80.4, t2 74.8 → 80.2, t3 81.8 → 87.3, t4 66.1
+  → 80.0, t5 73.3 → 88.0. **Public set (50 pieces, run-throughs, tempo learned from a first run)**: marks ignored (as a
+  reading without them) 89.9 → 91.6 (15 better, 5 worse: Chopin Sonata 2/4 55 → 89, Liszt S145/2 72 → 99, Ballade 1
+  80 → 97; Chopin op. 10/2 96 → 84 at a correct 1.92x); marks kept 92.8 → 93.5 (4 better, 2 worse: Mozart 12-1 87 → 85 and 12-3 91 → 89). Synthetic suites unchanged by construction
+  (scale 1 until learned): score-eval 34/34, learn-takes 9/9, meters 5/5, run-tests 33/33. Tests `tests/tempo-unit.js`
+  (21), `tests/tempo-learn.cjs` (Warm-ups played at 1.6x, `tests/output/scores/warmups_fast.wav` made by
+  `node tools/synth_wav.mjs samples/warm-ups.musicxml tests/output/scores/warmups_fast.wav 100 1.6`: learned 1.6x,
+  takes kept, panel line, kept after a reload, page 2 on time, Forget, learn off). **Measured, not shipped:** ADAPT
+  (tracker step costs eased when the follower's own 2 s pace is high, no learning): EOA pooled 55.8 → 61.6, Schumann
+  61.6 → 63.3, but on top of the right tempo 71.9 → 70.5; a starting tempo guessed from how busy the music is (public
+  fit: tempo = 242.3 × onsets per quarter^−0.764; EOA 240, Schumann 172): EOA 68.1, Schumann 65.9 pooled by sound, but
+  it would remake the test pieces (143) and the Warm-ups (184, its recording is at 90) and it was fit on performance
+  tempos (practice is slower): public test pending; a tempo per bar learned from the follower's path (Schumann's
+  tempo varies 1.07–2.0x by 30-bar block, the same in every memo): by notes pooled 76.9 → 78.4–78.5, by sound 65.7 →
+  65.6: not built into the app yet.
 - **1.2.2 (the notes vouch for the place, iPad 1.2.2 build 24, 2026-12-13; not uploaded):** from the owner's "make
   following as good as possible" weekend (2026-12-12/13; lab notes NOTES6 in Drive "ScoreAtlas/Lab (Claude)"). **Shipped:
   `FOLLOW_SETTINGS.notes.vouch` 0.5** (Listen for notes only): when the last look put ≥ half of the note belief near
@@ -1081,6 +1118,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `hearing.js`: the "Hearing" note display.
   - `trouble.js`: `troubleSpots(sessions, count)` and `troubleText` (see Test 16).
   - `belief.js`: several guesses kept alive while following (see 1.0).
+  - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3).
   - `hindsight.js`: Learn from my playing since 1.1 (takes by hindsight, `keepTakes`); `learn.js`: the 0.7 version (no longer called). `translate.js` (off), `autocorrect.js`, `notes.js` (tests only): see 0.8.
   - `notecheck.js`: wrong-note detection. `expectedNotes(bars, measures)` times the written notes from the bar entry
     times; `checkNotes(expected, heard)`: written and heard chords lined up by dynamic programming (`alignTimes`, so
@@ -1100,7 +1138,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v20`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v21`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1195,6 +1233,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     time signatures and bars fitted to the meter.
   - `NODE_PATH="$(npm root -g)" node tests/meters.cjs`: a reading with a bar too long is followed with it fitted; a
     piece added before 1.2.1 is made again once when opened.
+  - `node tests/tempo-unit.js` and `NODE_PATH="$(npm root -g)" node tests/tempo-learn.cjs`: the tempo learned from
+    playing (the pace measure and scale rule; in the browser, the Warm-ups played at 1.6x, see 1.2.3).
   - `python3 tools/make_test_scores.py tests/output/scores`: the A A B A piece written with repeats (3 pages) and with
     D.C. al Fine (2 pages) as MusicXML and PDF, and a performance of the sample score. Then run Audiveris on the PDFs
     into `tests/output/scores/omr/` and `node tests/score-eval.js` (follow the A A B A performances from the scores and
