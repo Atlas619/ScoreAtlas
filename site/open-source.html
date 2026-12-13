@@ -32,8 +32,8 @@ at <a href="https://github.com/Audiveris/audiveris/tree/5.9.0">github.com/Audive
 as a separate program, built with a few changes of ours: one optional library Audiveris doesn't use for exporting
 is left out, a one-line fix stops a crash on some tempo markings (in <code>MetronomeInter.java</code>; it made a whole PDF fail to
 read), and our fixes to how it reads scans (octave lines, crashes that stopped a page, the other pages kept when one page
-fails, beams, notes on ledger lines, key signatures with closely packed flats, clefs in the middle of a line, chords that
-were left out of the export). Each fix is a patch file in
+fails, beams, notes on ledger lines, key signatures with closely packed flats, faint note heads, clefs in the middle of a
+line, clefs missing at the start of a line, chords that were left out of the export). Each fix is a patch file in
 <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server/audiveris-patches">server/audiveris-patches</a>, saying what it
 changes and why: the source of our build is Audiveris 5.9.0 plus those files, under the same license. Before Audiveris reads a PDF, ScoreAtlas's own code straightens curved pages and evens out their contrast (scans of bound
 books often have bent staff lines); the program itself is unchanged by that. Exactly how the reader is built and run (the

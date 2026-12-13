@@ -16,7 +16,8 @@ RUN perl -0pi -e 's/if \(ctx\.charIndex == -1\) \{(\s*\/\/ Note not found, let)/
  && grep -q "equalIndex > 0" app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
 # ScoreAtlas's own fixes to Audiveris 5.9.0 (audiveris-patches/, each file says what it fixes; measured on real
 # scans before they were added): octave lines, crashes that stopped a page, the other pages exported when one fails,
-# beam thickness on scans.
+# beam thickness on scans, heads on ledger lines, packed flats, weak heads, clefs inside a line, chords left out of the
+# export, missing opening clefs.
 COPY audiveris-patches/ /build/patches/
 RUN for p in /build/patches/*.patch; do git apply "$p" || exit 1; done
 RUN sed -i "s|^\(\s*\)\[group: 'javax.media', name: 'jai-core'|\1// [group: 'javax.media', name: 'jai-core'|" app/build.gradle \
