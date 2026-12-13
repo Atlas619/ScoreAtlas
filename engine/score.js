@@ -193,6 +193,8 @@ function markWords(m, w) {
   const t = w.toLowerCase().replace(/\s+/g, " ");
   if (/\bd\.? ?c\.?\b|da capo/.test(t)) m.dacapo = true;
   if (/\bd\.? ?s\.?\b|dal segno/.test(t)) m.dalsegno = true;
+  // "D.S. al Coda" with the D lost to the reader (Count on Me's "' .S. lCod")
+  else if (/(^|[^a-z])\.? ?s\. ?a?l ?cod/.test(t)) m.dalsegno = true;
   if (/to coda|al coda/.test(t) && !/\bd\.? ?[cs]\.?\b|da capo|dal segno/.test(t)) m.tocoda = true;
   if (/^fine\b/.test(t.trim())) m.fine = true;
   // "D.C. al Fine" (text reading sometimes garbles it, e.g. "Da Capo a ine")
@@ -244,7 +246,7 @@ export function playOrder(score) {
   let stopAfterJumpAt = -1;
 
   const order = [];
-  let i = 0, pass = 1, repeatStart = 0, jumped = false, guard = 0;
+  let i = 0, pass = 1, repeatStart = 0, jumped = false, jumpedFrom = -1, guard = 0;
   let backFromRepeat = false;
   while (i < n && guard++ < 20 * n + 100) {
     const m = M[i];
@@ -264,10 +266,18 @@ export function playOrder(score) {
     if (m.backward) { pass = 1; repeatStart = i + 1; }
     if (m.fine && jumped) break;
     if (jumped && i === stopAfterJumpAt) break;
-    if (m.tocoda && jumped && codaAt > i) { i = codaAt; continue; }
-    if ((m.dacapo || m.dalsegno) && !jumped) {
+    if (m.tocoda && jumped) {
+      // the coda is the last coda sign after the D.S. / D.C.; a reader often misses that sign, and the coda then
+      // starts right after the D.S. / D.C. bar (where it is written in nearly every score)
+      const to = codaAt > jumpedFrom ? codaAt : jumpedFrom + 1;
+      if (to > i && to < n) { i = to; continue; }
+    }
+    // a D.S. whose segno wasn't read isn't taken (not to the start: that would turn back to page 1 while the pianist
+    // goes back to the segno; until 1.2.3.1 no reading had a segno at all, see audiveris-patches/13)
+    if ((m.dacapo || (m.dalsegno && segnoAt >= 0)) && !jumped) {
       jumped = true;
-      const to = m.dacapo ? 0 : segnoAt >= 0 ? segnoAt : 0;
+      jumpedFrom = i;
+      const to = m.dacapo ? 0 : segnoAt;
       if (m.alFine && !anyFine) stopAfterJumpAt = M.findIndex((x, k) => k >= to && k < i && (x.backward || x.finalBar));
       i = to;
       pass = 1;
