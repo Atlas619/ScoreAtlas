@@ -77,7 +77,7 @@ export const FOLLOW_SETTINGS = {
     // the notes fit there, a poor sound match (pedal, a dense passage) doesn't make it unsure or lost (0: off). The look
     // must come `vouchAfter` seconds after the last restart, pause or jump (before that, its notes belong elsewhere) and
     // at most `vouchFresh` seconds ago.
-    vouch: 0,
+    vouch: 0.5,
     vouchAfter: 2.5,
     vouchFresh: 2.5,
     votes: 1, // ... in this many updates in a row
