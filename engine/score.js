@@ -268,7 +268,8 @@ export function playOrder(score) {
 
 // Seconds for each played measure at the written tempo (quarter notes per minute; 90 if none is written),
 // and every note's start and end in seconds
-export function timeline(score, order, defaultTempo = 90) {
+export function timeline(score, order, defaultTempo = 90, scale = 1) {
+  // scale: every tempo multiplied (the sheet music made at the pianist's own tempo, engine/tempo.js)
   let tempo = defaultTempo;
   const starts = new Float64Array(order.length + 1);
   const notes = [];
@@ -276,7 +277,7 @@ export function timeline(score, order, defaultTempo = 90) {
   order.forEach((mi, k) => {
     const m = score.measures[mi];
     if (m.tempo > 0) tempo = m.tempo;
-    const q = 60 / tempo;
+    const q = 60 / (tempo * scale);
     starts[k] = t;
     for (const note of m.notes) notes.push({ midi: note.midi, t0: t + note.start * q, t1: t + (note.start + note.length) * q, played: k });
     t += Math.max(m.quarters, 0.25) * q;
@@ -285,7 +286,7 @@ export function timeline(score, order, defaultTempo = 90) {
   return { starts, notes, tempoAt: (k) => {
     let tp = defaultTempo;
     for (let j = 0; j <= k; j++) if (score.measures[order[j]].tempo > 0) tp = score.measures[order[j]].tempo;
-    return tp;
+    return tp * scale;
   } };
 }
 
