@@ -97,13 +97,37 @@ export const TEMPO_TRIES = {
   scales: [0.5, 0.7, 1.4, 2, 2.8], // ties go to the first
   maxSeconds: 600, // the session's last minutes replayed (each try replays them once)
   frameRate: 50,
+  // When no try covers enough of the session (the owner's long Schumann memos: practice with many restarts), the
+  // measures taken without that guard (the session itself and each try) still count when two or more of them agree:
+  // within `tol` of each other, each from at least `minWindows` windows; the agreeing group with the most windows wins
+  // (its window-weighted mean). null: off.
+  agree: { minWindows: 5, tol: 0.15 },
 };
+
+// cands: [{ windows, ratio }] (ratio in the written tempo's scale). The biggest group (by windows) of two or more
+// measures within cfg.tol of each other, or null. Returns { windows, ratio, n }.
+export function agreeingPace(cands, cfg = TEMPO_TRIES.agree) {
+  if (!cfg) return null;
+  const c = cands.filter((x) => x && x.windows >= cfg.minWindows && x.ratio > 0);
+  const tol = Math.log(1 + cfg.tol);
+  let best = null;
+  for (const a of c) {
+    const g = c.filter((b) => Math.abs(Math.log(b.ratio / a.ratio)) <= tol);
+    if (g.length < 2) continue;
+    const w = g.reduce((s, b) => s + b.windows, 0);
+    if (!best || w > best.windows) best = { windows: w, ratio: g.reduce((s, b) => s + b.windows * b.ratio, 0) / w, n: g.length };
+  }
+  if (best) best.ratio = Math.round(best.ratio * 1000) / 1000;
+  return best;
+}
 
 // log: { n, time (Float64Array), chroma, onset (12 numbers a frame), sound (1: music), flag (1: speech or the metronome:
 // left out by the follower) }; makeSection(scale): the sheet music made at that scale (a section with `played`);
-// makeFollower(section): a new follower on it. Returns { best: { scale, windows, ratio } or null, tries: [...] }, ratio
-// in the written tempo's scale (as the history nextScale reads).
-export function tryTempos(log, makeSection, makeFollower, cfg = TEMPO_TRIES, paceCfg = TEMPO_SETTINGS) {
+// makeFollower(section): a new follower on it; own: the session's own measure at the scale it was followed with (1),
+// taken without the share guard ({ windows, ratio } or null). Returns { best: { scale, windows, ratio } or null,
+// tries: [...] }, ratio in the written tempo's scale (as the history nextScale reads); best.scale "agree" when it
+// comes from measures agreeing (cfg.agree).
+export function tryTempos(log, makeSection, makeFollower, cfg = TEMPO_TRIES, paceCfg = TEMPO_SETTINGS, own = null) {
   const n = log.n;
   const tries = [];
   let best = null;
@@ -121,9 +145,16 @@ export function tryTempos(log, makeSection, makeFollower, cfg = TEMPO_TRIES, pac
       time[k] = log.time[i];
       pos[k] = fol.status === "following" && !fol.unsure && sec.played[fol.position] >= 0 ? fol.position : -1;
     }
-    const pace = playedPace(time, pos, m, cfg.frameRate, (j) => sec.played[j] >= 0, paceCfg);
-    tries.push({ scale, windows: pace ? pace.windows : 0, pace: pace ? pace.ratio : null });
+    const keep = (j) => sec.played[j] >= 0;
+    const pace = playedPace(time, pos, m, cfg.frameRate, keep, paceCfg);
+    const open = cfg.agree ? playedPace(time, pos, m, cfg.frameRate, keep, { ...paceCfg, minShare: 0 }) : null;
+    tries.push({ scale, windows: pace ? pace.windows : 0, pace: pace ? pace.ratio : null, open: open ? { windows: open.windows, ratio: open.ratio } : null });
     if (pace && (!best || pace.windows > best.windows)) best = { scale, windows: pace.windows, ratio: Math.round(pace.ratio * scale * 1000) / 1000 };
+  }
+  if (!best && cfg.agree) {
+    const cands = [own, ...tries.map((t) => (t.open ? { windows: t.open.windows, ratio: t.open.ratio * t.scale } : null))];
+    const ag = agreeingPace(cands, cfg.agree);
+    if (ag) best = { scale: "agree", windows: ag.windows, ratio: ag.ratio, agree: ag.n };
   }
   return { best, tries };
 }
