@@ -16,7 +16,8 @@ async function open(dir) {
     viewport: { width: 1032, height: 1376 },
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${WAV}%noloop`],
   });
-  await ctx.addInitScript(() => { try { localStorage.setItem('pt-test-sample', '1'); } catch {} });
+  // the session teaches no tempo by itself (pt-test-notempo): played 3x it sometimes measures one, then nothing is tried
+  await ctx.addInitScript(() => { try { localStorage.setItem('pt-test-sample', '1'); localStorage.setItem('pt-test-notempo', '1'); } catch {} });
   const page = ctx.pages()[0] || (await ctx.newPage());
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
