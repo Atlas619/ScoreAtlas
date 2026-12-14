@@ -21,7 +21,7 @@ import { makeBackup, restoreBackup, shareFile, wavFile, markedPdf } from "./shar
 import { expectedNotes, checkNotes, noteName } from "./engine/notecheck.js";
 import { readScore, keepParts, keepHand, withPageStarts, shiftPages, parsePageStarts, playOrder, suggestParts, timeline, barNumbers, sameBars, fitMeters } from "./engine/score.js";
 import { scoreSection, SCORE_SETTINGS, soundTag } from "./engine/scorelesson.js";
-import { playedPace, nextScale } from "./engine/tempo.js";
+import { playedPace, nextScale, TEMPO_TRIES } from "./engine/tempo.js";
 import { findMeasures, findMeasuresByCount, systemCounts, systemsOnPage, staffInkInBoxes } from "./engine/layout.js";
 import { solveBarNumbers, barMap, printedToReading, readingToPrinted, repairBars } from "./engine/barnumbers.js";
 import { MeasureMarker } from "./engine/marker.js";
@@ -83,6 +83,7 @@ const loopBtn = $("loopBtn"), reportPanel = $("report");
 let historyTab = "session"; // the Practice history panel's tab: session, takes or journal
 let practice = null; // PracticeLog while following with sheet music
 let sessionHands = "both";
+let sessionPage = 1; // the page Follow started on (the tempo tries replay the session from there)
 let lastPlace = null; // where following stood when the last session stopped: { key, played, page } (kept with the piece)
 let lastReport = null; // the most recent session's report
 let loop = null; // { from, to } measure indices of the passage being looped
@@ -608,6 +609,7 @@ async function startFollow() {
   loopState = { endReached: false, quiet: 0, reps: 0, last: null };
   ladder.seen = 0;
   sessionHands = hands;
+  sessionPage = state.page;
   startRecording();
   startNoteListening();
   updateButtons();
@@ -724,6 +726,8 @@ window.pageTurner = {
   get scoreVoiceTag() { const sec = scoreSectionOf(); return sec ? sec.voiceTag || 0 : null; },
   get followBar() { return follower && follower.status === "following" && follower.lesson.played[follower.position] >= 0 ? follower.lesson.measure[follower.position] : null; },
   get lastPlace() { return lastPlace ? { ...lastPlace } : null; },
+  get tempoTries() { return tempoTried ? { ...tempoTried } : null; }, // the last tempo tries (1.2.5)
+  get tempoTrying() { return !!tempoTry; },
   get learned() { return sectionsOf(state.lesson).filter((s) => s.learned).map((s) => s.bars); },
   get replaying() { return replay ? { title: replay.R.title || "Last session", duration: replay.R.duration } : null; },
 };
@@ -1287,19 +1291,77 @@ async function learnTempo(log, sec, key) {
   if (!settings.learn || !sec || !sec.scoreFile || sessionHands !== "both" || !log || !log.lesson || !log.lesson.played) return;
   const played = log.lesson.played;
   const pace = playedPace(log.time, log.pos, log.n, FRAME_RATE, (j) => played[j] >= 0);
-  if (!pace) return;
   const now = sec.tempoScale || 1;
   const kept = await loadLesson(`${key}|tempo`).catch(() => null);
-  const history = [...(kept && kept.scoreTag === sec.taughtAt ? kept.history : []), Math.round(pace.ratio * now * 100) / 100].slice(-10);
-  await saveLesson(`${key}|tempo`, { scoreTag: sec.taughtAt, history });
-  const next = nextScale(now, history);
-  if (next === now) return;
-  // made again once the look back over the session is done and the app is idle, if the sheet music is still the same
+  const mine = kept && kept.scoreTag === sec.taughtAt ? kept : null;
+  if (!pace) { await tryOtherTempos(log, sec, key, sessionPage, mine); return; }
+  const history = [...(mine ? mine.history : []), Math.round(pace.ratio * now * 100) / 100].slice(-10);
+  await saveLesson(`${key}|tempo`, { ...(mine || {}), scoreTag: sec.taughtAt, history });
+  await remakeAtTempo(sec, key, nextScale(now, history));
+}
+// The sheet music made again at the pianist's tempo, once the look back over the session is done and the app is idle,
+// if it is still the same sheet music
+async function remakeAtTempo(sec, key, next) {
+  if (next === (sec.tempoScale || 1)) return;
   while (learningTakes || mode !== "idle") await new Promise((r) => setTimeout(r, 500));
   if (state.key !== key || scoreSectionOf() !== sec) return;
   await addScore(sec.scoreFile, sec.name, { ...sec.options, tempoScale: next, quiet: true, keepLearned: true, readByApp: sec.readByApp });
   const made = scoreSectionOf();
   if (made && made !== sec && (made.tempoScale || 1) === next) toast("Following at your tempo now: the sheet music was made again at the pace you play it.", 4500);
+}
+// Trying other tempos (engine/tempo.js tryTempos, 1.2.5): a session that taught no tempo, on sheet music whose tempo
+// was never learned (made far too slow or too fast, nothing to measure), is followed again in the background
+// (tempoworker.js) with the sheet music made at other tempos; the tempo found becomes the first of the history. Only
+// after a session with 40 seconds of music or more, at most 3 times for the same sheet music; Follow stops it (it is
+// tried again after the next session).
+const TEMPO_TRY_LIMIT = 3;
+let tempoTry = null; // { worker } while trying
+let tempoTried = null; // the last result, for tests: { key, best, tries } or { key, stopped } or { key, error }
+async function tryOtherTempos(log, sec, key, page, mine) {
+  if (mine && mine.history && mine.history.length) return; // a tempo was learned before: the sessions to come refine it
+  if ((sec.tempoScale || 1) !== 1 || tempoTry || typeof Worker === "undefined") return;
+  let sounding = 0;
+  for (let i = 0; i < log.n; i++) sounding += log.sound[i];
+  if (sounding < 40 * FRAME_RATE) return;
+  const tried = (mine && mine.tried) || 0;
+  if (tried >= TEMPO_TRY_LIMIT) return;
+  await saveLesson(`${key}|tempo`, { scoreTag: sec.taughtAt, history: [], tried: tried + 1 });
+  while (learningTakes || mode !== "idle") await new Promise((r) => setTimeout(r, 500));
+  if (state.key !== key || scoreSectionOf() !== sec || tempoTry) return;
+  let score;
+  try {
+    const o = sec.options || {};
+    score = scoreAsFollowed(sec);
+    score = o.pageStarts && o.pageStarts.length ? withPageStarts(score, o.pageStarts, o.firstPage || 1) : shiftPages(score, o.firstPage || 1);
+  } catch { return; }
+  // the session's last minutes (copies: the worker gets them for itself)
+  let from = 0;
+  while (from < log.n - 1 && log.time[from] < log.time[log.n - 1] - TEMPO_TRIES.maxSeconds) from++;
+  const to = log.n;
+  const copy = {
+    n: to - from, time: Float64Array.from(log.time.subarray(from, to)), chroma: log.chroma.slice(from * 12, to * 12),
+    onset: log.onset.slice(from * 12, to * 12), sound: log.sound.slice(from, to), flag: log.flag.slice(from, to),
+  };
+  let worker;
+  try { worker = new Worker(new URL("tempoworker.js", import.meta.url), { type: "module" }); } catch { return; }
+  tempoTry = { worker };
+  const result = await new Promise((resolve) => {
+    let done = false;
+    const finish = (r) => { if (done) return; done = true; clearInterval(watch); worker.terminate(); resolve(r); };
+    // stopped when Follow starts (the device's time is the follower's) or after 15 minutes
+    const started = Date.now();
+    const watch = setInterval(() => { if (mode !== "idle" || Date.now() - started > 15 * 60e3) finish({ stopped: true }); }, 500);
+    worker.onmessage = (e) => finish(e.data);
+    worker.onerror = (e) => { e.preventDefault(); finish({ error: e.message || "the worker failed" }); };
+    worker.postMessage({ score, settings: followSettings(), page, log: copy }, [copy.time.buffer, copy.chroma.buffer, copy.onset.buffer, copy.sound.buffer, copy.flag.buffer]);
+  });
+  tempoTry = null;
+  tempoTried = { key, ...result };
+  if (!result.ok || !result.best) return;
+  if (state.key !== key || scoreSectionOf() !== sec) return;
+  const history = [Math.round(result.best.ratio * 100) / 100];
+  await saveLesson(`${key}|tempo`, { scoreTag: sec.taughtAt, history, tried: tried + 1 });
+  await remakeAtTempo(sec, key, nextScale(1, history));
 }
 function retagTempo(key, from, to) {
   loadLesson(`${key}|tempo`).then((t) => {

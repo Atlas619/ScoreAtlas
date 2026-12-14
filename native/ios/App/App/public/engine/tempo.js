@@ -85,3 +85,45 @@ export function nextScale(current, history, cfg = TEMPO_SETTINGS) {
   const away = m > current ? m / current : current / m;
   return away < cfg.change ? current : Math.round(m * 100) / 100;
 }
+
+// Trying other tempos (1.2.5). A session can teach no tempo at all: with the sheet music made far too slow or too
+// fast (no tempo printed, or a tempo word only), the follower is rarely sure for 4 seconds running, and playedPace has
+// nothing to measure. The session is then followed again, after it, with the sheet music made at other tempos; the
+// tempo whose replay gives the most measured stretches wins, and the pianist's pace is that replay's pace times its
+// scale. Public set (pieces whose first session taught no tempo, 7 pieces): practice right 34.3% -> 56.3%, 5 pieces
+// better, none worse (Beethoven 8-1 9 -> 79, Chopin Sonata 2/4 14 -> 68, Liszt S145/2 29 -> 57); a piece that learns a
+// tempo from its first session is never tried. Runs off the screen's thread (tempoworker.js) in the app.
+export const TEMPO_TRIES = {
+  scales: [0.5, 0.7, 1.4, 2, 2.8], // ties go to the first
+  maxSeconds: 600, // the session's last minutes replayed (each try replays them once)
+  frameRate: 50,
+};
+
+// log: { n, time (Float64Array), chroma, onset (12 numbers a frame), sound (1: music), flag (1: speech or the metronome:
+// left out by the follower) }; makeSection(scale): the sheet music made at that scale (a section with `played`);
+// makeFollower(section): a new follower on it. Returns { best: { scale, windows, ratio } or null, tries: [...] }, ratio
+// in the written tempo's scale (as the history nextScale reads).
+export function tryTempos(log, makeSection, makeFollower, cfg = TEMPO_TRIES, paceCfg = TEMPO_SETTINGS) {
+  const n = log.n;
+  const tries = [];
+  let best = null;
+  if (!n) return { best, tries };
+  let from = 0;
+  while (from < n - 1 && log.time[from] < log.time[n - 1] - cfg.maxSeconds) from++;
+  const m = n - from;
+  for (const scale of cfg.scales) {
+    const sec = makeSection(scale);
+    const fol = makeFollower(sec);
+    const time = new Float64Array(m), pos = new Int32Array(m);
+    for (let k = 0; k < m; k++) {
+      const i = from + k;
+      fol.push({ time: log.time[i], chroma: log.chroma.subarray(i * 12, i * 12 + 12), onset: log.onset.subarray(i * 12, i * 12 + 12), sounding: log.sound[i] === 1, speech: log.flag[i] === 1 });
+      time[k] = log.time[i];
+      pos[k] = fol.status === "following" && !fol.unsure && sec.played[fol.position] >= 0 ? fol.position : -1;
+    }
+    const pace = playedPace(time, pos, m, cfg.frameRate, (j) => sec.played[j] >= 0, paceCfg);
+    tries.push({ scale, windows: pace ? pace.windows : 0, pace: pace ? pace.ratio : null });
+    if (pace && (!best || pace.windows > best.windows)) best = { scale, windows: pace.windows, ratio: Math.round(pace.ratio * scale * 1000) / 1000 };
+  }
+  return { best, tries };
+}
