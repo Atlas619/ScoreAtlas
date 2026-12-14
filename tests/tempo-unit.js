@@ -1,7 +1,7 @@
 // The pianist's tempo learned from playing (engine/tempo.js, 1.2.3): their pace against the reference from where the
 // follower was sure of the place, the scale the sheet music is made at, and the timeline/section at that scale.
 //   node tests/tempo-unit.js
-import { playedPace, nextScale, TEMPO_SETTINGS } from "../engine/tempo.js";
+import { playedPace, nextScale, agreeingPace, TEMPO_SETTINGS, TEMPO_TRIES } from "../engine/tempo.js";
 import { timeline, playOrder } from "../engine/score.js";
 import { scoreSection, SCORE_SETTINGS } from "../engine/scorelesson.js";
 
@@ -76,6 +76,24 @@ const lead = 1.5 * R;
 check("a section at scale 2 is half as long (after the lead-in)", Math.abs((s2.length - lead) / (s1.length - lead) - 0.5) < 0.03, `${s1.length} ${s2.length}`);
 check("the section says its scale", s2.tempoScale === 2 && !s1.tempoScale);
 check("its written notes are timed at that scale", s2.written && s1.written && Math.abs(s2.written.t[5] - s1.written.t[5] / 2) < 1e-6);
+
+// the agreement rule (1.2.5.1): measures taken without the share guard count when two or more agree
+{
+  const A = TEMPO_TRIES.agree;
+  let g = agreeingPace([{ windows: 45, ratio: 1.39 }, { windows: 56, ratio: 1.56 }, { windows: 52, ratio: 1.57 }], A);
+  check("two or more measures within 15% agree: their window-weighted mean", g && g.n >= 2 && g.ratio > 1.45 && g.ratio < 1.6, JSON.stringify(g));
+  g = agreeingPace([{ windows: 40, ratio: 1 }, { windows: 40, ratio: 2 }, { windows: 40, ratio: 3 }], A);
+  check("measures that all disagree: none", g === null, JSON.stringify(g));
+  g = agreeingPace([{ windows: 60, ratio: 2 }], A);
+  check("one measure alone: none", g === null, JSON.stringify(g));
+  g = agreeingPace([{ windows: 4, ratio: 2 }, { windows: 4, ratio: 2.05 }, { windows: 30, ratio: 1 }], A);
+  check("measures under minWindows don't count", g === null, JSON.stringify(g));
+  g = agreeingPace([{ windows: 10, ratio: 1 }, { windows: 10, ratio: 1.05 }, { windows: 40, ratio: 2 }, { windows: 40, ratio: 2.1 }], A);
+  check("the agreeing group with the most windows wins", g && Math.abs(g.ratio - 2.05) < 0.01 && g.windows === 80, JSON.stringify(g));
+  g = agreeingPace([null, { windows: 20, ratio: 2 }, { windows: 20, ratio: 2.2 }], A);
+  check("a missing measure is skipped", g && Math.abs(g.ratio - 2.1) < 0.01, JSON.stringify(g));
+  check("off (null): none", agreeingPace([{ windows: 50, ratio: 2 }, { windows: 50, ratio: 2 }], null) === null);
+}
 
 console.log(results.join("\n"));
 process.exit(results.some((x) => x.startsWith("FAIL")) ? 1 : 0);
