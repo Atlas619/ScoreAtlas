@@ -19,10 +19,32 @@ Team into it, and their local copy then conflicts with our changes when they pul
 0.1.1 · Test 3 (Teach and Follow) 0.2 · Test 4 (practice mode) 0.2.1 · Test 5 (sections) 0.2.2 · Test 6 (fixes)
 0.2.2.1 · Test 7 (sheet music) 0.3 · Test 8 0.3.1 · Test 9 0.3.2 and its fixes 0.3.2.1 · Test 10 0.3.3 · Test 11
 (library, Pencil, display, offline) 0.4 · Test 12 (design pass) 0.4.0.1 · Test 13 0.4.1 · Test 14 0.4.2 · Test 15
-(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · 1.2.2 (the notes vouch for the place while following by notes; iPad 1.2.2 build 24) · 1.2.3 (your tempo: the sheet music made again at the pace the pianist plays it; iPad 1.2.3 build 25) · 1.2.3.1 (false ending brackets no longer skip passages; iPad 1.2.3 build 26) · 1.2.4 (restarts from the top found faster, D.S. al Coda followed; iPad 1.2.4 build 27) · **1.2.4.1** (a jump into a page turn's lead window keeps that turn; iPad 1.2.4 build 28; current, not uploaded: the owner uploads when they say; 1.1–1.2.4.1 were never uploaded). The "Test N" entries below are those releases.
+(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · 1.2.2 (the notes vouch for the place while following by notes; iPad 1.2.2 build 24) · 1.2.3 (your tempo: the sheet music made again at the pace the pianist plays it; iPad 1.2.3 build 25) · 1.2.3.1 (false ending brackets no longer skip passages; iPad 1.2.3 build 26) · 1.2.4 (restarts from the top found faster, D.S. al Coda followed; iPad 1.2.4 build 27) · 1.2.4.1 (a jump into a page turn's lead window keeps that turn; iPad 1.2.4 build 28) · **1.2.5** (tempo tries: a session that teaches no tempo is followed again at other tempos; iPad 1.2.5 build 29; current, not uploaded: the owner uploads when they say; 1.1–1.2.5 were never uploaded). The "Test N" entries below are those releases.
 
 ## Status
 
+- **1.2.5 (tempo tries, iPad 1.2.5 build 29, 2026-12-14; not uploaded):** found while checking the owner's memos: in
+  the app, **none of the owner's 8 practice memos taught a tempo** (playedPace null on Schumann new/p1/p2 and EOA t1-t5,
+  followed at the written tempo): the `minShare` 0.25 guard (added after the 1.2.3 owner tests, which had used tempos
+  from the answer keys) blocks practice sessions with pauses and restarts, although the pace they read was right
+  (Schumann 1.44-1.54, EOA 2.0-2.36 with the guard off). So 1.2.3's tempo never got learned for the owner's pieces.
+  **Shipped: tempo tries** (engine/tempo.js `TEMPO_TRIES` { scales [0.5, 0.7, 1.4, 2, 2.8], ties to the first,
+  maxSeconds 600 } and `tryTempos(log, makeSection, makeFollower)`; `tempoworker.js`, a module worker, so the screen's
+  thread stays free): when a session teaches no tempo, the sheet music has no learned tempo yet (no history for its
+  scoreTag, tempoScale 1), the session had 40 s of music or more and fewer than 3 tries were made for this sheet music
+  (`tried` in `<key>|tempo`, saved before the try), the session's last 10 minutes are followed again (PracticeLog frames
+  through a new Follower) with the sheet music made at each scale (scoreAsFollowed + page starts / first page); the
+  scale whose replay measures most windows wins, the pianist's pace = that replay's pace x its scale, kept as the first
+  of the history, and the sheet music is made again at nextScale(1, [pace]) (`remakeAtTempo`, shared with learnTempo).
+  Waits for the takes' look back and idle; Follow (or 15 minutes) stops it (`{ stopped }`, tried again after the next
+  session). `sessionPage` (page Follow started on); `pageTurner.tempoTries` / `tempoTrying`. Public set (pieces whose
+  first session taught no tempo, practice): 7 fair pieces right 34.3 -> 56.3% (Beethoven 8-1 9 -> 79, Chopin Sonata 2/4
+  14 -> 68, Liszt S145/2 29 -> 57), 14 lilyscan pieces 23.2 -> 34.2%: 12 better, none worse. Owner memos against the app
+  today (scale 1), pooled connected: EOA (each memo at the pick from another memo, 2.27-2.53) by sound 59.2 -> 70.8, by
+  notes 74.8 -> 80.1; Schumann (1.61, the new memo's pick; p1's tries find nothing) 66.3 -> 68.8, notes 78.0 -> 80.6.
+  Synthetic suites untouched (the follower is unchanged). Tests: `tests/tempo-tries.js` (9: the Warm-ups at 3x, made by
+  `node tools/synth_wav.mjs samples/warm-ups.musicxml tests/output/scores/warmups_3x.wav 100 3`),
+  `tests/tempo-tries.cjs` (6: found in the background, remade at 3x, Follow stops it). sw.js cache v25 (tempoworker.js).
 - **1.2.4.1 (missed page turn after a jump, iPad 1.2.4 build 28, 2026-12-13; not uploaded):** found while judging
   pages (not only bars) on the owner's memos: a jump (`moveTo`) that landed in a turn's lead window (the beat or so
   before a new page, where `checkTurns` fires early) set `turnIndex` past that turn, so the page never turned: the
@@ -1190,7 +1212,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `hearing.js`: the "Hearing" note display.
   - `trouble.js`: `troubleSpots(sessions, count)` and `troubleText` (see Test 16).
   - `belief.js`: several guesses kept alive while following (see 1.0).
-  - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3).
+  - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3), and tried at other
+    tempos when a session teaches none (`tryTempos`, run by `tempoworker.js`; see 1.2.5).
   - `hindsight.js`: Learn from my playing since 1.1 (takes by hindsight, `keepTakes`); `learn.js`: the 0.7 version (no longer called). `translate.js` (off), `autocorrect.js`, `notes.js` (tests only): see 0.8.
   - `notecheck.js`: wrong-note detection. `expectedNotes(bars, measures)` times the written notes from the bar entry
     times; `checkNotes(expected, heard)`: written and heard chords lined up by dynamic programming (`alignTimes`, so
@@ -1210,7 +1233,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v24`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v25`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1311,6 +1334,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     first bar (1.2.4.1).
   - `node tests/tempo-unit.js` and `NODE_PATH="$(npm root -g)" node tests/tempo-learn.cjs`: the tempo learned from
     playing (the pace measure and scale rule; in the browser, the Warm-ups played at 1.6x, see 1.2.3).
+  - `node tests/tempo-tries.js` and `NODE_PATH="$(npm root -g)" node tests/tempo-tries.cjs`: tempo tries when a session
+    teaches no tempo (the Warm-ups played at 3x, `tests/output/scores/warmups_3x.wav`, see 1.2.5).
   - `python3 tools/make_test_scores.py tests/output/scores`: the A A B A piece written with repeats (3 pages) and with
     D.C. al Fine (2 pages) as MusicXML and PDF, and a performance of the sample score. Then run Audiveris on the PDFs
     into `tests/output/scores/omr/` and `node tests/score-eval.js` (follow the A A B A performances from the scores and
