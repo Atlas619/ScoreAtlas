@@ -40,6 +40,9 @@ const ORIGIN = 'http://localhost:8765';
   const names = await page.$$eval('.lib-piece .lib-name', (els) => els.map((e) => e.textContent));
   check('both PDFs are in the library', names.includes('aba_dc') && names.includes('scan-test'), names.join(', '));
   check('library pieces have a picture of page 1', (await page.$$('.lib-thumb img')).length >= 2);
+  // the two files were opened back to back: each card must show its own page 1, never the other file's
+  const pics = await page.$$eval('.lib-piece', (els) => els.map((e) => { const i = e.querySelector('.lib-thumb img'); return i ? i.src : ''; }));
+  check('... each piece shows its own picture', pics.length >= 2 && pics.every((p) => p) && new Set(pics).size === pics.length);
   await page.click('.lib-piece[data-piece="aba_dc"] .lib-name');
   check('a piece opens from the library', await waitNum('1 / 2'));
 

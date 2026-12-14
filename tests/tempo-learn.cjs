@@ -55,6 +55,33 @@ async function hearSeconds(page) {
   return h ? h.seconds : null;
 }
 
+// The tempo of the sheet music as saved on the device (IndexedDB): the app doesn't wait for the save, so the test waits
+// for it before closing the browser (closed in the same instant, the new sheet music could be lost)
+function savedScale(page) {
+  return page.evaluate(() => new Promise((resolve) => {
+    const req = indexedDB.open('page-turner');
+    req.onerror = () => resolve(null);
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const get = db.transaction('lessons', 'readonly').objectStore('lessons').get(window.pageTurner.key);
+        get.onsuccess = () => {
+          const sec = get.result && (get.result.sections || []).find((x) => x.fromScore);
+          db.close();
+          resolve(sec ? sec.tempoScale || 1 : null);
+        };
+        get.onerror = () => { db.close(); resolve(null); };
+      } catch { db.close(); resolve(null); }
+    };
+  }));
+}
+async function waitSaved(page, scale) {
+  const t0 = Date.now();
+  let s = null;
+  while (Date.now() - t0 < 20000 && (s = await savedScale(page)) !== scale) await page.waitForTimeout(250);
+  return s;
+}
+
 (async () => {
   if (!fs.existsSync(WAV)) { console.log('FAIL  make the fast recording first (see the top of this file)'); process.exit(1); }
   const server = await serve(ROOT);
@@ -74,6 +101,8 @@ async function hearSeconds(page) {
   const made = await a.page.evaluate(() => ({ tempo: window.pageTurner.tempo, takes: window.pageTurner.takes }));
   check('after the session the sheet music is made at about 1.6x', made.tempo.scale >= 1.5 && made.tempo.scale <= 1.7, `${made.tempo.scale}, ${((Date.now() - t0) / 1000).toFixed(1)} s after Stop`);
   check('what was learned (takes) is kept with it', made.takes.takes > 0 && made.takes.usable, JSON.stringify(made.takes));
+  const saved = await waitSaved(a.page, made.tempo.scale);
+  check('saved on the device at that tempo', saved === made.tempo.scale, `${saved}`);
   const text = await info(a.page);
   check('the Piece panel says so', /At your tempo, learned from your playing \(about 1[45]\d quarter notes a minute\)/.test(text), text.slice(text.indexOf('At your')));
   errors.push(...a.errors);
