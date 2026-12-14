@@ -3998,8 +3998,10 @@ async function refitMeters(key) {
 // sign). When the order comes out differently now, the sheet music is made again; what was learned from the pianist's
 // playing is labeled with the old order's bars, so it starts afresh (the tempo learned is kept)
 // (1.2.3.1, version 1). Version 2 (1.2.4): a D.S. whose segno wasn't read is no longer taken back to bar 1, and "To
-// Coda" goes to the bar after the D.S. when the coda sign wasn't read (engine/score.js playOrder).
-const PLAY_ORDER = 2;
+// Coda" goes to the bar after the D.S. when the coda sign wasn't read (engine/score.js playOrder). Version 3 (1.2.5.2):
+// endings count only when a first ending ends at a repeat sign and the next bracket follows it with a higher number, so
+// a stray bracket next to a real repeat sign no longer skips bars.
+const PLAY_ORDER = 3;
 async function reorder(key) {
   const sec = scoreSectionOf();
   if (!sec || !sec.scoreFile || !sec.order || (sec.endings || 0) >= PLAY_ORDER || mode !== "idle" || state.key !== key) return;

@@ -33,6 +33,12 @@ check("two repeats in a row", order([{ marks: fwd }, { end: back() }, { marks: f
 check("endings without a repeat sign are ignored", order([{}, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, { marks: ending("2", "start") }, {}, {}]), [1, 2, 3, 4, 5]);
 check("a second ending that never stops skips nothing", order([{}, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}, { marks: ending("2", "start") }, {}, {}, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}]), [1, 2, 3, 4, 5, 6, 7, 8]);
 check("first ending without a second bracket", order([{ marks: fwd }, {}, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, {}]), [1, 2, 3, 1, 2, 4]);
+// a stray bracket just before real endings (Schumann's Arabeske read with a "2." over the bar before the "1.") is ignored,
+// the real endings still work (1.2.5.2)
+check("a stray bracket before real endings is ignored", order([{ marks: fwd }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, {}, {}]), [1, 2, 3, 1, 2, 4, 5, 6]);
+// two first-ending brackets in a row around a repeat sign (Count on Me's reading) aren't a first and second ending: the
+// repeat is played and nothing is skipped (1.2.5.2)
+check("two first-ending brackets in a row skip nothing", order([{}, { marks: ending("1", "start") }, { end: ending("1", "stop", "right") + back() }, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}, {}]), [1, 2, 3, 1, 2, 3, 4, 5, 6]);
 check("first ending ending with D.C.", order([{}, { marks: ending("1", "start"), end: ending("1", "stop", "right"), raw: sound('dacapo="yes"') }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, {}]), [1, 2, 1, 3, 4]);
 check("D.C. al Fine (sound marks)", order([{}, { raw: sound('fine="yes"') }, {}, { raw: sound('dacapo="yes"') }]), [1, 2, 3, 4, 1, 2]);
 check("D.C. al Fine (words only)", order([{}, { marks: dir("<words>Fine</words>") }, {}, { marks: dir("<words>D.C. al Fine</words>") }]), [1, 2, 3, 4, 1, 2]);
