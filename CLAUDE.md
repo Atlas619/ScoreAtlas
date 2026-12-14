@@ -95,6 +95,16 @@ Team into it, and their local copy then conflicts with our changes when they pul
   played. Pieces added before: `reorder` (on open, after refitMeters) makes the sheet music again when the order comes
   out differently (sections carry `endings: 1`); takes are labeled with the old order's bars, so learning starts
   afresh (the tempo learned is kept). Tests: score-unit (4 checks), `tests/endings.cjs`. sw.js cache v22.
+- **Reader 13 (the reading server, 2026-12-14; on main 05:1x UTC, the server rebuilds by itself):** Reader 12 plus patch 14 (clef changes
+  inside a line: a glyph past the staff header that the classifier made no clef of is compared with the page's
+  line-start clefs, 20x40 pictures, Dice >= 0.65, `SymbolsBuilder.minClefTemplateDice`, 0 turns it off; a small treble or
+  bass clef is created) and patch 15 (three crashes that dropped a whole page: a text line outside every staff area, such
+  as a bar number in the margin, had no closest staff; a head without stems on one side in BeamLinker; a head beyond the
+  part's last measure in MeasuresBuilder's courtesy check). Measured: 18 public scans, clef changes found 26% -> 72%,
+  staff-bars in the wrong clef 687 -> 451; following 15 of them in practice 70.5 -> 74.1% (8 better, 3 worse); owner memos
+  not worse (Schumann by sound 69.9 -> 70.5, by notes 80.4 -> 80.5; EOA's reading identical). Confirming run on the
+  whole fair public set (37 pieces, practice): right bar 67.5 -> 70.0%, right page 91.7 -> 92.7%, 18 better, 6 worse. Reader VERSION 13; the
+  open-source page lists both. Pieces read before keep their reading until "Read this PDF again".
 - **Reader 12 (the reading server, 2026-12-13):** Reader 11 plus patch 13 (segno, coda and "To Coda" exported; see
   1.2.4). Checked: the public scans' play orders unchanged (36 readings), the Docker image built here and read the two
   D.S. al Coda test pages through the real API (segno, coda, To Coda; 24 and 22 bars played, as written). Reader
