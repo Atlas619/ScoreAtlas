@@ -1290,7 +1290,11 @@ async function learnFrom(log, sec, key) {
 async function learnTempo(log, sec, key) {
   if (!settings.learn || !sec || !sec.scoreFile || sessionHands !== "both" || !log || !log.lesson || !log.lesson.played) return;
   const played = log.lesson.played;
-  const pace = playedPace(log.time, log.pos, log.n, FRAME_RATE, (j) => played[j] >= 0);
+  // tests: pt-test-notempo makes the session teach no tempo by itself, so the tries always run (a fast test session
+  // is sometimes measured by itself and sometimes not)
+  let noTempo = false;
+  try { noTempo = navigator.webdriver && localStorage.getItem("pt-test-notempo") === "1"; } catch {}
+  const pace = noTempo ? null : playedPace(log.time, log.pos, log.n, FRAME_RATE, (j) => played[j] >= 0);
   const now = sec.tempoScale || 1;
   const kept = await loadLesson(`${key}|tempo`).catch(() => null);
   const mine = kept && kept.scoreTag === sec.taughtAt ? kept : null;
