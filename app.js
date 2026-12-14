@@ -21,7 +21,7 @@ import { makeBackup, restoreBackup, shareFile, wavFile, markedPdf } from "./shar
 import { expectedNotes, checkNotes, noteName } from "./engine/notecheck.js";
 import { readScore, keepParts, keepHand, withPageStarts, shiftPages, parsePageStarts, playOrder, suggestParts, timeline, barNumbers, sameBars, fitMeters } from "./engine/score.js";
 import { scoreSection, SCORE_SETTINGS, soundTag } from "./engine/scorelesson.js";
-import { playedPace, nextScale, TEMPO_TRIES } from "./engine/tempo.js";
+import { playedPace, nextScale, TEMPO_TRIES, TEMPO_SETTINGS } from "./engine/tempo.js";
 import { findMeasures, findMeasuresByCount, systemCounts, systemsOnPage, staffInkInBoxes } from "./engine/layout.js";
 import { solveBarNumbers, barMap, printedToReading, readingToPrinted, repairBars } from "./engine/barnumbers.js";
 import { MeasureMarker } from "./engine/marker.js";
@@ -1294,7 +1294,12 @@ async function learnTempo(log, sec, key) {
   const now = sec.tempoScale || 1;
   const kept = await loadLesson(`${key}|tempo`).catch(() => null);
   const mine = kept && kept.scoreTag === sec.taughtAt ? kept : null;
-  if (!pace) { await tryOtherTempos(log, sec, key, sessionPage, mine); return; }
+  if (!pace) {
+    // the session's own measure without the share guard, for the tries' agreement rule (TEMPO_TRIES.agree)
+    const own = TEMPO_TRIES.agree ? playedPace(log.time, log.pos, log.n, FRAME_RATE, (j) => played[j] >= 0, { ...TEMPO_SETTINGS, minShare: 0 }) : null;
+    await tryOtherTempos(log, sec, key, sessionPage, mine, own && { windows: own.windows, ratio: own.ratio * now });
+    return;
+  }
   const history = [...(mine ? mine.history : []), Math.round(pace.ratio * now * 100) / 100].slice(-10);
   await saveLesson(`${key}|tempo`, { ...(mine || {}), scoreTag: sec.taughtAt, history });
   await remakeAtTempo(sec, key, nextScale(now, history));
@@ -1317,7 +1322,7 @@ async function remakeAtTempo(sec, key, next) {
 const TEMPO_TRY_LIMIT = 3;
 let tempoTry = null; // { worker } while trying
 let tempoTried = null; // the last result, for tests: { key, best, tries } or { key, stopped } or { key, error }
-async function tryOtherTempos(log, sec, key, page, mine) {
+async function tryOtherTempos(log, sec, key, page, mine, own = null) {
   if (mine && mine.history && mine.history.length) return; // a tempo was learned before: the sessions to come refine it
   if ((sec.tempoScale || 1) !== 1 || tempoTry || typeof Worker === "undefined") return;
   let sounding = 0;
@@ -1353,7 +1358,7 @@ async function tryOtherTempos(log, sec, key, page, mine) {
     const watch = setInterval(() => { if (mode !== "idle" || Date.now() - started > 15 * 60e3) finish({ stopped: true }); }, 500);
     worker.onmessage = (e) => finish(e.data);
     worker.onerror = (e) => { e.preventDefault(); finish({ error: e.message || "the worker failed" }); };
-    worker.postMessage({ score, settings: followSettings(), page, log: copy }, [copy.time.buffer, copy.chroma.buffer, copy.onset.buffer, copy.sound.buffer, copy.flag.buffer]);
+    worker.postMessage({ score, settings: followSettings(), page, log: copy, own }, [copy.time.buffer, copy.chroma.buffer, copy.onset.buffer, copy.sound.buffer, copy.flag.buffer]);
   });
   tempoTry = null;
   tempoTried = { key, ...result };

@@ -8,7 +8,7 @@ import { featuresOf } from "./engine-eval.js";
 import { readScore } from "../engine/score.js";
 import { scoreSection, SCORE_SETTINGS } from "../engine/scorelesson.js";
 import { Follower, FOLLOW_SETTINGS } from "../engine/follower.js";
-import { playedPace, nextScale, tryTempos, TEMPO_TRIES } from "../engine/tempo.js";
+import { playedPace, nextScale, tryTempos, TEMPO_TRIES, TEMPO_SETTINGS } from "../engine/tempo.js";
 
 const results = [];
 const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra !== "" ? "  (" + extra + ")" : ""}`);
@@ -72,6 +72,18 @@ check("only the last maxSeconds are replayed", !short.best || short.best.windows
   const F = { ...L, flag: new Uint8Array(L.n).fill(1) };
   const f = tryTempos(F, makeSection, makeFollower, { ...TEMPO_TRIES, scales: [2] });
   check("frames flagged as speech are left out", f.best === null, JSON.stringify(f.tries));
+}
+
+// 8. the agreement rule (1.2.5.1): when no try passes the share guard (here made impossible), measures taken without
+// it still give the tempo when two or more agree; with the rule off, nothing
+{
+  const strict = { ...TEMPO_SETTINGS, minShare: 2 };
+  const a = tryTempos(L, makeSection, makeFollower, TEMPO_TRIES, strict);
+  check("no try passes the guard, agreeing measures find about 3x", a.best && a.best.scale === "agree" && Math.abs(a.best.ratio - 3) < 0.35, JSON.stringify(a.best));
+  const own = tryTempos(L, makeSection, makeFollower, TEMPO_TRIES, strict, { windows: 1000, ratio: 1 });
+  check("a session measure that disagrees with the tries doesn't win alone", own.best && Math.abs(own.best.ratio - 3) < 0.35, JSON.stringify(own.best));
+  const off = tryTempos(L, makeSection, makeFollower, { ...TEMPO_TRIES, agree: null }, strict);
+  check("with the rule off, nothing", off.best === null, JSON.stringify(off.best));
 }
 
 console.log(results.join("\n"));
