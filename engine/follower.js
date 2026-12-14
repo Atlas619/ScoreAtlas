@@ -88,6 +88,13 @@ export const FOLLOW_SETTINGS = {
     votes: 1, // ... in this many updates in a row
     anchorMass: 0.8, // leaving the page the pianist turned to (or started on) takes this much
     runMass: 0.8, // ... and so does leaving the place during a run-through
+    // In a run-through, while the sound tracks the place well, the notes don't move the follower to another page
+    // (1.2.6.3): a reading is often a little wrong right where the pianist is, so a look-alike passage elsewhere fits the
+    // notes better while the sound (with its continuity) is right; in performances such moves lost pages, mostly to an
+    // earlier page a second or two after a correct turn. Same-page catch-ups still happen. Public scans by notes (38
+    // readings): run-throughs right 78.7 -> 79.7%, page 89.2 -> 89.8% (9 better, none worse; Schubert Moment musical 1
+    // page 85.1 -> 99.6); practice and the owner's memos a tie. (Holding note moves on the same page too cost practice.)
+    holdInRun: true,
     chromaFit: 1, // ... and the last seconds' sound fit there at least as well as where the follower is (times this; 0: off)
     alike: 0.05, // a place on the page showing whose notes fit within this of the best is taken instead (copies)
     // A bar whose written pitches mostly match the bar the follower is in, and so does the bar before, is a copy too
@@ -1136,6 +1143,8 @@ export class Follower {
     // (... nor to another page while a place on the page showing fits about as well: copies)
     const gap = Math.abs(this.pageAt[frame] - this.page);
     const otherPage = gap > 0 && !(this.flip && this.pageAt[frame] === this.flip.page);
+    // (... nor to another page in a run-through while the sound tracks this place well: see holdInRun)
+    if (N.holdInRun && otherPage && this.inRunThrough && this.trackingWell()) { this.nVote = null; return; }
     let copyOnPage = false;
     if (otherPage) {
       for (let c = 0; c < B.cost.length; c++) if (this.pageAt[se.endFrame[c]] === this.page && B.cost[c] <= cEst + N.alike) { copyOnPage = true; break; }
