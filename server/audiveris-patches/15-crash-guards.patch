@@ -1,0 +1,88 @@
+ScoreAtlas fix for Audiveris 5.9.0: three crashes that dropped a whole page. A text line outside every staff area
+(a bar number in the left margin) had no closest staff, its role stayed empty and the TEXTS step failed; a head with no
+stems on one side broke stem linking; a head beyond the part's last measure broke the courtesy-measure check. Each now
+falls back (nearest staff by distance, unknown role, skip) so the page is read.
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasuresBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasuresBuilder.java
+index 3ab9b3e5c..2db496a94 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasuresBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasuresBuilder.java
+@@ -331,7 +331,10 @@ public class MeasuresBuilder
+ 
+         for (Staff staff : system.getStaves()) {
+             Measure measure = lastStack.getMeasureAt(staff);
+-            minX = Math.min(minX, measure.getAbscissa(LEFT, staff));
++
++            if (measure != null) { // ScoreAtlas: staff without a measure in this stack
++                minX = Math.min(minX, measure.getAbscissa(LEFT, staff));
++            }
+         }
+ 
+         // Look for heads in courtesy stack
+@@ -344,7 +347,7 @@ public class MeasuresBuilder
+             Part part = head.getPart();
+             Measure measure = part.getMeasureAt(head.getCenter());
+ 
+-            if (measure.getStack() == lastStack) {
++            if ((measure != null) && (measure.getStack() == lastStack)) { // ScoreAtlas: head outside measures
+                 if (logger.isDebugEnabled() || head.isVip()) {
+                     logger.info("Courtesy {} purging {}", lastStack, head);
+                 }
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/stem/BeamLinker.java b/app/src/main/java/org/audiveris/omr/sheet/stem/BeamLinker.java
+index 06e50130c..4f42e4907 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/stem/BeamLinker.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/stem/BeamLinker.java
+@@ -1626,7 +1626,7 @@ public class BeamLinker
+                         final HeadInter head = cl.getSource();
+                         final Set<StemInter> stems = head.getSideStems().get(hs);
+ 
+-                        if (stems.size() == 1) {
++                        if ((stems != null) && (stems.size() == 1)) { // ScoreAtlas: no stems on that side
+                             stem = stems.iterator().next();
+                             logger.debug("{} reusing {}", this, stem);
+                             break;
+diff --git a/app/src/main/java/org/audiveris/omr/text/TextBuilder.java b/app/src/main/java/org/audiveris/omr/text/TextBuilder.java
+index 89df1db4c..70c088014 100644
+--- a/app/src/main/java/org/audiveris/omr/text/TextBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/text/TextBuilder.java
+@@ -214,6 +214,10 @@ public class TextBuilder
+ 
+         for (TextLine line : textLines) {
+             final List<WordInter> createdWords = new ArrayList<>();
++            if (line.getRole() == null) {
++                line.setRole(TextRole.UnknownRole); // ScoreAtlas: role guess failed, keep the page
++            }
++
+             final TextRole role = line.getRole();
+             final SentenceInter sentence = switch (role) {
+                 case Lyrics -> LyricLineInter.create(line);
+diff --git a/app/src/main/java/org/audiveris/omr/text/TextRole.java b/app/src/main/java/org/audiveris/omr/text/TextRole.java
+index f7c139b10..d2636a12d 100644
+--- a/app/src/main/java/org/audiveris/omr/text/TextRole.java
++++ b/app/src/main/java/org/audiveris/omr/text/TextRole.java
+@@ -166,6 +166,25 @@ public enum TextRole
+ 
+         // Vertical distance from closest staff
+         Staff staff = system.getClosestStaff(left);
++
++        if (staff == null) {
++            // ScoreAtlas: point outside every staff area (e.g. a bar number in the margin): nearest staff
++            double best = Double.MAX_VALUE;
++
++            for (Staff s : system.getStaves()) {
++                double d = s.distanceTo(left);
++
++                if (d < best) {
++                    best = d;
++                    staff = s;
++                }
++            }
++
++            if (staff == null) {
++                return UnknownRole;
++            }
++        }
++
+         int staffMidX = (staff.getAbscissa(LEFT) + staff.getAbscissa(RIGHT)) / 2;
+         int staffDy = staff.distanceTo(boxCenter);
+         boolean closeToStaff = staffDy <= scale.toPixels(constants.maxStaffDy);
