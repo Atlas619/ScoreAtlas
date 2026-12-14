@@ -79,15 +79,24 @@ export const FOLLOW_SETTINGS = {
     // The notes vouch for where the follower is: when the last look put at least `vouch` of the note belief near it and
     // the notes fit there, a poor sound match (pedal, a dense passage) doesn't make it unsure or lost (0: off). The look
     // must come `vouchAfter` seconds after the last restart, pause or jump (before that, its notes belong elsewhere) and
-    // at most `vouchFresh` seconds ago.
+    // at most `vouchFresh` seconds ago. vouchAfter 2.5 -> 2 (1.2.6): looks 2-4 s after a restart were mostly right where
+    // the follower was unsure (owner's Schumann 13 right / 4 wrong); public scans by notes right 76.1 -> 76.3%, page
+    // 90.9 -> 91.1% (4 better, none worse), owner's Schumann 83.6 -> 84.3, Encourage One Another unchanged.
     vouch: 0.5,
-    vouchAfter: 2.5,
+    vouchAfter: 2,
     vouchFresh: 2.5,
     votes: 1, // ... in this many updates in a row
     anchorMass: 0.8, // leaving the page the pianist turned to (or started on) takes this much
     runMass: 0.8, // ... and so does leaving the place during a run-through
     chromaFit: 1, // ... and the last seconds' sound fit there at least as well as where the follower is (times this; 0: off)
     alike: 0.05, // a place on the page showing whose notes fit within this of the best is taken instead (copies)
+    // A bar whose written pitches mostly match the bar the follower is in, and so does the bar before, is a copy too
+    // (share of pitches in common, 0: off): a reading often gets a passage's return a little differently (a triplet
+    // read as plain eighths, a note missed), so its exact copy check (sameAs) misses them, and notes can't tell them
+    // apart (1.2.6). Public scans by notes with tempo tries (38 readings, practice): right 76.1 -> 77.4%, page 90.9 ->
+    // 91.7%, 7 pieces better, 1 worse (Schubert Moment musical 1 46 -> 71, Chopin op. 10/1 87 -> 95); the owner's Schumann 83.6 ->
+    // 83.8, Encourage One Another (verses and choruses with the same piano part) either verse 87.6 -> 88.0.
+    nearCopy: 0.8,
     lag: 1, // seconds the notes arrive late, when the frames carry no time
     burstFor: 4, // seconds of faster listening after a restart, a jump or a page flip (see needsNotes)
     // (every 0.25: NOTE_BELIEF's tau was tuned with a look every 0.25 s; the app looks about once a second, so each
@@ -1057,6 +1066,42 @@ export class Follower {
   }
 
   // Act on the note belief (see notes in FOLLOW_SETTINGS)
+  // Bars a and b (measure indices) are near copies: at least `notes.nearCopy` of their written pitches in common (counted
+  // with repeats, shared / all), and the same for the bars before; at least 3 bars apart; b's neighbors count too.
+  nearCopy(a, b) {
+    const T = this.cfg.notes.nearCopy, L = this.lesson;
+    if (!(T > 0) || !L.written) return false;
+    if (this.near?.lesson !== L) {
+      const by = new Map(), pass = new Map(), W = L.written;
+      for (let i = 0; i < W.t.length; i++) {
+        const f = W.frame[i], m = L.measure[f], pl = L.played ? L.played[f] : -1;
+        if (m < 0) continue;
+        if (!pass.has(m)) pass.set(m, pl);
+        if (pass.get(m) !== pl) continue; // the bar's first pass only
+        if (!by.has(m)) by.set(m, []);
+        by.get(m).push(W.midi[i]);
+      }
+      this.near = { lesson: L, by, memo: new Map() };
+    }
+    const { by, memo } = this.near;
+    const share = (x, y) => {
+      const A = by.get(x), B = by.get(y);
+      if (!A || !B || !A.length || !B.length) return 0;
+      const count = new Map();
+      for (const v of A) count.set(v, (count.get(v) || 0) + 1);
+      let both = 0;
+      for (const v of B) { const c = count.get(v) || 0; if (c > 0) { both++; count.set(v, c - 1); } }
+      return both / (A.length + B.length - both);
+    };
+    const one = (x, y) => {
+      const k = x < y ? x + ":" + y : y + ":" + x;
+      let v = memo.get(k);
+      if (v === undefined) { v = Math.abs(x - y) > 2 && share(x, y) >= T && share(x - 1, y - 1) >= T; memo.set(k, v); }
+      return v;
+    };
+    return one(a, b) || one(a, b - 1) || one(a, b + 1);
+  }
+
   noteStep(upTo) {
     const B = this.noteBelief, N = this.cfg.notes, F = this.frames, se = this.searcher;
     const lag = this.lastTime !== undefined ? Math.max(0, Math.round((this.lastTime - upTo) * FRAME_RATE)) : Math.round(N.lag * FRAME_RATE);
@@ -1076,7 +1121,7 @@ export class Follower {
     // (nor is a written copy of the bar the follower is in, a repeat or the same notes elsewhere: notes can't tell copies
     // apart, the tracker and the page rules do)
     const Ls = this.lesson, ms = Ls.measure, canon = (m) => (Ls.sameAs && Ls.sameAs[m] >= 0 ? Ls.sameAs[m] : m);
-    const copy = ms && ms[frame] >= 0 && ms[this.position] >= 0 && (Math.abs(ms[frame] - ms[this.position]) <= 1 || canon(ms[frame]) === canon(ms[this.position]));
+    const copy = ms && ms[frame] >= 0 && ms[this.position] >= 0 && (Math.abs(ms[frame] - ms[this.position]) <= 1 || canon(ms[frame]) === canon(ms[this.position]) || this.nearCopy(ms[frame], ms[this.position]));
     const far = !sameBar && !copy && (Math.abs(frame - this.position) > F.jump || this.lesson.startOf[frame] !== this.lesson.startOf[this.position]);
     if (!far) { this.nVote = null; return; }
     const here = B.massNear(se.coarseIndex(Math.max(this.lesson.startOf[this.position], this.position - lag)));
