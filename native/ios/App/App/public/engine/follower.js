@@ -96,7 +96,12 @@ export const FOLLOW_SETTINGS = {
     // apart (1.2.6). Public scans by notes with tempo tries (38 readings, practice): right 76.1 -> 77.4%, page 90.9 ->
     // 91.7%, 7 pieces better, 1 worse (Schubert Moment musical 1 46 -> 71, Chopin op. 10/1 87 -> 95); the owner's Schumann 83.6 ->
     // 83.8, Encourage One Another (verses and choruses with the same piano part) either verse 87.6 -> 88.0.
-    nearCopy: 0.8,
+    // 0.8 -> 0.7 (1.2.6.1): returns of a theme the reading got a little more differently (the Arabeske's rondo returns
+    // share 0.86-1.0 of their pitches in the true score but 0.3-0.72 as read); over the 38 readings the true copies found
+    // go from 799 to 934 of 1611 (false ones 4 -> 26, mostly passages the reading itself made identical). Public: right
+    // 77.6 -> 77.9%, page 91.9 -> 92.5%, 5 better, 2 worse, no piece loses pages (Beethoven 8-1 page 91.8 -> 98.9,
+    // Arabeske 67.9 -> 72.9); the owner's memos identical (0.6: page 92.5 too, more pieces worse).
+    nearCopy: 0.7,
     lag: 1, // seconds the notes arrive late, when the frames carry no time
     burstFor: 4, // seconds of faster listening after a restart, a jump or a page flip (see needsNotes)
     // (every 0.25: NOTE_BELIEF's tau was tuned with a look every 0.25 s; the app looks about once a second, so each
