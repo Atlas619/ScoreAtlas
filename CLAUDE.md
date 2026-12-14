@@ -19,10 +19,29 @@ Team into it, and their local copy then conflicts with our changes when they pul
 0.1.1 · Test 3 (Teach and Follow) 0.2 · Test 4 (practice mode) 0.2.1 · Test 5 (sections) 0.2.2 · Test 6 (fixes)
 0.2.2.1 · Test 7 (sheet music) 0.3 · Test 8 0.3.1 · Test 9 0.3.2 and its fixes 0.3.2.1 · Test 10 0.3.3 · Test 11
 (library, Pencil, display, offline) 0.4 · Test 12 (design pass) 0.4.0.1 · Test 13 0.4.1 · Test 14 0.4.2 · Test 15
-(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · 1.2.2 (the notes vouch for the place while following by notes; iPad 1.2.2 build 24) · 1.2.3 (your tempo: the sheet music made again at the pace the pianist plays it; iPad 1.2.3 build 25) · 1.2.3.1 (false ending brackets no longer skip passages; iPad 1.2.3 build 26) · 1.2.4 (restarts from the top found faster, D.S. al Coda followed; iPad 1.2.4 build 27) · 1.2.4.1 (a jump into a page turn's lead window keeps that turn; iPad 1.2.4 build 28) · 1.2.5 (tempo tries: a session that teaches no tempo is followed again at other tempos; iPad 1.2.5 build 29) · **1.2.5.1** (tempo tries that agree count when none covers enough of the session; iPad 1.2.5 build 30; current, not uploaded: the owner uploads when they say; 1.1–1.2.5.1 were never uploaded). The "Test N" entries below are those releases.
+(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · 1.2.2 (the notes vouch for the place while following by notes; iPad 1.2.2 build 24) · 1.2.3 (your tempo: the sheet music made again at the pace the pianist plays it; iPad 1.2.3 build 25) · 1.2.3.1 (false ending brackets no longer skip passages; iPad 1.2.3 build 26) · 1.2.4 (restarts from the top found faster, D.S. al Coda followed; iPad 1.2.4 build 27) · 1.2.4.1 (a jump into a page turn's lead window keeps that turn; iPad 1.2.4 build 28) · 1.2.5 (tempo tries: a session that teaches no tempo is followed again at other tempos; iPad 1.2.5 build 29) · 1.2.5.1 (tempo tries that agree count when none covers enough of the session; iPad 1.2.5 build 30) · **1.2.5.2** (a stray ending bracket next to a real repeat sign no longer skips bars; iPad 1.2.5 build 31; current, not uploaded: the owner uploads when they say; 1.1–1.2.5.2 were never uploaded). The "Test N" entries below are those releases.
 
 ## Status
 
+- **1.2.5.2 (ending brackets, iPad 1.2.5 build 31, 2026-12-14; not uploaded):** 1.2.3.1 ignored a group of ending
+  brackets only when none of its bars had a repeat sign, so a stray bracket touching a real repeat sign still skipped
+  bars (Schumann's Arabeske read with "2." and "1." brackets over the bars around its :|; Count on Me's reading with two
+  "1." brackets in a row around its :|). `playOrder` (score.js) now keeps a bracket only as part of a real pattern: a
+  first ending that ends at a repeat sign (or a D.C./D.S.) followed in the very next bar by a bracket with a higher
+  number (more may follow), or a lone first ending at a repeat sign that no other bracket touches; every other bracket
+  is ignored and its bars are played. Play orders: of 37 public readings (several reader versions) only the Arabeske
+  changes (edits against the true order 39 -> 15 and 25 -> 4; run-through followed 47.5 -> 53.5% right, page 62.0 ->
+  66.1%; practice 57.4 -> 56.9, a tie); Count on Me (printed: first ending bar 52 with :|, second bar 53) Reader 11
+  reading 1-51,1-46,53-66 -> 1-51,1-66 (5 played bars skipped before, 1 bar off now), Reader 13 + patch 16 146 -> 152
+  bars; an OLiMPiC page 4 -> 60 bars (true 90); the owner's Henle, Peters and Encourage One Another readings and every
+  test reading (Warm-ups, A A B A, rondo, D.C., fixtures) unchanged, so the synthetic suites are the same by
+  construction (score-eval 34/34, rondo 42/42, score-follow 26/26, meters 5/5, run-tests 33/33, endings 6/6). Pieces
+  added before: `PLAY_ORDER` 3 (app.js `reorder` makes the sheet music again once when the order changes). Tests:
+  score-unit (2 checks, both fail with the old rule), endings.cjs. sw.js cache v27. **Reader 14 candidate not shipped
+  (patch 16, doubted sharps/flats/naturals accepted when they look like the page's sure ones and sit by a note head;
+  scratchpad `patches-next/16-accidental-likeness.patch`):** owner Schumann better (fair key by sound 72.6 -> 73.7, by
+  notes 83.6 -> 84.1; EOA's reading unchanged) but the fair public set a tie (right 70.32 -> 69.95, 8 pieces up, 7
+  down; where following moved most the notes were the same, i.e. noise): the owner's rule needs a gain on the big set.
 - **1.2.5.1 (agreeing tempo tries, iPad 1.2.5 build 30, 2026-12-14; not uploaded):** the owner's two long Schumann memos
   (Part 1, Part 2: practice with many restarts) still taught no tempo with 1.2.5: no tried tempo covered `minShare`
   0.25 of the session. Now (`TEMPO_TRIES.agree` { minWindows 5, tol 0.15 }, engine/tempo.js `agreeingPace`), when no try
@@ -1213,7 +1232,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     `keepParts`, `withPageStarts` for typed page-start bar numbers, `parsePageStarts`, `barNumbers`) (fflate unzips) into measures (notes in quarters,
     page and system from `<print new-page/new-system>`, repeats, endings, segno/coda, D.C./D.S./Fine from `<sound>` or
     words, including OCR-garbled "al Fine") and `playOrder` (unfolding; ending groups without a repeat sign, D.C. or D.S.
-    are ignored, 1.2.3.1). Audiveris exports no measure
+    are ignored, 1.2.3.1; a bracket counts only as a first ending at a repeat sign followed by a higher-numbered one, or
+    a lone first ending no other bracket touches, 1.2.5.2). Audiveris exports no measure
     widths, and may split a piano into extra parts, so staves per system come from the image.
   - `synth.js`: additive piano-like synth. `scorelesson.js`: score → synthesized audio (22.05 kHz, faint hiss so the
     noise learner works) → features → a section with `fromScore`, `measure` per frame and page turns half a beat
@@ -1249,7 +1269,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v26`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v27`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1341,7 +1361,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     position error median 0.00 s, highlight 86% right and 99% within a bar, 0 stray changes, practice with flips
     found in about 1 s (bars 1–9 in 4.9 s, an identical copy of bars 25–33).
   - `node tests/score-unit.js`: reading MusicXML and play order (repeats, endings, D.C., D.S. al Coda, ties, voices),
-    time signatures and bars fitted to the meter, ending brackets without a repeat sign ignored.
+    time signatures and bars fitted to the meter, ending brackets without a repeat sign ignored, stray brackets next to a real repeat ignored (1.2.5.2).
   - `NODE_PATH="$(npm root -g)" node tests/endings.cjs`: false ending brackets don't skip bars, and a piece added before
     1.2.3.1 is made again once when its play order changes.
   - `NODE_PATH="$(npm root -g)" node tests/meters.cjs`: a reading with a bar too long is followed with it fitted; a
