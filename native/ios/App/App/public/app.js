@@ -184,7 +184,9 @@ async function openPdf(data, name) {
     relayout(key).then(() => refitMeters(key)).then(() => reorder(key)).then(() => resound(key)).then(() => writtenNotes(key)); // bar boxes found by an older version: find them again
     loadLesson(`${key}|bookmarks`).then((b) => { if (state.key === key) { bookmarks = (b && b.list) || []; pager?.update(); } }, () => {});
   }
-  return true;
+  // false when another file was opened while this one loaded: the callers keep this file in the library, add its sheet
+  // music and so on under state.key, which then belongs to the other file (1.2.6.2)
+  return state.key === key;
 }
 
 /* ---------- Drawing pages ---------- */
@@ -2263,10 +2265,10 @@ const library = new LibraryUI($("library"), {
   onPlay: (list, index) => playSetlist(list, index),
 });
 
-// A small picture of page 1, for the library
-async function thumbnailOf() {
+// A small picture of page 1, for the library (of the given document: the one open when the piece was kept)
+async function thumbnailOf(pdf = state.pdf) {
   try {
-    const page = await state.pdf.getPage(1);
+    const page = await pdf.getPage(1);
     const base = page.getViewport({ scale: 1 });
     const vp = page.getViewport({ scale: 160 / base.width });
     const c = document.createElement("canvas");
@@ -2284,12 +2286,15 @@ async function thumbnailOf() {
 
 // Keep the PDF just opened in the library
 async function rememberPiece(name, bytes) {
-  const key = state.key;
+  const key = state.key, pages = state.count;
   if (!key) return;
+  // drawn at once from this document: a file opened meanwhile replaces (and closes) state.pdf, and the picture was
+  // then missing or, worse, the other file's page 1 (1.2.6.2)
+  const pic = thumbnailOf(state.pdf);
   const old = await loadMeta(key);
   const meta = {
-    key, name: old ? old.name : name.replace(/\.pdf$/i, ""), pages: state.count,
-    added: old ? old.added : Date.now(), opened: Date.now(), thumb: (old && old.thumb) || (await thumbnailOf()),
+    key, name: old ? old.name : name.replace(/\.pdf$/i, ""), pages,
+    added: old ? old.added : Date.now(), opened: Date.now(), thumb: (old && old.thumb) || (await pic),
   };
   savePiece(key, name, bytes, meta).catch(() => toast("Couldn't keep this PDF in the library (the iPad may be out of space).", 3500));
 }
@@ -2299,10 +2304,12 @@ async function openFromLibrary(key) {
   if (!piece) { toast("That piece isn't on this iPad any more.", 2500); return false; }
   const ok = await openPdf(piece.bytes.slice(), piece.name);
   if (ok) {
+    const pdf = state.pdf;
     saveLastFile(piece.name, piece.bytes).catch(() => {});
     const meta = await loadMeta(key);
     if (meta) {
       meta.opened = Date.now();
+      if (!meta.thumb && state.pdf === pdf) meta.thumb = await thumbnailOf(pdf); // missed when it was added (1.2.6.2)
       putMeta(meta).catch(() => {});
       fileName.textContent = meta.name;
     }
@@ -2313,8 +2320,9 @@ async function openFromLibrary(key) {
 
 async function playSetlist(list, index) {
   setlist = { list, index };
+  const before = openToken;
   const ok = await openFromLibrary(list.items[index]);
-  if (!ok) setlist = null;
+  if (!ok && openToken <= before + 1) setlist = null; // it didn't open (not just overtaken by the pedal's next piece)
   showSetlistChip();
 }
 
@@ -3082,7 +3090,15 @@ $("editPagesBtn").addEventListener("click", async () => {
 });
 
 /* ---------- Adding music: PDFs, their sheet music and shared setlists, several at once ---------- */
-async function addFiles(files) {
+// One batch at a time: a file opened while another was still opening used to be kept in the library under the other
+// file's name (1.2.6.2), so two quick adds now wait their turn.
+let addChain = Promise.resolve();
+function addFiles(files) {
+  const run = addChain.then(() => addFilesNow(files));
+  addChain = run.catch(() => {});
+  return run;
+}
+async function addFilesNow(files) {
   const metas = await listMeta();
   const plan = pairFiles(files, metas.map((m) => m.name));
   const read = async (f) => new Uint8Array(await f.arrayBuffer());
@@ -4066,13 +4082,17 @@ updateButtons();
 clearEar();
 (async () => {
   const last = await loadLastFile();
-  if (openToken === 0 && last && (await openPdf(last.bytes.slice(), last.name))) {
-    // the piece left open (from before there was a library) goes into the library too
-    const meta = await loadMeta(state.key);
-    if (meta) fileName.textContent = meta.name;
-    else rememberPiece(last.name, last.bytes);
-    fixSample();
-    return;
+  if (openToken !== 0) return; // the pianist opened a file already: leave it alone
+  if (last) {
+    if (await openPdf(last.bytes.slice(), last.name)) {
+      // the piece left open (from before there was a library) goes into the library too
+      const meta = await loadMeta(state.key);
+      if (meta) fileName.textContent = meta.name;
+      else rememberPiece(last.name, last.bytes);
+      fixSample();
+      return;
+    }
+    if (openToken !== 1) return; // another file was opened while this one loaded
   }
   const before = openToken; // if the pianist opens a file meanwhile, leave it alone
   try {
