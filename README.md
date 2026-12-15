@@ -2,9 +2,9 @@
 
 Sheet music on the iPad that turns its own pages by listening to you play.
 
-**ScoreAtlas 1.0** for iPad: [App Store](https://apps.apple.com/us/app/scoreatlas/id6844851225). Website: https://atlas619.com. Also runs in Safari: https://godisgood-code.github.io/ScoreAtlas/
+**ScoreAtlas** for iPad: [App Store](https://apps.apple.com/us/app/scoreatlas/id6844851225). Website: https://atlas619.com. Also runs in Safari: https://godisgood-code.github.io/ScoreAtlas/
 
-## What it does (version 1.2)
+## What it does (version 1.2.7)
 
 - Open a PDF (scans work) and read it one page at a time. The app reopens your last PDF next time.
 - Turn pages with a Bluetooth page-turn pedal, by tapping (right side forward, left side back), or by swiping.
@@ -18,13 +18,17 @@ Sheet music on the iPad that turns its own pages by listening to you play.
   (Transkun on the iPad's AI chip in the iPad app, Basic Pitch in Safari), listening more often when it has lost you.
 - **Learn from my playing:** after each session the app looks back over the whole session, knowing what came after
   each moment, and keeps the passages it is sure of; while following, your own playing of those bars counts beside the
-  sheet music, so following gets better where you practice. Notes the reader got wrong are corrected when your playing shows it every
+  sheet music, so following gets better where you practice. It also measures how fast you really play a piece and makes
+  its sheet music again at your tempo (when a session doesn't show it clearly, it tries a few tempos over that session in
+  the background). Notes the reader got wrong are corrected when your playing shows it every
   time (three run-throughs on two days or more).
 - **Read the music for me:** add a PDF and ScoreAtlas's reader (Audiveris on the ScoreAtlas server, `server/`) turns it
-  into sheet music in a minute or two, so the app can follow without teaching. The PDF is deleted from the server once
+  into sheet music in a minute or two (longer for long pieces), so the app can follow without teaching. The PDF is deleted from the server once
   read. A scan it can't read? It says why, with a troubleshooting guide, and the notes can be read from a cleaner copy
-  while your own pages stay on screen. Curved pages from bound books are straightened and pencil marks taken out first,
-  and the bar numbers printed on your pages are read to match another edition's bars to them.
+  while your own pages stay on screen. Curved pages from bound books are straightened and pencil marks taken out first;
+  Audiveris runs with fifteen fixes of ours (`server/audiveris-patches/`); bars read too long are fitted to the time
+  signature and misread first and second endings are ignored; and the bar numbers printed on your pages are read to
+  match another edition's bars to them.
 - **Sheet music:** or add the piece's MusicXML file (for example from Audiveris, which reads scanned PDFs) and the app
   follows the piece without teaching, repeats and D.C./D.S. included, highlighting the measure you're playing.
   Sheet music from elsewhere (MuseScore, say) works with your own PDF: type the first bar of each page. For a piece
@@ -34,7 +38,8 @@ Sheet music on the iPad that turns its own pages by listening to you play.
   with the highlight and pages following along. **Check my notes** listens to a session for missed and wrong notes
   and marks those bars on the music. A **practice journal** shows your practice across days, and a **metronome** with
   a tempo ladder speeds a loop up as you get it clean.
-- **Library and setlists:** every PDF you open is kept; play a setlist and the pedal goes from piece to piece.
+- **Library and setlists:** every PDF you open is kept; play a setlist and the pedal goes from piece to piece. Long
+  pieces have a scroll bar under the music with a picture of each page.
 - **Practice menu:** loop a passage, work through your **trouble spots** (the bars you stumble on, looped with the
   metronome, faster each clean time), practice **hands separately**, **hear the music** from any page at any speed, and
   a **metronome** with any time signature, subdivisions and tap tempo.
@@ -68,5 +73,5 @@ MusicXML files are unzipped with [fflate](https://github.com/101arrowz/fflate) (
 [pdf-lib](https://github.com/Hopding/pdf-lib) (MIT), in `vendor/pdf-lib/`.
 
 Privacy policy: https://atlas619.com/privacy.html. Support: https://atlas619.com/support.html. App Store listing and
-release checklist: `release/`. The reading server: `server/` (Audiveris, AGPL-3.0, used as a separate program with a
-one-line fix; see https://atlas619.com/open-source.html).
+release checklist: `release/`. The reading server: `server/` (Audiveris, AGPL-3.0, used as a separate program with our
+fixes in `server/audiveris-patches/`; see https://atlas619.com/open-source.html).

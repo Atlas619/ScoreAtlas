@@ -296,7 +296,7 @@
       <section class="group">
         <h3>While following</h3>
         <label class="switch"><input id="setHighlight" type="checkbox"><span><b>Highlight the bar being played</b><small>With sheet music added</small></span></label>
-        <label class="switch"><input id="setLearn" type="checkbox"><span><b>Learn from my playing</b><small>After each session the app looks back over it and keeps the passages it is sure of, so following also listens for your own piano and touch there</small></span></label>
+        <label class="switch"><input id="setLearn" type="checkbox"><span><b>Learn from my playing</b><small>After each session the app looks back over it, keeps the passages it is sure of and learns your tempo, so following keeps up with you and listens for your own piano and touch there</small></span></label>
         <label class="switch"><input id="setNotes" type="checkbox"><span><b>Listen for notes <span class="beta">Beta</span></b><small>With sheet music, follow by the notes you play as well as the sound. Uses more of the iPad's power (in the iPad app it uses the iPad's AI chip); it listens more often when it has lost you</small></span></label>
         <p class="note" id="notesStatus" role="status" hidden></p>
         <label class="switch"><input id="setAwake" type="checkbox"><span><b>Keep the screen on</b><small>So the iPad doesn't dim while you play</small></span></label>
@@ -318,7 +318,7 @@
       </section>
       <section class="group">
         <h3>About</h3>
-        <p class="note" id="aboutText">ScoreAtlas version 1.2.6.3 · free · your music stays on this iPad (only PDFs you ask it to read, and pictures of where bar numbers are printed, go to its reader, and are deleted right after).</p>
+        <p class="note" id="aboutText">ScoreAtlas version 1.2.7 (build 36) · free · your music stays on this iPad (only PDFs you ask it to read, and pictures of where bar numbers are printed, go to its reader, and are deleted right after).</p>
         <div class="actions">
           <button id="tourAgain" class="btn small" type="button">Show the welcome tour</button>
           <a class="btn small" href="https://atlas619.com/privacy.html" target="_blank" rel="noopener">Privacy</a>
@@ -391,9 +391,10 @@
       </details>
       <details><summary>Following and practicing</summary>
         <ul>
-          <li>Start anywhere, stop, repeat, go back or skip ahead: ScoreAtlas finds you again. After skipping, turn to that page yourself and it finds you within a second.</li>
+          <li>Start anywhere, stop, repeat, go back or skip ahead: ScoreAtlas finds you again. After skipping, turn to that page yourself and it finds you within a second. When the same music is written in more than one place, it stays with the copy on the page showing.</li>
           <li><b>I'm here</b>: press and hold a bar for half a second (with sheet music) and following goes on from that bar at once. When ScoreAtlas isn't listening yet, holding a bar starts Follow from there. Next time you open the piece on the page where you stopped, it expects you to pick up there.</li>
           <li><b>Learn from my playing</b> (Settings, on by default): after each session with sheet music, the app looks back over the whole session, knowing what came after each moment, and keeps the passages it is sure of (up to 20 minutes per piece, newest first). While following, your own playing of those bars counts beside the sheet music, so it gets better where you practice. It never adds places that aren't in the sheet music. Not with one hand only. <b>Piece → Forget what it learned</b> clears it.</li>
+          <li><b>Your tempo</b> (with Learn from my playing): sheet music without a tempo mark is first followed at a moderate tempo. After a session, ScoreAtlas measures how fast you really play the piece and makes its sheet music again at your tempo, so it keeps up better; the Piece panel says so. When a session doesn't show your tempo clearly, it quietly tries a few tempos over that session in the background. <b>Forget what it learned</b> resets it too.</li>
           <li><b>Listen for notes</b> (Settings, beta): with sheet music, ScoreAtlas also hears which notes you play and looks for the bars that have them, so it finds you faster and gets lost less. It listens about once a second, more often when it has lost you, and less often if the iPad gets busy. In the iPad app it uses the iPad's AI chip (the first time takes a few seconds to get ready). If the iPad can't keep up, it follows by sound as before, and Settings says so. Settings also says how often it listened last time: those numbers help us tune it.</li>
           <li>Talking is ignored: ScoreAtlas hears when someone speaks and doesn't move the page for it.</li>
           <li><b>Run-throughs</b>: after half a minute of playing straight through, ScoreAtlas expects you to keep going at your tempo, so a smudged passage doesn't make it jump, and a page still turns on time. Stopping or turning a page yourself ends that.</li>
@@ -484,7 +485,7 @@
         <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-book"/></svg></span><h2>Welcome to ScoreAtlas</h2><p>Your sheet music on iPad, with pages that turn by themselves while you play.</p></div>
         <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-plus"/></svg></span><h2>Bring your music</h2><p>Tap the piece's name at the top left to open your Library, then <b>Add music</b>. Scans and photos of music work; add the sheet music file with it if you have one.</p></div>
         <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-piece"/></svg></span><h2>It reads the music for you</h2><p>Add a PDF and tap <b>Read the music</b>: in a minute or two ScoreAtlas knows every bar and can follow you. Or, under <b>Piece</b>, <b>Teach</b> it by playing it once while turning the pages yourself.</p></div>
-        <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-mic"/></svg></span><h2>Tap Follow and play</h2><p>The bar you're playing lights up, and the page turns just before you need it. Stop, repeat, skip around: it keeps up. Try it now on the sample piece, Warm-ups: its sheet music is ready.</p></div>
+        <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-mic"/></svg></span><h2>Tap Follow and play</h2><p>The bar you're playing lights up, and the page turns just before you need it. Stop, repeat, skip around: it keeps up, and it gets better as it learns your playing and your tempo. Try it now on the sample piece, Warm-ups: its sheet music is ready.</p></div>
         <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-loop"/></svg></span><h2>Practice with purpose</h2><p>The <b>Practice</b> menu: loop a passage, work on your trouble spots, practice hands separately, hear the music, use the metronome. Write fingerings and markings with Apple Pencil (tap <b>Mark</b> first).</p></div>
         <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-lock"/></svg></span><h2>Ready for the stage</h2><p>Setlists, two pages side by side, half-page turns and a lock for performing. Your music stays on your iPad and works offline (reading a PDF needs the internet once).</p><p class="note">When you first tap Follow, allow the microphone.</p></div>
         <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
@@ -534,7 +535,7 @@
           <input id="cleanInput" type="file" accept="application/pdf,.pdf" hidden>
         </div>
         <div class="caveat" id="readCaveat" hidden><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p>These notes were read from a PDF by ScoreAtlas. <b>Reading isn't perfect yet</b>, so following can slip where a note or bar was misread. We're working on it. Following poorly? Try a cleaner copy, or Teach.</p></div>
-        <p class="note" id="turnNote">Reading takes a minute or two, and the PDF is deleted from the reader right after. A cleaner copy (a sharper scan, or a clean edition such as one from IMSLP) can be read in its place: you keep your own pages on screen. Have a MusicXML file? Add it. Or Teach: play the piece once, turning pages yourself.</p>
+        <p class="note" id="turnNote">Reading takes about a minute for a few pages (a 30-page concerto about ten), and the PDF is deleted from the reader right after. A cleaner copy (a sharper scan, or a clean edition such as one from IMSLP) can be read in its place: you keep your own pages on screen. Have a MusicXML file? Add it. Or Teach: play the piece once, turning pages yourself.</p>
         <details class="score-opts" id="scoreOpts" hidden>
           <summary>Sheet music options</summary>
           <fieldset id="partsBox" hidden>
