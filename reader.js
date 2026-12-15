@@ -41,14 +41,26 @@ export class Reader {
   of(key) { return this.jobs.find((j) => j.key === key) || null; }
   get active() { return this.jobs.filter((j) => j.state !== "failed"); }
 
+  // the reading server's version (GET /v1/health), or null when it can't be reached; with the queue: { version, queued,
+  // reading, ok }
+  async health() {
+    try {
+      const res = await fetch(`${this.url}/v1/health`, { cache: "no-store" });
+      const h = await res.json();
+      return res.ok && h && h.ok ? { ok: true, version: h.version != null ? String(h.version) : null, queued: h.queued || 0, reading: h.reading || 0 } : null;
+    } catch { return null; }
+  }
+
   // other: { name, pages } when the PDF sent is a cleaner copy of the piece, not the PDF the pianist reads from
-  async start(key, name, pdfBytes, other = null) {
+  // again: true for a piece read again by itself with a newer reader (1.1): its status is quieter, and a reading that
+  // fails leaves the old sheet music as it is
+  async start(key, name, pdfBytes, other = null, again = false) {
     const old = this.of(key);
     if (old && old.state !== "failed") return old; // already sending or being read: a second tap does nothing
     if (old) this.forget(key);
     // counted at once, before the upload (which takes a few seconds), so the button shows progress straight away and
     // nothing can start a second reading of this piece meanwhile
-    const job = { key, name, id: null, state: "sending", page: 0, pages: 0, position: 0, started: Date.now(), misses: 0, other };
+    const job = { key, name, id: null, state: "sending", page: 0, pages: 0, position: 0, started: Date.now(), misses: 0, other, again: !!again };
     this.jobs.push(job);
     this.save();
     const fail = (msg) => { this.jobs = this.jobs.filter((x) => x !== job); this.save(); throw new Error(msg); };
@@ -61,7 +73,7 @@ export class Reader {
     } catch {
       return fail("Can't reach the ScoreAtlas reader. Check the internet connection and try again.");
     }
-    if (res.status !== 202) return fail(body.error || `The reader said no (${res.status}).`);
+    if (res.status !== 202) { const e = body.error || `The reader said no (${res.status}).`; this.jobs = this.jobs.filter((x) => x !== job); this.save(); const err = new Error(e); err.status = res.status; throw err; }
     if (!this.jobs.includes(job)) { fetch(`${this.url}/v1/jobs/${body.id}`, { method: "DELETE" }).catch(() => {}); return null; } // cancelled meanwhile
     Object.assign(job, { id: body.id, state: body.state, pages: body.pages, position: body.position });
     this.save();
@@ -104,6 +116,9 @@ export class Reader {
             files.push({ name, bytes: new Uint8Array(await f.arrayBuffer()) });
           }
           fetch(`${this.url}/v1/jobs/${j.id}`, { method: "DELETE" }).catch(() => {});
+          // which reader read it (kept with the sheet music: pieces are read again when the reader improves, 1.1)
+          const h = await this.health();
+          j.version = h ? h.version : null;
           this.jobs = this.jobs.filter((x) => x !== j);
           this.save();
           try { await this.onReady(j, files); } catch (e) { console.warn("reader: couldn't add the sheet music", e); }
@@ -141,7 +156,8 @@ export function readingText(j) {
   if (j.state === "fetching") return "Almost ready…";
   if (j.state === "sending") return "Sending the PDF…";
   if (j.state === "queued") return j.position > 1 ? `Waiting to be read (${j.position - 1} ahead)…` : "Waiting to be read…";
-  const what = j.other ? "Reading the cleaner copy" : "Reading the music";
+  if (j.again && j.state === "queued") return "Waiting to be read again with the new reader…";
+  const what = j.again ? "Reading again with the new reader" : j.other ? "Reading the cleaner copy" : "Reading the music";
   if (j.page) return `${what}: page ${Math.min(j.page, j.pages)} of ${j.pages}…`;
   return `${what}…`;
 }
