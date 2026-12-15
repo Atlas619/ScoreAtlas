@@ -79,7 +79,8 @@ are read. No account, no ads, no tracking.</p>
 <ul>
 <li>the PDFs you open (your library) and your setlists;</li>
 <li>sheet music (MusicXML), whether you added it or ScoreAtlas read it for you, and what the app learns when you teach it a piece
-or from your playing (a description of how passages sounded, not a recording), including notes it corrected from your playing;</li>
+or from your playing (a description of how passages sounded, not a recording, and the tempo you play each piece at),
+including notes it corrected from your playing;</li>
 <li>your Apple Pencil markings;</li>
 <li>summaries of your practice sessions (which bars you played, tempo, hesitations, notes checked) and where you last stopped;</li>
 <li>recordings you chose to keep (Keep this take);</li>
@@ -113,6 +114,8 @@ and the daily limit counts the request the same way.</p>
 and turn the pages. The sound is analyzed on your iPad as you play and never sent anywhere. The most recent session is kept in the
 device's memory so you can listen back to it or check your notes (the note recognition runs on your iPad too), and is discarded
 when you start a new session or close the app, unless you tap Keep this take: then it is saved on your iPad until you delete it.
+With Listen for notes turned on, the notes you play are also recognized on your iPad as you play (in the iPad app, on its own
+AI chip); they are used only to follow you and are never sent anywhere.
 Recordings leave your iPad only when you share one yourself.</p>
 
 <h2>No accounts, ads or tracking</h2>
@@ -140,8 +143,8 @@ SUPPORT = f"""<h1>Support</h1>
 
 <h2>Common questions</h2>
 <details><summary>How do I get a piece ready to follow?</summary>
-<p>Add its PDF (Library → Add music). ScoreAtlas offers to read the music for you: tap Read the music. In a minute or two the
-sheet music is added and Follow is ready. You can keep using the app meanwhile, or close it: the reading carries on and is added
+<p>Add its PDF (Library → Add music). ScoreAtlas offers to read the music for you: tap Read the music. In a minute or two (about ten for a
+30-page piece) the sheet music is added and Follow is ready. You can keep using the app meanwhile, or close it: the reading carries on and is added
 the next time you open the piece.</p></details>
 <details><summary>The reading failed. Why, and what can I do?</summary>
 <p>When a reading fails, the app says why (tap <b>What can I do?</b> under Piece for the full guide):</p>
@@ -163,7 +166,9 @@ shows each page's corner so you can check. Or add a MusicXML file, or Teach the 
 a second and it carries on from there; turning to the page you're on yourself also helps. A cleaner copy (Piece → Sheet
 music options → Read the notes again from a cleaner copy) usually helps; Teach is the backup for pieces that won't read
 well. With Learn from my playing on (Settings), the app looks back over each session and keeps the passages it is sure
-of, so following gets better where you practice. Settings → Turn pages earlier or later adjusts the timing.</p></details>
+of, so following gets better where you practice, and learns the tempo you play the piece at. Settings → Listen for notes
+(beta) also follows the notes you play, which helps most in dense music. Settings → Turn pages earlier or later adjusts the
+timing.</p></details>
 <details><summary>The app doesn't turn pages when I play.</summary>
 <p>Each piece needs its sheet music (read by ScoreAtlas, or a MusicXML file you add) or one taught playthrough. Tap Piece to
 see which it has. Then tap Follow and play.</p></details>
@@ -212,16 +217,35 @@ It is built on the following open-source software, with thanks.</p>
 optical music recognition program by Hervé Bitteur and contributors, licensed under the
 <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU Affero General Public License, version 3</a>. Its complete source code is
 at <a href="https://github.com/Audiveris/audiveris/tree/5.9.0">github.com/Audiveris/audiveris (tag 5.9.0)</a>. ScoreAtlas uses it
-as a separate program, built with a few changes of ours: one optional library Audiveris doesn't use for exporting
-is left out, a one-line fix stops a crash on some tempo markings (in <code>MetronomeInter.java</code>; it made a whole PDF fail to
-read), and our fixes to how it reads scans (octave lines, crashes that stopped a page, the other pages kept when one page
-fails, beams, notes on ledger lines, key signatures with closely packed flats, faint note heads, clefs in the middle of a
-line, clefs missing at the start of a line, chords that were left out of the export, a slow step that stopped the whole PDF
-from being exported, segno and coda signs that were never exported, the smaller clefs printed inside a line that were
-missed, three more crashes that dropped a whole page). Each fix is a patch file in
-<a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server/audiveris-patches">server/audiveris-patches</a>, saying what it
-changes and why: the source of our build is Audiveris 5.9.0 plus those files, under the same license. Before Audiveris reads a PDF, ScoreAtlas's own code straightens curved pages and evens out their contrast (scans of bound
-books often have bent staff lines); the program itself is unchanged by that. Exactly how the reader is built and run (the
+as a separate program, built with these changes of ours:</p>
+<ul>
+<li>One optional library Audiveris doesn't use for exporting (jai-core) is left out.</li>
+<li>A one-line fix stops a crash on some tempo markings (in <code>MetronomeInter.java</code>; it made a whole PDF fail to read).</li>
+</ul>
+<p>And fifteen fixes to how it reads scans, each a patch file in
+<a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server/audiveris-patches">server/audiveris-patches</a> that says what
+it changes and why:</p>
+<ol>
+<li>Octave lines (8va, 8vb) cover the whole dashed line, so the notes under it aren't read an octave off.</li>
+<li>Three crashes that stopped a whole page (at the image border, past a stem's end, a slur with no staff around).</li>
+<li>When one page can't be read, the other pages are still kept.</li>
+<li>Beams measured on the page are trusted, so eighth notes on scans with thick beams aren't read as quarters.</li>
+<li>Notes on ledger lines that sit a pixel or two off are found.</li>
+<li>Key signatures with closely packed flats are read in full.</li>
+<li>Faint note heads no longer take strokes away from a clef or note at the top of the page.</li>
+<li>A clef printed over a doubtful note head is kept.</li>
+<li>A clear clef in the middle of a line is no longer lost to a fake note read from its strokes.</li>
+<li>Chords the rhythm step couldn't place in time are kept instead of left out.</li>
+<li>A staff whose opening clef isn't recognized takes it from its partner staff or the line above, instead of treble.</li>
+<li>A slow step on a busy server no longer stops the whole PDF from being exported.</li>
+<li>Segno and coda signs, and "To Coda", are exported, so D.S. al Coda is followed.</li>
+<li>The smaller clefs printed inside a line are found.</li>
+<li>Three more crashes that dropped a whole page (a bar number in the margin, a note head without stems, a note past
+the last bar).</li>
+</ol>
+<p>The source of our build is Audiveris 5.9.0 plus those files, under the same license. Before Audiveris reads a PDF,
+ScoreAtlas's own code straightens curved pages, evens out their contrast, takes out pencil marks, and draws pages with
+very small or very large print at a size Audiveris can read; the program itself is unchanged by that. Exactly how the reader is built and run (the
 build recipe, Docker image and the small service around it) is public in
 <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server">ScoreAtlas's server folder</a>. Its text recognition uses
 <a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a> language data (Apache 2.0), and the bar numbers printed on your

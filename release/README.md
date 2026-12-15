@@ -45,6 +45,13 @@ Everything written so far for the release, and what's left. The app will launch 
    README link to it.
 8. The Mac helper (`mac/`) is no longer needed now that the app reads music itself; it stays in the project but is no
    longer mentioned in the app or the support page.
+9. **The next upload: version 1.2.7, build 36** (everything since 1.0: versions 1.1 to 1.2.6.3 were never
+   uploaded). Checked on 2026-12-15 against the app: the description (with the features since 1.0, "you need it- a
+   little" fixed) and What's New in `app-store.md`, the privacy answers (unchanged: no new data leaves the iPad), the
+   screenshots (see `app-store.md`), the website and its privacy, support, terms and open-source pages, Help and the
+   tour, and every test. In App Store Connect: a new version 1.2.7, paste the description and What's New, pick build
+   36, submit. Upload from Xcode as at 1.0 (if Distribute App does nothing, `xcodebuild -exportArchive` from
+   Terminal), always with the paid team (not the Personal Team) selected.
 
 ## Done since the groundwork
 
@@ -63,7 +70,12 @@ Everything written so far for the release, and what's left. The app will launch 
   run-throughs, misread notes corrected from your playing (strictly); pencil marks taken out before reading.
 - 0.8.0.2–0.8.0.3: calibration (tried in 0.8) removed; fixes from a whole practice session (rest turns on two-piano
   scores, stuck following, boxes on badly read pages).
-- 1.2 (next upload, build 22; send this instead of builds 19–21 if they weren't sent): following by notes (Settings →
+- 1.2.1 to 1.2.7 (builds 23 to 36, 2026-12-11 to 12-15; only the last is uploaded): bars read too long
+  fitted to the meter; the notes vouch for the place; your tempo learned from your playing, and tried at other tempos
+  when a session doesn't show it; false ending brackets ignored; restarts from the top found faster and D.S. al Coda
+  followed; a missed turn after a jump fixed; near copies of a passage recognized by notes; steadier performances by
+  notes; a library bug fixed; the copy of a passage on the page showing kept when the same music is written elsewhere too (1.2.7). The reader (server, Readers 11 to 13): fifteen fixes to Audiveris.
+- 1.2 (build 22): following by notes (Settings →
   Listen for notes, beta): in the iPad app Transkun (MIT) listens on the Neural Engine through Core ML (the app's own
   plugin, `native/plugins/transkun`: Xcode fetches nothing new, the model is inside it); in Safari Basic Pitch. The
   first time Follow listens for notes, Core ML prepares the model for the iPad (a few seconds, once).

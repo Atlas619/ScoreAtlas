@@ -157,6 +157,17 @@ export const FOLLOW_SETTINGS = {
   beliefRatio: 4, // ... the belief near its likeliest place this many times the belief near where we are ...
   beliefFit: 0.9, // ... and the last seconds fitting there at least this much better than where we are (copies never do)
   beliefWhenWell: false, // ... even while the tracker still fits well where it is
+  // While searching, the belief's first move doesn't go to another page (not the one the pianist turned to) while a place
+  // on the page showing fits about as well (pageAmbiguity, alikeMargin: the rule the lookups and choose() follow); the
+  // lookups then find the place on the page
+  beliefStartCopy: true,
+  // ... and when it does go to another page, a written copy (sameAs) or near copy (notes.nearCopy: the written notes
+  // mostly the same) of that bar on the page showing is taken instead. Copies sound alike and a reading often gets them a
+  // little differently, so the sound fits one copy a little better for no musical reason (the Arabeske's rondo returns:
+  // page 6 taken for page 1). The copy is taken first (before the wait above), but only on a page the follower has
+  // tracked well for beliefNearFirst seconds: after its own wrong jump, the page showing says nothing (Chopin op. 10/5)
+  beliefNear: true,
+  beliefNearFirst: 5,
 };
 
 // frames: features recorded while teaching. turns: [{ frame, page }] where frame indexes into frames.
@@ -546,6 +557,9 @@ export class Follower {
     this.typicalCost = this.typicalCost === undefined ? typical / 8 : this.typicalCost * 0.97 + 0.03 * (typical / 8);
     // A run of good tracking right after a pause shows the pianist went on from where they were
     this.goodRun = this.trackingWell() ? (this.goodRun || 0) + 1 : 0;
+    // Frames of good tracking on the page showing since it was last shown (beliefNearFirst)
+    if (this.pageGoodPage !== this.page) { this.pageGoodPage = this.page; this.pageGood = 0; }
+    if (this.goodRun > 0 && this.pageAt[this.position] === this.page) this.pageGood++;
     if (this.holdTurns && this.goodRun >= this.frames.holdRelease) this.holdTurns = false;
 
     if (this.recentCost > cfg.unsureCost && !this.notesVouch()) {
@@ -923,7 +937,24 @@ export class Follower {
     // (only where the last seconds fit well enough to be the piece at all: noodling fits nowhere)
     const good = (j) => { const c = this.searcher.costNear(row, j, F.jump); return c <= this.limits(j).goodRatio * background && c <= cfg.goodCost; };
     if (this.status === "searching") {
-      if (est.conf >= cfg.beliefStart && good(est.frame)) this.moveTo(est.frame);
+      if (est.conf >= cfg.beliefStart && good(est.frame)) {
+        const tp = this.pageAt[est.frame];
+        const elsewhere = tp !== this.page && !(this.flip && tp === this.flip.page);
+        // (a copy of that bar on the page showing is taken first, but only once the follower has tracked well on this
+        // page for beliefNearFirst seconds: a page its own wrong jump turned to says nothing about where the pianist is)
+        const settled = this.pageGoodPage === this.page && this.pageGood >= cfg.beliefNearFirst * FRAME_RATE;
+        if (cfg.beliefNear && elsewhere && settled) {
+          const alt = this.copyFrameOnPage(est.frame, this.page);
+          if (alt !== null) { this.moveTo(alt); return; }
+        }
+        if (cfg.beliefStartCopy && elsewhere) {
+          const cE = this.searcher.costNear(row, est.frame, F.jump);
+          let b = Infinity;
+          for (let c = 0; c < row.length; c++) if (this.pageAt[this.searcher.endFrame[c]] === this.page && row[c] < b) b = row[c];
+          if (b <= Math.max(cE * cfg.pageAmbiguity, cE + 2 * this.limits(est.frame).alikeMargin)) return;
+        }
+        this.moveTo(est.frame);
+      }
       return;
     }
     if (this.status !== "following") return;
@@ -1080,7 +1111,7 @@ export class Follower {
   // Act on the note belief (see notes in FOLLOW_SETTINGS)
   // Bars a and b (measure indices) are near copies: at least `notes.nearCopy` of their written pitches in common (counted
   // with repeats, shared / all), and the same for the bars before; at least 3 bars apart; b's neighbors count too.
-  nearCopy(a, b) {
+  nearCopy(a, b, direct = false) {
     const T = this.cfg.notes.nearCopy, L = this.lesson;
     if (!(T > 0) || !L.written) return false;
     if (this.near?.lesson !== L) {
@@ -1111,7 +1142,42 @@ export class Follower {
       if (v === undefined) { v = Math.abs(x - y) > 2 && share(x, y) >= T && share(x - 1, y - 1) >= T; memo.set(k, v); }
       return v;
     };
-    return one(a, b) || one(a, b - 1) || one(a, b + 1);
+    return one(a, b) || (!direct && (one(a, b - 1) || one(a, b + 1)));
+  }
+
+  // Frames a and b are in bars that are written copies (sameAs) or near copies (nearCopy) of each other, more than a bar apart
+  copyOf(a, b, direct = false) {
+    const L = this.lesson, ms = L.measure;
+    if (!ms || !(ms[a] >= 0) || !(ms[b] >= 0) || Math.abs(ms[a] - ms[b]) <= 1) return false;
+    const canon = (m) => (L.sameAs && L.sameAs[m] >= 0 ? L.sameAs[m] : m);
+    return canon(ms[a]) === canon(ms[b]) || this.nearCopy(ms[a], ms[b], direct);
+  }
+
+  // The frame at the same share of a bar on `page` that is a copy (copyOf) of the bar `frame` is in, the one nearest
+  // ahead of the follower's place (behind counts 4x); bars that are copies themselves first, then bars beside a copy
+  // (nearCopy's tolerance for a bar read split or merged); null when there is none
+  copyFrameOnPage(frame, page) {
+    const L = this.lesson, ms = L.measure;
+    if (!ms || !(ms[frame] >= 0)) return null;
+    const m = ms[frame];
+    let a = frame, b = frame;
+    while (a > L.startOf[frame] && ms[a - 1] === m) a--;
+    while (b + 1 < ms.length && ms[b + 1] === m && L.startOf[b + 1] === L.startOf[frame]) b++;
+    const share = (frame - a) / Math.max(1, b - a);
+    for (const direct of [true, false]) {
+      let best = null;
+      for (let i = 0; i < ms.length; ) {
+        let j = i;
+        while (j + 1 < ms.length && ms[j + 1] === ms[i] && L.startOf[j + 1] === L.startOf[i]) j++;
+        if (this.pageAt[i] === page && this.copyOf(i, frame, direct)) {
+          const f = Math.round(i + share * (j - i)), d = f >= this.position ? f - this.position : 4 * (this.position - f);
+          if (!best || d < best.d) best = { f, d };
+        }
+        i = j + 1;
+      }
+      if (best) return best.f;
+    }
+    return null;
   }
 
   noteStep(upTo) {
