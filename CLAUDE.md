@@ -76,9 +76,20 @@ Team into it, and their local copy then conflicts with our changes when they pul
   **Measured, not shipped:** `notes.pageHold` (no note move to another page once the page showing was tracked well 8 s;
   in the code, off): Schumann by notes -0.78 right, -0.93 page; a brake on note page jumps (after 3 in 30 s the sound
   leads): six pilot pieces right 54.00 -> 53.81, page 78.19 -> 77.38; `pageCopy` 8 instead of 5: never better at any of
-  the three seeds (0 pieces up, 2 down each), Encourage One Another one moment worse. Following by sound untouched.
+  the three seeds (0 pieces up, 2 down each), Encourage One Another one moment worse; `notes.anchorMass` 0.9 instead of
+  0.8 (a note move two or more pages from the page turned to needs more belief): public practice by notes, page
+  +0.30/+0.11/+0.16 at the three seeds (9 pieces up, 1 down, mostly Beethoven 31-1, the Arabeske and the Polonaise 53),
+  bars a tie, run-throughs identical, but the owner's Schumann with simulated flips a little worse at two seeds (pooled
+  -3 bar moments and -2 page moments of 1905; Encourage One Another +3 page moments): kept at 0.8 (test kept in the
+  lab). Following by sound untouched.
   **Screenshots** (release check): made again from 1.1, they differ from the uploaded ones only by the faint page-dot
   row under the music (1.1.1's scroll bar) and tiny wiggles in the tempo graph: still accurate, no need to replace.
+  **Release check (every test on the final 1.1 code, lab paused):** 22 units; engine 24/24, practice 43/45 31/32 1 stray
+  (the 1.2.7 baseline), sections 14/14 10/10 0, score 34/34, rondo 42/42 0 stray 98%, learn 12/12, hindsight 10/10,
+  notecheck 0 of 331 flagged, autocorrect, HEARD score/rondo/hindsight unchanged, layout-eval (with its page images: 9
+  pages, 9 bar-number checks), reader-server, and all 23 browser tests (teach-follow first try; long-text, a11y);
+  speed at 6x CPU: by sound busy 3%, longest task 0.1 s; with Listen for notes on (`NOTES=1`), a browser without a
+  graphics chip pauses once (about 3 s, the first Follow's listen) and then follows by sound.
 - **1.2.7 (the copy on the page showing kept; the App Store release; iPad 1.2.7 build 36, 2026-12-15):** the last
   follower change before the owner's finish line, then the release check. By sound, when a passage is written in more
   than one place (exact copies, or near copies by their written notes, `notes.nearCopy` 0.7): the belief's move at a
@@ -1644,6 +1655,10 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   one more experiment." Claude's timetable (UTC): additions until about 23:00; following experiments until about 00:30
   (a candidate must be decided by then); coherence check 00:30–03:30 (every test on the final version); deliverables
   03:30–04:50, sent about 04:50.
+  **Done (2026-12-15):** the four additions (16:22 UTC); following: the copy on the page by notes shipped
+  (`notes.pageCopy` 5), pageCopy 8, the anchor-page copy rule and `anchorMass` 0.9 measured and not shipped (see App
+  Store 1.1); every test passed on the 1.1 code (see its release check); 1.1 (iPad 1.1 build 37) is what the owner
+  uploads. A last candidate may still be tried until about 01:30 UTC (then the whole test set again if it ships).
 - **Private files: Google Drive folder "ScoreAtlas"** (owner's, 2026-12-12): `Recordings` (Schumann memos Part 1, Part 2,
   V1.0 Test; Encourage One Another Tests 1–5; the first Schumann memo no longer exists), `Sheet music` (Henle, Peters,
   Encourage One Another, Count on Me), `Lab (Claude)` (lab notes NOTES6 with the current-state page on top, lab-bundle
