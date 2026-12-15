@@ -1691,6 +1691,19 @@ let replay = null; // { ctx, buf, src, playing, offset, t0, raf }
 // Listen for notes (1.2, beta setting): while following sheet music, the notes played are heard (notelisten.js) and
 // handed to the follower, at a pace that speeds up when it has lost the pianist and slows when the iPad can't keep up
 let noteListener = null, notesState = null, lastFrameWall = 0; // notesState: the listener's last status, for Settings
+// A device too slow to listen for notes is remembered for two weeks, per recognizer (App Store 1.1, where Listen for
+// notes is on by default): measuring it again at every Follow would hold up the page for a few seconds each time on a
+// computer without a fast graphics chip. Turning Listen for notes off and on in Settings tries again.
+const NOTES_SLOW = "pt-notes-slow", NOTES_SLOW_DAYS = 14;
+function notesSlowFor(name) {
+  try {
+    const all = JSON.parse(localStorage.getItem(NOTES_SLOW) || "{}") || {}, s = all[name];
+    return s && Date.now() - s.at < NOTES_SLOW_DAYS * 864e5 ? s : null;
+  } catch { return null; }
+}
+function rememberNotesSlow(name, took) {
+  try { const all = JSON.parse(localStorage.getItem(NOTES_SLOW) || "{}") || {}; all[name] = { took: +took || 0, at: Date.now() }; localStorage.setItem(NOTES_SLOW, JSON.stringify(all)); } catch {}
+}
 function startNoteListening() {
   stopNoteListening();
   const L = follower && follower.lesson;
@@ -1700,10 +1713,18 @@ function startNoteListening() {
   const fol = follower;
   // in the iPad app, Transkun on the Neural Engine (option 1); elsewhere, or if it won't load, Basic Pitch
   const plugin = transkunPlugin();
-  let triedTranskun = !!plugin;
+  const slowT = plugin ? notesSlowFor("Transkun") : null, slowB = notesSlowFor("Basic Pitch");
+  if ((!plugin || slowT) && slowB) {
+    notesState = { recognizer: "Basic Pitch", listening: false, why: `This device was too slow to listen for notes last time (one listen took ${slowB.took.toFixed(2)} s): following by sound. To try again, turn Listen for notes off and on.` };
+    showNotesStatus();
+    return;
+  }
+  let triedTranskun = !!plugin && !slowT;
   // why Transkun isn't the one listening in the iPad app (Settings says so: the owner reports it)
-  let noTranskun = NATIVE && !plugin ? "this build of the app has no Transkun" : null;
+  let noTranskun = NATIVE && !plugin ? "this build of the app has no Transkun" : slowT ? `Transkun was too slow on this iPad last time (one listen took ${slowT.took.toFixed(2)} s)` : null;
   const onStatus = (st) => {
+    // too slow at the first listen: remembered, so the next Follows don't measure it again
+    if (!st.listening && noteListener && noteListener.pace && noteListener.pace.stopped === "too slow" && !noteListener.heardAny) rememberNotesSlow(noteListener.rec.name, noteListener.took);
     if (triedTranskun && !st.listening && st.why && noteListener && noteListener.rec.name === "Transkun" && !noteListener.heardAny) {
       // Transkun couldn't start on this iPad: listen with Basic Pitch instead
       triedTranskun = false;
@@ -1721,7 +1742,7 @@ function startNoteListening() {
     recognizer,
     test,
   }); };
-  noteListener = make(plugin ? transkun(plugin) : basicPitch());
+  noteListener = make(plugin && !slowT ? transkun(plugin) : basicPitch());
   noteListener.start();
 }
 function stopNoteListening() {
@@ -2629,6 +2650,7 @@ $("setNotes").addEventListener("change", (e) => {
   settings.notes = e.target.checked;
   settings.notesSet = true;
   saveSettings();
+  if (settings.notes) try { localStorage.removeItem(NOTES_SLOW); } catch {} // turned on again: measure this device again
   showNotesStatus();
   if (settings.notes) writtenNotes(state.key);
   if (mode === "follow") toast("Takes effect the next time you tap Follow", 1800);

@@ -111,6 +111,23 @@ async function statusText(page) {
   t = turnOk(r.turns);
   check('too slow: follows by sound, page 2 on time', !r.notes.listening && t.ok, `${t.text} ${JSON.stringify(r.notes.state)}`);
   check('too slow: Settings says so', /too slow to listen for notes/.test(await statusText(a.page)));
+  // remembered on this device, so the next Follow doesn't hold up the page measuring it again (App Store 1.1)
+  const slowKept = await a.page.evaluate(() => JSON.parse(localStorage.getItem('pt-notes-slow') || '{}'));
+  check('too slow: remembered on this device', slowKept['Basic Pitch'] && slowKept['Basic Pitch'].took > 0.7, JSON.stringify(slowKept));
+  await a.page.keyboard.press('Escape');
+  await a.page.waitForTimeout(300);
+  await a.page.click('#followBtn');
+  await a.page.waitForFunction(() => window.pageTurner.mode === 'follow');
+  await a.page.waitForTimeout(500);
+  const again = await a.page.evaluate(() => window.pageTurner.notes());
+  check('too slow: the next Follow goes straight to following by sound', !again.listening && /too slow to listen for notes last time/.test((again.state && again.state.why) || ''), JSON.stringify(again.state));
+  await a.page.click('#followBtn');
+  await a.page.waitForFunction(() => window.pageTurner.mode === 'idle');
+  await a.page.evaluate(() => document.querySelector('#openSettings').click());
+  await a.page.waitForTimeout(300);
+  await a.page.uncheck('#setNotes');
+  await a.page.check('#setNotes');
+  check('too slow: turning Listen for notes off and on tries again', await a.page.evaluate(() => localStorage.getItem('pt-notes-slow') === null));
   errors.push(...a.errors);
   await a.ctx.close();
 

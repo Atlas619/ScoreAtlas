@@ -28,7 +28,11 @@ Team into it, and their local copy then conflicts with our changes when they pul
   "version 1.1 (build 37)"; store listing, README, release checklist and site say 1.1. **Listen for notes on by default**
   (still Beta): `settings.notes` true unless the pianist flipped the switch (`notesSet`, set by the Settings switch: a
   stored `notes: false` from before 1.1 meant only the old default); under webdriver tests keep the old default unless
-  localStorage `pt-test-notes-default` = "1". **What's New page** (brings back the What's New removed in 0.5.4.2, at the
+  localStorage `pt-test-notes-default` = "1". A device too slow at a Follow's first listen is remembered per
+  recognizer for 14 days (`pt-notes-slow`, `notesSlowFor`/`rememberNotesSlow`): with notes on by default, a computer
+  without a fast graphics chip would otherwise hold up the page 3–5 s measuring it at every Follow (headless Chromium
+  here: one Basic Pitch listen 5 s, a 3.3 s long task); Transkun remembered slow → Basic Pitch first; turning the
+  Settings switch on again clears it (notes-follow.cjs checks it). **What's New page** (brings back the What's New removed in 0.5.4.2, at the
   owner's request): `#whatsNew` dialog (ink header with brass glow and faint staff lines, scrolling body with Following /
   Reading your music / Also, a switch for reading again, "Start playing"), the same text as the store's What's New;
   shown once (`pt-whatsnew` = "1.1", `WHATS_NEW`) 0.4 s after start for anyone who used the app before (any of
@@ -1454,7 +1458,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `NODE_PATH="$(npm root -g)" node tests/pager.cjs [--shots]`: the page scroll bar (opens without moving, drag and let
     go, first tap only opens, Home/End, hidden when locked or zoomed), light and dark.
   - `NODE_PATH="$(npm root -g)" node tests/im-here.cjs`: I'm here, the last place kept, the speed test, the setting.
-  - `NODE_PATH="$(npm root -g)" node tests/speed.cjs 1,4,6`: timings with the CPU slowed (older iPads).
+  - `NODE_PATH="$(npm root -g)" node tests/speed.cjs 1,4,6`: timings with the CPU slowed (older iPads); `NOTES=1` with Listen for
+    notes on (the default since App Store 1.1; Basic Pitch in the browser): how often it listened, how long one listen took.
   - `node tests/reader-server.mjs`: the reading server with a stand-in Audiveris (`tests/fake-audiveris.sh`): CORS,
     reading with progress, the file, deletion, not a PDF, page limit, failure, queue, daily limit (`REAL=1
     AUDIVERIS=… TESSDATA_PREFIX=…` for the real one).
