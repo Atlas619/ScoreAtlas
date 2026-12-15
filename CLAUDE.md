@@ -1484,13 +1484,39 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   copies cause almost none of the wrong moments; what remains is look-alike passages the reading got slightly wrong
   (scratchpad `deep/NOTES4.md`). The auto-continue scheduled task ("ScoreAtlas auto-continue (better score reading)",
   hourly) carries this list; turn it off when done. No App Store upload until the owner says.
-- **Now (owner, 2026-12-12, until Monday 2026-12-14):** "our goal is get our score following to be as good as possible"
+- **Then (owner, 2026-12-12, until Monday 2026-12-14; extended to the finish line below):** "our goal is get our score following to be as good as possible"
   through better score reading ("Look into the Audiveris code and fix it to read better. Basically make a better version of
   Audiveris") and deep research on following; "Keep on working continuously and never stop"; on "report": everything since
   the last report plus a to-do list. No recordings or App Store upload until Monday. **Testing plan (owner):** develop and
   tune on the big public set (50 ASAP/MAESTRO pieces with correct scores, OLiMPiC scanned pages), final test on the owner's
   Schumann recordings; "A change ships only if it helps on the big database and doesn't hurt on my recordings." Work lives
-  on branch `claude/1.2.2-wip` until it ships.
+  on branch `claude/1.2.2-wip` until it ships. **Noise floor (2026-12-15):** the follower itself unchanged, with every
+  learned tempo moved by 0.01, the public run-throughs move 77.4 → 77.9% right (11 pieces up, 12 down, one piece +11) and
+  practice 74.4 → 74.6 (13 up, 19 down); the owner's EOA by sound swings 72.5–74.1 pooled. So a follower change is judged
+  on three tempo seeds a side (base, +0.01, −0.01), pooled, never on one run.
+- **Finish line (owner, 2026-12-15):** "Plan the work so everything wraps up by 9 PM Pacific time on Tuesday, Dec 15
+  (05:00 UTC Wednesday, Dec 16). What we have at 9 PM is what I'll upload to the App Store, so the end has to be
+  release-ready." By then:
+  1. A full coherence check, "so it's all up to date, consistent, and ready for the App Store": **one final version** for
+     everything since 1.0 (Info.plist `CFBundleShortVersionString` and `CFBundleVersion`, the build raised from the last
+     one; Settings → About shows the same; never `project.pbxproj`); the iPad app's files rebuilt from the final web app
+     (`native/ios/App/App/public`), sw.js's list complete and its cache name bumped, native-sim passing; **every test**
+     (units, synthetic suites unchanged from their baselines, all browser tests including long-text and accessibility);
+     the store listing (`release/app-store.md`): description accurate and under the limit, "you need it- a little" fixed,
+     **What's New covering everything since 1.0** (1.1 through the final version were never uploaded), privacy answers
+     matching what the app does, and a verdict on whether the screenshots are still accurate; the website, privacy,
+     support, terms and open-source pages agree with the app (the open-source page lists every Audiveris patch the live
+     reader uses, and every feature the app has is described); in-app text (Help, the welcome tour, Settings, the reading
+     disclaimer) describes the current behavior; the live reader is healthy and matches what the app and site say;
+     README, release checklist and CLAUDE.md current; the work branch merged with main; anything that says something
+     different in two places (versions, feature names, settings, limits) fixed.
+  2. At the end: a full report of the whole run from the Dec 12 request to the end (what shipped, what was tried and not
+     shipped and why, how following changed on the public set and on the owner's recordings, the Audiveris
+     improvements); a to-do list for after this release; a step-by-step App Store upload guide for this version as an
+     artifact "in the chat only, not anywhere public"; a recommendation on the owner's open question "should Listen for
+     notes be on by default in the iPad app?"; everything saved to Drive; then pause the auto-continue task.
+  Plan (Claude): the copy-rule decision by three seeds; a feature freeze at about 13:00 UTC Dec 15; then the coherence
+  check (lab jobs paused for browser tests), merge, and the final deliverables well before 05:00 UTC.
 - **Private files: Google Drive folder "ScoreAtlas"** (owner's, 2026-12-12): `Recordings` (Schumann memos Part 1, Part 2,
   V1.0 Test; Encourage One Another Tests 1–5; the first Schumann memo no longer exists), `Sheet music` (Henle, Peters,
   Encourage One Another, Count on Me), `Lab (Claude)` (lab notes NOTES6 with the current-state page on top, lab-bundle
