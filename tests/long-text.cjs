@@ -42,6 +42,9 @@ function audit(rootSels) {
         // text cut short on purpose (an ellipsis or a line clamp) is only seen inside its box
         const clampBox = (() => { for (let a = el; a && a !== root.parentElement; a = a.parentElement) { const as = getComputedStyle(a); if ((as.textOverflow === 'ellipsis' && /hidden|clip/.test(as.overflowX)) || +as.webkitLineClamp > 0) return a.getBoundingClientRect(); } return null; })();
         if (clampBox) rects = rects.map((q) => { const l = Math.max(q.left, clampBox.left), t = Math.max(q.top, clampBox.top), rr = Math.min(q.right, clampBox.right), b = Math.min(q.bottom, clampBox.bottom); return { left: l, top: t, right: rr, bottom: b, width: rr - l, height: b - t }; });
+        // text in a scrolling area is seen only where the area shows it (the rest is reached by scrolling)
+        const scroller = (() => { for (let a = el.parentElement; a && a !== root.parentElement; a = a.parentElement) { const as = getComputedStyle(a); if (/auto|scroll/.test(as.overflowY) && a.scrollHeight > a.clientHeight + 1) return a.getBoundingClientRect(); } return null; })();
+        if (scroller) rects = rects.map((q) => { const l = Math.max(q.left, scroller.left), t = Math.max(q.top, scroller.top), rr = Math.min(q.right, scroller.right), b = Math.min(q.bottom, scroller.bottom); return { left: l, top: t, right: rr, bottom: b, width: rr - l, height: b - t }; });
         rects = rects.filter((q) => q.width > 1 && q.height > 1);
         if (rects.length) texts.push({ el, rects, text: n.textContent.trim().slice(0, 40) });
       }
@@ -58,6 +61,7 @@ function audit(rootSels) {
         if (!ellipsis) {
           for (let a = t.el; a && a !== document.body; a = a.parentElement) {
             const as = getComputedStyle(a);
+            if (a !== t.el && /auto|scroll/.test(as.overflowY) && a.scrollHeight > a.clientHeight + 1) break; // reached by scrolling
             const clipX = /hidden|clip/.test(as.overflowX), clipY = /hidden|clip/.test(as.overflowY);
             if (!clipX && !clipY) continue;
             if (+as.webkitLineClamp > 0 || as.textOverflow === 'ellipsis') break;
@@ -92,7 +96,7 @@ function audit(rootSels) {
   return [...new Set(problems)];
 }
 
-const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#helpPanel', '#readAsk', '#barsAsk', '#toast', '#modebar', '#replayBar', '#hearBar', '#metroBar', '#markBar', '#gotoMenu', '#practiceMenu', '#viewMenu', '#status', '#zoomChip', '#pagesPanel', '#tour'];
+const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#helpPanel', '#readAsk', '#barsAsk', '#toast', '#modebar', '#replayBar', '#hearBar', '#metroBar', '#markBar', '#gotoMenu', '#practiceMenu', '#viewMenu', '#status', '#zoomChip', '#pagesPanel', '#tour', '#whatsNew'];
 
 (async () => {
   const server = await serve(ROOT);
@@ -160,6 +164,12 @@ const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#help
     'View menu': async () => { await esc(); await page.click('#viewBtn'); },
     'Settings': async () => { await esc(); await page.click('#viewBtn'); await page.click('#openSettings'); await page.click('.licenses summary').catch(() => {}); },
     'Help': async () => { await esc(); await page.click('#viewBtn'); await page.click('#openHelp'); await page.click('#readHelp summary').catch(() => {}); },
+    "What's new": async () => { await esc(); await page.click('#viewBtn'); await page.click('#openHelp'); await page.click('#helpNew'); await page.waitForTimeout(450); },
+    "What's new, its end": async () => { await page.evaluate(() => { document.getElementById('wnBody').scrollTop = 99999; }); await page.waitForTimeout(150); },
+    'Settings, pieces read again': async () => {
+      await esc(); await page.click('#viewBtn'); await page.click('#openSettings');
+      await page.evaluate((n) => { const e = document.getElementById('rereadStatus'); e.hidden = false; e.textContent = `So far: 12 pieces read again; 3 read again, updated when you open them; 1 being read (“${n}”); 2 kept as they were (the new reading wasn't better); 4 read from a cleaner copy left as they are (to read them again, send the cleaner copy again under Sheet music options).`; e.scrollIntoView(); }, LONG);
+    },
     'History': async () => { await esc(); await page.click('#practiceBtn'); await page.click('#historyBtn'); },
     'Metronome': async () => { await esc(); await page.click('#practiceBtn'); await page.click('#openMetro'); },
     'Mark toolbar': async () => { if (await page.isVisible('#metroBar')) await page.click('#metroClose'); await esc(); await page.click('#markBtn'); await page.click('[data-tool="stamp"]'); },

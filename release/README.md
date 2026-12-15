@@ -45,12 +45,15 @@ Everything written so far for the release, and what's left. The app will launch 
    README link to it.
 8. The Mac helper (`mac/`) is no longer needed now that the app reads music itself; it stays in the project but is no
    longer mentioned in the app or the support page.
-9. **The next upload: version 1.2.7, build 36** (everything since 1.0: versions 1.1 to 1.2.6.3 were never
-   uploaded). Checked on 2026-12-15 against the app: the description (with the features since 1.0, "you need it- a
-   little" fixed) and What's New in `app-store.md`, the privacy answers (unchanged: no new data leaves the iPad), the
-   screenshots (see `app-store.md`), the website and its privacy, support, terms and open-source pages, Help and the
-   tour, and every test. In App Store Connect: a new version 1.2.7, paste the description and What's New, pick build
-   36, submit. Upload from Xcode as at 1.0 (if Distribute App does nothing, `xcodebuild -exportArchive` from
+9. **The next upload: version 1.1, build 37** (owner, 2026-12-15: "The upload is called 1.1"; everything since 1.0:
+   the development versions numbered 1.1 to 1.2.7 were never uploaded, and together with the four additions of
+   2026-12-15 (version 1.1, pieces read again with the new reader, the What's New page, Listen for notes on by default)
+   they are this one update). Checked on 2026-12-15 against the app: the description (with the features since 1.0,
+   "you need it- a little" fixed) and What's New in `app-store.md` (the same as the app's own What's New page), the
+   privacy answers (the same data type and purpose; pieces already read are sent once more when the reader improves),
+   the screenshots (see `app-store.md`), the website and its privacy, support, terms and open-source pages, Help and
+   the tour, and every test. In App Store Connect: a new version 1.1, paste the description and What's New, pick build
+   37, submit. Releases after this one are numbered from the App Store's 1.1. Upload from Xcode as at 1.0 (if Distribute App does nothing, `xcodebuild -exportArchive` from
    Terminal), always with the paid team (not the Personal Team) selected.
 
 ## Done since the groundwork
@@ -58,7 +61,7 @@ Everything written so far for the release, and what's left. The app will launch 
 - Backup and restore (Settings → Backup), and sharing a setlist with its music (versions 0.4.2 and 0.5.1).
 - Wrong-note detection (0.5), trouble spots, hands separately, hear the music, page tools, stamps and text notes
   (0.5.1); pinch to zoom and kept takes (0.5.2).
-- Launch polish (0.5.4.2): What's new and the version tag removed, Beta label, licenses in Settings, accessibility
+- Launch polish (0.5.4.2): What's new and the version tag removed (What's New back in 1.1, at the owner's request), Beta label, licenses in Settings, accessibility
   fixes, the sample's sheet music fixed (its bar boxes were wrong), speed check, final texts and screenshots.
 - Read the music for me (0.6): the reading server (`server/`, Audiveris 5.9.0 in Docker, Caddy HTTPS, setup and
   self-updating scripts), the app side (`reader.js`: permission card, progress in the Piece panel and library, sheet
@@ -70,7 +73,8 @@ Everything written so far for the release, and what's left. The app will launch 
   run-throughs, misread notes corrected from your playing (strictly); pencil marks taken out before reading.
 - 0.8.0.2–0.8.0.3: calibration (tried in 0.8) removed; fixes from a whole practice session (rest turns on two-piano
   scores, stuck following, boxes on badly read pages).
-- 1.2.1 to 1.2.7 (builds 23 to 36, 2026-12-11 to 12-15; only the last is uploaded): bars read too long
+- 1.2.1 to 1.2.7 (builds 23 to 36, 2026-12-11 to 12-15; development versions, uploaded together as the App Store's 1.1,
+  build 37): bars read too long
   fitted to the meter; the notes vouch for the place; your tempo learned from your playing, and tried at other tempos
   when a session doesn't show it; false ending brackets ignored; restarts from the top found faster and D.S. al Coda
   followed; a missed turn after a jump fixed; near copies of a passage recognized by notes; steadier performances by

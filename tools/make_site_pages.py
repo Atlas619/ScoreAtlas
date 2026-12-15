@@ -72,7 +72,8 @@ PRIVACY = f"""<h1>Privacy Policy</h1>
 <p>ScoreAtlas is made by Ethan Chen.</p>
 <p class="short"><b>In short:</b> your music, recordings and markings stay on your iPad. The only time anything leaves it is when you
 ask ScoreAtlas to read the music in a PDF: then that PDF goes to ScoreAtlas's own reader, which deletes it as soon as the notes
-are read. No account, no ads, no tracking.</p>
+are read (and when the reader improves, a PDF you already asked it to read may be sent once more, to read it better). No
+account, no ads, no tracking.</p>
 
 <h2>What the app keeps, and where</h2>
 <p>ScoreAtlas stores the following only on your device, in the app's own storage:</p>
@@ -81,6 +82,7 @@ are read. No account, no ads, no tracking.</p>
 <li>sheet music (MusicXML), whether you added it or ScoreAtlas read it for you, and what the app learns when you teach it a piece
 or from your playing (a description of how passages sounded, not a recording, and the tempo you play each piece at),
 including notes it corrected from your playing;</li>
+<li>a cleaner copy you sent for a piece, so it can be read again when the reader improves;</li>
 <li>your Apple Pencil markings;</li>
 <li>summaries of your practice sessions (which bars you played, tempo, hesitations, notes checked) and where you last stopped;</li>
 <li>recordings you chose to keep (Keep this take);</li>
@@ -100,6 +102,11 @@ Audiveris reads the notes. Then:</p>
 server sees your internet address as every website does; both are used only to keep anyone from overloading the reader (a daily
 limit), are not stored with the file, and are forgotten at the end of the day.</li>
 </ul>
+<p><b>Read again when the reader improves.</b> When ScoreAtlas's reader gets better, the app may send a PDF it already read for
+you once more, so its sheet music can be read again with the better reader: only PDFs you already asked it to read (or the
+cleaner copy you sent for one), never sheet music files you added yourself or pieces you taught. It happens in the
+background, one piece at a time, only after the app has said so on its What's New page, and you can turn it off in Settings
+→ Reading your music. The same rules apply: the PDF is deleted as soon as it has been read, and nothing is kept.</p>
 <h2>Reading the bar numbers on your pages</h2>
 <p>When ScoreAtlas reads the music in a PDF for you (to check the reader's bars against the numbers printed on the pages), when
 the notes come from a cleaner copy laid out differently from your PDF, or when you tap <b>Read them from my pages</b> in Sheet
@@ -107,14 +114,15 @@ music options, the app reads the bar numbers printed on your own pages to match 
 pictures of the corner where each line of music starts (a few centimeters, where the bar number is printed), never the whole
 page, to the same reader, which reads the digits and deletes the pictures at once. The same rules apply: nothing is kept,
 and the daily limit counts the request the same way.</p>
-<p>The server keeps no record of what was read. Reading is never done without you asking for it.</p>
+<p>The server keeps no record of what was read. Nothing is read without you asking for it first: the only PDFs sent again
+are ones you already asked it to read (see above).</p>
 
 <h2>The microphone</h2>
 <p>ScoreAtlas uses the microphone only while you have Follow or Teach turned on (or the microphone check), to follow your playing
 and turn the pages. The sound is analyzed on your iPad as you play and never sent anywhere. The most recent session is kept in the
 device's memory so you can listen back to it or check your notes (the note recognition runs on your iPad too), and is discarded
 when you start a new session or close the app, unless you tap Keep this take: then it is saved on your iPad until you delete it.
-With Listen for notes turned on, the notes you play are also recognized on your iPad as you play (in the iPad app, on its own
+With Listen for notes (on unless you turn it off in Settings), the notes you play are also recognized on your iPad as you play (in the iPad app, on its own
 AI chip); they are used only to follow you and are never sent anywhere.
 Recordings leave your iPad only when you share one yourself.</p>
 
@@ -166,8 +174,8 @@ shows each page's corner so you can check. Or add a MusicXML file, or Teach the 
 a second and it carries on from there; turning to the page you're on yourself also helps. A cleaner copy (Piece → Sheet
 music options → Read the notes again from a cleaner copy) usually helps; Teach is the backup for pieces that won't read
 well. With Learn from my playing on (Settings), the app looks back over each session and keeps the passages it is sure
-of, so following gets better where you practice, and learns the tempo you play the piece at. Settings → Listen for notes
-(beta) also follows the notes you play, which helps most in dense music. Settings → Turn pages earlier or later adjusts the
+of, so following gets better where you practice, and learns the tempo you play the piece at. Listen for notes (beta, on
+unless you turn it off in Settings) also follows the notes you play, which helps most in dense music. Settings → Turn pages earlier or later adjusts the
 timing.</p></details>
 <details><summary>The app doesn't turn pages when I play.</summary>
 <p>Each piece needs its sheet music (read by ScoreAtlas, or a MusicXML file you add) or one taught playthrough. Tap Piece to
@@ -182,8 +190,15 @@ Check the microphone and the pedal: the note names should light up as you play.<
 (.mxl, .musicxml) from MuseScore, Audiveris, Sibelius, Finale or Dorico work.</p></details>
 <details><summary>Does my music leave my iPad?</summary>
 <p>Only when ScoreAtlas reads the music in a PDF for you: the PDF goes to ScoreAtlas's reader and is deleted as soon as it has
-been read (and, to match the bars to your pages, small pictures of where the bar numbers are printed). Everything
-else stays on your device. See the <a href="privacy.html">privacy policy</a>.</p></details>
+been read (and, to match the bars to your pages, small pictures of where the bar numbers are printed). When the reader
+improves, a PDF you already asked it to read may be sent once more to read it better (Settings → Reading your music turns
+this off). Everything else stays on your device. See the <a href="privacy.html">privacy policy</a>.</p></details>
+<details><summary>A piece's sheet music changed by itself.</summary>
+<p>When ScoreAtlas's reader improves, pieces it read for you are read again with the better reader, one at a time, and the
+new reading is put in place the next time you open the piece (a short note says so). Your page starts, chosen parts and
+markings stay. What it learned from your playing stays too, unless the new reading has different bars; then it starts
+afresh. If a new reading comes out worse, the old one stays. Settings → Reading your music turns this off; What's new
+(Settings → About, or Help) tells you what changed in the app.</p></details>
 
 <h2>Contact</h2>
 <p>Found a problem or have an idea? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or open an issue at

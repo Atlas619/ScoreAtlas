@@ -23,6 +23,42 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **App Store 1.1 (iPad 1.1 build 37, 2026-12-15; the owner uploads it):** everything since 1.0 (the development
+  versions 1.1 to 1.2.7 below) plus the owner's four additions. **Version**: Info.plist 1.1 / 37, Settings → About
+  "version 1.1 (build 37)"; store listing, README, release checklist and site say 1.1. **Listen for notes on by default**
+  (still Beta): `settings.notes` true unless the pianist flipped the switch (`notesSet`, set by the Settings switch: a
+  stored `notes: false` from before 1.1 meant only the old default); under webdriver tests keep the old default unless
+  localStorage `pt-test-notes-default` = "1". **What's New page** (brings back the What's New removed in 0.5.4.2, at the
+  owner's request): `#whatsNew` dialog (ink header with brass glow and faint staff lines, scrolling body with Following /
+  Reading your music / Also, a switch for reading again, "Start playing"), the same text as the store's What's New;
+  shown once (`pt-whatsnew` = "1.1", `WHATS_NEW`) 0.4 s after start for anyone who used the app before (any of
+  pt-welcomed, pt-sample-added, pt-settings, pt-device, pt-reading present); a brand-new user gets the welcome tour
+  only and What's New is marked seen (everything is new to them; two dialogs in a row would be one too many); again
+  from Settings → About (`#wnAgain`) and Help (`#helpNew`); Escape or Start playing closes it. **Pieces read again with
+  today's reader** (`engine/reread.js`, app block "Pieces read again"): pieces whose sheet music the reader made
+  (`readByApp`) with an older reader (`readerVersion` below the live `/v1/health` version; sections made before 1.1
+  have none) are sent again in the background, one at a time (`reader.start(..., again)`), only when online, idle, no
+  other reading running, the server idle (`health()` queued/reading 0), at most `REREAD.perDay` 4 pieces and
+  `pagesPerDay` 80 pages a day (the server allows 10 readings and 200 pages; 429 waits for the next day), never pieces
+  with taught sections, MusicXML added by the pianist, over 60 pages, or before What's New has been seen; each piece at
+  most `tries` 2 times (`retryAfter` 20 h). A piece read from a cleaner copy is read again from it: since 1.1 the
+  cleaner copy is kept (`<key>|clean`) and sections record `source` ("own"/"cleaner") and `readerVersion`; pieces read
+  from a cleaner copy before 1.1 (page starts, no `source`) are left alone ("cleaner" in `pt-reread`, listed in Settings).
+  The new reading (`<key>|reread`) replaces the old only if not clearly worse (`clearlyWorse`: fewer pages, under 97%
+  of the bars or 85% of the notes: "kept"); applied when the piece is open and idle (`applyReread`): page starts, parts
+  (mapped by name; a note when the old choice couldn't be kept), markings and corrections kept; learned tempo and
+  takes kept when the bars still match (`sameBars` on the play order), else reset with a note; a toast says what
+  happened; Settings → Reading your music has the switch (`settings.reread`, also on the What's New page) and a status
+  line. Privacy pages, support FAQ, store privacy notes and reviewer notes say so. **No permission tap** (Claude's
+  decision): the same PDFs, for the same purpose the pianist already asked for, deleted the same way; the What's New
+  page says so with the switch before anything is sent (re-reading waits until it has been seen); the App Store privacy
+  answers (User Content, App Functionality, not linked) don't change. **Updating keeps everything**: IndexedDB is still
+  version 1 with the same two stores; nothing clears it (only Cache Storage, the offline file copies, on a new sw.js
+  cache name). `tests/update-reread.cjs` (39: a 1.0 library (git 2ff6fc9) with readings, markings, setlists, takes,
+  tempo, settings, opened by 1.1: everything kept, What's New, a failed and a worse reading keep the old sheet music,
+  offline nothing is sent, re-read and replaced after a reload, bars changed → learning reset with a note, the sample
+  never sent, the switch, a brand-new user), `tests/reread-unit.js` (40). long-text and a11y cover What's New (long-text
+  now clips text to scrolling boxes). sw.js cache v33 (`engine/reread.js` in the list).
 - **1.2.7 (the copy on the page showing kept; the App Store release; iPad 1.2.7 build 36, 2026-12-15):** the last
   follower change before the owner's finish line, then the release check. By sound, when a passage is written in more
   than one place (exact copies, or near copies by their written notes, `notes.nearCopy` 0.7): the belief's move at a
@@ -1325,6 +1361,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `belief.js`: several guesses kept alive while following (see 1.0).
   - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3), and tried at other
     tempos when a session teaches none (`tryTempos`, run by `tempoworker.js`; see 1.2.5; tries that agree, 1.2.5.1).
+  - `reread.js`: pieces read again with today's reader (App Store 1.1): `REREAD` limits, `rereadReason`, `clearlyWorse`,
+    `readingSize`, `mapParts`, `sameBars`, the daily budget (`withinBudget`, `spend`), `due`.
   - `hindsight.js`: Learn from my playing since 1.1 (takes by hindsight, `keepTakes`); `learn.js`: the 0.7 version (no longer called). `translate.js` (off), `autocorrect.js`, `notes.js` (tests only): see 0.8.
   - `notecheck.js`: wrong-note detection. `expectedNotes(bars, measures)` times the written notes from the bar entry
     times; `checkNotes(expected, heard)`: written and heard chords lined up by dynamic programming (`alignTimes`, so
@@ -1344,7 +1382,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v32`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v33`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1447,6 +1485,9 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     copy; other bars and neighbors don't; with the rule off the note move happens) (1.2.6, 0.7 since 1.2.6.1).
   - `node tests/holdrun-unit.js`: in a run-through, while the sound tracks well, the notes don't move the follower to
     another page; they still do on the same page, outside a run-through, or when the sound isn't tracking (1.2.6.3).
+  - `node tests/reread-unit.js` and `NODE_PATH="$(npm root -g)" node tests/update-reread.cjs [VERBOSE=1]`: the update
+    from 1.0 keeps everything, What's New, pieces read again (failed, worse, offline, replaced, bars changed), a
+    brand-new user (App Store 1.1; the update test serves git 2ff6fc9 as 1.0 and a stand-in reader on port 8794).
   - `node tests/snear-unit.js`: by sound, the copy on the page showing is kept at a restart (exact and near copies),
     and taken first while searching only once that page has been tracked well for 5 s (1.2.7).
   - `node tests/turn-jump-unit.js`: a jump into a page turn's lead window still turns the page, at the new page's
