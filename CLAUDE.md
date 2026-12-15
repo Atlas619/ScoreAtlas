@@ -43,7 +43,7 @@ Team into it, and their local copy then conflicts with our changes when they pul
   with taught sections, MusicXML added by the pianist, over 60 pages, or before What's New has been seen; each piece at
   most `tries` 2 times (`retryAfter` 20 h). A piece read from a cleaner copy is read again from it: since 1.1 the
   cleaner copy is kept (`<key>|clean`) and sections record `source` ("own"/"cleaner") and `readerVersion`; pieces read
-  from a cleaner copy before 1.1 (page starts, no `source`) are left alone ("cleaner" in `pt-reread`, listed in Settings).
+  from a cleaner copy before 1.1 (page starts, no `source`) are left alone ("cleaner" in `pt-reread`, named in Settings → Reading your music).
   The new reading (`<key>|reread`) replaces the old only if not clearly worse (`clearlyWorse`: fewer pages, under 97%
   of the bars or 85% of the notes: "kept"); applied when the piece is open and idle (`applyReread`): page starts, parts
   (mapped by name; a note when the old choice couldn't be kept), markings and corrections kept; learned tempo and
@@ -54,10 +54,10 @@ Team into it, and their local copy then conflicts with our changes when they pul
   page says so with the switch before anything is sent (re-reading waits until it has been seen); the App Store privacy
   answers (User Content, App Functionality, not linked) don't change. **Updating keeps everything**: IndexedDB is still
   version 1 with the same two stores; nothing clears it (only Cache Storage, the offline file copies, on a new sw.js
-  cache name). `tests/update-reread.cjs` (39: a 1.0 library (git 2ff6fc9) with readings, markings, setlists, takes,
+  cache name). `tests/update-reread.cjs` (40: a 1.0 library (git 2ff6fc9) with readings, markings, setlists, takes,
   tempo, settings, opened by 1.1: everything kept, What's New, a failed and a worse reading keep the old sheet music,
   offline nothing is sent, re-read and replaced after a reload, bars changed → learning reset with a note, the sample
-  never sent, the switch, a brand-new user), `tests/reread-unit.js` (40). long-text and a11y cover What's New (long-text
+  never sent, a cleaner-copy piece named in Settings, the switch, a brand-new user), `tests/reread-unit.js` (40). long-text and a11y cover What's New (long-text
   now clips text to scrolling boxes). sw.js cache v33 (`engine/reread.js` in the list). **The copy on the page showing,
   by notes** (`FOLLOW_SETTINGS.notes.pageCopy` 5, follower `notePageCopy`, the notes' version of 1.2.7's rule): a note
   move to another page goes to the copy of that bar (written, or near by notes) on the page showing instead, once the
@@ -71,7 +71,10 @@ Team into it, and their local copy then conflicts with our changes when they pul
   One Another +1, 0, +2). Parity: the repo engine gives the lab's results byte for byte. `tests/notepage-unit.js`.
   **Measured, not shipped:** `notes.pageHold` (no note move to another page once the page showing was tracked well 8 s;
   in the code, off): Schumann by notes -0.78 right, -0.93 page; a brake on note page jumps (after 3 in 30 s the sound
-  leads): six pilot pieces right 54.00 -> 53.81, page 78.19 -> 77.38. Following by sound untouched.
+  leads): six pilot pieces right 54.00 -> 53.81, page 78.19 -> 77.38; `pageCopy` 8 instead of 5: never better at any of
+  the three seeds (0 pieces up, 2 down each), Encourage One Another one moment worse. Following by sound untouched.
+  **Screenshots** (release check): made again from 1.1, they differ from the uploaded ones only by the faint page-dot
+  row under the music (1.1.1's scroll bar) and tiny wiggles in the tempo graph: still accurate, no need to replace.
 - **1.2.7 (the copy on the page showing kept; the App Store release; iPad 1.2.7 build 36, 2026-12-15):** the last
   follower change before the owner's finish line, then the release check. By sound, when a passage is written in more
   than one place (exact copies, or near copies by their written notes, `notes.nearCopy` 0.7): the belief's move at a
