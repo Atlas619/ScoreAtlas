@@ -96,8 +96,13 @@ export const FOLLOW_SETTINGS = {
     // page 85.1 -> 99.6); practice and the owner's memos a tie. (Holding note moves on the same page too cost practice.)
     holdInRun: true,
     // A note move to another page goes to the copy of that bar (written, or near by notes) on the page showing instead,
-    // once the follower has tracked well on this page for this many seconds (as the sound's beliefNearFirst; 0: off)
-    pageCopy: 0,
+    // once the follower has tracked well on this page for this many seconds (as the sound's beliefNearFirst; 0: off).
+    // App Store 1.1: by notes the bar was right more often than by sound but the page less often (public practice: a
+    // wrong bar on another page 5.4% of moments against 2.7% by sound). Public by notes, pooled over three tempo seeds:
+    // practice right 80.04 -> 80.45%, page 93.50 -> 94.04% (7 pieces better at every seed, none worse); run-throughs
+    // right 83.86 -> 84.24%, page 92.18 -> 92.64% (6 better, none worse); the owner's memos a tie (Schumann page 92.60 ->
+    // 92.41, Encourage One Another 86.42 -> 86.64)
+    pageCopy: 5,
     // No note move to another page at all once the follower has tracked well on the page showing for this many seconds
     // (0: off): traced on the public set, such moves made while the follower was on the right bar were always wrong;
     // the sound's own lookups still leave the page when the pianist really moved

@@ -58,7 +58,20 @@ Team into it, and their local copy then conflicts with our changes when they pul
   tempo, settings, opened by 1.1: everything kept, What's New, a failed and a worse reading keep the old sheet music,
   offline nothing is sent, re-read and replaced after a reload, bars changed → learning reset with a note, the sample
   never sent, the switch, a brand-new user), `tests/reread-unit.js` (40). long-text and a11y cover What's New (long-text
-  now clips text to scrolling boxes). sw.js cache v33 (`engine/reread.js` in the list).
+  now clips text to scrolling boxes). sw.js cache v33 (`engine/reread.js` in the list). **The copy on the page showing,
+  by notes** (`FOLLOW_SETTINGS.notes.pageCopy` 5, follower `notePageCopy`, the notes' version of 1.2.7's rule): a note
+  move to another page goes to the copy of that bar (written, or near by notes) on the page showing instead, once the
+  follower has tracked well on that page for 5 s (`pageGood`). By notes the bar was right more often than by sound but
+  the page less often (public practice: a wrong bar on another page 5.4% of moments against 2.7% by sound; traced, the
+  note moves to another page made while the follower was right were all wrong). Public by notes, pooled over three
+  tempo seeds: practice right 80.04 -> 80.45%, page 93.50 -> 94.04% (7 pieces better at every seed, none worse);
+  run-throughs right 83.86 -> 84.24%, page 92.18 -> 92.64% (6 better, none worse). The owner's memos by notes at three
+  seeds a tie (all memos and seeds: pages even, right bar -1 of 3207 moments; Schumann loses one moment at every seed, a
+  jump back from page 7 to bar 70 without turning back, which the rule held on bar 97, a near copy on page 7; Encourage
+  One Another +1, 0, +2). Parity: the repo engine gives the lab's results byte for byte. `tests/notepage-unit.js`.
+  **Measured, not shipped:** `notes.pageHold` (no note move to another page once the page showing was tracked well 8 s;
+  in the code, off): Schumann by notes -0.78 right, -0.93 page; a brake on note page jumps (after 3 in 30 s the sound
+  leads): six pilot pieces right 54.00 -> 53.81, page 78.19 -> 77.38. Following by sound untouched.
 - **1.2.7 (the copy on the page showing kept; the App Store release; iPad 1.2.7 build 36, 2026-12-15):** the last
   follower change before the owner's finish line, then the release check. By sound, when a passage is written in more
   than one place (exact copies, or near copies by their written notes, `notes.nearCopy` 0.7): the belief's move at a
@@ -1490,6 +1503,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     brand-new user (App Store 1.1; the update test serves git 2ff6fc9 as 1.0 and a stand-in reader on port 8794).
   - `node tests/snear-unit.js`: by sound, the copy on the page showing is kept at a restart (exact and near copies),
     and taken first while searching only once that page has been tracked well for 5 s (1.2.7).
+  - `node tests/notepage-unit.js`: by notes, a move to another page goes to the copy on the page showing once that page
+    has been tracked well for 5 s; not before, not when the pianist turned to the target's page (App Store 1.1).
   - `node tests/turn-jump-unit.js`: a jump into a page turn's lead window still turns the page, at the new page's
     first bar (1.2.4.1).
   - `node tests/tempo-unit.js` and `NODE_PATH="$(npm root -g)" node tests/tempo-learn.cjs`: the tempo learned from
