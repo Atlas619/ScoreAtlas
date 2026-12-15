@@ -168,7 +168,7 @@ const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#help
     "What's new, its end": async () => { await page.evaluate(() => { document.getElementById('wnBody').scrollTop = 99999; }); await page.waitForTimeout(150); },
     'Settings, pieces read again': async () => {
       await esc(); await page.click('#viewBtn'); await page.click('#openSettings');
-      await page.evaluate((n) => { const e = document.getElementById('rereadStatus'); e.hidden = false; e.textContent = `So far: 12 pieces read again; 3 read again, updated when you open them; 1 being read (“${n}”); 2 kept as they were (the new reading wasn't better); 4 read from a cleaner copy left as they are (to read them again, send the cleaner copy again under Sheet music options).`; e.scrollIntoView(); }, LONG);
+      await page.evaluate((n) => { const e = document.getElementById('rereadStatus'); e.hidden = false; e.textContent = `So far: 12 pieces read again; 3 read again, updated when you open them; 1 being read (“${n}”); 2 kept as they were (the new reading wasn't better); 4 read from a cleaner copy left as they are (“${n}”, “${n}”, “${n}” and 1 more): to read them again, send the cleaner copy again under Sheet music options.`; e.scrollIntoView(); }, LONG);
     },
     'History': async () => { await esc(); await page.click('#practiceBtn'); await page.click('#historyBtn'); },
     'Metronome': async () => { await esc(); await page.click('#practiceBtn'); await page.click('#openMetro'); },

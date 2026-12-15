@@ -162,7 +162,7 @@ const errors = [];
   await page.evaluate(() => window.pageTurner.rereadNow());
   const kept = await waitResult(keys['aba_dc'], '^kept$');
   const rk = await state(keys['aba_dc']);
-  check('a clearly worse reading is thrown away, and the old one kept', kept && /pages|bars/.test(rk.why || '') && (await page.evaluate(() => window.pageTurner.reading.taughtAt)) === scoreFiles['aba_dc'].taughtAt, JSON.stringify(rk));
+  check('a clearly worse reading is thrown away, and the old one kept', kept && /\b(pages?|bars?|notes?) read instead of\b/.test(rk.why || '') && (await page.evaluate(() => window.pageTurner.reading.taughtAt)) === scoreFiles['aba_dc'].taughtAt, JSON.stringify(rk));
 
   // offline: nothing starts; back online, the reading goes ahead
   fs.writeFileSync(mxlFile, fixture('aba_dc.mxl'));
@@ -214,8 +214,11 @@ const errors = [];
   await page.waitForTimeout(1500);
   const wu = await state(keys[W]);
   check('sheet music the pianist added is never read again', !wu || wu.result === 'skip', JSON.stringify(wu));
+  // a piece read from a cleaner copy before 1.1 (the copy wasn't kept) is left alone and named in Settings
+  await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('pt-reread') || '{}'); st.pieces = st.pieces || {}; st.pieces['cleaner-test|9'] = { v: '8', result: 'cleaner', name: 'Concerto from a cleaner copy', at: Date.now() }; localStorage.setItem('pt-reread', JSON.stringify(st)); });
   await page.click('#viewBtn'); await page.click('#openSettings');
   check('Settings → Reading your music shows what happened, with the switch on', await page.isVisible('#rereadStatus') && /read again/.test(await page.textContent('#rereadStatus')) && await page.isChecked('#setReread'), await page.textContent('#rereadStatus'));
+  check('... and names a piece read from a cleaner copy that was left alone', /1 read from a cleaner copy left as it is \(“Concerto from a cleaner copy”\)/.test(await page.textContent('#rereadStatus')), await page.textContent('#rereadStatus'));
   check('... and Listen for notes on', await page.isChecked('#setNotes'));
   // the switch turns it off (kept after a reload)
   await page.uncheck('#setReread');

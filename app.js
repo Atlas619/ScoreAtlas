@@ -3716,7 +3716,11 @@ function showRereadStatus() {
   if (count("reading")) parts.push(`${count("reading")} being read`);
   if (count("kept")) parts.push(`${count("kept")} kept as ${count("kept") === 1 ? "it was" : "they were"} (the new reading wasn't better)`);
   if (count("failed")) parts.push(`${count("failed")} couldn't be read now (tried again later)`);
-  if (count("cleaner")) parts.push(`${count("cleaner")} read from a cleaner copy left as ${count("cleaner") === 1 ? "it is" : "they are"} (to read ${count("cleaner") === 1 ? "it" : "them"} again, send the cleaner copy again under Sheet music options)`);
+  if (count("cleaner")) {
+    const names = list.filter((x) => x.result === "cleaner" && x.name).map((x) => `“${x.name}”`);
+    const shown = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
+    parts.push(`${count("cleaner")} read from a cleaner copy left as ${count("cleaner") === 1 ? "it is" : "they are"}${shown ? ` (${shown})` : ""}: to read ${count("cleaner") === 1 ? "it" : "them"} again, send the cleaner copy again under Sheet music options`);
+  }
   el.textContent = parts.length ? `So far: ${parts.join("; ")}.` : "";
   el.hidden = !parts.length;
 }
