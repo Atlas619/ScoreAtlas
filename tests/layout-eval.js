@@ -1,5 +1,7 @@
 // Checks measure finding on page images (made from the test PDFs) against what the sheet-music files say.
-//   python3 -c (see tests/output/scores/pages: grayscale page images at 130 dpi, made with PyMuPDF)
+//   tests/output/scores/pages: grayscale page images at 130 dpi (NAME-N.raw, 8-bit, and NAME-N.size "w h"), made from
+//   tests/output/scores/aba_repeat.pdf, aba_dc.pdf and samples/warm-ups.pdf, e.g. `pdftoppm -gray -r 130` and the PGM
+//   header stripped; without them the test skips every page and prints nothing
 //   node tests/layout-eval.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";

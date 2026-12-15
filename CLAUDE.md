@@ -1524,7 +1524,10 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     into `tests/output/scores/omr/` and `node tests/score-eval.js` (follow the A A B A performances from the scores and
     from Audiveris's readings, bar numbers 5, 13 on the repeat version, and a duet with an orchestra part and 8 bars
     where the piano rests, followed with the solo part only; currently all pass) and `node tests/layout-eval.js`
-    (measures found on every page, also in bar-number mode against counts read off the pages by eye).
+    (measures found on every page, also in bar-number mode against counts read off the pages by eye; it needs page
+    images in `tests/output/scores/pages`, made with `pdftoppm -gray -r 130` and the PGM header stripped (see the test's
+    top), and without them it skips every page and prints nothing: it did so until the 1.1 check; with them, 9 pages
+    and 9 bar-number checks pass).
   - `python3 tools/synth_performances.py tests/output/perf --rondo`, the rondo in `make_test_scores.py` (A B A C A B A,
     one section per page) and Audiveris on `aba_rondo.pdf`, then `node tests/rondo-eval.js`: refrains on many pages.
     Currently 42/42 turns on time, 0 stray, highlight on the right measure 98% (always within one).
