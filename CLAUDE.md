@@ -93,7 +93,8 @@ Team into it, and their local copy then conflicts with our changes when they pul
   EOA identical). Following by sound untouched.
   **Screenshots** (release check): made again from 1.1, they differ from the uploaded ones only by the faint page-dot
   row under the music (1.1.1's scroll bar) and tiny wiggles in the tempo graph: still accurate, no need to replace.
-  **Release check (every test on the final 1.1 code, lab paused):** 22 units; engine 24/24, practice 43/45 31/32 1 stray
+  **Release check (every test on the final 1.1 code, lab paused; run twice: on the first 1.1 build and again, with the
+  same results, after the vouch change, 2026-12-16 01:39 UTC):** 22 units; engine 24/24, practice 43/45 31/32 1 stray
   (the 1.2.7 baseline), sections 14/14 10/10 0, score 34/34, rondo 42/42 0 stray 98%, learn 12/12, hindsight 10/10,
   notecheck 0 of 331 flagged, autocorrect, HEARD score/rondo/hindsight unchanged, layout-eval (with its page images: 9
   pages, 9 bar-number checks), reader-server, and all 23 browser tests (teach-follow first try; long-text, a11y);
