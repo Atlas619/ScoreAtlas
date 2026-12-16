@@ -170,6 +170,10 @@ const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#help
       await esc(); await page.click('#viewBtn'); await page.click('#openSettings');
       await page.evaluate((n) => { const e = document.getElementById('rereadStatus'); e.hidden = false; e.textContent = `So far: 12 pieces read again; 3 read again, updated when you open them; 1 being read (“${n}”); 2 kept as they were (the new reading wasn't better); 4 read from a cleaner copy left as they are (“${n}”, “${n}”, “${n}” and 1 more): to read them again, send the cleaner copy again under Sheet music options.`; e.scrollIntoView(); }, LONG);
     },
+    'Settings, testing (Xcode builds)': async () => {
+      await esc(); await page.evaluate(() => window.scoreAtlasTester(true)); await page.click('#viewBtn'); await page.click('#openSettings');
+      await page.evaluate(() => { const e = document.getElementById('testStatus'); e.textContent = '5 sessions waiting to be sent. Couldn\u2019t reach the test box; it tries again later. Last sent 3 h ago (1834 s of playing).'; document.getElementById('testGroup').scrollIntoView(); });
+    },
     'History': async () => { await esc(); await page.click('#practiceBtn'); await page.click('#historyBtn'); },
     'Metronome': async () => { await esc(); await page.click('#practiceBtn'); await page.click('#openMetro'); },
     'Mark toolbar': async () => { if (await page.isVisible('#metroBar')) await page.click('#metroClose'); await esc(); await page.click('#markBtn'); await page.click('[data-tool="stamp"]'); },

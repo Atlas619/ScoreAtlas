@@ -13,7 +13,7 @@ import { LibraryUI } from "./library.js";
 import { Metronome, TempoLadder, tempoName } from "./metronome.js";
 import { PageEditor, remapMarks } from "./pages.js";
 import { pairFiles } from "./importer.js";
-import { Reader, readingText, readingShare, readNumbers } from "./reader.js";
+import { Reader, readingText, readingShare, readNumbers, READER_URL } from "./reader.js";
 import { troubleSpots, troubleText } from "./engine/trouble.js";
 import { synthesize } from "./engine/synth.js";
 import { renderJournal } from "./journal.js";
@@ -34,6 +34,8 @@ import { FeatureExtractor, SETTINGS as FX_SETTINGS } from "./engine/features.js"
 import { Pager } from "./pager.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
+import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
+import { Tester } from "./tester.js";
 
 // the reading server's jobs (see "Read the music for me" below); set up first, before anything shows a status
 const reader = new Reader({
@@ -109,7 +111,7 @@ const marks = new Marks({
 let setlist = null; // { list: { id, name, items }, index } while playing a setlist
 
 // Settings (kept on this iPad)
-const settings = { turnShift: 0, highlight: true, tapTurns: true, awake: true, theme: "auto", learn: true, notes: true, reread: true };
+const settings = { turnShift: 0, highlight: true, tapTurns: true, awake: true, theme: "auto", learn: true, notes: true, reread: true, testSend: true };
 let storedSettings = {};
 try { storedSettings = JSON.parse(localStorage.getItem("pt-settings") || "{}") || {}; Object.assign(settings, storedSettings); } catch {}
 // Listen for notes is on by default since 1.1 (beta). Settings are saved whole, so a stored "notes: false" may only mean
@@ -751,6 +753,8 @@ window.pageTurner = {
   get rereadAllowed() { return rereadAllowed(); },
   get reading() { const sec = scoreSectionOf(); return sec ? { readByApp: !!sec.readByApp, readerVersion: sec.readerVersion ?? null, source: sec.source ?? null, measures: sec.measures, taughtAt: sec.taughtAt || 0, parts: sec.options && sec.options.parts } : null; },
   get whatsNew() { return { open: !$("whatsNew").hidden, seen: whatsNewSeen() }; },
+  get tester() { return { on: testerOn, status: tester ? { ...tester.status } : null, taping: !!tape }; }, // test sessions (tester builds)
+  sendTests: () => (tester ? tester.send() : 0),
 };
 
 function onFrame(frame) {
@@ -772,6 +776,7 @@ function onFrame(frame) {
       if (loop) loopFrame(frame, sure);
     }
     restTurn(frame);
+    if (tape) tapeSample(frame.time);
     if (frame.index % 5 === 0) updateModebar(st);
     if (frame.index % 5 === 0 && !(follower.lesson.layout)) halfTurnByTime();
     if (frame.index % 2 === 0) drawMarker();
@@ -987,7 +992,7 @@ $("barsReadBtn").addEventListener("click", async () => {
 
 // The measure being played, highlighted on the page (when the piece has sheet music)
 // The follower's position wobbles a little, so the highlight is smoothed (see engine/marker.js)
-let movesSeen = 0;
+let movesSeen = 0, markerBar = -1; // markerBar: the bar the highlight is on (-1: none), for test sessions
 function drawMarker() {
   const f = follower && follower.lesson;
   const sure = f && follower.status === "following" && !follower.unsure;
@@ -998,6 +1003,7 @@ function drawMarker() {
     m = shown >= 0 ? f.order[shown] : -1;
   } else if (sure) m = f.measure[follower.position]; // sheet music added in Test 7
   movesSeen = moves;
+  markerBar = m;
   const box = m >= 0 && f.layout ? f.layout[m] : null;
   if (box) halfTurnCheck(box);
   const at = entryFor(box);
@@ -1147,6 +1153,7 @@ async function holdBar(x, y) {
   if (!ps.length) return;
   const p = ps.find((x) => x >= cur - 1) ?? ps[0];
   if (!follower.tellPlace(p)) return;
+  if (tape) tape.event(lastFrameTime, "imhere", { measure: m, played: p });
   if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
   flashMode(`Following from bar ${barName(sec, m)}`);
 }
@@ -1773,10 +1780,12 @@ function startRecording() {
   recorder = new Recorder();
   mic.onSamples = (block, rate, time) => { if (recorder) recorder.push(block, rate, time); if (noteListener) noteListener.push(block, rate, time); };
   sessionStart = { turns: turnLog.length, page: state.page };
+  startTape();
 }
 
 function keepRecording() {
   mic.onSamples = null;
+  keepTape();
   if (recorder && recorder.duration > 5) {
     lastRecording = {
       samples: recorder.samples(), rate: recorder.rate, startTime: recorder.startTime, duration: recorder.duration,
@@ -1784,6 +1793,135 @@ function keepRecording() {
     };
   }
   recorder = null;
+}
+
+/* ---------- Test sessions (tester builds only) ----------
+   The iPad app built from Xcode (a Debug build) calls window.scoreAtlasTester(true) when it starts; the App Store app
+   and the website never do, so none of this runs there. Each Follow of 20 s or more is recorded on a SessionTape
+   (engine/testsession.js): what the app showed every 0.1 s, page turns and why, I'm here, pictures of the screen; after
+   Stop it is kept on the iPad with the sound and sent to the test box (tester.js, server/testbox.mjs) once idle. */
+let testerOn = false, tester = null, tape = null, tapeTimer = 0, tapeTurns = 0;
+window.scoreAtlasTester = (on = true) => {
+  testerOn = !!on;
+  $("testGroup").hidden = !testerOn;
+  if (!testerOn) return;
+  if (!tester) {
+    tester = new Tester({ url: READER_URL, idle: () => mode === "idle" && !replay, onChange: showTestStatus });
+    window.addEventListener("online", () => sendTestsSoon(2000));
+    setInterval(() => sendTestsSoon(0), 5 * 60000);
+  }
+  showTestSettings();
+  sendTestsSoon(3000);
+};
+function sendTestsSoon(ms) {
+  setTimeout(() => { if (testerOn && tester && settings.testSend !== false && mode === "idle") tester.send(); }, ms);
+}
+function showTestSettings() {
+  $("setTestSend").checked = settings.testSend !== false;
+  $("testKey").value = tester ? tester.key : "";
+  showTestStatus(tester ? tester.status : null);
+}
+function showTestStatus(st) {
+  const el = $("testStatus");
+  if (!el || !st) return;
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+  const parts = [];
+  if (st.sending) parts.push("Sending a session…");
+  else if (st.waiting) parts.push(`${st.waiting === 1 ? "One session" : `${st.waiting} sessions`} waiting to be sent.`);
+  if (st.error) parts.push(st.error);
+  if (st.last) parts.push(`Last sent ${ago(st.last.at)} (${Math.round(st.last.seconds)} s of playing).`);
+  if (!parts.length) parts.push(settings.testSend === false ? "Not sending sessions." : "Nothing waiting. Sessions are sent after Stop.");
+  el.textContent = parts.join(" ");
+}
+$("setTestSend").addEventListener("change", (e) => { settings.testSend = e.target.checked; saveSettings(); showTestStatus(tester && tester.status); if (settings.testSend) sendTestsSoon(500); });
+$("testKey").addEventListener("change", (e) => { if (tester) { tester.key = e.target.value; sendTestsSoon(300); } });
+$("testSendNow").addEventListener("click", () => { if (tester && mode === "idle") tester.send(); });
+
+function startTape() {
+  tape = null;
+  clearInterval(tapeTimer);
+  if (!testerOn || settings.testSend === false) return;
+  const sec = scoreSectionOf();
+  const version = (($("aboutText").textContent || "").match(/version ([\d.]+ \(build \d+\))/) || [])[1] || "";
+  tape = new SessionTape({
+    piece: fileName.textContent, key: state.key, pages: state.count, startPage: state.page, version, native: NATIVE,
+    userAgent: navigator.userAgent, screen: { w: innerWidth, h: innerHeight }, settings: { ...settings }, hands,
+    view: { twoUp: isTwoUp(), halfTurns: view.halfTurns, crop: view.crop },
+    sheetMusic: sec ? { measures: sec.measures, pages: sec.pages, options: sec.options || null, readByApp: !!sec.readByApp, readerVersion: sec.readerVersion ?? null, source: sec.source ?? null, tempoScale: sec.tempoScale || 1, taughtAt: sec.taughtAt || 0, order: sec.order ? Array.from(sec.order) : null } : null,
+    taught: sectionsOf(state.lesson).filter((x) => !x.fromScore).length,
+  });
+  if (sec && sec.scoreFile) {
+    const b = sec.scoreFile instanceof Uint8Array ? sec.scoreFile : new Uint8Array(sec.scoreFile);
+    tape.attach(b[0] === 0x50 && b[1] === 0x4b ? "sheet-music.mxl" : "sheet-music.musicxml", b);
+  }
+  tapeTurns = turnLog.length;
+  tapeTimer = setInterval(tapeTick, 100);
+  snapLater("start", 400);
+}
+// What the app shows, at each heard frame (the tape keeps one every 0.1 s of the audio clock)
+function tapeSample(t) {
+  const f = follower.lesson, j = follower.position;
+  const other = shown.find((e) => e.page !== state.page);
+  tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure, pos: j, played: f && f.played ? f.played[j] : -1 });
+}
+function tapeTick() {
+  if (!tape || mode !== "follow" || !follower) return;
+  while (tapeTurns < turnLog.length) {
+    const e = turnLog[tapeTurns++];
+    tape.event(e.time, "turn", { page: e.page, how: e.how });
+    snapLater(e.how === "pianist" ? "pianist-turn" : `turn-${e.how}`, 700); // once the new page is drawn
+  }
+}
+function snapLater(why, ms) {
+  const t = tape;
+  setTimeout(async () => {
+    if (!t || tape !== t) return;
+    const at = lastFrameTime;
+    const bytes = await snapStand().catch(() => null);
+    if (bytes && tape === t) t.picture(at, why, bytes);
+  }, ms);
+}
+// The stand as it looks: the pages (with markings) and the highlight, about 900 px wide, as a JPEG
+async function snapStand() {
+  const box = stand.getBoundingClientRect();
+  if (!box.width || !box.height) return null;
+  const w = Math.min(900, Math.round(box.width)), k = w / box.width;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = Math.round(box.height * k);
+  const g = c.getContext("2d");
+  g.fillStyle = getComputedStyle(stand).backgroundColor || "#fff";
+  g.fillRect(0, 0, c.width, c.height);
+  for (const cv of sheet.querySelectorAll(".page canvas")) {
+    const r = cv.getBoundingClientRect();
+    if (!r.width || !r.height || !cv.width) continue;
+    g.drawImage(cv, (r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
+  }
+  if (!marker.hidden) {
+    const r = marker.getBoundingClientRect();
+    g.fillStyle = "rgba(176, 132, 48, 0.2)";
+    g.fillRect((r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
+    g.strokeStyle = "rgba(176, 132, 48, 0.95)";
+    g.lineWidth = 3;
+    g.strokeRect((r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
+  }
+  const blob = await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.72));
+  return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+}
+// After Stop: the session with its sound, kept on the iPad and sent when the app is idle
+function keepTape() {
+  clearInterval(tapeTimer);
+  const t = tape;
+  tape = null;
+  if (!t || !recorder || !tester) return;
+  t.event(lastFrameTime, "stop");
+  if (recorder.duration < TEST_SETTINGS.minSeconds) return;
+  t.context.notes = notesState ? { ...notesState } : null;
+  t.context.turnShift = settings.turnShift;
+  try {
+    const pkg = t.package({ chunks: recorder.chunks, rate: recorder.rate, startTime: recorder.startTime });
+    tester.keep(pkg).then(() => sendTestsSoon(3000), () => {});
+  } catch (e) { console.log("test session not kept:", e && e.message); }
 }
 
 // Play the last session from `at` seconds into it
@@ -2631,6 +2769,7 @@ function showSettings() {
   $("setAwake").checked = settings.awake;
   $("setReread").checked = settings.reread !== false;
   showRereadStatus();
+  if (testerOn) showTestSettings();
   for (const b of $("themeChoice").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.theme === settings.theme));
 }
 $("setReread").addEventListener("change", (e) => {

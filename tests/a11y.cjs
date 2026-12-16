@@ -20,7 +20,7 @@ const AXE = fs.readFileSync(process.env.AXE, 'utf8');
     'Piece panel': async () => { if (await page.isHidden('#card')) await page.click('#helpBtn'); },
     'Practice menu': async () => { await page.keyboard.press('Escape'); await page.click('#practiceBtn'); },
     'View menu': async () => { await page.keyboard.press('Escape'); await page.click('#viewBtn'); },
-    'Settings': async () => { await page.click('#openSettings'); await page.click('.licenses summary'); },
+    'Settings': async () => { await page.evaluate(() => window.scoreAtlasTester(true)); await page.click('#openSettings'); await page.click('.licenses summary'); },
     'Help': async () => { await page.keyboard.press('Escape'); await page.click('#viewBtn'); await page.click('#openHelp'); await page.click('#micCheck summary'); },
     "What's new": async () => { await page.keyboard.press('Escape'); await page.click('#viewBtn'); await page.click('#openHelp'); await page.click('#helpNew'); await page.waitForTimeout(450); },
     'History': async () => { await page.keyboard.press('Escape'); await page.click('#practiceBtn'); await page.click('#historyBtn'); },

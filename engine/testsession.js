@@ -24,6 +24,7 @@ export class SessionTape {
     this.cols = { t: [], page: [], page2: [], bar: [], status: [], unsure: [], pos: [], played: [] };
     this.events = [];
     this.pictures = []; // { t, why, name, bytes }
+    this.attached = []; // { name, bytes }: the sheet music it followed
     this.lastT = -Infinity;
   }
 
@@ -53,6 +54,8 @@ export class SessionTape {
     return name;
   }
 
+  attach(name, bytes) { if (bytes && /^[A-Za-z0-9._-]+$/.test(name)) this.attached.push({ name, bytes }); }
+
   get seconds() { const t = this.cols.t; return t.length ? t[t.length - 1] - t[0] : 0; }
 
   // Everything to send: session.json (context, timeline, events, pictures' times), the pictures, the sound in parts
@@ -60,19 +63,22 @@ export class SessionTape {
     const files = [];
     const sound = wavBytes(joinInt16(chunks), rate);
     const parts = splitParts("sound.wav", sound, TEST_SETTINGS.part);
+    const heard = (sound.length - 44) / 2 / rate;
     for (const p of this.pictures) files.push({ name: p.name, bytes: p.bytes });
+    for (const a of this.attached) files.push(...splitParts(a.name, a.bytes, TEST_SETTINGS.part).map((p, i, all) => (all.length === 1 ? { name: a.name, bytes: p.bytes } : p)));
     const session = {
       id: this.id,
       context: this.context,
-      sound: { rate, startTime, seconds: (sound.length - 44) / 2 / rate, parts: parts.map((p) => p.name) },
+      sound: { rate, startTime, seconds: heard, parts: parts.map((p) => p.name) },
       statusNames: Object.keys(STATUS),
       timeline: this.cols,
       events: this.events,
       pictures: this.pictures.map(({ t, why, name }) => ({ t, why, name })),
+      attached: this.attached.map((a) => a.name),
     };
     files.unshift({ name: "session.json", bytes: new TextEncoder().encode(JSON.stringify(session)) });
     files.push(...parts);
-    const manifest = { id: this.id, created: new Date().toISOString(), seconds: Math.round(this.seconds), files: files.map((f) => ({ name: f.name, size: f.bytes.length })) };
+    const manifest = { id: this.id, created: new Date().toISOString(), seconds: Math.round(chunks.length ? heard : this.seconds), files: files.map((f) => ({ name: f.name, size: f.bytes.length })) };
     return { id: this.id, manifest, files };
   }
 }

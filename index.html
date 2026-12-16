@@ -306,6 +306,15 @@
         <label class="switch"><input id="setReread" type="checkbox"><span><b>Read my pieces again when the reader improves</b><small>Pieces ScoreAtlas read for you are sent once more, one at a time, when you're online, and read with the newer reader. Your page starts, chosen parts and markings stay; a reading that comes out worse is thrown away. Never pieces you taught or sheet music files you added yourself</small></span></label>
         <p class="note" id="rereadStatus" role="status" hidden></p>
       </section>
+      <section class="group" id="testGroup" hidden>
+        <h3>Testing</h3>
+        <p class="note">This copy of the app was built from Xcode for testing. The App Store app never has this.</p>
+        <label class="switch"><input id="setTestSend" type="checkbox"><span><b>Send my sessions to Claude</b><small>After each Follow of 20 seconds or more: the sound, what the app showed and pictures of the page, sent to the private test box when the app is idle</small></span></label>
+        <label class="field" for="testKey">Test password</label>
+        <input id="testKey" class="text" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="At least 12 characters">
+        <div class="actions"><button id="testSendNow" class="btn small" type="button">Send waiting sessions</button></div>
+        <p class="note" id="testStatus" role="status"></p>
+      </section>
       <section class="group">
         <h3>Appearance</h3>
         <div class="segmented" role="group" aria-label="Appearance" id="themeChoice">
