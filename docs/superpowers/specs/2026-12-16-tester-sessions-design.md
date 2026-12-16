@@ -1,6 +1,6 @@
 # Test sessions sent to Claude (tester builds only): design
 
-**Status:** draft for the owner's approval (2026-12-16).
+**Status:** approved by the owner (2026-12-16).
 
 ## Why
 The owner tests new versions on their iPad, installed from Xcode. Today Claude learns how a test went from Voice Memos
@@ -63,6 +63,13 @@ types it into a secure form once; it's never pasted in chat). A small tool lists
 scratchpad, copies them to the Drive "ScoreAtlas/Recordings" folder, deletes them from the server, and replays them
 through the follower to compare with what the app showed. Claude checks for new sessions when the owner says they've
 tested (or in the hourly task, when it's running).
+
+**Storage (owner, 2026-12-16):** "make sure that after you're done using the uploaded session, you either move it into my
+drive or somewhere else to free up space in the cloud, or you can delete it." Claude's choice: every session is kept
+in the owner's Drive (`ScoreAtlas/Recordings/Tester sessions`), because real sessions are the best test material later,
+then deleted from the server at once. The sound goes to Drive losslessly as FLAC (about half the WAV), split into
+parts under the connector's 7.5 MB limit; the rest (timeline, events, pictures, context) as one more part. About
+20 MB of Drive a 20-minute session. Nothing stays on the server after Claude has saved it.
 
 **Privacy.** Only the owner's own playing, from builds only they install. The App Store privacy answers don't change:
 the App Store build never sends anything. The repository stays clean of recordings and passwords.

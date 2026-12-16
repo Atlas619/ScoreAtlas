@@ -9,6 +9,7 @@
 //          (small pictures of the corner where a line of music starts, cut out by the app from the pianist's own pages,
 //          so it can tell the printed bar numbers; nothing is kept)
 //   GET    /v1/health                   → { ok, version, queued, reading }
+//   /v1/test/...                        the test box: sessions from the owner's tester builds, behind a password (testbox.mjs)
 //
 // Privacy: files live only in DATA/jobs/<id>/, are deleted when the app has fetched them (DELETE) or KEEP_MIN after
 // the reading ends, and everything is cleared at start. No names, addresses or files are logged; the rate limits keep
@@ -21,6 +22,7 @@ import fs from "node:fs/promises";
 import { createReadStream, createWriteStream } from "node:fs";
 import path from "node:path";
 import { cleanPdf } from "./clean.mjs";
+import { handleTest, sweepTests } from "./testbox.mjs";
 
 const env = (k, d) => (process.env[k] === undefined || process.env[k] === "" ? d : process.env[k]);
 export const CONFIG = {
@@ -63,8 +65,8 @@ function cors(req, res) {
   if (o && CONFIG.origins.includes(o)) {
     res.setHeader("Access-Control-Allow-Origin", o);
     res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-ScoreAtlas-Device");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-ScoreAtlas-Device, X-ScoreAtlas-Test");
     res.setHeader("Access-Control-Max-Age", "86400");
   }
 }
@@ -346,6 +348,7 @@ export async function handle(req, res) {
     }
     if (req.method === "POST" && url.pathname === "/v1/read") return await handleRead(req, res, url);
     if (req.method === "POST" && url.pathname === "/v1/numbers") return await handleNumbers(req, res);
+    if (parts[0] === "v1" && parts[1] === "test") return await handleTest(req, res, parts, CONFIG.data);
     if (parts[0] === "v1" && parts[1] === "jobs" && parts[2]) {
       const j = jobs.get(parts[2]);
       if (!j) return json(res, 404, { error: "That reading isn't on the server any more. Try again." });
@@ -381,6 +384,7 @@ export async function start() {
   const server = http.createServer(handle);
   server.requestTimeout = 10 * 60000; // slow uploads on hotel Wi-Fi
   setInterval(sweep, 60000).unref();
+  setInterval(() => sweepTests(CONFIG.data).catch(() => {}), 3600000).unref(); // the test box: 14 days at most
   await new Promise((r) => server.listen(CONFIG.port, r));
   console.log(`ScoreAtlas reader on port ${CONFIG.port}, ${CONFIG.workers} at a time`);
   return server;
