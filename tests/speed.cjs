@@ -2,6 +2,8 @@
 // stand-in, since there's no old iPad here. Times the first launch (the sample with its sheet music), a page turn,
 // adding sheet music, Follow (long main-thread tasks, whether the listening keeps up) and Hear the music.
 //   NODE_PATH="$(npm root -g)" node tests/speed.cjs [rates, e.g. 1,4,6]
+// NOTES=1 follows with Listen for notes on (the default since App Store 1.1; tests otherwise keep it off), here Basic
+// Pitch in the browser, and reports how often it listened and how long one listen took.
 // Needs tests/output/scores/warmups_play.wav (python3 tools/make_test_scores.py tests/output/scores).
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -10,6 +12,7 @@ const { serve } = require('./serve.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const WAV = path.join(__dirname, 'output/scores/warmups_play.wav');
 const rates = (process.argv[2] || '1,4,6').split(',').map(Number);
+const NOTES = process.env.NOTES === '1';
 
 async function run(rate) {
   const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-speed-')), {
@@ -21,11 +24,12 @@ async function run(rate) {
   page.on('pageerror', (e) => errors.push(e.message));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });
-  await page.addInitScript(() => {
+  await page.addInitScript((NOTES) => {
     try { localStorage.setItem('pt-test-sample', '1'); } catch {}
+    if (NOTES) try { localStorage.setItem('pt-test-notes-default', '1'); } catch {}
     window.__long = [];
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push({ t: e.startTime, d: e.duration }); }).observe({ type: 'longtask', buffered: true });
-  });
+  }, NOTES);
   const out = {};
   let t0 = Date.now();
   await page.goto('http://localhost:8765/');
@@ -67,6 +71,7 @@ async function run(rate) {
   out.followLongest = Math.round(Math.max(0, ...long.map((l) => l.d)));
   out.followBusyShare = +(long.reduce((s, l) => s + l.d, 0) / (w1 - w0)).toFixed(3);
   out.turnsWhileFollowing = (await page.evaluate(() => window.pageTurner.turns.length));
+  if (NOTES) out.notes = await page.evaluate(() => { const n = window.pageTurner.notes(); const s = n.state || {}; return { listening: n.listening, heard: n.heard, perSecond: s.perSecond != null ? +(+s.perSecond).toFixed(2) : null, runSeconds: s.runSeconds != null ? +(+s.runSeconds).toFixed(2) : null, by: s.by || s.recognizer || null, why: s.why || null }; });
   await page.click('#followBtn'); // stop
   await page.waitForTimeout(1500);
   await page.keyboard.press('Escape');

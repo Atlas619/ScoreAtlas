@@ -19,10 +19,77 @@ Team into it, and their local copy then conflicts with our changes when they pul
 0.1.1 · Test 3 (Teach and Follow) 0.2 · Test 4 (practice mode) 0.2.1 · Test 5 (sections) 0.2.2 · Test 6 (fixes)
 0.2.2.1 · Test 7 (sheet music) 0.3 · Test 8 0.3.1 · Test 9 0.3.2 and its fixes 0.3.2.1 · Test 10 0.3.3 · Test 11
 (library, Pencil, display, offline) 0.4 · Test 12 (design pass) 0.4.0.1 · Test 13 0.4.1 · Test 14 0.4.2 · Test 15
-(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · 1.2.2 (the notes vouch for the place while following by notes; iPad 1.2.2 build 24) · 1.2.3 (your tempo: the sheet music made again at the pace the pianist plays it; iPad 1.2.3 build 25) · 1.2.3.1 (false ending brackets no longer skip passages; iPad 1.2.3 build 26) · 1.2.4 (restarts from the top found faster, D.S. al Coda followed; iPad 1.2.4 build 27) · 1.2.4.1 (a jump into a page turn's lead window keeps that turn; iPad 1.2.4 build 28) · 1.2.5 (tempo tries: a session that teaches no tempo is followed again at other tempos; iPad 1.2.5 build 29) · 1.2.5.1 (tempo tries that agree count when none covers enough of the session; iPad 1.2.5 build 30) · 1.2.5.2 (a stray ending bracket next to a real repeat sign no longer skips bars; iPad 1.2.5 build 31) · 1.2.6 (Listen for notes: near copies of a passage count as copies, the notes vouch sooner after a restart; iPad 1.2.6 build 32) · 1.2.6.1 (near copies at 70% of the notes in common: returns a scan read more differently; iPad 1.2.6 build 33) · 1.2.6.2 (a file opened while another was still opening is no longer kept under the other piece; iPad 1.2.6 build 34) · 1.2.6.3 (in a performance, the notes no longer move the follower to another page while the sound tracks the place well; iPad 1.2.6 build 35) · **1.2.7** (the copy on the page showing kept when the same music is written elsewhere; the App Store release check; iPad 1.2.7 build 36; current: the one upload of everything since 1.0, which the owner uploads; 1.1–1.2.6.3 were never uploaded). The "Test N" entries below are those releases.
+(wrong-note detection) 0.5 · Test 16 0.5.1 · Test 17 0.5.2 · 0.5.3 · 0.5.4 · 0.5.4.1 · 0.5.4.2 · 0.6 (reading music on the server) · 0.6.0.1 (new logo and website) · 0.6.0.2 (one reading per piece) · 0.6.0.3 (start flicker, bar boxes, loops, Count on Me) · 0.6.1 (cleaner copies, failure reasons, UI pass) · 0.6.1.1 (coherence pass, long names; was called 1.0) · 0.6.2 (printed bar numbers, curved scans, rest turns, cleaner pages on the server; was 1.0.1) · 0.7 (Learn from my playing, speech filter, I'm here, pencil removal; was 1.1) · 0.8 (calibration, sound translation, run-throughs, misread notes corrected, pedal option; was 1.2) · 0.8.0.1 (translation and pedal off, calibration hidden; was 1.2.0.1) · 0.8.0.2 (calibration removed, coherence check; iPad build 16; was 1.0) · 0.8.0.3 (the owner's whole-session test: rest turns on two-piano scores, stuck following, boxes on a page read with too many lines; iPad build 17; was 1.0.0.1) · 1.0 (App Store launch: several guesses kept alive while following; iPad 1.0 build 18) · 1.1 (Learn from my playing by hindsight: the pianist's takes as a second opinion; iPad 1.1 build 19) · 1.1.1 (page scroll bar; iPad 1.1.1 build 20) · 1.1.2 (takes overrule the tracker; iPad 1.1.2 build 21) · 1.2 (following by notes: Basic Pitch in Safari, Transkun on the iPad's Neural Engine; iPad 1.2 build 22) · 1.2.1 (bar lengths fitted to the meter, Transkun through Accelerate; iPad 1.2.1 build 23) · 1.2.2 (the notes vouch for the place while following by notes; iPad 1.2.2 build 24) · 1.2.3 (your tempo: the sheet music made again at the pace the pianist plays it; iPad 1.2.3 build 25) · 1.2.3.1 (false ending brackets no longer skip passages; iPad 1.2.3 build 26) · 1.2.4 (restarts from the top found faster, D.S. al Coda followed; iPad 1.2.4 build 27) · 1.2.4.1 (a jump into a page turn's lead window keeps that turn; iPad 1.2.4 build 28) · 1.2.5 (tempo tries: a session that teaches no tempo is followed again at other tempos; iPad 1.2.5 build 29) · 1.2.5.1 (tempo tries that agree count when none covers enough of the session; iPad 1.2.5 build 30) · 1.2.5.2 (a stray ending bracket next to a real repeat sign no longer skips bars; iPad 1.2.5 build 31) · 1.2.6 (Listen for notes: near copies of a passage count as copies, the notes vouch sooner after a restart; iPad 1.2.6 build 32) · 1.2.6.1 (near copies at 70% of the notes in common: returns a scan read more differently; iPad 1.2.6 build 33) · 1.2.6.2 (a file opened while another was still opening is no longer kept under the other piece; iPad 1.2.6 build 34) · 1.2.6.3 (in a performance, the notes no longer move the follower to another page while the sound tracks the place well; iPad 1.2.6 build 35) · 1.2.7 (the copy on the page showing kept when the same music is written elsewhere; the App Store release check; iPad 1.2.7 build 36) · **App Store 1.1** (owner, 2026-12-15: "The upload is called 1.1"; iPad 1.1 build 37; current, the owner uploads it). **The versions numbered 1.1 to 1.2.7 above were development versions, never uploaded: together, plus the four additions of 2026-12-15 (pieces read again by themselves with today's reader, a What's New page, Listen for notes on by default), they make up the App Store's 1.1.** From now on releases are numbered from the App Store's 1.1 (a fix 1.1.0.1, a small addition 1.1.1, a big change 1.2); a dev number in the Status below (1.1, 1.1.1, ... 1.2.7) means that development step, not an App Store version. The "Test N" entries below are those releases.
 
 ## Status
 
+- **App Store 1.1 (iPad 1.1 build 37, 2026-12-15; the owner uploads it):** everything since 1.0 (the development
+  versions 1.1 to 1.2.7 below) plus the owner's four additions. **Version**: Info.plist 1.1 / 37, Settings → About
+  "version 1.1 (build 37)"; store listing, README, release checklist and site say 1.1. **Listen for notes on by default**
+  (still Beta): `settings.notes` true unless the pianist flipped the switch (`notesSet`, set by the Settings switch: a
+  stored `notes: false` from before 1.1 meant only the old default); under webdriver tests keep the old default unless
+  localStorage `pt-test-notes-default` = "1". A device too slow at a Follow's first listen is remembered per
+  recognizer for 14 days (`pt-notes-slow`, `notesSlowFor`/`rememberNotesSlow`): with notes on by default, a computer
+  without a fast graphics chip would otherwise hold up the page 3–5 s measuring it at every Follow (headless Chromium
+  here: one Basic Pitch listen 5 s, a 3.3 s long task); Transkun remembered slow → Basic Pitch first; turning the
+  Settings switch on again clears it (notes-follow.cjs checks it). **What's New page** (brings back the What's New removed in 0.5.4.2, at the
+  owner's request): `#whatsNew` dialog (ink header with brass glow and faint staff lines, scrolling body with Following /
+  Reading your music / Also, a switch for reading again, "Start playing"), the same text as the store's What's New;
+  shown once (`pt-whatsnew` = "1.1", `WHATS_NEW`) 0.4 s after start for anyone who used the app before (any of
+  pt-welcomed, pt-sample-added, pt-settings, pt-device, pt-reading present); a brand-new user gets the welcome tour
+  only and What's New is marked seen (everything is new to them; two dialogs in a row would be one too many); again
+  from Settings → About (`#wnAgain`) and Help (`#helpNew`); Escape or Start playing closes it. **Pieces read again with
+  today's reader** (`engine/reread.js`, app block "Pieces read again"): pieces whose sheet music the reader made
+  (`readByApp`) with an older reader (`readerVersion` below the live `/v1/health` version; sections made before 1.1
+  have none) are sent again in the background, one at a time (`reader.start(..., again)`), only when online, idle, no
+  other reading running, the server idle (`health()` queued/reading 0), at most `REREAD.perDay` 4 pieces and
+  `pagesPerDay` 80 pages a day (the server allows 10 readings and 200 pages; 429 waits for the next day), never pieces
+  with taught sections, MusicXML added by the pianist, over 60 pages, or before What's New has been seen; each piece at
+  most `tries` 2 times (`retryAfter` 20 h). A piece read from a cleaner copy is read again from it: since 1.1 the
+  cleaner copy is kept (`<key>|clean`) and sections record `source` ("own"/"cleaner") and `readerVersion`; pieces read
+  from a cleaner copy before 1.1 (page starts, no `source`) are left alone ("cleaner" in `pt-reread`, named in Settings → Reading your music).
+  The new reading (`<key>|reread`) replaces the old only if not clearly worse (`clearlyWorse`: fewer pages, under 97%
+  of the bars or 85% of the notes: "kept"); applied when the piece is open and idle (`applyReread`): page starts, parts
+  (mapped by name; a note when the old choice couldn't be kept), markings and corrections kept; learned tempo and
+  takes kept when the bars still match (`sameBars` on the play order), else reset with a note; a toast says what
+  happened; Settings → Reading your music has the switch (`settings.reread`, also on the What's New page) and a status
+  line. Privacy pages, support FAQ, store privacy notes and reviewer notes say so. **No permission tap** (Claude's
+  decision): the same PDFs, for the same purpose the pianist already asked for, deleted the same way; the What's New
+  page says so with the switch before anything is sent (re-reading waits until it has been seen); the App Store privacy
+  answers (User Content, App Functionality, not linked) don't change. **Updating keeps everything**: IndexedDB is still
+  version 1 with the same two stores; nothing clears it (only Cache Storage, the offline file copies, on a new sw.js
+  cache name). `tests/update-reread.cjs` (40: a 1.0 library (git 2ff6fc9) with readings, markings, setlists, takes,
+  tempo, settings, opened by 1.1: everything kept, What's New, a failed and a worse reading keep the old sheet music,
+  offline nothing is sent, re-read and replaced after a reload, bars changed → learning reset with a note, the sample
+  never sent, a cleaner-copy piece named in Settings, the switch, a brand-new user), `tests/reread-unit.js` (40). long-text and a11y cover What's New (long-text
+  now clips text to scrolling boxes). sw.js cache v33 (`engine/reread.js` in the list). **The copy on the page showing,
+  by notes** (`FOLLOW_SETTINGS.notes.pageCopy` 5, follower `notePageCopy`, the notes' version of 1.2.7's rule): a note
+  move to another page goes to the copy of that bar (written, or near by notes) on the page showing instead, once the
+  follower has tracked well on that page for 5 s (`pageGood`). By notes the bar was right more often than by sound but
+  the page less often (public practice: a wrong bar on another page 5.4% of moments against 2.7% by sound; traced, the
+  note moves to another page made while the follower was right were all wrong). Public by notes, pooled over three
+  tempo seeds: practice right 80.04 -> 80.45%, page 93.50 -> 94.04% (7 pieces better at every seed, none worse);
+  run-throughs right 83.86 -> 84.24%, page 92.18 -> 92.64% (6 better, none worse). The owner's memos by notes at three
+  seeds a tie (all memos and seeds: pages even, right bar -1 of 3207 moments; Schumann loses one moment at every seed, a
+  jump back from page 7 to bar 70 without turning back, which the rule held on bar 97, a near copy on page 7; Encourage
+  One Another +1, 0, +2). Parity: the repo engine gives the lab's results byte for byte. `tests/notepage-unit.js`.
+  **Measured, not shipped:** `notes.pageHold` (no note move to another page once the page showing was tracked well 8 s;
+  in the code, off): Schumann by notes -0.78 right, -0.93 page; a brake on note page jumps (after 3 in 30 s the sound
+  leads): six pilot pieces right 54.00 -> 53.81, page 78.19 -> 77.38; `pageCopy` 8 instead of 5: never better at any of
+  the three seeds (0 pieces up, 2 down each), Encourage One Another one moment worse; `notes.anchorMass` 0.9 instead of
+  0.8 (a note move two or more pages from the page turned to needs more belief): public practice by notes, page
+  +0.30/+0.11/+0.16 at the three seeds (9 pieces up, 1 down, mostly Beethoven 31-1, the Arabeske and the Polonaise 53),
+  bars a tie, run-throughs identical, but the owner's Schumann with simulated flips a little worse at two seeds (pooled
+  -3 bar moments and -2 page moments of 1905; Encourage One Another +3 page moments): kept at 0.8 (test kept in the
+  lab). Following by sound untouched.
+  **Screenshots** (release check): made again from 1.1, they differ from the uploaded ones only by the faint page-dot
+  row under the music (1.1.1's scroll bar) and tiny wiggles in the tempo graph: still accurate, no need to replace.
+  **Release check (every test on the final 1.1 code, lab paused):** 22 units; engine 24/24, practice 43/45 31/32 1 stray
+  (the 1.2.7 baseline), sections 14/14 10/10 0, score 34/34, rondo 42/42 0 stray 98%, learn 12/12, hindsight 10/10,
+  notecheck 0 of 331 flagged, autocorrect, HEARD score/rondo/hindsight unchanged, layout-eval (with its page images: 9
+  pages, 9 bar-number checks), reader-server, and all 23 browser tests (teach-follow first try; long-text, a11y);
+  speed at 6x CPU: by sound busy 3%, longest task 0.1 s; with Listen for notes on (`NOTES=1`), a browser without a
+  graphics chip pauses once (about 3 s, the first Follow's listen) and then follows by sound.
 - **1.2.7 (the copy on the page showing kept; the App Store release; iPad 1.2.7 build 36, 2026-12-15):** the last
   follower change before the owner's finish line, then the release check. By sound, when a passage is written in more
   than one place (exact copies, or near copies by their written notes, `notes.nearCopy` 0.7): the belief's move at a
@@ -1325,6 +1392,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `belief.js`: several guesses kept alive while following (see 1.0).
   - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3), and tried at other
     tempos when a session teaches none (`tryTempos`, run by `tempoworker.js`; see 1.2.5; tries that agree, 1.2.5.1).
+  - `reread.js`: pieces read again with today's reader (App Store 1.1): `REREAD` limits, `rereadReason`, `clearlyWorse`,
+    `readingSize`, `mapParts`, `sameBars`, the daily budget (`withinBudget`, `spend`), `due`.
   - `hindsight.js`: Learn from my playing since 1.1 (takes by hindsight, `keepTakes`); `learn.js`: the 0.7 version (no longer called). `translate.js` (off), `autocorrect.js`, `notes.js` (tests only): see 0.8.
   - `notecheck.js`: wrong-note detection. `expectedNotes(bars, measures)` times the written notes from the bar entry
     times; `checkNotes(expected, heard)`: written and heard chords lined up by dynamic programming (`alignTimes`, so
@@ -1344,7 +1413,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v32`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v33`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1400,7 +1469,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `NODE_PATH="$(npm root -g)" node tests/pager.cjs [--shots]`: the page scroll bar (opens without moving, drag and let
     go, first tap only opens, Home/End, hidden when locked or zoomed), light and dark.
   - `NODE_PATH="$(npm root -g)" node tests/im-here.cjs`: I'm here, the last place kept, the speed test, the setting.
-  - `NODE_PATH="$(npm root -g)" node tests/speed.cjs 1,4,6`: timings with the CPU slowed (older iPads).
+  - `NODE_PATH="$(npm root -g)" node tests/speed.cjs 1,4,6`: timings with the CPU slowed (older iPads); `NOTES=1` with Listen for
+    notes on (the default since App Store 1.1; Basic Pitch in the browser): how often it listened, how long one listen took.
   - `node tests/reader-server.mjs`: the reading server with a stand-in Audiveris (`tests/fake-audiveris.sh`): CORS,
     reading with progress, the file, deletion, not a PDF, page limit, failure, queue, daily limit (`REAL=1
     AUDIVERIS=… TESSDATA_PREFIX=…` for the real one).
@@ -1447,8 +1517,13 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     copy; other bars and neighbors don't; with the rule off the note move happens) (1.2.6, 0.7 since 1.2.6.1).
   - `node tests/holdrun-unit.js`: in a run-through, while the sound tracks well, the notes don't move the follower to
     another page; they still do on the same page, outside a run-through, or when the sound isn't tracking (1.2.6.3).
+  - `node tests/reread-unit.js` and `NODE_PATH="$(npm root -g)" node tests/update-reread.cjs [VERBOSE=1]`: the update
+    from 1.0 keeps everything, What's New, pieces read again (failed, worse, offline, replaced, bars changed), a
+    brand-new user (App Store 1.1; the update test serves git 2ff6fc9 as 1.0 and a stand-in reader on port 8794).
   - `node tests/snear-unit.js`: by sound, the copy on the page showing is kept at a restart (exact and near copies),
     and taken first while searching only once that page has been tracked well for 5 s (1.2.7).
+  - `node tests/notepage-unit.js`: by notes, a move to another page goes to the copy on the page showing once that page
+    has been tracked well for 5 s; not before, not when the pianist turned to the target's page (App Store 1.1).
   - `node tests/turn-jump-unit.js`: a jump into a page turn's lead window still turns the page, at the new page's
     first bar (1.2.4.1).
   - `node tests/tempo-unit.js` and `NODE_PATH="$(npm root -g)" node tests/tempo-learn.cjs`: the tempo learned from
@@ -1460,7 +1535,10 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     into `tests/output/scores/omr/` and `node tests/score-eval.js` (follow the A A B A performances from the scores and
     from Audiveris's readings, bar numbers 5, 13 on the repeat version, and a duet with an orchestra part and 8 bars
     where the piano rests, followed with the solo part only; currently all pass) and `node tests/layout-eval.js`
-    (measures found on every page, also in bar-number mode against counts read off the pages by eye).
+    (measures found on every page, also in bar-number mode against counts read off the pages by eye; it needs page
+    images in `tests/output/scores/pages`, made with `pdftoppm -gray -r 130` and the PGM header stripped (see the test's
+    top), and without them it skips every page and prints nothing: it did so until the 1.1 check; with them, 9 pages
+    and 9 bar-number checks pass).
   - `python3 tools/synth_performances.py tests/output/perf --rondo`, the rondo in `make_test_scores.py` (A B A C A B A,
     one section per page) and Audiveris on `aba_rondo.pdf`, then `node tests/rondo-eval.js`: refrains on many pages.
     Currently 42/42 turns on time, 0 stray, highlight on the right measure 98% (always within one).
@@ -1534,7 +1612,53 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   Plan (Claude): the copy-rule decision by three seeds; a feature freeze at about 13:00 UTC Dec 15; then the coherence
   check (lab jobs paused for browser tests), merge, and the final deliverables well before 05:00 UTC.
   **Done (2026-12-15):** the copy rule decided (SNFIRST, shipped as 1.2.7, iPad 1.2.7 build 36) and the release check
-  passed (see 1.2.7); the work branch merged with main. 1.2.7 is what the owner uploads.
+  passed (see 1.2.7); the work branch merged with main. (Superseded the same day by the four additions below: the upload is 1.1.)
+- **Four additions for the release (owner, 2026-12-15, after 1.2.7; before any new following experiments; finish them
+  before the coherence check, all by the same 05:00 UTC Dec 16 finish line):**
+  1. **The version is 1.1.** "The upload is called 1.1": Info.plist `CFBundleShortVersionString` 1.1, the build raised
+     above the last one used (36), Settings → About says 1.1, never `project.pbxproj`. The versions numbered 1.1 to
+     1.2.7 during this run were never uploaded: they are **development versions that together make up the App Store's
+     1.1** (the history says so). "From now on, number releases from the App Store's 1.1" (fixes 1.1.0.1, small
+     additions 1.1.1, big changes 1.2). Store listing, What's New, README, release checklist and every other place agree.
+  2. **Pieces kept when the app updates, and read again with the new Audiveris by themselves.** "Keep everything":
+     updating from 1.0 keeps every piece, its sheet music, markings, setlists, practice history and settings (bumping
+     the sw.js cache name only touches the offline file copies). "Read again on its own": pieces whose sheet music the
+     ScoreAtlas reader made with an older reader are read again with today's reader, in the background, one at a time,
+     when online; only pieces the owner already asked it to read, never MusicXML files they added or pieces they taught.
+     "Keep what I set up": the old sheet music stays until the new reading arrives; page starts, chosen parts and
+     markings kept; learned tempo and takes kept when the bars still match, and say so if they had to be reset. "Don't
+     replace with something worse": a failed or clearly worse reading (fewer pages or bars read) keeps the old one.
+     Cleaner copies: re-read the cleaner copy if the app still has it; if not, leave the piece alone and tell the owner
+     in the report. "Respect the server": daily limits (queue the rest for later days), don't overload the 2-core server.
+     "Tell me what happened": a small notice when pieces were updated. Fix the privacy texts (privacy page, support page,
+     store privacy answers): only PDFs the owner already asked it to read, sent again once to read them better; decide
+     whether a one-time permission tap on the What's New page is needed and tell the owner which and why. Test: an update
+     from a 1.0-style library keeps everything, pieces re-read and replaced, a failed reading keeps the old sheet music,
+     offline and after a reload.
+  3. **A "What's New" page** (brings back the What's New removed in 0.5.4.2, at the owner's request): shown once,
+     automatically, the first time the app opens after the update (a brand-new user: the welcome tour first, then What's
+     New, "or whichever order you think is better"); opened again any time from Settings → About and Help; everything
+     since 1.0 in plain words, matching the App Store What's New text, mentioning the re-reading; passes long-text and
+     accessibility in light and dark at every size; "maximally aesthetic".
+  4. **Listen for notes on by default** in the iPad and web app, still marked Beta; users who never touched the switch
+     get the new default; Help, Settings and the store text updated.
+  Everything else from the finish line still stands (coherence check, full report, to-do, a new upload guide for 1.1 in
+  the chat only, Drive save, auto-continue paused by 05:00 UTC Dec 16).
+- **Plan for the rest of Dec 15 (owner, 2026-12-15 ~15:50 UTC):** "Plan the rest of today so the work ends as close to
+  9 PM Pacific as possible (05:00 UTC Wednesday, Dec 16), not early." Auto-continue back on, hourly, until the deadline.
+  Order: (1) the four additions above, each built and tested properly; (2) then keep improving following with the time
+  left, shipping only what passes the usual rule (helps the big public set, doesn't hurt the owner's recordings); (3) the
+  full coherence check from the finish line, everything, with every test run on the final version; (4) the deliverables
+  (full report of the whole run since Dec 12, to-do list, the new App Store upload guide for 1.1 in the chat only, the
+  Drive save, then pause the auto-continue task), sent "as close as you can to 9 PM, not hours early". "If something is
+  running late, protect the coherence check and the deliverables first. A finished, checked release matters more than
+  one more experiment." Claude's timetable (UTC): additions until about 23:00; following experiments until about 00:30
+  (a candidate must be decided by then); coherence check 00:30–03:30 (every test on the final version); deliverables
+  03:30–04:50, sent about 04:50.
+  **Done (2026-12-15):** the four additions (16:22 UTC); following: the copy on the page by notes shipped
+  (`notes.pageCopy` 5), pageCopy 8, the anchor-page copy rule and `anchorMass` 0.9 measured and not shipped (see App
+  Store 1.1); every test passed on the 1.1 code (see its release check); 1.1 (iPad 1.1 build 37) is what the owner
+  uploads. A last candidate may still be tried until about 01:30 UTC (then the whole test set again if it ships).
 - **Private files: Google Drive folder "ScoreAtlas"** (owner's, 2026-12-12): `Recordings` (Schumann memos Part 1, Part 2,
   V1.0 Test; Encourage One Another Tests 1–5; the first Schumann memo no longer exists), `Sheet music` (Henle, Peters,
   Encourage One Another, Count on Me), `Lab (Claude)` (lab notes NOTES6 with the current-state page on top, lab-bundle

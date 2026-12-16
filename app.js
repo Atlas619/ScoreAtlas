@@ -32,15 +32,17 @@ import { addPairs, translationFrom, applyTranslation } from "./engine/translate.
 import { addEvidence, corrections, applyCorrections } from "./engine/autocorrect.js";
 import { FeatureExtractor, SETTINGS as FX_SETTINGS } from "./engine/features.js";
 import { Pager } from "./pager.js";
+import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
 
 // the reading server's jobs (see "Read the music for me" below); set up first, before anything shows a status
 const reader = new Reader({
-  onChange: () => { updateReading(); if (library.isOpen) library.render(); },
+  onChange: () => { rereadFailures(); updateReading(); if (library.isOpen) library.render(); },
   onReady: async (job, files) => {
     // a PDF with several movements comes back as one file per movement: the first is added, the rest kept for later
     const first = files[0];
-    await saveLesson(`${job.key}|read`, { name: first.name, bytes: first.bytes, more: files.length - 1, other: job.other || null, skipped: job.skipped || [] });
+    if (job.again) return rereadReady(job, files); // read again by itself with a newer reader (1.1)
+    await saveLesson(`${job.key}|read`, { name: first.name, bytes: first.bytes, more: files.length - 1, other: job.other || null, skipped: job.skipped || [], version: job.version || null });
     if (state.key === job.key) await applyRead(job.key);
     else toast(`The sheet music for “${job.name}” is ready. Open it to follow.`, 4000);
     if (library.isOpen) library.refresh();
@@ -107,9 +109,20 @@ const marks = new Marks({
 let setlist = null; // { list: { id, name, items }, index } while playing a setlist
 
 // Settings (kept on this iPad)
-const settings = { turnShift: 0, highlight: true, tapTurns: true, awake: true, theme: "auto", learn: true, notes: false };
-try { Object.assign(settings, JSON.parse(localStorage.getItem("pt-settings") || "{}")); } catch {}
+const settings = { turnShift: 0, highlight: true, tapTurns: true, awake: true, theme: "auto", learn: true, notes: true, reread: true };
+let storedSettings = {};
+try { storedSettings = JSON.parse(localStorage.getItem("pt-settings") || "{}") || {}; Object.assign(settings, storedSettings); } catch {}
+// Listen for notes is on by default since 1.1 (beta). Settings are saved whole, so a stored "notes: false" may only mean
+// the pianist changed something else while it was off by default: it counts only once they have flipped the switch
+// themselves (notesSet). Automated tests keep the old default (sound only, unless they turn it on) unless they ask for
+// the new one (pt-test-notes-default).
+{
+  let testOff = false;
+  try { testOff = !!navigator.webdriver && localStorage.getItem("pt-test-notes-default") !== "1"; } catch {}
+  if (!settings.notesSet) settings.notes = testOff ? storedSettings.notes === true : true;
+}
 const saveSettings = () => { try { localStorage.setItem("pt-settings", JSON.stringify(settings)); } catch {} };
+let rereadTimer = 0, rereadBusy = false; // pieces read again with today's reader (see "Pieces read again" below)
 function applyTheme() {
   if (settings.theme === "auto") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = settings.theme;
@@ -180,7 +193,7 @@ async function openPdf(data, name) {
     state.lesson = lesson || null;
     updateLessonInfo();
     updateButtons();
-    applyRead(key); // sheet music the reader brought back while this piece was closed
+    applyRead(key).then(() => applyReread(key)); // sheet music the reader brought back while this piece was closed
     relayout(key).then(() => refitMeters(key)).then(() => reorder(key)).then(() => resound(key)).then(() => writtenNotes(key)); // bar boxes found by an older version: find them again
     loadLesson(`${key}|bookmarks`).then((b) => { if (state.key === key) { bookmarks = (b && b.list) || []; pager?.update(); } }, () => {});
   }
@@ -732,6 +745,12 @@ window.pageTurner = {
   get tempoTrying() { return !!tempoTry; },
   get learned() { return sectionsOf(state.lesson).filter((s) => s.learned).map((s) => s.bars); },
   get replaying() { return replay ? { title: replay.R.title || "Last session", duration: replay.R.duration } : null; },
+  // pieces read again with today's reader (1.1), for tests: look now, what happened, and the open piece's reading
+  rereadNow: () => rereadTick(),
+  get reread() { return rereadState(); },
+  get rereadAllowed() { return rereadAllowed(); },
+  get reading() { const sec = scoreSectionOf(); return sec ? { readByApp: !!sec.readByApp, readerVersion: sec.readerVersion ?? null, source: sec.source ?? null, measures: sec.measures, taughtAt: sec.taughtAt || 0, parts: sec.options && sec.options.parts } : null; },
+  get whatsNew() { return { open: !$("whatsNew").hidden, seen: whatsNewSeen() }; },
 };
 
 function onFrame(frame) {
@@ -1672,6 +1691,19 @@ let replay = null; // { ctx, buf, src, playing, offset, t0, raf }
 // Listen for notes (1.2, beta setting): while following sheet music, the notes played are heard (notelisten.js) and
 // handed to the follower, at a pace that speeds up when it has lost the pianist and slows when the iPad can't keep up
 let noteListener = null, notesState = null, lastFrameWall = 0; // notesState: the listener's last status, for Settings
+// A device too slow to listen for notes is remembered for two weeks, per recognizer (App Store 1.1, where Listen for
+// notes is on by default): measuring it again at every Follow would hold up the page for a few seconds each time on a
+// computer without a fast graphics chip. Turning Listen for notes off and on in Settings tries again.
+const NOTES_SLOW = "pt-notes-slow", NOTES_SLOW_DAYS = 14;
+function notesSlowFor(name) {
+  try {
+    const all = JSON.parse(localStorage.getItem(NOTES_SLOW) || "{}") || {}, s = all[name];
+    return s && Date.now() - s.at < NOTES_SLOW_DAYS * 864e5 ? s : null;
+  } catch { return null; }
+}
+function rememberNotesSlow(name, took) {
+  try { const all = JSON.parse(localStorage.getItem(NOTES_SLOW) || "{}") || {}; all[name] = { took: +took || 0, at: Date.now() }; localStorage.setItem(NOTES_SLOW, JSON.stringify(all)); } catch {}
+}
 function startNoteListening() {
   stopNoteListening();
   const L = follower && follower.lesson;
@@ -1681,10 +1713,18 @@ function startNoteListening() {
   const fol = follower;
   // in the iPad app, Transkun on the Neural Engine (option 1); elsewhere, or if it won't load, Basic Pitch
   const plugin = transkunPlugin();
-  let triedTranskun = !!plugin;
+  const slowT = plugin ? notesSlowFor("Transkun") : null, slowB = notesSlowFor("Basic Pitch");
+  if ((!plugin || slowT) && slowB) {
+    notesState = { recognizer: "Basic Pitch", listening: false, why: `This device was too slow to listen for notes last time (one listen took ${slowB.took.toFixed(2)} s): following by sound. To try again, turn Listen for notes off and on.` };
+    showNotesStatus();
+    return;
+  }
+  let triedTranskun = !!plugin && !slowT;
   // why Transkun isn't the one listening in the iPad app (Settings says so: the owner reports it)
-  let noTranskun = NATIVE && !plugin ? "this build of the app has no Transkun" : null;
+  let noTranskun = NATIVE && !plugin ? "this build of the app has no Transkun" : slowT ? `Transkun was too slow on this iPad last time (one listen took ${slowT.took.toFixed(2)} s)` : null;
   const onStatus = (st) => {
+    // too slow at the first listen: remembered, so the next Follows don't measure it again
+    if (!st.listening && noteListener && noteListener.pace && noteListener.pace.stopped === "too slow" && !noteListener.heardAny) rememberNotesSlow(noteListener.rec.name, noteListener.took);
     if (triedTranskun && !st.listening && st.why && noteListener && noteListener.rec.name === "Transkun" && !noteListener.heardAny) {
       // Transkun couldn't start on this iPad: listen with Basic Pitch instead
       triedTranskun = false;
@@ -1702,7 +1742,7 @@ function startNoteListening() {
     recognizer,
     test,
   }); };
-  noteListener = make(plugin ? transkun(plugin) : basicPitch());
+  noteListener = make(plugin && !slowT ? transkun(plugin) : basicPitch());
   noteListener.start();
 }
 function stopNoteListening() {
@@ -2115,6 +2155,10 @@ async function addScore(bytes, name, options = {}) {
       scoreFile: bytes, options: { parts: options.parts || null, pageStarts: byBars ? options.pageStarts : [], firstPage, printedCounts: options.printedCounts || null, fixes: options.fixes || null, tempoScale: tempoScale !== 1 ? tempoScale : undefined },
       barAnchors: anchors,
       readByApp: !!(options.readByApp || (options.readByApp === undefined && sec0ReadByApp(bytes))),
+      // which reader made it, and from what (1.1: pieces are read again when the reader improves; a cleaner copy is only
+      // read again when the app has kept it)
+      readerVersion: options.readerVersion !== undefined ? options.readerVersion : sameFile ? before0.readerVersion : undefined,
+      source: options.source !== undefined ? options.source : sameFile ? before0.source : undefined,
       layoutVersion: LAYOUT_VERSION,
       meters: 1, // bar lengths fitted to the meter (1.2.1)
       endings: PLAY_ORDER, // the play order's version (see reorder)
@@ -2138,7 +2182,8 @@ async function addScore(bytes, name, options = {}) {
       saveLesson(`${state.key}|own`, { scoreTag: section.taughtAt, takes: own.takes }).catch(() => {});
     } else if (!keepLearned) forgetLesson(`${state.key}|own`).catch(() => {});
     // the pace measured in earlier sessions belongs to this file's tempo markings: kept with it, forgotten with another
-    if (sameFile) retagTempo(state.key, before0.taughtAt, section.taughtAt);
+    // (a new reading of the same music with the same bars, 1.1: the pace still belongs to it)
+    if (sameFile || (options.keepTempo && before0)) retagTempo(state.key, before0.taughtAt, section.taughtAt);
     else forgetLesson(`${state.key}|tempo`).catch(() => {});
     setStatus(null);
     updateLessonInfo();
@@ -2584,8 +2629,15 @@ function showSettings() {
   $("setNotes").checked = settings.notes;
   showNotesStatus();
   $("setAwake").checked = settings.awake;
+  $("setReread").checked = settings.reread !== false;
+  showRereadStatus();
   for (const b of $("themeChoice").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.theme === settings.theme));
 }
+$("setReread").addEventListener("change", (e) => {
+  settings.reread = e.target.checked;
+  saveSettings();
+  if (settings.reread) rereadSoon(5000);
+});
 $("turnShift").addEventListener("input", (e) => {
   settings.turnShift = Number(e.target.value);
   $("turnShiftText").textContent = shiftText(settings.turnShift);
@@ -2596,7 +2648,9 @@ $("setTap").addEventListener("change", (e) => { settings.tapTurns = e.target.che
 $("setLearn").addEventListener("change", (e) => { settings.learn = e.target.checked; saveSettings(); });
 $("setNotes").addEventListener("change", (e) => {
   settings.notes = e.target.checked;
+  settings.notesSet = true;
   saveSettings();
+  if (settings.notes) try { localStorage.removeItem(NOTES_SLOW); } catch {} // turned on again: measure this device again
   showNotesStatus();
   if (settings.notes) writtenNotes(state.key);
   if (mode === "follow") toast("Takes effect the next time you tap Follow", 1800);
@@ -2642,8 +2696,43 @@ $("tourBack").addEventListener("click", () => { if (tourAt > 0) { tourAt--; draw
 $("tourSkip").addEventListener("click", endTour);
 $("tourAgain").addEventListener("click", showTour);
 $("helpTour").addEventListener("click", showTour);
-// first launch (automated tests skip it)
-try { if (!localStorage.getItem("pt-welcomed") && !navigator.webdriver) setTimeout(showTour, 400); } catch {}
+
+/* ---------- What's new (1.1: brings back the What's new removed in 0.5.4.2, at the owner's request) ---------- */
+// Shown once, by itself, the first time the app opens after an update; any time from Settings → About and Help. A
+// brand-new pianist gets the welcome tour instead (everything is new to them; What's new is there when they want it).
+const WHATS_NEW = "1.1";
+function whatsNewSeen() { try { return localStorage.getItem("pt-whatsnew") === WHATS_NEW; } catch { return true; } }
+function markWhatsNewSeen() { try { localStorage.setItem("pt-whatsnew", WHATS_NEW); } catch {} }
+function showWhatsNew() {
+  closePanels();
+  $("tour").hidden = true;
+  $("wnReread").checked = settings.reread !== false;
+  $("wnBody").scrollTop = 0;
+  $("whatsNew").hidden = false;
+  $("wnDone").focus();
+}
+function endWhatsNew() {
+  $("whatsNew").hidden = true;
+  markWhatsNewSeen();
+  backToMusic();
+  rereadSoon(5000); // pieces are read again only once the pianist has seen this page
+}
+$("wnReread").addEventListener("change", (e) => { settings.reread = e.target.checked; saveSettings(); });
+$("wnDone").addEventListener("click", endWhatsNew);
+$("wnAgain").addEventListener("click", showWhatsNew);
+$("helpNew").addEventListener("click", showWhatsNew);
+// first launch: the tour; after an update: What's new (automated tests skip both unless they ask)
+try {
+  const testing = !!navigator.webdriver;
+  // someone who used an earlier version: the tour seen, the sample added, settings or a reading made (a pianist who
+  // closed the app during the tour on their first day never marked it as seen)
+  const used = ["pt-welcomed", "pt-sample-added", "pt-settings", "pt-device", "pt-reading"].some((k) => localStorage.getItem(k) !== null);
+  if (!used) {
+    markWhatsNewSeen();
+    if (!testing) setTimeout(showTour, 400);
+  } else if (!whatsNewSeen() && (!testing || localStorage.getItem("pt-test-whatsnew") === "1")) setTimeout(showWhatsNew, 400);
+} catch {}
+if (rereadAllowed()) rereadSoon(); // pieces read again with today's reader (see "Pieces read again" below)
 
 /* ---------- Go to a page, a bar or a bookmark (tap the page number) ---------- */
 const gotoMenu = $("gotoMenu");
@@ -3171,7 +3260,7 @@ async function applyRead(key) {
   const printed = await pageBarNumbers(key).catch(() => null);
   if (state.key !== key || mode !== "idle") return;
   await forgetLesson(`${key}|read`);
-  await addScore(r.bytes, r.name, { quiet: true, readByApp: true, printedCounts: printedCounts(printed) });
+  await addScore(r.bytes, r.name, { quiet: true, readByApp: true, printedCounts: printedCounts(printed), readerVersion: r.version || null, source: r.other ? "cleaner" : "own" });
   if (state.key !== key) return;
   const sk = r.skipped && r.skipped.length ? r.skipped : null;
   const skipped = !sk ? "" : ` The reader couldn't read ${sk.length === 1 ? `page ${sk[0]}` : `pages ${sk.slice(0, -1).join(", ")} and ${sk[sk.length - 1]}`}: the app follows the others${sk.length === 1 ? " and turns past it" : ""}.`;
@@ -3253,7 +3342,7 @@ async function openBarsAsk(key, r) {
     if (starts.length !== P - 1 || starts.some((x, i) => i && x <= starts[i - 1])) { toast("Each page needs a bar number, larger than the page before's.", 3500); return; }
     ask.hidden = true;
     if (state.key !== key) return;
-    await addScore(r.bytes, r.name, { pageStarts: starts, firstPage: 1, quiet: true, readByApp: true });
+    await addScore(r.bytes, r.name, { pageStarts: starts, firstPage: 1, quiet: true, readByApp: true, readerVersion: r.version || null, source: "cleaner" });
     if (state.key !== key || !scoreSectionOf()) return;
     await forgetLesson(`${key}|read`);
     pendingMatch = null;
@@ -3370,7 +3459,9 @@ async function readCleanerCopy(file) {
   if (state.key !== key) return;
   const name = (await loadMeta(key) || {}).name || state.name.replace(/\.pdf$/i, "");
   const old = reader.of(key);
-  if (old && old.state === "failed") reader.forget(key);
+  if (old && (old.state === "failed" || old.again)) reader.forget(key);
+  // kept on this iPad (1.1): when the reader improves, the cleaner copy is what gets read again
+  saveLesson(`${key}|clean`, { name: file.name, pages, bytes: bytes.slice() }).catch(() => {});
   await offerReading([{ key, name, bytes, other: { name: file.name, pages } }]);
   // meanwhile, read the bar numbers printed on the pianist's own pages, for matching the bars to them later
   if (pages !== state.count) pageBarNumbers(key).catch(() => {});
@@ -3379,7 +3470,8 @@ async function readCleanerCopy(file) {
 // The Read the music button is also the reading's progress: once tapped it can't be tapped again, and shows how the
 // reading is going (sending, waiting in line, page 3 of 8, almost ready) with a brass bar filling up
 function updateReading() {
-  const r = state.key ? reader.of(state.key) : null;
+  const r0 = state.key ? reader.of(state.key) : null;
+  const r = r0 && r0.again ? null : r0; // a piece read again by itself (1.1): its sheet music stays usable meanwhile
   const btn = $("readBtn"), busy = !!(r && r.state !== "failed"), failed = !!(r && r.state === "failed");
   btn.hidden = !state.pdf || (!r && !!scoreSectionOf());
   btn.disabled = busy || readAsking;
@@ -3463,11 +3555,12 @@ $("readAgain").addEventListener("click", async () => {
   const key = state.key;
   if (!key) return;
   const r = reader.of(key);
-  if (r && r.state !== "failed") return;
+  if (r && r.state !== "failed" && !r.again) return;
   const piece = await loadPiece(key);
   if (!piece) { toast("Open the piece from the Library first.", 3000); return; }
   const name = (await loadMeta(key) || {}).name || state.name.replace(/\.pdf$/i, "");
   if (r) reader.forget(key);
+  forgetLesson(`${key}|reread`).catch(() => {});
   await startReading([{ key, name, bytes: piece.bytes }]);
 });
 $("cleanInput").addEventListener("change", async () => {
@@ -3482,6 +3575,178 @@ $("matchOpen").addEventListener("click", async () => {
   else { pendingMatch = null; updateReading(); }
 });
 $("readStop").addEventListener("click", () => { if (state.key) reader.forget(state.key); });
+
+/* ---------- Pieces read again with today's reader (1.1, owner) ---------- */
+// Pieces whose sheet music the reader made with an older reader are read again, by themselves, in the background: one
+// at a time, only when online, only when the reading server has nothing else to do, within a daily budget (engine/
+// reread.js), and only once the pianist has seen What's new (which says so) with the setting on. Only PDFs the pianist
+// already asked it to read: never sheet music they added, never pieces they taught. The new reading is kept as
+// `<key>|reread` and put in place the next time the piece is opened (its pages are needed to find the bars); the old
+// sheet music stays until then, and stays for good when the new reading fails or comes out clearly worse.
+// localStorage "pt-reread": { budget: { day, jobs, pages }, until (no more today: the server's limit), pieces: { key: {
+// v (reader version), result: reading|ready|updated|kept|failed|cleaner, tries, at, why, name } } }
+const REREAD_KEY = "pt-reread";
+const rereadState = () => { try { return JSON.parse(localStorage.getItem(REREAD_KEY) || "{}") || {}; } catch { return {}; } };
+const saveRereadState = (st) => { try { localStorage.setItem(REREAD_KEY, JSON.stringify(st)); } catch {} };
+const today = () => new Date().toISOString().slice(0, 10);
+function noteReread(key, rec) {
+  const st = rereadState();
+  st.pieces = st.pieces || {};
+  st.pieces[key] = { ...(st.pieces[key] || {}), ...rec, at: Date.now() };
+  saveRereadState(st);
+  showRereadStatus();
+}
+function rereadSoon(ms = 20000) { clearTimeout(rereadTimer); rereadTimer = setTimeout(rereadTick, ms); }
+function rereadAllowed() {
+  if (!settings.reread || !whatsNewSeen()) return false;
+  try { if (navigator.webdriver && localStorage.getItem("pt-test-reread") !== "1") return false; } catch { return false; }
+  return true;
+}
+async function rereadTick() {
+  if (rereadBusy || !rereadAllowed()) return;
+  if (!navigator.onLine) { rereadSoon(REREAD.busyWait); return; }
+  if (mode !== "idle" || reader.active.length) { rereadSoon(REREAD.gap); return; } // the pianist's own readings first
+  rereadBusy = true;
+  try {
+    const st = rereadState();
+    if (st.until && Date.now() < st.until) { rereadSoon(Math.min(st.until - Date.now() + 1000, 3600 * 1000)); return; }
+    const h = await reader.health();
+    if (!h || !h.version) { rereadSoon(REREAD.busyWait); return; } // offline, or the server is restarting
+    if (h.queued || h.reading) { rereadSoon(REREAD.busyWait); return; } // a 2-core server: never add to someone's wait
+    const metas = (await listMeta()).sort((a, b) => (b.opened || 0) - (a.opened || 0)); // pieces played lately first
+    const now = Date.now();
+    const skip = []; // nothing to read again with this reader: not looked at again until the next one
+    const skipAll = () => { if (!skip.length) return; const s2 = rereadState(); s2.pieces = s2.pieces || {}; for (const k of skip) s2.pieces[k] = { v: h.version, result: "skip", at: now }; saveRereadState(s2); };
+    for (const meta of metas) {
+      const key = meta.key;
+      let rec = (st.pieces || {})[key];
+      // a reading the app lost track of (closed while sending): counts as a failed try
+      if (rec && rec.result === "reading" && !reader.of(key)) { noteReread(key, { result: "failed", why: "interrupted" }); rec = rereadState().pieces[key]; }
+      if (!due(rec, h.version, now) || reader.of(key)) continue;
+      if (await loadLesson(`${key}|reread`).catch(() => null)) continue; // read already, waiting to be opened
+      if (await loadLesson(`${key}|read`).catch(() => null)) continue; // the pianist's own reading waits to be added
+      const [lesson, clean] = await Promise.all([loadLesson(key).catch(() => null), loadLesson(`${key}|clean`).catch(() => null)]);
+      const why = rereadReason(lesson, { pages: meta.pages || 0, version: h.version, clean: !!clean });
+      if (why === "cleaner") { noteReread(key, { v: h.version, result: "cleaner", name: meta.name }); continue; }
+      if (why !== "old") { skip.push(key); continue; }
+      const pages = clean ? clean.pages || meta.pages || 1 : meta.pages || 1;
+      if (!withinBudget(st.budget, today(), pages)) { skipAll(); rereadSoon(3600 * 1000); return; } // the rest waits for another day
+      const piece = clean ? null : await loadPiece(key);
+      const bytes = clean ? clean.bytes : piece && piece.bytes;
+      if (!bytes) { skip.push(key); continue; }
+      skipAll();
+      const fresh = rereadState();
+      fresh.budget = spend(fresh.budget, today(), pages);
+      saveRereadState(fresh);
+      noteReread(key, { v: h.version, result: "reading", tries: ((rec && rec.v === h.version && rec.tries) || 0) + 1, name: meta.name });
+      try {
+        await reader.start(key, meta.name, bytes, clean ? { name: clean.name, pages: clean.pages } : null, true);
+      } catch (err) {
+        if (err.status === 429) { const s2 = rereadState(); s2.until = new Date(today() + "T23:59:59Z").getTime() + 60000; saveRereadState(s2); } // the server's daily limit
+        noteReread(key, { result: "failed", why: err.message || String(err) });
+        rereadSoon(REREAD.busyWait);
+      }
+      return; // one at a time: the next starts after this one comes back
+    }
+    skipAll(); // all done for this reader
+  } finally { rereadBusy = false; }
+}
+// a reading started by itself that failed: the old sheet music stays as it is (tried once more a day later)
+function rereadFailures() {
+  for (const j of reader.jobs.filter((x) => x.again && x.state === "failed")) {
+    noteReread(j.key, { result: "failed", why: j.error || "the reader couldn't read it" });
+    reader.forget(j.key);
+    rereadSoon(REREAD.gap);
+  }
+}
+// a new reading came back: kept only when it isn't clearly worse than the old one, then put in place when the piece is
+// opened (now, if it's open and nothing is playing)
+async function rereadReady(job, files) {
+  const first = files[0];
+  rereadSoon(REREAD.gap);
+  try {
+    const lesson = await loadLesson(job.key);
+    const sec = sectionsOf(lesson).find((x) => x.fromScore);
+    if (!sec || !sec.readByApp) { noteReread(job.key, { result: "kept", why: "its sheet music changed meanwhile" }); return; }
+    const verdict = clearlyWorse(readingSize(readScore(sec.scoreFile)), readingSize(readScore(first.bytes)));
+    if (verdict.worse) { noteReread(job.key, { result: "kept", why: verdict.why }); return; }
+    await saveLesson(`${job.key}|reread`, { name: first.name, bytes: first.bytes, version: job.version || null, other: job.other || null, skipped: job.skipped || [], at: Date.now() });
+    noteReread(job.key, { result: "ready" });
+    if (state.key === job.key) await applyReread(job.key);
+  } catch (err) {
+    noteReread(job.key, { result: "failed", why: err.message || String(err) });
+  }
+}
+// put a new reading in place of the old one: the pianist's page starts, chosen parts and markings stay; what was learned
+// from their playing (takes, tempo, corrected notes) stays when the bars are the same, in the same order
+async function applyReread(key) {
+  if (mode !== "idle" || state.key !== key) return;
+  const r = await loadLesson(`${key}|reread`).catch(() => null);
+  const sec = scoreSectionOf();
+  if (!r || state.key !== key || mode !== "idle") return;
+  if (!sec || !sec.readByApp) { await forgetLesson(`${key}|reread`); return; }
+  let fresh;
+  try { fresh = readScore(r.bytes); } catch { await forgetLesson(`${key}|reread`); noteReread(key, { result: "kept", why: "the new reading couldn't be used" }); return; }
+  const opts = sec.options || {};
+  const parts = opts.parts ? mapParts(opts.parts, sec.partList, fresh.parts) : null;
+  // (parts the app had chosen itself are simply chosen again; only a choice the pianist made is worth a word)
+  let chosenByApp = true;
+  try { chosenByApp = !opts.parts || !sec.partList || JSON.stringify(suggestParts(sec.partList).mine) === JSON.stringify(opts.parts); } catch {}
+  const partsLost = !!(opts.parts && !parts && !chosenByApp);
+  // the bars the new reading would follow, made the way addScore makes them, against the old ones
+  let order = null, measures = 0;
+  try {
+    let sc = keepParts(fresh, parts || suggestParts(fresh.parts).mine);
+    if (opts.printedCounts && !(opts.pageStarts && opts.pageStarts.length) && (opts.firstPage || 1) === 1) {
+      const counts = { ...opts.printedCounts }, ms = sc.measures;
+      const q = ms.map((m) => m.quarters).sort((a, b) => a - b), usual = q[q.length >> 1] || 4;
+      if (counts[1] && ms.length && ms[0].quarters < 0.75 * usual) counts[1]++;
+      sc = repairBars(sc, counts).score;
+    }
+    sc = fitMeters(sc).score;
+    order = playOrder(sc);
+    measures = sc.measures.length;
+  } catch {}
+  const same = sameBarsAs(sec.order, sec.measures, order, measures);
+  const hadTakes = !!(own && own.key === key && own.takes.length);
+  const hadTempo = (sec.tempoScale || 1) !== 1;
+  const name = (await loadMeta(key).catch(() => null) || {}).name || r.name;
+  const before = sec.taughtAt;
+  await addScore(r.bytes, r.name, {
+    ...opts, parts: parts || undefined, fixes: same ? opts.fixes : null, tempoScale: same ? sec.tempoScale || 1 : 1,
+    keepLearned: same, keepTempo: same, quiet: true, readByApp: true, readerVersion: r.version || null, source: r.other ? "cleaner" : "own",
+  });
+  const now = scoreSectionOf();
+  if (state.key !== key || !now || now.taughtAt === before) return; // not put in place (another piece, or playing): next time
+  await forgetLesson(`${key}|reread`);
+  const reset = !same && (hadTakes || hadTempo);
+  noteReread(key, { result: "updated", why: reset ? "bars changed" : "", reset, partsLost });
+  const bits = [];
+  if (reset) bits.push(`its bars changed, so what it learned from your playing${hadTempo ? " (including your tempo)" : ""} starts afresh`);
+  if (partsLost) bits.push("check the parts you play under Sheet music options");
+  toast(`“${name}” was read again with the new reader.${bits.length ? ` ${bits.join("; ")[0].toUpperCase()}${bits.join("; ").slice(1)}.` : " Your page starts and markings are as they were."}`, bits.length ? 9000 : 5000);
+}
+// Settings → Reading your music: what happened so far
+function showRereadStatus() {
+  const el = $("rereadStatus");
+  if (!el) return;
+  const list = Object.values(rereadState().pieces || {});
+  const count = (r) => list.filter((x) => x.result === r).length;
+  const parts = [];
+  if (count("updated")) parts.push(`${plural(count("updated"), "piece")} read again`);
+  if (count("ready")) parts.push(`${count("ready")} read again, updated when you open ${count("ready") === 1 ? "it" : "them"}`);
+  if (count("reading")) parts.push(`${count("reading")} being read`);
+  if (count("kept")) parts.push(`${count("kept")} kept as ${count("kept") === 1 ? "it was" : "they were"} (the new reading wasn't better)`);
+  if (count("failed")) parts.push(`${count("failed")} couldn't be read now (tried again later)`);
+  if (count("cleaner")) {
+    const names = list.filter((x) => x.result === "cleaner" && x.name).map((x) => `“${x.name}”`);
+    const shown = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
+    parts.push(`${count("cleaner")} read from a cleaner copy left as ${count("cleaner") === 1 ? "it is" : "they are"}${shown ? ` (${shown})` : ""}: to read ${count("cleaner") === 1 ? "it" : "them"} again, send the cleaner copy again under Sheet music options`);
+  }
+  el.textContent = parts.length ? `So far: ${parts.join("; ")}.` : "";
+  el.hidden = !parts.length;
+}
+window.addEventListener("online", () => rereadSoon(5000));
 /* ---------- Practice journal ---------- */
 async function showJournal() {
   const sec = scoreSectionOf();
@@ -3942,6 +4207,7 @@ window.addEventListener("keydown", (e) => {
   else if (pageEditor.isOpen) pageEditor.close();
   else if (!$("troublePanel").hidden) $("troublePanel").hidden = true;
   else if (!$("tour").hidden) endTour();
+  else if (!$("whatsNew").hidden) endWhatsNew();
   else if (!$("settingsPanel").hidden) $("settingsPanel").hidden = true;
   else if (!$("helpPanel").hidden) $("helpPanel").hidden = true;
   else if (!$("gotoMenu").hidden) $("gotoMenu").hidden = true;

@@ -95,6 +95,18 @@ export const FOLLOW_SETTINGS = {
     // readings): run-throughs right 78.7 -> 79.7%, page 89.2 -> 89.8% (9 better, none worse; Schubert Moment musical 1
     // page 85.1 -> 99.6); practice and the owner's memos a tie. (Holding note moves on the same page too cost practice.)
     holdInRun: true,
+    // A note move to another page goes to the copy of that bar (written, or near by notes) on the page showing instead,
+    // once the follower has tracked well on this page for this many seconds (as the sound's beliefNearFirst; 0: off).
+    // App Store 1.1: by notes the bar was right more often than by sound but the page less often (public practice: a
+    // wrong bar on another page 5.4% of moments against 2.7% by sound). Public by notes, pooled over three tempo seeds:
+    // practice right 80.04 -> 80.45%, page 93.50 -> 94.04% (7 pieces better at every seed, none worse); run-throughs
+    // right 83.86 -> 84.24%, page 92.18 -> 92.64% (6 better, none worse); the owner's memos a tie (Schumann page 92.60 ->
+    // 92.41, Encourage One Another 86.42 -> 86.64)
+    pageCopy: 5,
+    // No note move to another page at all once the follower has tracked well on the page showing for this many seconds
+    // (0: off): traced on the public set, such moves made while the follower was on the right bar were always wrong;
+    // the sound's own lookups still leave the page when the pianist really moved
+    pageHold: 0,
     chromaFit: 1, // ... and the last seconds' sound fit there at least as well as where the follower is (times this; 0: off)
     alike: 0.05, // a place on the page showing whose notes fit within this of the best is taken instead (copies)
     // A bar whose written pitches mostly match the bar the follower is in, and so does the bar before, is a copy too
@@ -1180,6 +1192,17 @@ export class Follower {
     return null;
   }
 
+  // The copy of frame's bar on the page showing, for a note move (see notes.pageCopy), or frame itself
+  notePageCopy(frame) {
+    const N = this.cfg.notes;
+    if (!(N.pageCopy > 0)) return frame;
+    const tp = this.pageAt[frame];
+    if (tp === this.page || (this.flip && tp === this.flip.page)) return frame;
+    if (!(this.pageGoodPage === this.page && this.pageGood >= N.pageCopy * FRAME_RATE)) return frame;
+    const alt = this.copyFrameOnPage(frame, this.page);
+    return alt !== null ? alt : frame;
+  }
+
   noteStep(upTo) {
     const B = this.noteBelief, N = this.cfg.notes, F = this.frames, se = this.searcher;
     const lag = this.lastTime !== undefined ? Math.max(0, Math.round((this.lastTime - upTo) * FRAME_RATE)) : Math.round(N.lag * FRAME_RATE);
@@ -1190,7 +1213,7 @@ export class Follower {
     // (at the end of the music, what follows is a held chord or a restart: only a pause first says restart)
     if (this.status !== "waiting" && this.lesson.endOf[this.position] - this.position < 1.5 * FRAME_RATE && !B.restarted && Math.abs(frame - this.position) > F.jump) { this.nVote = null; return; }
     if (this.status === "searching") {
-      if (est.mass >= N.startMass && (this.anchorOk(frame) || est.mass >= N.anchorMass)) this.moveTo(frame);
+      if (est.mass >= N.startMass && (this.anchorOk(frame) || est.mass >= N.anchorMass)) this.moveTo(this.notePageCopy(frame));
       return;
     }
     if (this.status !== "following") return;
@@ -1211,6 +1234,8 @@ export class Follower {
     const otherPage = gap > 0 && !(this.flip && this.pageAt[frame] === this.flip.page);
     // (... nor to another page in a run-through while the sound tracks this place well: see holdInRun)
     if (N.holdInRun && otherPage && this.inRunThrough && this.trackingWell()) { this.nVote = null; return; }
+    // (... nor to another page once the follower has tracked well on the page showing for a while: see pageHold)
+    if (N.pageHold > 0 && otherPage && this.pageGoodPage === this.page && this.pageGood >= N.pageHold * FRAME_RATE) { this.nVote = null; return; }
     let copyOnPage = false;
     if (otherPage) {
       for (let c = 0; c < B.cost.length; c++) if (this.pageAt[se.endFrame[c]] === this.page && B.cost[c] <= cEst + N.alike) { copyOnPage = true; break; }
@@ -1223,7 +1248,7 @@ export class Follower {
     if (est.mass >= need && here * N.over < est.mass && !copyOnPage && soundOk) {
       const v = this.nVote, agrees = v && Math.abs(frame - v.frame) <= 2 * F.jump + (this.clock - v.clock) * 3;
       this.nVote = { frame, clock: this.clock, count: agrees ? v.count + 1 : 1 };
-      if (this.nVote.count >= N.votes) { this.nVote = null; this.moveTo(frame); this.noteMoved = this.clock; }
+      if (this.nVote.count >= N.votes) { this.nVote = null; this.moveTo(this.notePageCopy(frame)); this.noteMoved = this.clock; }
       return;
     }
     this.nVote = null;

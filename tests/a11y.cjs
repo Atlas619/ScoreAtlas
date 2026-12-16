@@ -22,6 +22,7 @@ const AXE = fs.readFileSync(process.env.AXE, 'utf8');
     'View menu': async () => { await page.keyboard.press('Escape'); await page.click('#viewBtn'); },
     'Settings': async () => { await page.click('#openSettings'); await page.click('.licenses summary'); },
     'Help': async () => { await page.keyboard.press('Escape'); await page.click('#viewBtn'); await page.click('#openHelp'); await page.click('#micCheck summary'); },
+    "What's new": async () => { await page.keyboard.press('Escape'); await page.click('#viewBtn'); await page.click('#openHelp'); await page.click('#helpNew'); await page.waitForTimeout(450); },
     'History': async () => { await page.keyboard.press('Escape'); await page.click('#practiceBtn'); await page.click('#historyBtn'); },
     'Library': async () => { await page.keyboard.press('Escape'); await page.click('#libraryBtn'); await page.waitForSelector('.lib-piece'); },
     'Mark toolbar (stamps)': async () => { await page.keyboard.press('Escape'); await page.click('#markBtn'); await page.click('[data-tool="stamp"]'); },
