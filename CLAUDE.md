@@ -1668,7 +1668,11 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   **Done (2026-12-15):** the four additions (16:22 UTC); following: the copy on the page by notes shipped
   (`notes.pageCopy` 5), pageCopy 8, the anchor-page copy rule and `anchorMass` 0.9 measured and not shipped (see App
   Store 1.1); every test passed on the 1.1 code (see its release check); 1.1 (iPad 1.1 build 37) is what the owner
-  uploads. A last candidate may still be tried until about 01:30 UTC (then the whole test set again if it ships).
+  uploads. The last candidate (the notes vouching at 0.3) passed and shipped at 01:41 UTC after every test ran again;
+  then the feature freeze. **Finished (2026-12-16 ~04:50 UTC):** the deliverables were sent in the chat (full report,
+  to-do list, Listen-for-notes recommendation, the private 1.1 upload guide), the lab notes and the report saved to
+  Drive, and the auto-continue task paused. **Next:** wait for the owner (the 1.1 upload, their iPad results, the
+  Transkun console line, new recordings); new releases are numbered from the App Store's 1.1.
 - **Private files: Google Drive folder "ScoreAtlas"** (owner's, 2026-12-12): `Recordings` (Schumann memos Part 1, Part 2,
   V1.0 Test; Encourage One Another Tests 1–5; the first Schumann memo no longer exists), `Sheet music` (Henle, Peters,
   Encourage One Another, Count on Me), `Lab (Claude)` (lab notes NOTES6 with the current-state page on top, lab-bundle
