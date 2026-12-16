@@ -44,7 +44,7 @@ Team into it, and their local copy then conflicts with our changes when they pul
   delete`): the password reaches Claude as this environment's network secret for api.atlas619.com (header
   X-ScoreAtlas-Test, asked with request_credential; never in chat or the repository). **Storage (owner: free the
   cloud space, move to Drive or delete, Claude's choice):** after looking at a session, copy it to Drive "ScoreAtlas/
-  Recordings/Tester sessions/<id>" (sound as FLAC in parts under 7.3 MB, the rest as is) and delete it from the server
+  Recordings/Tester sessions/<id>" (folder id 1qHBU0MeBi7SktqIBndsQQCDaYDxkV62B; sound as FLAC in parts under 7.3 MB, the rest as is) and delete it from the server
   at once. Tests: `tests/testsession-unit.js`, `tests/testbox-server.mjs`, `tests/tester.cjs` (Warm-ups through the fake
   microphone and a local reader: no Testing group or sending without the flag; a session arrives whole; offline kept and
   sent after a reload; a wrong password waits with a message, sent once fixed), native-sim (hidden unless turned on),
