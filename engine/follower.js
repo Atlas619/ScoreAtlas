@@ -82,7 +82,10 @@ export const FOLLOW_SETTINGS = {
     // at most `vouchFresh` seconds ago. vouchAfter 2.5 -> 2 (1.2.6): looks 2-4 s after a restart were mostly right where
     // the follower was unsure (owner's Schumann 13 right / 4 wrong); public scans by notes right 76.1 -> 76.3%, page
     // 90.9 -> 91.1% (4 better, none worse), owner's Schumann 83.6 -> 84.3, Encourage One Another unchanged.
-    vouch: 0.5,
+    // vouch 0.5 -> 0.3 (App Store 1.1): public practice by notes right 80.42 -> 80.48 / 80.62 -> 80.69 / 80.31 -> 80.36
+    // at three tempo seeds, pages identical, fewer unsure moments; owner's Schumann +4, +3, +1, 0 moments (no flips; flips at
+    // three seeds), Encourage One Another identical everywhere.
+    vouch: 0.3,
     vouchAfter: 2,
     vouchFresh: 2.5,
     votes: 1, // ... in this many updates in a row

@@ -71,9 +71,13 @@ const query = (f0, seconds = 2.5) => Array.from({ length: Math.round(seconds * F
   check("not when the look is old", vouch({ noteHere: { clock: 17 * S, mass: 0.8, cost: 0.2 } }) === false);
   check("not when the belief is split", vouch({ noteHere: { clock: 19 * S, mass: 0.3, cost: 0.2 } }) === false);
   check("not when the notes fit badly", vouch({ noteHere: { clock: 19 * S, mass: 0.8, cost: 0.7 } }) === false);
+  // the shipped default (App Store 1.1): a look with a third of the belief here vouches, a quarter doesn't
+  const shipped = (mass) => Follower.prototype.notesVouch.call({ cfg: { notes: FOLLOW_SETTINGS.notes }, lastRestart: 0, clock: 20 * S, noteHere: { clock: 19 * S, mass, cost: 0.2 } });
+  check("shipped: a third of the belief vouches", shipped(0.35) === true);
+  check("shipped: a quarter doesn't", shipped(0.25) === false);
   check("not from notes heard before a restart", vouch({ lastRestart: 18 * S }) === false);
   check("again 2.5 s after a restart", vouch({ lastRestart: 16 * S }) === true);
-  check("shipped default: on at 0.5", FOLLOW_SETTINGS.notes.vouch === 0.5 || FOLLOW_SETTINGS.notes.vouch === 0, `${FOLLOW_SETTINGS.notes.vouch}`);
+  check("shipped default: on at 0.3 (App Store 1.1)", FOLLOW_SETTINGS.notes.vouch === 0.3, `${FOLLOW_SETTINGS.notes.vouch}`);
 }
 
 console.log(fails ? `${fails} FAILED` : "all passed");
