@@ -13,11 +13,14 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const URL = process.env.SCOREATLAS_TEST_URL || "https://api.atlas619.com";
-const KEY = process.env.SCOREATLAS_TEST_KEY || "stand-in-replaced-by-the-proxy";
+// Shorter than the box's 12-character minimum on purpose: if the proxy has no password to put in its place (a session
+// started before the secret was saved), the box answers 400 and is never claimed by the stand-in.
+const KEY = process.env.SCOREATLAS_TEST_KEY || "stand-in";
 const DRIVE_PART = 7.3e6;
 
 const call = async (p, opts = {}) => {
   const r = await fetch(`${URL}/v1/test/sessions${p}`, { ...opts, headers: { Authorization: `Bearer ${KEY}` } });
+  if (r.status === 400 && KEY === "stand-in") throw new Error("the test password didn't reach this session (save it as the network secret for the server's host, then start a new session)");
   if (!r.ok && r.status !== 204) throw new Error(`${p || "list"}: the test box said ${r.status} ${await r.text().catch(() => "")}`);
   return r;
 };
