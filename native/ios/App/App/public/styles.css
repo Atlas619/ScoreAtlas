@@ -276,11 +276,14 @@ body.locked .rail .controls, body.locked .rail .counter button, body.locked .pie
 .score-opts .parts { display: grid; gap: 4px; max-height: 240px; overflow: auto; font-size: 15px; }
 .score-opts .parts label { display: flex; align-items: flex-start; gap: 8px; min-height: 32px; padding-top: 4px; line-height: 1.3; }
 .score-opts .parts input, .heat-toggle input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--brass); }
-.score-opts input[type=text], .lib-search, .lib-setname {
+.score-opts input[type=text], .lib-search, .lib-setname, #testKey {
   font: inherit; font-size: 16px; /* 16px keeps Safari from zooming in */
   color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; max-width: 100%;
 }
-.score-opts input[type=text]:focus-visible, .lib-search:focus-visible, .lib-setname:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+.score-opts input[type=text]:focus-visible, .lib-search:focus-visible, .lib-setname:focus-visible, #testKey:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+
+#testGroup .field { margin-top: 10px; }
+#testGroup .actions { margin-top: 10px; }
 
 /* what the microphone hears: one octave of note names, laid out like piano keys */
 .ear-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

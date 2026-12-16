@@ -23,6 +23,11 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
             let files = waiting
             waiting = []
             for (url, name) in files { hand(url, name) }
+            #if DEBUG
+            // a copy built from Xcode (Run) is a tester build: it may send its sessions to the private test box
+            // (Settings → Testing). An archived build for the App Store is a Release build and never does.
+            bridge?.webView?.evaluateJavaScript("window.scoreAtlasTester && window.scoreAtlasTester(true)", completionHandler: nil)
+            #endif
         }
     }
 

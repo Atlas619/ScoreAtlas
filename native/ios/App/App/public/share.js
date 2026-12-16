@@ -50,6 +50,7 @@ export async function makeBackup(only = null) {
   const data = { app: "ScoreAtlas", version: 1, made: new Date().toISOString(), stores: {}, settings: {} };
   const keys = only ? new Set(only.keys) : null;
   const wanted = (store, k) => {
+    if (String(k).startsWith("tester|")) return false; // test sessions waiting to be sent (tester builds): not part of a backup
     if (!keys) return true;
     k = String(k);
     if (store === "files") return k.startsWith("piece|") || k.startsWith("meta|") ? keys.has(k.slice(k.indexOf("|") + 1)) : false;

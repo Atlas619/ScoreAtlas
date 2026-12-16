@@ -41,6 +41,7 @@ const ORIGIN = 'http://localhost:8765';
   const ok = await page.evaluate((u) => window.scoreAtlasOpen(u, 'aba_dc.pdf'), `${ORIGIN}/samples/warm-ups.pdf`);
   await page.waitForTimeout(1500);
   check('a file handed over by the app opens', ok === true);
+  check('no Testing settings unless the Xcode build turns them on', await page.evaluate(() => document.getElementById('testGroup').hidden && typeof window.scoreAtlasTester === 'function' && !window.pageTurner.tester.on));
   check('the help hides website-only instructions', await page.evaluate(() => getComputedStyle(document.querySelector('#helpPanel details.web-only')).display === 'none' && getComputedStyle(document.querySelector('#helpPanel li.app-only')).display !== 'none'));
   // the heavier parts load too
   await page.evaluate(async () => { await import('./pitch.js'); await import('./pages.js'); await import('./vendor/pdf-lib/pdf-lib.esm.min.js'); });
