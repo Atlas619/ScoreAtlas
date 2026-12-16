@@ -62,7 +62,7 @@ Team into it, and their local copy then conflicts with our changes when they pul
   tempo, settings, opened by 1.1: everything kept, What's New, a failed and a worse reading keep the old sheet music,
   offline nothing is sent, re-read and replaced after a reload, bars changed → learning reset with a note, the sample
   never sent, a cleaner-copy piece named in Settings, the switch, a brand-new user), `tests/reread-unit.js` (40). long-text and a11y cover What's New (long-text
-  now clips text to scrolling boxes). sw.js cache v33 (`engine/reread.js` in the list). **The copy on the page showing,
+  now clips text to scrolling boxes). sw.js cache v34 (`engine/reread.js` in the list; v33 was the first 1.1 build, v34 came with the vouch change below). **The copy on the page showing,
   by notes** (`FOLLOW_SETTINGS.notes.pageCopy` 5, follower `notePageCopy`, the notes' version of 1.2.7's rule): a note
   move to another page goes to the copy of that bar (written, or near by notes) on the page showing instead, once the
   follower has tracked well on that page for 5 s (`pageGood`). By notes the bar was right more often than by sound but
@@ -73,6 +73,12 @@ Team into it, and their local copy then conflicts with our changes when they pul
   seeds a tie (all memos and seeds: pages even, right bar -1 of 3207 moments; Schumann loses one moment at every seed, a
   jump back from page 7 to bar 70 without turning back, which the rule held on bar 97, a near copy on page 7; Encourage
   One Another +1, 0, +2). Parity: the repo engine gives the lab's results byte for byte. `tests/notepage-unit.js`.
+  **The notes vouch at 0.3** (`notes.vouch` 0.5 -> 0.3, decided 01:00 UTC Dec 16 after the first 1.1 release check):
+  a look that puts a third of the note belief near the follower's place (not half) keeps a poor sound match from making
+  it unsure. Public practice by notes right 80.42 -> 80.48 / 80.62 -> 80.69 / 80.31 -> 80.36 at the three seeds, pages
+  identical, fewer unsure moments; run-throughs right 84.24 -> 84.29, page 92.64 -> 92.61 (one piece, Liszt S145/1,
+  -1.2); the owner's Schumann +4 moments of 635 (no flips) and +3, +1 (and +1 page), 0 with flips at the three seeds,
+  Encourage One Another identical everywhere. Following by sound untouched; `follow-rules-unit` checks the default.
   **Measured, not shipped:** `notes.pageHold` (no note move to another page once the page showing was tracked well 8 s;
   in the code, off): Schumann by notes -0.78 right, -0.93 page; a brake on note page jumps (after 3 in 30 s the sound
   leads): six pilot pieces right 54.00 -> 53.81, page 78.19 -> 77.38; `pageCopy` 8 instead of 5: never better at any of
@@ -81,7 +87,10 @@ Team into it, and their local copy then conflicts with our changes when they pul
   +0.30/+0.11/+0.16 at the three seeds (9 pieces up, 1 down, mostly Beethoven 31-1, the Arabeske and the Polonaise 53),
   bars a tie, run-throughs identical, but the owner's Schumann with simulated flips a little worse at two seeds (pooled
   -3 bar moments and -2 page moments of 1905; Encourage One Another +3 page moments): kept at 0.8 (test kept in the
-  lab). Following by sound untouched.
+  lab); `notes.over` 4 instead of 3 (public identical at two seeds, the third Scriabin 5 a few points worse; owner
+  Schumann +, EOA -, with flips EOA a moment worse: almost never decides); `notes.fitCost` 0.4 (a stricter fit: public
+  pages a little better, owner Schumann 6 bar and 3 page moments worse) and 0.6 (owner Schumann a moment or two worse,
+  EOA identical). Following by sound untouched.
   **Screenshots** (release check): made again from 1.1, they differ from the uploaded ones only by the faint page-dot
   row under the music (1.1.1's scroll bar) and tiny wiggles in the tempo graph: still accurate, no need to replace.
   **Release check (every test on the final 1.1 code, lab paused):** 22 units; engine 24/24, practice 43/45 31/32 1 stray
@@ -1413,7 +1422,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v33`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v34`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
