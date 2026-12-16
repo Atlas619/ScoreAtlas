@@ -21,6 +21,8 @@ check("a short password: 400", (await call(B, {}, "short")).status === 400);
 check("the first password claims the box", (await call(B)).status === 200);
 check("only its fingerprint is kept", fs.readFileSync(path.join(DATA, "test", "key"), "utf8").trim().length === 64 && !fs.readFileSync(path.join(DATA, "test", "key"), "utf8").includes("phrase"));
 check("the password as Authorization: Bearer works too", (await fetch(B, { headers: { Authorization: `Bearer ${KEY}` } })).status === 200);
+check("the password as a bare Authorization header works too", (await fetch(B, { headers: { Authorization: KEY } })).status === 200);
+check("a wrong bare Authorization header is refused", (await fetch(B, { headers: { Authorization: "not-the-password-123" } })).status === 403);
 check("another password: 403", (await call(B, {}, "someone else's password")).status === 403);
 
 const id = "20261216-abc123";

@@ -31,8 +31,10 @@ function send(res, code, obj) {
 
 // The password: the first one ever sent claims the box
 async function allowed(req) {
-  const bearer = String(req.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
-  const key = String(req.headers["x-scoreatlas-test"] || (bearer ? bearer[1] : "")).trim(); // the app sends the header, Claude's tool Authorization: Bearer
+  const auth = String(req.headers.authorization || "").trim();
+  const bearer = auth.match(/^Bearer\s+(.+)$/i);
+  // the app sends the header, Claude's tool Authorization: Bearer (a secret saved without "Bearer" arrives bare)
+  const key = String(req.headers["x-scoreatlas-test"] || (bearer ? bearer[1] : auth)).trim();
   if (!key) return { code: 401, error: "The test password is missing." };
   if (key.length < TEST_LIMITS.minKey || key.length > 200) return { code: 400, error: `The test password must be ${TEST_LIMITS.minKey} to 200 characters.` };
   const file = path.join(box(), "key");
