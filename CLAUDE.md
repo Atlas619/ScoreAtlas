@@ -23,6 +23,32 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Tester sessions (2026-12-16, after the 1.1 upload; not a release: nothing changes for App Store users):** the
+  owner asked that, after they test a build from Xcode, "it automatically sends a recording as well as what the screen
+  shows ... so that you can use that as feedback", removed for the public; they chose sound plus pictures (not video).
+  Design `docs/superpowers/specs/2026-12-16-tester-sessions-design.md`, plan `docs/superpowers/plans/2026-12-16-tester-sessions.md`.
+  **Only tester builds:** `SceneDelegate.swift` calls `window.scoreAtlasTester(true)` after `ready` under `#if DEBUG`
+  (Xcode's Run; Archive for the App Store is Release, `SWIFT_ACTIVE_COMPILATION_CONDITIONS` empty); the website never
+  calls it. Then Settings shows **Testing** (`#testGroup`: `#setTestSend` "Send my sessions to Claude", on by default
+  (`settings.testSend`), `#testKey` the test password (localStorage `pt-test-key`), `#testSendNow`, `#testStatus`).
+  **What is sent** (`engine/testsession.js` `SessionTape`): every Follow of 20 s or more: the recorder's sound (16 kHz
+  WAV, parts of 8 MB), `session.json` (context: piece, pages, start page, version, device, settings, hands, view, the
+  sheet music's facts and play order, notes listener state; a timeline every 0.1 s of the audio clock sampled at each
+  heard frame: page, second page, highlighted bar, status, unsure, position, played bar; events: turns and how, I'm
+  here, stop), JPEG pictures of the stand (pages, markings, the highlight; at the start and 0.7 s after every turn, at
+  most 200), the sheet music file it followed. **Sending** (`tester.js` `Tester`): kept in IndexedDB (`tester|queue`,
+  `tester|<id>`, at most 5 waiting, not in backups), sent one file at a time only while idle, resumed after a dropped
+  connection, after Stop, at start, when back online and every 5 min. **Test box** on the reader (`server/testbox.mjs`,
+  `/v1/test/sessions`, see server/README.md): the first password claims it (only a SHA-256 kept), 12 MB a file, 100 MB
+  a session, 2 GB, 14 days, in the data volume. **Claude's side** (`tools/tester_fetch.mjs list | get | drive |
+  delete`): the password reaches Claude as this environment's network secret for api.atlas619.com (header
+  X-ScoreAtlas-Test, asked with request_credential; never in chat or the repository). **Storage (owner: free the
+  cloud space, move to Drive or delete, Claude's choice):** after looking at a session, copy it to Drive "ScoreAtlas/
+  Recordings/Tester sessions/<id>" (sound as FLAC in parts under 7.3 MB, the rest as is) and delete it from the server
+  at once. Tests: `tests/testsession-unit.js`, `tests/testbox-server.mjs`, `tests/tester.cjs` (Warm-ups through the fake
+  microphone and a local reader: no Testing group or sending without the flag; a session arrives whole; offline kept and
+  sent after a reload; a wrong password waits with a message, sent once fixed), native-sim (hidden unless turned on),
+  a11y and long-text include the Testing group. sw.js cache v35.
 - **App Store 1.1 (iPad 1.1 build 37, 2026-12-15; the owner uploads it):** everything since 1.0 (the development
   versions 1.1 to 1.2.7 below) plus the owner's four additions. **Version**: Info.plist 1.1 / 37, Settings → About
   "version 1.1 (build 37)"; store listing, README, release checklist and site say 1.1. **Listen for notes on by default**
@@ -1402,6 +1428,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `belief.js`: several guesses kept alive while following (see 1.0).
   - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3), and tried at other
     tempos when a session teaches none (`tryTempos`, run by `tempoworker.js`; see 1.2.5; tries that agree, 1.2.5.1).
+  - `testsession.js`: `SessionTape`, what a tester build records while following (tester sessions, 2026-12-16).
   - `reread.js`: pieces read again with today's reader (App Store 1.1): `REREAD` limits, `rereadReason`, `clearlyWorse`,
     `readingSize`, `mapParts`, `sameBars`, the daily budget (`withinBudget`, `spend`), `due`.
   - `hindsight.js`: Learn from my playing since 1.1 (takes by hindsight, `keepTakes`); `learn.js`: the 0.7 version (no longer called). `translate.js` (off), `autocorrect.js`, `notes.js` (tests only): see 0.8.
@@ -1423,7 +1450,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `sw.js`: offline (cache `page-turner-v34`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v35`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1532,6 +1559,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     brand-new user (App Store 1.1; the update test serves git 2ff6fc9 as 1.0 and a stand-in reader on port 8794).
   - `node tests/snear-unit.js`: by sound, the copy on the page showing is kept at a restart (exact and near copies),
     and taken first while searching only once that page has been tracked well for 5 s (1.2.7).
+  - `node tests/testsession-unit.js`, `node tests/testbox-server.mjs` and `NODE_PATH="$(npm root -g)" node tests/tester.cjs`:
+    tester sessions (the tape, the test box on the reader, the app sending sessions through a local reader).
   - `node tests/notepage-unit.js`: by notes, a move to another page goes to the copy on the page showing once that page
     has been tracked well for 5 s; not before, not when the pianist turned to the target's page (App Store 1.1).
   - `node tests/turn-jump-unit.js`: a jump into a page turn's lead window still turns the page, at the new page's
