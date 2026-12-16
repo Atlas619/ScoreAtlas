@@ -102,7 +102,7 @@ Measured with the real image: 4 clean pages in 43 s, a 3-page phone scan in 47 s
 
 **Test box** (`testbox.mjs`, `/v1/test/sessions`, for the owner's own testing only): sessions from copies of the iPad app
 built from Xcode (Debug builds; the App Store app and the website never send any). Every request needs the header
-`X-ScoreAtlas-Test`: the first password ever sent claims the box (only its SHA-256 is kept, in `DATA/test/key`; to
+`X-ScoreAtlas-Test` (or `Authorization: Bearer`): the first password ever sent claims the box (only its SHA-256 is kept, in `DATA/test/key`; to
 start over, delete that file on the server), any other gets 403, none 401. `PUT /v1/test/sessions/:id/files/:name`
 (12 MB a file, 100 MB a session, 2 GB in all), `POST .../:id/done` (the manifest: every file must have arrived whole, else
 409), `GET /v1/test/sessions` (finished sessions only), `GET .../:id/files/:name`, `DELETE .../:id`. Sessions older than

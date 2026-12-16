@@ -7,7 +7,7 @@
 //   GET    /v1/test/sessions/:id/files/:name   → the file
 //   DELETE /v1/test/sessions/:id
 //
-// Every call needs the test password in the X-ScoreAtlas-Test header. The first password the box ever sees (at least 12
+// Every call needs the test password in the X-ScoreAtlas-Test header (or Authorization: Bearer). The first password the box ever sees (at least 12
 // characters) becomes its password; only its SHA-256 is kept (DATA/test/key), so nothing secret is in the repository.
 // Sessions are deleted after 14 days; the box holds 2 GB at most. Files stay in DATA/test/ across restarts.
 
@@ -31,7 +31,8 @@ function send(res, code, obj) {
 
 // The password: the first one ever sent claims the box
 async function allowed(req) {
-  const key = String(req.headers["x-scoreatlas-test"] || "");
+  const bearer = String(req.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
+  const key = String(req.headers["x-scoreatlas-test"] || (bearer ? bearer[1] : "")).trim(); // the app sends the header, Claude's tool Authorization: Bearer
   if (!key) return { code: 401, error: "The test password is missing." };
   if (key.length < TEST_LIMITS.minKey || key.length > 200) return { code: 400, error: `The test password must be ${TEST_LIMITS.minKey} to 200 characters.` };
   const file = path.join(box(), "key");

@@ -41,8 +41,8 @@ Team into it, and their local copy then conflicts with our changes when they pul
   connection, after Stop, at start, when back online and every 5 min. **Test box** on the reader (`server/testbox.mjs`,
   `/v1/test/sessions`, see server/README.md): the first password claims it (only a SHA-256 kept), 12 MB a file, 100 MB
   a session, 2 GB, 14 days, in the data volume. **Claude's side** (`tools/tester_fetch.mjs list | get | drive |
-  delete`): the password reaches Claude as this environment's network secret for api.atlas619.com (header
-  X-ScoreAtlas-Test, asked with request_credential; never in chat or the repository). **Storage (owner: free the
+  delete`): the password reaches Claude as this environment's network secret for api.atlas619.com (sent as
+  Authorization: Bearer, which the box also takes; asked with request_credential; never in chat or the repository). **Storage (owner: free the
   cloud space, move to Drive or delete, Claude's choice):** after looking at a session, copy it to Drive "ScoreAtlas/
   Recordings/Tester sessions/<id>" (folder id 1qHBU0MeBi7SktqIBndsQQCDaYDxkV62B; sound as FLAC in parts under 7.3 MB, the rest as is) and delete it from the server
   at once. Tests: `tests/testsession-unit.js`, `tests/testbox-server.mjs`, `tests/tester.cjs` (Warm-ups through the fake

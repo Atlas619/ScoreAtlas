@@ -7,7 +7,7 @@
 //   node tools/tester_fetch.mjs drive ID [OUT]      → OUT/ID/drive/ (needs ffmpeg)
 //   node tools/tester_fetch.mjs delete ID
 // The password: SCOREATLAS_TEST_KEY, or (in a cloud session) the network secret for the server's host, which the
-// proxy puts in the X-ScoreAtlas-Test header in place of the stand-in sent here. SCOREATLAS_TEST_URL picks the server.
+// proxy puts in the Authorization header (Bearer) in place of the stand-in sent here. SCOREATLAS_TEST_URL picks the server.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -17,7 +17,7 @@ const KEY = process.env.SCOREATLAS_TEST_KEY || "stand-in-replaced-by-the-proxy";
 const DRIVE_PART = 7.3e6;
 
 const call = async (p, opts = {}) => {
-  const r = await fetch(`${URL}/v1/test/sessions${p}`, { ...opts, headers: { "X-ScoreAtlas-Test": KEY } });
+  const r = await fetch(`${URL}/v1/test/sessions${p}`, { ...opts, headers: { Authorization: `Bearer ${KEY}` } });
   if (!r.ok && r.status !== 204) throw new Error(`${p || "list"}: the test box said ${r.status} ${await r.text().catch(() => "")}`);
   return r;
 };
