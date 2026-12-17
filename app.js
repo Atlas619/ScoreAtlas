@@ -1820,6 +1820,7 @@ function showTestSettings() {
   $("setTestSend").checked = settings.testSend !== false;
   $("testKey").value = tester ? tester.key : "";
   showTestStatus(tester ? tester.status : null);
+  if (tester && tester.key && !tester.status.check) tester.check(); // says whether the test box takes the saved password
 }
 function showTestStatus(st) {
   const el = $("testStatus");
@@ -1828,13 +1829,20 @@ function showTestStatus(st) {
   const parts = [];
   if (st.sending) parts.push("Sending a session…");
   else if (st.waiting) parts.push(`${st.waiting === 1 ? "One session" : `${st.waiting} sessions`} waiting to be sent.`);
-  if (st.error) parts.push(st.error);
+  if (st.check) parts.push(st.check.text);
+  if (st.error && !(st.check && st.check.ok === false)) parts.push(st.error);
   if (st.last) parts.push(`Last sent ${ago(st.last.at)} (${Math.round(st.last.seconds)} s of playing).`);
   if (!parts.length) parts.push(settings.testSend === false ? "Not sending sessions." : "Nothing waiting. Sessions are sent after Stop.");
   el.textContent = parts.join(" ");
 }
 $("setTestSend").addEventListener("change", (e) => { settings.testSend = e.target.checked; saveSettings(); showTestStatus(tester && tester.status); if (settings.testSend) sendTestsSoon(500); });
-$("testKey").addEventListener("change", (e) => { if (tester) { tester.key = e.target.value; sendTestsSoon(300); } });
+$("testKey").addEventListener("change", (e) => { if (tester) { tester.key = e.target.value; tester.check().then((ok) => { if (ok) sendTestsSoon(300); }); } });
+$("testShow").addEventListener("click", (e) => {
+  const box = $("testKey"), show = box.type === "password";
+  box.type = show ? "text" : "password";
+  e.currentTarget.textContent = show ? "Hide" : "Show";
+  e.currentTarget.setAttribute("aria-pressed", String(show));
+});
 $("testSendNow").addEventListener("click", () => { if (tester && mode === "idle") tester.send(); });
 
 function startTape() {

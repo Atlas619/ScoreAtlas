@@ -283,6 +283,8 @@ body.locked .rail .controls, body.locked .rail .counter button, body.locked .pie
 .score-opts input[type=text]:focus-visible, .lib-search:focus-visible, .lib-setname:focus-visible, #testKey:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
 
 #testGroup .field { margin-top: 10px; }
+#testGroup .keyrow { display: flex; gap: 8px; align-items: center; }
+#testGroup .keyrow #testKey { flex: 1; min-width: 0; }
 #testGroup .actions { margin-top: 10px; }
 
 /* what the microphone hears: one octave of note names, laid out like piano keys */

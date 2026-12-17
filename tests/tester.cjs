@@ -137,8 +137,23 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     const st = await a.page.evaluate(() => window.pageTurner.tester.status);
     check('wrong password: stays waiting', st.waiting === 1 && (await sessions()).length === 0);
     await a.page.evaluate(() => document.querySelector('#openSettings').click());
+    await a.page.waitForFunction(() => /accept/.test(document.querySelector('#testStatus').textContent), null, { timeout: 10000 }).catch(() => {});
     const shown = await a.page.$eval('#testStatus', (e) => e.textContent);
-    check('Settings says why', /isn't the test password/.test(shown), shown);
+    check('Settings says the test box refuses this password', /doesn't accept this password/.test(shown), shown);
+    // Show lets the pianist see what they typed
+    await a.page.click('#testShow');
+    check('Show shows the password', (await a.page.$eval('#testKey', (e) => e.type)) === 'text' && (await a.page.$eval('#testShow', (e) => e.textContent)) === 'Hide');
+    await a.page.click('#testShow');
+    check('Hide hides it again', (await a.page.$eval('#testKey', (e) => e.type)) === 'password');
+    // too short: told at once, nothing claimed
+    await a.page.click('#testKey');
+    await a.page.keyboard.press('ControlOrMeta+a');
+    await a.page.keyboard.press('Backspace');
+    await a.page.keyboard.type('ninechars');
+    await a.page.keyboard.press('Tab');
+    await a.page.waitForFunction(() => /12 to 200/.test(document.querySelector('#testStatus').textContent), null, { timeout: 10000 }).catch(() => {});
+    const short = await a.page.$eval('#testStatus', (e) => e.textContent);
+    check('a password under 12 characters is refused at once', /12 to 200/.test(short), short);
     // fixed in Settings: sent
     // typed key by key, as on the iPad's keyboard (fill() skips the keys, which hid a bug: the pedal handler ate them)
     await a.page.click('#testKey');
@@ -151,6 +166,9 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     check('the password box takes typing (spaces too)', (await a.page.$eval('#testKey', (e) => e.value)) === KEY);
     check('typing a password turns no pages', (await a.page.evaluate(() => window.pageTurner.page)) === pageBefore);
     await a.page.keyboard.press('Tab'); // leaving the box saves it
+    await a.page.waitForFunction(() => /accepts it/.test(document.querySelector('#testStatus').textContent), null, { timeout: 10000 }).catch(() => {});
+    const okText = await a.page.$eval('#testStatus', (e) => e.textContent);
+    check('Settings says the test box accepts the right password', /Password saved: the test box accepts it/.test(okText), okText);
     await a.page.waitForFunction(() => { const s = window.pageTurner.tester.status; return s && s.last && !s.waiting; }, null, { timeout: 30000 }).catch(() => {});
     check('sent once the password is right', (await sessions()).length === 1);
     errors.push(...a.errors);

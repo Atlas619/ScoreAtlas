@@ -42,7 +42,11 @@ Team into it, and their local copy then conflicts with our changes when they pul
   piece" search, which is in the public app (1.0 and 1.1)**. Now any box that takes text (every input except checkbox,
   radio, range, button, submit, reset, file, color; textareas; contenteditable) is typing. Tests: run-tests (the library
   search typed key by key), tester.cjs (the password typed key by key: `fill()` skips key events, which hid it). sw.js
-  cache v36. Note: `tests/output/perf` (test17's fake-microphone recordings) is lost when the container restarts: copy
+  cache v36. **Password check** (same day; the owner couldn't tell whether the app took the new password): leaving the box,
+  and opening Settings with one saved, asks the test box (`Tester.check()`, GET `/v1/test/sessions`; the first password
+  of 12+ characters claims the box) and says "Password saved: the test box accepts it.", "The test box doesn't accept
+  this password: it was set up with another one." or "must be 12 to 200 characters"; a **Show** button (`#testShow`)
+  shows what was typed. tester.cjs checks all three and Show/Hide. sw.js cache v37. Note: `tests/output/perf` (test17's fake-microphone recordings) is lost when the container restarts: copy
   it from a scratch worktree or make it again with `tools/synth_performances.py`.
 - **Tester sessions (2026-12-16, after the 1.1 upload; not a release: nothing changes for App Store users):** the
   owner asked that, after they test a build from Xcode, "it automatically sends a recording as well as what the screen
@@ -1477,7 +1481,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v36`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v37`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.

@@ -11,12 +11,35 @@ export class Tester {
     this.idle = idle;
     this.onChange = onChange;
     this.busy = false;
-    this.status = { waiting: 0, last: null, error: null, sending: null };
+    this.status = { waiting: 0, last: null, error: null, sending: null, check: null };
     this.refresh();
   }
 
   get key() { try { return localStorage.getItem(TESTER.keyItem) || ""; } catch { return ""; } }
-  set key(v) { try { localStorage.setItem(TESTER.keyItem, String(v || "").trim()); } catch {} this.status.error = null; this.onChange(this.status); }
+  set key(v) { try { localStorage.setItem(TESTER.keyItem, String(v || "").trim()); } catch {} this.status.error = null; this.status.check = null; this.onChange(this.status); }
+
+  // Ask the test box whether it takes this password (the first password of 12+ characters it ever sees claims it)
+  async check() {
+    const key = this.key;
+    if (!key) { this.status.check = null; this.onChange(this.status); return null; }
+    this.status.check = { ok: null, text: "Checking the password with the test box…" };
+    this.onChange(this.status);
+    let ok = false, text;
+    try {
+      const r = await this.call("");
+      if (r.ok) { ok = true; text = "Password saved: the test box accepts it."; }
+      else {
+        let msg = "";
+        try { msg = (await r.json()).error || ""; } catch {}
+        text = r.status === 403 ? "The test box doesn't accept this password: it was set up with another one." : msg || `The test box said ${r.status}.`;
+      }
+    } catch { text = "Password saved. Couldn't reach the test box to check it (offline?)."; ok = null; }
+    if (key !== this.key) return null; // changed meanwhile
+    this.status.check = { ok, text };
+    if (ok) this.status.error = null;
+    this.onChange(this.status);
+    return ok;
+  }
 
   async queue() { const q = await loadLesson("tester|queue").catch(() => null); return Array.isArray(q) ? q : []; }
 
