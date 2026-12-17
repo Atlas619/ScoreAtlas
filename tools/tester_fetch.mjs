@@ -10,7 +10,14 @@
 // proxy puts in the Authorization header (Bearer) in place of the stand-in sent here. SCOREATLAS_TEST_URL picks the server.
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+
+// Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY is set; without the cloud session's proxy the network
+// secret is never put in, and the box only sees the stand-in. So run again through the proxy when there is one.
+if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
+  const r = spawnSync(process.execPath, ["--no-warnings", ...process.argv.slice(1)], { stdio: "inherit", env: { ...process.env, NODE_USE_ENV_PROXY: "1" } });
+  process.exit(r.status ?? 1);
+}
 
 const URL = process.env.SCOREATLAS_TEST_URL || "https://api.atlas619.com";
 // Shorter than the box's 12-character minimum on purpose: if the proxy has no password to put in its place (a session
