@@ -46,7 +46,9 @@ Team into it, and their local copy then conflicts with our changes when they pul
   and opening Settings with one saved, asks the test box (`Tester.check()`, GET `/v1/test/sessions`; the first password
   of 12+ characters claims the box) and says "Password saved: the test box accepts it.", "The test box doesn't accept
   this password: it was set up with another one." or "must be 12 to 200 characters"; a **Show** button (`#testShow`)
-  shows what was typed. tester.cjs checks all three and Show/Hide. sw.js cache v37. Note: `tests/output/perf` (test17's fake-microphone recordings) is lost when the container restarts: copy
+  shows what was typed. tester.cjs checks all three and Show/Hide. sw.js cache v37. **Transkun timings in sessions** (owner asked whether the review gets them): the note listener's
+  status (`context.notes` in session.json) now always carries `detail` (Transkun: sound/network/notes seconds of the last
+  listen and the build type), not only when it stopped; notes-follow.cjs checks it. sw.js cache v38. Note: `tests/output/perf` (test17's fake-microphone recordings) is lost when the container restarts: copy
   it from a scratch worktree or make it again with `tools/synth_performances.py`.
 - **Tester sessions (2026-12-16, after the 1.1 upload; not a release: nothing changes for App Store users):** the
   owner asked that, after they test a build from Xcode, "it automatically sends a recording as well as what the screen
@@ -1481,7 +1483,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v37`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v38`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1634,6 +1636,11 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 ## Working with the owner
 
 - Use plain language and give step-by-step instructions for anything they must do on GitHub or the iPad.
+- **Every message ends with a to-do list** (owner, 2026-12-17: "From now on, please end every message to me with a to-do
+  list"; also the nightly review and every later session): 1. **For me:** anything the owner needs to do or decide, as
+  numbered steps (e.g. in Xcode or on the iPad), or "Nothing for you right now." 2. **For you (Claude):** what Claude is
+  working on next or waiting on, most important first. 3. **Waiting on:** anything pending (Apple's review, tonight's
+  review, a test session, a screenshot). Short; drop anything already finished.
 - When the owner says **"stop."** they are running low on credits for the week: get to a checkpoint where a break makes
   sense (commit and push what works, note where things stand), then send a full report of where we are and an updated
   to-do list, and pause the auto-continue scheduled task. Pick it up again when they say so.

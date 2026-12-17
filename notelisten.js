@@ -199,7 +199,7 @@ export class NoteListener {
 
   status() {
     const s = this.pace ? this.pace.status : null;
-    this.onStatus({ recognizer: this.rec.name, listening: !this.stopped, perSecond: s ? s.perSecond : 0, runSeconds: s ? s.runSeconds : null, mode: s ? s.mode : null, why: this.why || null });
+    this.onStatus({ recognizer: this.rec.name, listening: !this.stopped, perSecond: s ? s.perSecond : 0, runSeconds: s ? s.runSeconds : null, mode: s ? s.mode : null, why: this.why || null, detail: this.detail().replace(/^: /, "") || null });
   }
 
   stop(why = null) {

@@ -18,14 +18,14 @@ function standIn(failStart) {
   return [({ notes, failStart }) => {
     const tk = (window.__tk = { pushed: 0, sent: 0, looks: 0, resets: 0, started: 0 });
     const P = {
-      async start() { tk.started++; if (failStart) throw new Error('test: no Neural Engine'); return { seconds: 0.2, loadSeconds: 1, fft: 'vDSP' }; },
+      async start() { tk.started++; if (failStart) throw new Error('test: no Neural Engine'); return { seconds: 0.2, loadSeconds: 1, fft: 'vDSP', build: 'test build', steps: [0.05, 0.1, 0.05] }; },
       async push({ samples }) { const n = atob(samples).length / 2; tk.pushed += n; tk.sent += n; const at = window.pageTurner.audioTime; if (tk.first == null) tk.first = { at, sent: tk.sent }; tk.last = { at, sent: tk.sent }; },
       async reset() { tk.resets++; tk.pushed = 0; },
       async listen() {
         tk.looks++;
         const end = tk.pushed / 44100 + (tk.firstAt == null ? 0 : tk.firstAt), from = end - 16, out = [];
         for (const n of notes) if (n[0] >= from && n[0] < end) out.push(n[0] - from, n[1], n[2]);
-        return { notes: out, end: tk.pushed, seconds: 0.2 };
+        return { notes: out, end: tk.pushed, seconds: 0.2, steps: [0.04, 0.12, 0.03] };
       },
     };
     window.Capacitor = { isNativePlatform: () => true, convertFileSrc: (u) => u, Plugins: { Transkun: P } };
@@ -138,6 +138,7 @@ async function statusText(page) {
   t = turnOk(r.turns);
   check('Transkun: listens and the follower weighs its notes', r.notes.listening && r.notes.heard >= 20 && !!r.notes.est && r.notes.state.recognizer === 'Transkun', JSON.stringify({ heard: r.notes.heard, state: r.notes.state, tk }));
   const rate = (tk.last.sent - tk.first.sent) / Math.max(1, tk.last.at - tk.first.at);
+  check('Transkun: where a listen\'s time went and the build type are kept (test sessions carry them)', /sound 0\.04 s, network 0\.12 s, notes 0\.03 s; a test build from Xcode/.test((r.notes.state && r.notes.state.detail) || ''), r.notes.state && r.notes.state.detail);
   check('Transkun: sound sent at 44.1 kHz', tk.looks >= 5 && Math.abs(rate - 44100) < 2000, `${tk.looks} looks, ${Math.round(rate)} samples a second`);
   check('Transkun: page 2 on time, no stray pages', t.ok && r.turns.filter((x) => x.page !== 2).length === 0, `${t.text} ${JSON.stringify(r.turns)}`);
   const saidT = await statusText(a.page);
