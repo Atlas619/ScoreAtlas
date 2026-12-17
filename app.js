@@ -1796,8 +1796,8 @@ function keepRecording() {
 }
 
 /* ---------- Test sessions (tester builds only) ----------
-   The iPad app built from Xcode (a Debug build) calls window.scoreAtlasTester(true) when it starts; the App Store app
-   and the website never do, so none of this runs there. Each Follow of 20 s or more is recorded on a SessionTape
+   ScoreAtlasDev (the iPad app built with Xcode's Run button, app ID ending in .dev) turns this on when it starts; the
+   App Store app and the website never do, so none of this runs there. Each Follow of 20 s or more is recorded on a SessionTape
    (engine/testsession.js): what the app showed every 0.1 s, page turns and why, I'm here, pictures of the screen; after
    Stop it is kept on the iPad with the sound and sent to the test box (tester.js, server/testbox.mjs) once idle. */
 let testerOn = false, tester = null, tape = null, tapeTimer = 0, tapeTurns = 0;

@@ -23,6 +23,18 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **ScoreAtlasDev (2026-12-17; not a release):** the owner asked for a second app on the iPad for test builds, next
+  to the App Store app: "What I build with Xcode's Run button becomes ScoreAtlasDev. The App Store version stays exactly
+  as it is when I archive and upload. Nothing about the dev version should ever end up in an App Store upload." Run
+  builds (Debug): app ID `com.atlas619.scoreatlas.app.dev`, name ScoreAtlasDev, icon `AppIconDev` (the logo with a teal
+  DEV band, `tools/make_icons.cjs --dev`), Settings → Testing. **Repo side:** Info.plist `CFBundleDisplayName`
+  "ScoreAtlas$(SA_NAME_SUFFIX)", `native/ios/debug.xcconfig` (read only by Debug) `SA_NAME_SUFFIX = Dev`;
+  `SceneDelegate.swift` turns Testing on only under `#if DEBUG` and when the app ID ends in `.dev`. **Owner side**
+  (`native/README.md` "ScoreAtlasDev"): Debug's Product Bundle Identifier and Primary App Icon Set Name, set in their
+  Xcode, live only in their Mac's `project.pbxproj` (never changed in the repo, so pulls don't conflict; a second
+  target or scheme would have needed repo changes to it). The two apps keep separate libraries and settings.
+  `tests/devapp-unit.js` (14: Release doesn't read debug.xcconfig, keeps the store ID and icon, is named ScoreAtlas;
+  Run is named ScoreAtlasDev; the Dev icon; Testing gated). Not built here (no Xcode): the owner's first Run is the test.
 - **1.1.0.1 (typing in boxes, 2026-12-17; web app live, iPad not uploaded; version numbers set at upload):** the owner
   couldn't type into Settings → Testing's password box. The pedal's key handler (app.js `keydown` on window) let keys
   through only for `input[type=text]` and textareas, so every key typed into a `type=password` or `type=search` box was
@@ -37,7 +49,8 @@ Team into it, and their local copy then conflicts with our changes when they pul
   shows ... so that you can use that as feedback", removed for the public; they chose sound plus pictures (not video).
   Design `docs/superpowers/specs/2026-12-16-tester-sessions-design.md`, plan `docs/superpowers/plans/2026-12-16-tester-sessions.md`.
   **Only tester builds:** `SceneDelegate.swift` calls `window.scoreAtlasTester(true)` after `ready` under `#if DEBUG`
-  (Xcode's Run; Archive for the App Store is Release, `SWIFT_ACTIVE_COMPILATION_CONDITIONS` empty); the website never
+  and only with an app ID ending in `.dev` (ScoreAtlasDev, see below; Archive for the App Store is Release,
+  `SWIFT_ACTIVE_COMPILATION_CONDITIONS` empty); the website never
   calls it. Then Settings shows **Testing** (`#testGroup`: `#setTestSend` "Send my sessions to Claude", on by default
   (`settings.testSend`), `#testKey` the test password (localStorage `pt-test-key`), `#testSendNow`, `#testStatus`).
   **What is sent** (`engine/testsession.js` `SessionTape`): every Follow of 20 s or more: the recorder's sound (16 kHz
@@ -1573,6 +1586,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     brand-new user (App Store 1.1; the update test serves git 2ff6fc9 as 1.0 and a stand-in reader on port 8794).
   - `node tests/snear-unit.js`: by sound, the copy on the page showing is kept at a restart (exact and near copies),
     and taken first while searching only once that page has been tracked well for 5 s (1.2.7).
+  - `node tests/devapp-unit.js`: ScoreAtlasDev (Run builds) next to the App Store app (Archive builds stay ScoreAtlas).
   - `node tests/testsession-unit.js`, `node tests/testbox-server.mjs` and `NODE_PATH="$(npm root -g)" node tests/tester.cjs`:
     tester sessions (the tape, the test box on the reader, the app sending sessions through a local reader).
   - `node tests/notepage-unit.js`: by notes, a move to another page goes to the copy on the page showing once that page

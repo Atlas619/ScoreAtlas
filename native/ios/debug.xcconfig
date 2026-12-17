@@ -1,1 +1,5 @@
 CAPACITOR_DEBUG = true
+
+// ScoreAtlasDev: Run builds (Debug) only. Archive builds (Release) don't read this file, so the App Store app stays
+// "ScoreAtlas". Info.plist's CFBundleDisplayName is "ScoreAtlas$(SA_NAME_SUFFIX)".
+SA_NAME_SUFFIX = Dev

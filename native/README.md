@@ -29,17 +29,59 @@ uncommitted.)
 6. In Xcode, click **App** in the left list (blue icon) → **Signing & Capabilities** → **Team**: pick your dad's team
    (JAMES YNG JEN CHEN), never "(Personal Team)", and check the Bundle Identifier is `com.atlas619.scoreatlas.app`.
 7. At the top of the Xcode window, choose your iPad as the device (next to "App"), then press the **▶ Run** button.
-   ScoreAtlas appears on the iPad. The first time, the iPad may say the developer isn't trusted: **Settings → General
+   ScoreAtlas appears on the iPad (ScoreAtlasDev once you've done the steps in "ScoreAtlasDev" below). The first time, the iPad may say the developer isn't trusted: **Settings → General
    → VPN & Device Management → your Apple ID → Trust**.
 
 The App Store app keeps its own library, separate from the website's. To bring your pieces over: on the website,
 **Settings → Save a backup**, then in the app **Library → Add music** and pick the backup file (or AirDrop it to the
 iPad and choose ScoreAtlas).
 
+## ScoreAtlasDev: your test builds next to the App Store app
+
+What you build with Xcode's **▶ Run** button becomes **ScoreAtlasDev** (its own app ID
+`com.atlas619.scoreatlas.app.dev`, the name ScoreAtlasDev, the icon with a teal **DEV** band, Settings → Testing).
+**Product → Archive** still makes the App Store app exactly as before (ScoreAtlas, `com.atlas619.scoreatlas.app`, the
+normal icon, no Testing). The name and the Testing switch come from the project files in GitHub; the app ID and the
+icon are two settings you make once in Xcode, for Run builds only.
+
+**Once (in Xcode, after pulling):**
+
+1. Open **App.xcodeproj**, click **App** (blue icon) at the top of the left list, then under **TARGETS** click
+   **App**.
+2. Open the **Build Settings** tab and choose **All** and **Combined** just below it.
+3. In the search box type **Product Bundle Identifier**. Click the small triangle beside it: it shows **Debug** and
+   **Release**. Double-click the **Debug** value and type `com.atlas619.scoreatlas.app.dev`, then press Return.
+   **Release** must stay `com.atlas619.scoreatlas.app`.
+4. In the search box type **Primary App Icon Set Name**. Click its triangle; set **Debug** to `AppIconDev`.
+   **Release** stays `AppIcon`.
+5. Open the **Signing & Capabilities** tab. Just under it are **All / Debug / Release**:
+   - **Debug**: tick **Automatically manage signing**, Team: your dad's team (**JAMES YNG JEN CHEN**). The Bundle
+     Identifier shows `com.atlas619.scoreatlas.app.dev`; Xcode registers it for that team (a few seconds).
+   - **Release**: Team the same, Bundle Identifier `com.atlas619.scoreatlas.app` (no `.dev`).
+   Never pick "(Personal Team)", not even for a moment: Xcode would register the `.dev` ID to the personal team and
+   your dad's team could no longer use it (it happened with two IDs before). If that ever happens, tell Claude.
+6. Check that Run uses Debug: **Product → Scheme → Edit Scheme…** → **Run** → **Build Configuration: Debug**, and
+   **Archive** → **Release** (these are Xcode's normal choices).
+7. Choose your iPad at the top and press **▶ Run**. ScoreAtlasDev appears next to ScoreAtlas; the App Store app isn't
+   touched.
+
+**The project file:** these settings, like your Team, are saved in `project.pbxproj` on your Mac. GitHub Desktop lists
+it as changed: leave it unticked and never commit it. Claude never changes that file in GitHub, so pulling can't
+conflict with it. If GitHub Desktop ever says it can't pull because of that file, ask Claude before discarding
+anything (discarding it would undo steps 3–5).
+
+**The two apps are separate:** each has its own library (pieces, sheet music, markings, setlists, practice history,
+kept takes, learned tempo), its own settings, and its own Listen for notes set-up (the first listen in
+ScoreAtlasDev takes a little longer once). Settings → Testing and its password are only in ScoreAtlasDev. To copy your
+pieces over: **Settings → Save a backup** in one app, then **Library → Add music** with that file in the other. When
+you open a PDF from another app, both apps are offered. Run builds aren't speed-optimized like App Store builds, so
+note listening (Transkun) can be slower in ScoreAtlasDev.
+
 ## Sending it to the App Store (needs the developer account)
 
 1. In Xcode: device menu → **Any iOS Device (arm64)**, then **Product → Archive**.
-2. When it finishes, the Organizer opens: **Distribute App → App Store Connect → Upload**.
+2. When it finishes, the Organizer opens. Check the archive's name is **ScoreAtlas** and its identifier
+   `com.atlas619.scoreatlas.app` (never `.dev`), then **Distribute App → App Store Connect → Upload**.
 3. On appstoreconnect.apple.com: make the app (name ScoreAtlas, bundle ID as in step 6), paste the texts from
    `release/app-store.md`, add screenshots, and pick the uploaded build. TestFlight (in App Store Connect) lets you and
    a few friends try it before you submit it for review.
@@ -55,7 +97,11 @@ cd native && npm install && npm run build
 `npm run build` copies the files the website keeps offline (`../sw.js`'s list, plus licenses) into `www/`
 (`copy-web.mjs`) and runs `npx cap sync ios`, which puts them in `ios/App/App/public/`. Commit `ios/App/App/public/`
 with the change. `node tests/native-sim.cjs` (from the repository root) runs the copied app with stand-ins for
-Capacitor. App icon and launch screen: `NODE_PATH="$(npm root -g)" node tools/make_icons.cjs` (from `icons/logo.svg`). Version: `CFBundleShortVersionString` and
+Capacitor. App icon and launch screen: `NODE_PATH="$(npm root -g)" node tools/make_icons.cjs` (from `icons/logo.svg`; `--dev`
+makes only ScoreAtlasDev's icon, `AppIconDev.appiconset`). ScoreAtlasDev: `debug.xcconfig` (Debug only) sets
+`SA_NAME_SUFFIX = Dev` for Info.plist's `CFBundleDisplayName` "ScoreAtlas$(SA_NAME_SUFFIX)"; `SceneDelegate.swift` turns
+Testing on only under `#if DEBUG` with an app ID ending in `.dev`; `node tests/devapp-unit.js` checks that Release
+builds stay the App Store app. Version: `CFBundleShortVersionString` and
 `CFBundleVersion` (raise it for each upload) in `ios/App/App/Info.plist`. Don't change `project.pbxproj`: the
 owner's Xcode writes their Team into it, and our edits there would conflict with their copy when they pull.
 

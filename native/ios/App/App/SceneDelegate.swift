@@ -24,9 +24,12 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
             waiting = []
             for (url, name) in files { hand(url, name) }
             #if DEBUG
-            // a copy built from Xcode (Run) is a tester build: it may send its sessions to the private test box
-            // (Settings → Testing). An archived build for the App Store is a Release build and never does.
-            bridge?.webView?.evaluateJavaScript("window.scoreAtlasTester && window.scoreAtlasTester(true)", completionHandler: nil)
+            // ScoreAtlasDev (Xcode's Run button, app ID ending in ".dev") is the tester build: it may send its sessions to
+            // the private test box (Settings → Testing). An archived build for the App Store is a Release build with the
+            // store's app ID and never does; a Run build still under the store's ID doesn't either.
+            if Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true {
+                bridge?.webView?.evaluateJavaScript("window.scoreAtlasTester && window.scoreAtlasTester(true)", completionHandler: nil)
+            }
             #endif
         }
     }
