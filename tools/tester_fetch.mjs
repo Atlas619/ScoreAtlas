@@ -20,7 +20,7 @@ const DRIVE_PART = 7.3e6;
 
 const call = async (p, opts = {}) => {
   const r = await fetch(`${URL}/v1/test/sessions${p}`, { ...opts, headers: { Authorization: `Bearer ${KEY}` } });
-  if (r.status === 400 && KEY === "stand-in") throw new Error("the test password didn't reach this session (save it as the network secret for the server's host, then start a new session)");
+  if (r.status === 400 && KEY === "stand-in") throw new Error(`the test box refused the password: ${(await r.text().catch(() => "")).slice(0, 200)} (either none is saved as this environment's network secret for the server's host, or the one saved is under 12 characters; fix it there and in the app's Settings → Testing, then start a new session)`);
   if (!r.ok && r.status !== 204) throw new Error(`${p || "list"}: the test box said ${r.status} ${await r.text().catch(() => "")}`);
   return r;
 };
