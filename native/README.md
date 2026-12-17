@@ -52,8 +52,9 @@ icon are two settings you make once in Xcode, for Run builds only.
 3. In the search box type **Product Bundle Identifier**. Click the small triangle beside it: it shows **Debug** and
    **Release**. Double-click the **Debug** value and type `com.atlas619.scoreatlas.app.dev`, then press Return.
    **Release** must stay `com.atlas619.scoreatlas.app`.
-4. In the search box type **Primary App Icon Set Name**. Click its triangle; set **Debug** to `AppIconDev`.
-   **Release** stays `AppIcon`.
+4. In the search box type **APPICON** (the setting's code name; its title differs between Xcode versions:
+   "App Icon", "Primary App Icon Set Name"...). One row appears, under **Asset Catalog Compiler**, with the value
+   `AppIcon`. Click its triangle; set **Debug** to `AppIconDev`. **Release** stays `AppIcon`.
 5. Open the **Signing & Capabilities** tab. Just under it are **All / Debug / Release**:
    - **Debug**: tick **Automatically manage signing**, Team: your dad's team (**JAMES YNG JEN CHEN**). The Bundle
      Identifier shows `com.atlas619.scoreatlas.app.dev`; Xcode registers it for that team (a few seconds).
