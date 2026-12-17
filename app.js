@@ -4175,7 +4175,8 @@ function keyLabel(e) {
 window.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (["Tab", "Shift", "Escape"].includes(e.key)) return;
-  if (e.target instanceof Element && e.target.closest("input[type=text], textarea")) return; // typing
+  // typing in any box that takes text (a password, a number, a search...) is never a pedal press
+  if (e.target instanceof Element && e.target.closest("textarea, [contenteditable=true], input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=color])")) return;
   const onControl = e.target instanceof Element && e.target.closest("button, input, a");
   if (onControl && (e.key === " " || e.key === "Enter")) return; // keep buttons usable from a keyboard
   e.preventDefault();

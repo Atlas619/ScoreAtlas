@@ -140,8 +140,17 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     const shown = await a.page.$eval('#testStatus', (e) => e.textContent);
     check('Settings says why', /isn't the test password/.test(shown), shown);
     // fixed in Settings: sent
-    await a.page.fill('#testKey', KEY);
-    await a.page.dispatchEvent('#testKey', 'change');
+    // typed key by key, as on the iPad's keyboard (fill() skips the keys, which hid a bug: the pedal handler ate them)
+    await a.page.click('#testKey');
+    await a.page.keyboard.press('ControlOrMeta+a');
+    await a.page.keyboard.press('Backspace');
+    const pageBefore = await a.page.evaluate(() => window.pageTurner.page);
+    await a.page.keyboard.type(KEY + ' x');
+    await a.page.keyboard.press('Backspace');
+    await a.page.keyboard.press('Backspace');
+    check('the password box takes typing (spaces too)', (await a.page.$eval('#testKey', (e) => e.value)) === KEY);
+    check('typing a password turns no pages', (await a.page.evaluate(() => window.pageTurner.page)) === pageBefore);
+    await a.page.keyboard.press('Tab'); // leaving the box saves it
     await a.page.waitForFunction(() => { const s = window.pageTurner.tester.status; return s && s.last && !s.waiting; }, null, { timeout: 30000 }).catch(() => {});
     check('sent once the password is right', (await sessions()).length === 1);
     errors.push(...a.errors);

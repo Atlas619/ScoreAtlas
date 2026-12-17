@@ -86,6 +86,21 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
   // Taps and swipes
   await page.click('#cardClose'); // the test steps card covers part of the page
+  // Typing in a box is never a pedal press (the library's search box, a type="search" box, once lost every key)
+  await page.click('#libraryBtn');
+  await page.waitForSelector('.lib-search', { state: 'visible', timeout: 5000 }).catch(() => {});
+  const searchShown = await page.isVisible('.lib-search');
+  if (searchShown) {
+    await page.focus('.lib-search');
+    await page.keyboard.type('warm up');
+    const typed = await page.$eval('.lib-search', (e) => e.value);
+    check('typing in the library search keeps the letters and spaces', typed === 'warm up', typed);
+    check('typing a space in a box turns no page', (await num()) === '2 / 4', await num());
+    await page.$eval('.lib-search', (e) => { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); e.blur(); });
+  } else check('library search box shown', false);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+
   const box = await page.$eval('#stand', (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
   await page.mouse.click(box.x + box.w * 0.15, box.y + box.h * 0.5);
   check('tap left -> page 1', await waitNum('1 / 4'));
