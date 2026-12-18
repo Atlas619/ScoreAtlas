@@ -78,6 +78,12 @@ pieces over: **Settings → Save a backup** in one app, then **Library → Add m
 you open a PDF from another app, both apps are offered. Run builds aren't speed-optimized like App Store builds, so
 note listening (Transkun) can be slower in ScoreAtlasDev.
 
+**Test sessions are saved as you play and sent in the background** (ScoreAtlasDev only): every minute of a Follow is
+saved on the iPad, so a session isn't lost if the app closes, the iPad runs out of battery or the app is stopped by
+the system; what was saved is sent the next time the app opens. After Stop, the session is handed to the iPad itself,
+which keeps sending it with ScoreAtlasDev in the background or closed (Settings → Testing shows how far it got). Swiping
+the app away in the app switcher pauses the sending until you open it again; that's all.
+
 ## Sending it to the App Store (needs the developer account)
 
 1. In Xcode: device menu → **Any iOS Device (arm64)**, then **Product → Archive**.
@@ -102,7 +108,9 @@ Capacitor. App icon and launch screen: `NODE_PATH="$(npm root -g)" node tools/ma
 makes only ScoreAtlasDev's icon, `AppIconDev.appiconset`). ScoreAtlasDev: `debug.xcconfig` (Debug only) sets
 `SA_NAME_SUFFIX = Dev` for Info.plist's `CFBundleDisplayName` "ScoreAtlas$(SA_NAME_SUFFIX)"; `SceneDelegate.swift` turns
 Testing on only under `#if DEBUG` with an app ID ending in `.dev`; `node tests/devapp-unit.js` checks that Release
-builds stay the App Store app. Version: `CFBundleShortVersionString` and
+builds stay the App Store app. Background sending of test sessions: the local plugin `plugins/tester-upload` (wired by
+`npx cap sync`, like Transkun's; every call refused unless the app ID ends in `.dev`; see
+`docs/superpowers/specs/2026-12-18-background-sending-design.md`). Version: `CFBundleShortVersionString` and
 `CFBundleVersion` (raise it for each upload) in `ios/App/App/Info.plist`. Don't change `project.pbxproj`: the
 owner's Xcode writes their Team into it, and our edits there would conflict with their copy when they pull.
 

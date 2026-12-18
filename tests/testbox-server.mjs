@@ -48,6 +48,23 @@ check("the iPad app may send (CORS)", pre.status === 204 && /PUT/.test(pre.heade
 r = await call(`${B}/${id}`, { method: "DELETE" });
 check("deleted", r.status === 204 && (await (await call(B)).json()).sessions.length === 0 && !fs.existsSync(path.join(DATA, "test", "sessions", id)));
 
+// background sending: the manifest may come before the files, which come in any order
+const id2 = "20261218-bg0001";
+const f1 = new Uint8Array(1000).fill(7), f2 = new Uint8Array(2000).fill(9);
+const m2 = { id: id2, created: "2026-12-18T10:00:00Z", seconds: 60, files: [{ name: "session.json", size: f1.length }, { name: "sound.wav.001", size: f2.length }] };
+r = await call(`${B}/${id2}/done?wait=1`, { method: "POST", body: JSON.stringify(m2) });
+check("a manifest before its files waits (202)", r.status === 202);
+check("not listed while files are missing", !(await (await call(B)).json()).sessions.some((s) => s.id === id2));
+await call(`${B}/${id2}/files/sound.wav.001`, { method: "PUT", body: f2 });
+check("still not listed with one file missing", !(await (await call(B)).json()).sessions.some((s) => s.id === id2));
+await call(`${B}/${id2}/files/session.json`, { method: "PUT", body: f1 });
+list = (await (await call(B)).json()).sessions;
+check("listed once the last file arrives", list.some((s) => s.id === id2 && s.files.length === 2) && !fs.existsSync(path.join(DATA, "test", "sessions", id2, "pending.json")));
+r = await call(`${B}/${id2}/files/sound.wav.001`, { method: "PUT", body: f2 });
+check("a file sent again replaces itself", r.status === 200);
+check("a manifest naming pending.json refused", (await call(`${B}/${id2}/done?wait=1`, { method: "POST", body: JSON.stringify({ files: [{ name: "pending.json", size: 1 }] }) })).status === 400);
+await call(`${B}/${id2}`, { method: "DELETE" });
+
 // the box survives a restart (jobs are cleared, the test box isn't)
 server.close();
 const again = await start();

@@ -3,6 +3,8 @@
 //
 //   PUT    /v1/test/sessions/:id/files/:name   body: the file (at most 12 MB)
 //   POST   /v1/test/sessions/:id/done          body: the manifest (JSON) → the session is listed
+//          …/done?wait=1                       files may still be on their way (background sending): the manifest
+//                                              waits (202) and the session is listed once the last file arrives
 //   GET    /v1/test/sessions                   → { sessions: [{ id, created, seconds, size, files }] }
 //   GET    /v1/test/sessions/:id/files/:name   → the file
 //   DELETE /v1/test/sessions/:id
@@ -16,7 +18,7 @@ import fs from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import path from "node:path";
 
-export const TEST_LIMITS = { fileMB: 12, sessionMB: 100, totalMB: 2048, keepDays: 14, minKey: 12 };
+export const TEST_LIMITS = { fileMB: 12, sessionMB: 250, totalMB: 2048, keepDays: 14, minKey: 12 };
 const ID = /^[A-Za-z0-9-]{8,64}$/, NAME = /^[A-Za-z0-9._-]{1,80}$/;
 
 let dataDir = "/data";
@@ -52,6 +54,15 @@ async function sizeOf(dir) {
   let n = 0;
   for (const f of await fs.readdir(dir).catch(() => [])) n += (await fs.stat(path.join(dir, f)).catch(() => ({ size: 0 }))).size;
   return n;
+}
+
+// Every file a manifest names, there and whole
+async function complete(dir, m) {
+  for (const f of m.files) {
+    const st = NAME.test(String(f.name)) ? await fs.stat(path.join(dir, f.name)).catch(() => null) : null;
+    if (!st || st.size !== f.size) return f.name;
+  }
+  return null;
 }
 
 async function totalSize() {
@@ -112,10 +123,18 @@ export async function handleTest(req, res, parts, data) {
     if (req.method === "PUT") {
       const body = await readBody(req, TEST_LIMITS.fileMB * 1048576);
       if (!body) return send(res, 413, { error: `A file may be at most ${TEST_LIMITS.fileMB} MB.` });
-      if ((await sizeOf(dir)) + body.length > TEST_LIMITS.sessionMB * 1048576) return send(res, 413, { error: "This session is too big." });
+      const before = (await fs.stat(file).catch(() => ({ size: 0 }))).size; // a file sent again replaces itself
+      if ((await sizeOf(dir)) - before + body.length > TEST_LIMITS.sessionMB * 1048576) return send(res, 413, { error: "This session is too big." });
       if ((await totalSize()) + body.length > TEST_LIMITS.totalMB * 1048576) return send(res, 507, { error: "The test box is full." });
       await fs.mkdir(dir, { recursive: true });
       await fs.writeFile(file, body);
+      // a manifest that came first (background sending) is kept once the session is whole
+      let waiting = null;
+      try { waiting = JSON.parse(await fs.readFile(path.join(dir, "pending.json"), "utf8")); } catch { /* none */ }
+      if (waiting && !(await complete(dir, waiting))) {
+        await fs.writeFile(path.join(dir, "manifest.json"), JSON.stringify({ ...waiting, id }));
+        await fs.rm(path.join(dir, "pending.json"), { force: true });
+      }
       return send(res, 200, { ok: true, size: body.length });
     }
   }
@@ -124,11 +143,17 @@ export async function handleTest(req, res, parts, data) {
     let m = null;
     try { m = JSON.parse(String(body)); } catch { /* checked below */ }
     if (!m || !Array.isArray(m.files)) return send(res, 400, { error: "Send the manifest." });
-    for (const f of m.files) {
-      const st = NAME.test(String(f.name)) ? await fs.stat(path.join(dir, f.name)).catch(() => null) : null;
-      if (!st || st.size !== f.size) return send(res, 409, { error: `${f.name} hasn't arrived whole.` });
+    if (!m.files.every((f) => NAME.test(String(f.name)) && f.name !== "manifest.json" && f.name !== "pending.json")) return send(res, 400, { error: "Bad file name." });
+    const missing = await complete(dir, m);
+    if (missing) {
+      const wait = new URL(req.url || "/", "http://box").searchParams.get("wait") === "1";
+      if (!wait) return send(res, 409, { error: `${missing} hasn't arrived whole.` });
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(path.join(dir, "pending.json"), JSON.stringify(m));
+      return send(res, 202, { ok: true, waiting: missing });
     }
     await fs.writeFile(path.join(dir, "manifest.json"), JSON.stringify({ ...m, id }));
+    await fs.rm(path.join(dir, "pending.json"), { force: true });
     return send(res, 200, { ok: true });
   }
   send(res, 404, { error: "Not found." });

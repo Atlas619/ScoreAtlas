@@ -8,7 +8,8 @@
   "dependencies": {
     "@capacitor/core": "8.6.0",
     "@capacitor/ios": "8.6.0",
-    "scoreatlas-transkun": "file:plugins/transkun"
+    "scoreatlas-transkun": "file:plugins/transkun",
+    "scoreatlas-tester-upload": "file:plugins/tester-upload"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.0"

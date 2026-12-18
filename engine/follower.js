@@ -124,6 +124,18 @@ export const FOLLOW_SETTINGS = {
     // 77.6 -> 77.9%, page 91.9 -> 92.5%, 5 better, 2 worse, no piece loses pages (Beethoven 8-1 page 91.8 -> 98.9,
     // Arabeske 67.9 -> 72.9); the owner's memos identical (0.6: page 92.5 too, more pieces worse).
     nearCopy: 0.7,
+    // A passage that returns with its bars in another order or read a little differently (the owner's Schumann,
+    // 2026-12-17: reading bars 321-325 return as 353, 350, 351 (60% alike), 352, 349) is a copy too: bars x and y count
+    // when, within nearOrder bars of each, nearPairs bars of one are near-equal to bars of the other (0: off)
+    nearOrder: 0,
+    nearPairs: 3,
+    // A note match strong enough to start two or more pages from the page shown at the start (anchorMass) moves that
+    // page's hold (the anchor) too, so the sound's check doesn't pull the follower back there (2026-12-17: started on
+    // page 19, playing page 21, pulled back to 19 and on to 23 in the first 25 s); false: off
+    reanchor: false,
+    // No note move while it's quiet or within `quiet` seconds of sound after a pause (2026-12-17: the page changed
+    // twice after a minute of near-silence); 0: off
+    quiet: 0,
     lag: 1, // seconds the notes arrive late, when the frames carry no time
     burstFor: 4, // seconds of faster listening after a restart, a jump or a page flip (see needsNotes)
     // (every 0.25: NOTE_BELIEF's tau was tuned with a look every 0.25 s; the app looks about once a second, so each
@@ -851,7 +863,7 @@ export class Follower {
         const nv = this.nearVote;
         const agrees = nv && Math.abs(near - (nv.frame + this.clock - nv.clock)) <= this.frames.jump;
         this.nearVote = { frame: near, clock: this.clock };
-        if (agrees) { this.moveTo(near); return; }
+        if (agrees) { this.moveTo(near, "lookup-near"); return; }
       } else this.nearVote = null;
     }
     // Sheet music read from a scan can fit real playing only so-so everywhere (misread rhythms, a different edition):
@@ -864,7 +876,7 @@ export class Follower {
       const agrees = weak && wv && Math.abs(weak.frame - (wv.frame + (this.clock - wv.clock))) <= this.frames.jump;
       this.weakVote = weak ? { frame: weak.frame, clock: this.clock, count: agrees ? wv.count + 1 : 1 } : null;
       this.pending = null;
-      if (this.weakVote && this.weakVote.count >= this.cfg.weakVotes) { this.weakVote = null; this.moveTo(weak.frame); }
+      if (this.weakVote && this.weakVote.count >= this.cfg.weakVotes) { this.weakVote = null; this.moveTo(weak.frame, "lookup-weak"); }
       return;
     }
     this.weakVote = null;
@@ -921,12 +933,12 @@ export class Follower {
       const agreesFar = fv && Math.abs(pick.frame - (fv.frame + (this.clock - fv.clock))) <= F.jump;
       this.farVote = { frame: pick.frame, clock: this.clock, since: agreesFar ? fv.since : this.clock };
       this.pending = null;
-      if (agreesFar && this.clock - this.farVote.since >= F.farAgree && pick.cost <= this.limits(pick.frame).goodRatio * background) this.moveTo(pick.frame);
+      if (agreesFar && this.clock - this.farVote.since >= F.farAgree && pick.cost <= this.limits(pick.frame).goodRatio * background) this.moveTo(pick.frame, "lookup-far");
       return;
     }
     this.farVote = null;
     const agrees = this.pending && Math.abs(this.pending.frame - pick.frame) <= this.frames.jump;
-    if (strong || agrees) this.moveTo(pick.frame);
+    if (strong || agrees) this.moveTo(pick.frame, "lookup");
     else this.pending = { ...pick, clock: this.clock };
   }
 
@@ -960,7 +972,7 @@ export class Follower {
         const settled = this.pageGoodPage === this.page && this.pageGood >= cfg.beliefNearFirst * FRAME_RATE;
         if (cfg.beliefNear && elsewhere && settled) {
           const alt = this.copyFrameOnPage(est.frame, this.page);
-          if (alt !== null) { this.moveTo(alt); return; }
+          if (alt !== null) { this.moveTo(alt, "belief-copy"); return; }
         }
         if (cfg.beliefStartCopy && elsewhere) {
           const cE = this.searcher.costNear(row, est.frame, F.jump);
@@ -968,7 +980,7 @@ export class Follower {
           for (let c = 0; c < row.length; c++) if (this.pageAt[this.searcher.endFrame[c]] === this.page && row[c] < b) b = row[c];
           if (b <= Math.max(cE * cfg.pageAmbiguity, cE + 2 * this.limits(est.frame).alikeMargin)) return;
         }
-        this.moveTo(est.frame);
+        this.moveTo(est.frame, "belief-start");
       }
       return;
     }
@@ -994,7 +1006,7 @@ export class Follower {
     if (far && free && est.conf >= cfg.beliefJump && here * cfg.beliefRatio < est.conf && fits && good(est.frame) && !stays() && !copyOnPage()) {
       const v = this.bVote, agrees = v && Math.abs(est.frame - v.frame) <= 2 * F.jump + (this.clock - v.clock) * 3;
       this.bVote = { frame: est.frame, clock: this.clock, count: agrees ? v.count + 1 : 1 };
-      if (this.bVote.count >= cfg.beliefVotes) { this.bVote = null; this.moveTo(est.frame); }
+      if (this.bVote.count >= cfg.beliefVotes) { this.bVote = null; this.moveTo(est.frame, "belief"); }
       return;
     }
     this.bVote = null;
@@ -1031,7 +1043,7 @@ export class Follower {
     if (a && (this.clock || 0) < a.until && (away > 1 || (away === 1 && !a.seen))) {
       const best = this.anchorBest(row, away > 1 ? 1 : 0);
       if (best && best.cost <= this.limits(best.frame).goodRatio * background && best.cost <= cfg.pageAmbiguity * Math.min(here, candidates[0].cost)) {
-        this.moveTo(best.frame);
+        this.moveTo(best.frame, "check-anchor");
         return;
       }
     }
@@ -1055,7 +1067,7 @@ export class Follower {
     }
     // The pianist flipped to a page we didn't think they were on, and the music fits there: go there
     if (this.flip && this.pageAt[pick.frame] === this.flip.page && this.pageAt[this.position] !== this.flip.page) {
-      this.moveTo(pick.frame);
+      this.moveTo(pick.frame, "check-flip");
       return;
     }
     if (pick.cost >= cfg.jumpRatio * here || here - pick.cost < this.limits(pick.frame).jumpMargin) {
@@ -1073,10 +1085,10 @@ export class Follower {
     // A run-through (a while of steady following, no stop, no flip): the pianist plays on at their tempo and doesn't
     // jump, so leaving takes much more: a far better fit, agreed on by more checks in a row
     if (this.inRunThrough && !this.flip) {
-      if (pick.cost <= cfg.runThroughRatio * here && this.vote.count >= cfg.runThroughVotes) this.moveTo(pick.frame);
+      if (pick.cost <= cfg.runThroughRatio * here && this.vote.count >= cfg.runThroughVotes) this.moveTo(pick.frame, "check-runthrough");
       return;
     }
-    if (this.vote.count >= (this.expectJump && strong ? 1 : 2)) this.moveTo(pick.frame);
+    if (this.vote.count >= (this.expectJump && strong ? 1 : 2)) this.moveTo(pick.frame, "check");
   }
 
   // The pianist's own takes clearly put them somewhere else than where the tracker is (see takesOverrule)
@@ -1151,10 +1163,24 @@ export class Follower {
       for (const v of B) { const c = count.get(v) || 0; if (c > 0) { both++; count.set(v, c - 1); } }
       return both / (A.length + B.length - both);
     };
+    const R = this.cfg.notes.nearOrder || 0, K = this.cfg.notes.nearPairs || 3;
+    // the passages around x and y hold K bars near-equal to bars of the other (any order, each bar counted once)
+    const passage = (x, y) => {
+      if (!(R > 0) || Math.abs(x - y) <= 2 * R + 2) return false;
+      const usedY = new Set();
+      let n = 0;
+      for (let i = x - R; i <= x + R; i++) {
+        for (let j = y - R; j <= y + R; j++) if (!usedY.has(j) && share(i, j) >= T) { usedY.add(j); n++; break; }
+      }
+      return n >= K;
+    };
     const one = (x, y) => {
       const k = x < y ? x + ":" + y : y + ":" + x;
       let v = memo.get(k);
-      if (v === undefined) { v = Math.abs(x - y) > 2 && share(x, y) >= T && share(x - 1, y - 1) >= T; memo.set(k, v); }
+      if (v === undefined) {
+        v = Math.abs(x - y) > 2 && ((share(x, y) >= T && share(x - 1, y - 1) >= T) || passage(x, y));
+        memo.set(k, v);
+      }
       return v;
     };
     return one(a, b) || (!direct && (one(a, b - 1) || one(a, b + 1)));
@@ -1213,10 +1239,17 @@ export class Follower {
     if (N.vouch > 0) { const hc = se.coarseIndex(Math.max(this.lesson.startOf[this.position], this.position - lag)); this.noteHere = { clock: this.clock || 0, mass: B.massNear(hc), cost: B.cost[hc] }; }
     this.noteEst = { frame, mass: est.mass, cost: cEst };
     if (cEst > N.fitCost) { this.nVote = null; return; } // the notes fit nowhere well (noodling, or misheard)
+    if (N.quiet > 0 && (this.silentRun > N.quiet * FRAME_RATE || this.recent.length < N.quiet * FRAME_RATE)) { this.nVote = null; return; } // quiet: see notes.quiet
     // (at the end of the music, what follows is a held chord or a restart: only a pause first says restart)
     if (this.status !== "waiting" && this.lesson.endOf[this.position] - this.position < 1.5 * FRAME_RATE && !B.restarted && Math.abs(frame - this.position) > F.jump) { this.nVote = null; return; }
     if (this.status === "searching") {
-      if (est.mass >= N.startMass && (this.anchorOk(frame) || est.mass >= N.anchorMass)) this.moveTo(this.notePageCopy(frame));
+      if (est.mass >= N.startMass && (this.anchorOk(frame) || est.mass >= N.anchorMass)) {
+        const far = !this.anchorOk(frame), to = this.notePageCopy(frame);
+        this.moveTo(to, "notes-start");
+        // (the notes found the pianist two or more pages from the page shown at the start: that page no longer holds;
+        // see notes.reanchor)
+        if (far && N.reanchor && this.anchor && !this.anchor.seen) this.anchor = { page: this.pageAt[to], until: (this.clock || 0) + this.frames.anchor };
+      }
       return;
     }
     if (this.status !== "following") return;
@@ -1251,7 +1284,7 @@ export class Follower {
     if (est.mass >= need && here * N.over < est.mass && !copyOnPage && soundOk) {
       const v = this.nVote, agrees = v && Math.abs(frame - v.frame) <= 2 * F.jump + (this.clock - v.clock) * 3;
       this.nVote = { frame, clock: this.clock, count: agrees ? v.count + 1 : 1 };
-      if (this.nVote.count >= N.votes) { this.nVote = null; this.moveTo(this.notePageCopy(frame)); this.noteMoved = this.clock; }
+      if (this.nVote.count >= N.votes) { this.nVote = null; this.moveTo(this.notePageCopy(frame), "notes"); this.noteMoved = this.clock; }
       return;
     }
     this.nVote = null;
@@ -1268,7 +1301,9 @@ export class Follower {
   }
 
   // Start tracking from lesson frame j (after a lookup), and show the page that goes with it
-  moveTo(j) {
+  // why: what moved it (kept in lastMove for test sessions: lookup…, belief…, check…, notes…, here)
+  moveTo(j, why = "") {
+    this.lastMove = { from: this.position, to: j, why, clock: this.clock || 0 };
     this.lastRestart = this.clock || 0;
     this.steady = 0;
     this.moves = (this.moves || 0) + 1; // lets the measure highlight follow a jump at once
@@ -1316,7 +1351,7 @@ export class Follower {
       if (!L.fromScore[k]) break;
     }
     if (j < 0) return false;
-    this.moveTo(j);
+    this.moveTo(j, "here");
     this.recent = []; // what was heard before belongs elsewhere
     this.recentFresh = true;
     this.anchor = { page: this.pageAt[j], until: (this.clock || 0) + this.frames.anchor, seen: true };

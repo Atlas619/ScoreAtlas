@@ -17,7 +17,7 @@ const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-testbox-'));
 const box = (p, key = KEY, opts = {}) => fetch(`${BOX}/v1/test/sessions${p}`, { ...opts, headers: { 'X-ScoreAtlas-Test': key } });
 const sessions = async () => (await (await box('')).json()).sessions;
 
-async function open(dir, { tester = true, key = KEY, offline = false } = {}) {
+async function open(dir, { tester = true, key = KEY, offline = false, background = false, flushEvery = 0 } = {}) {
   const ctx = await chromium.launchPersistentContext(dir, {
     viewport: { width: 1032, height: 1376 },
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${WAV}%noloop`],
@@ -32,12 +32,33 @@ async function open(dir, { tester = true, key = KEY, offline = false } = {}) {
       localStorage.setItem('pt-settings', JSON.stringify(s));
     } catch {}
   }, [BOX, key]);
+  // a stand-in for iOS's background sender (native/plugins/tester-upload): it sends the manifest first (?wait=1) and the
+  // files last to first, after the page handed them over, as the system would on its own time
+  if (background) await ctx.addInitScript(() => {
+    const files = {}, log = (window.__bg = { added: [], submitted: [], sent: [] });
+    const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    window.Capacitor = { Plugins: { TesterUpload: {
+      async status() { return { enabled: true, sessions: [], sent: log.sent }; },
+      async add({ id, name, data }) { (files[id] ||= {})[name] = b64(data); log.added.push(name); },
+      async setKey() {},
+      async submit({ id, url, key, manifest }) {
+        log.submitted.push(id);
+        setTimeout(async () => {
+          const h = { 'X-ScoreAtlas-Test': key };
+          await fetch(`${url}/${id}/done?wait=1`, { method: 'POST', headers: h, body: manifest });
+          for (const [name, bytes] of Object.entries(files[id]).reverse()) await fetch(`${url}/${id}/files/${name}`, { method: 'PUT', headers: h, body: bytes });
+          log.sent.push({ id, at: Date.now(), seconds: JSON.parse(manifest).seconds });
+        }, 500);
+      },
+    } } };
+  });
   const page = ctx.pages()[0] || (await ctx.newPage());
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('http://localhost:8765/');
   await page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
   await page.keyboard.press('Escape');
+  if (flushEvery) await page.evaluate((s) => import('./engine/testsession.js').then((m) => { m.TEST_SETTINGS.flushEvery = s; }), flushEvery);
   if (tester) await page.evaluate(() => window.scoreAtlasTester(true));
   if (offline) await ctx.setOffline(true);
   await page.waitForTimeout(300);
@@ -60,7 +81,7 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
   });
   for (let i = 0; i < 50; i++) { try { await fetch(`${BOX}/v1/health`); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
   const results = [];
-  const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  (' + extra + ')' : ''}`);
+  const check = (name, ok, extra = '') => { const line = `${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  (' + extra + ')' : ''}`; results.push(line); if (process.env.VERBOSE) console.error(line); };
   const errors = [];
   try {
     // 1. the website (no tester flag): no Testing group, nothing kept or sent
@@ -129,7 +150,48 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     errors.push(...a.errors);
     await a.ctx.close();
 
-    // 4. the wrong password: stays waiting, with a message
+    // 4. the app stopped while following (here the page crashes): what was saved each minute (here every 10 s) is
+    // recovered at the next start and sent, marked as not finished
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
+    a = await open(dir, { offline: true, flushEvery: 10 });
+    await a.page.click('#followBtn');
+    await a.page.waitForFunction(() => window.pageTurner.mode === 'follow');
+    await a.page.waitForFunction(() => window.pageTurner.audioTime > 34, null, { timeout: 200000 });
+    await a.page.waitForTimeout(1500);
+    // the browser killed outright, as iOS stops an app: no Stop, no events
+    require('child_process').execSync(`pkill -9 -f -- "user-data-dir=[${dir[0]}]${dir.slice(1)}" || true`); // ([/]: not this shell itself)
+    await Promise.race([a.ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
+    await new Promise((r) => setTimeout(r, 1000));
+    a = await open(dir);
+    await a.page.waitForFunction(() => { const s = window.pageTurner.tester.status; return s && s.last && !s.waiting; }, null, { timeout: 30000 }).catch(() => {});
+    list = await sessions();
+    let rec = null;
+    if (list.length === 1) {
+      rec = JSON.parse(Buffer.from(await (await box(`/${list[0].id}/files/session.json`)).arrayBuffer()).toString());
+    }
+    check('a session cut off while following is recovered and sent', list.length === 1 && rec && rec.finished === false && rec.sound.seconds >= 20 && rec.sound.parts.length >= 2, rec ? `${rec.sound.seconds.toFixed(1)} s in ${rec.sound.parts.length} parts` : `${list.length} on the box`);
+    const shownRec = await a.page.evaluate(() => { document.querySelector('#openSettings').click(); return document.querySelector('#testStatus').textContent; });
+    check('Settings says it was sent', /Last sent/.test(shownRec), shownRec);
+    for (const x of list) await box(`/${x.id}`, KEY, { method: 'DELETE' });
+    errors.push(...a.errors);
+    await a.ctx.close();
+
+    // 5. background sending: the session is handed to the system's sender and leaves the page's queue; the test box
+    // lists it once every file has arrived, whatever the order
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
+    a = await open(dir, { background: true });
+    await session(a.page, 25);
+    await a.page.waitForFunction(() => window.__bg.sent.length === 1, null, { timeout: 30000 }).catch(() => {});
+    const bg = await a.page.evaluate(() => window.__bg);
+    list = await sessions();
+    check('handed to background sending, every file', bg.submitted.length === 1 && bg.added.includes('session.json') && bg.added.some((n) => /^sound\.wav\./.test(n)), bg.added.join(' '));
+    check('nothing left in the page\'s own queue', (await waiting(a.page)) === 0);
+    check('the test box lists it (manifest first, files after)', list.length === 1 && list[0].files.length === bg.added.length, `${list.length}`);
+    for (const x of list) await box(`/${x.id}`, KEY, { method: 'DELETE' });
+    errors.push(...a.errors);
+    await a.ctx.close();
+
+    // 6. the wrong password: stays waiting, with a message
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
     a = await open(dir, { key: "someone else's password" });
     await session(a.page, 25);

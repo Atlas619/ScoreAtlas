@@ -55,7 +55,10 @@ async function get(id, out) {
   const split = {};
   for (const f of s.files) { const m = f.name.match(/^(.+)\.(\d{3})$/); if (m) (split[m[1]] ||= []).push(f.name); }
   for (const [name, parts] of Object.entries(split)) {
-    fs.writeFileSync(path.join(dir, name), Buffer.concat(parts.sort().map((p) => fs.readFileSync(path.join(dir, p)))));
+    const joined = Buffer.concat(parts.sort().map((p) => fs.readFileSync(path.join(dir, p))));
+    // sessions saved as they're played (2026-12-18) leave the WAV header's sizes open: filled in here
+    if (name === "sound.wav" && joined.length >= 44 && joined.toString("latin1", 0, 4) === "RIFF") { joined.writeUInt32LE(joined.length - 8, 4); joined.writeUInt32LE(joined.length - 44, 40); }
+    fs.writeFileSync(path.join(dir, name), joined);
     for (const p of parts) fs.unlinkSync(path.join(dir, p));
   }
   const session = JSON.parse(fs.readFileSync(path.join(dir, "session.json"), "utf8"));
@@ -68,13 +71,14 @@ async function get(id, out) {
 function summary(s) {
   const c = s.context || {}, tl = s.timeline, names = s.statusNames || ["waiting", "searching", "following", "finished"];
   const lines = [`${c.piece || "?"} · ${c.pages || "?"} pages · app ${c.version || "?"} · ${fmt(s.sound.seconds)} of sound · ${tl.t.length} moments · ${s.pictures.length} pictures`];
+  if (s.finished === false) lines.push("not finished: the app closed or stopped while following; saved up to its last minute");
   if (c.sheetMusic) lines.push(`sheet music: ${c.sheetMusic.measures} bars${c.sheetMusic.readByApp ? ", read by the app" : ""}${c.sheetMusic.tempoScale !== 1 ? `, at ${c.sheetMusic.tempoScale}x its tempo` : ""}`);
   if (c.notes) lines.push(`listening for notes: ${c.notes.recognizer || "?"}${c.notes.listening === false ? " (not listening)" : ""}`);
   const share = {};
   tl.status.forEach((x) => { share[names[x]] = (share[names[x]] || 0) + 1; });
   const unsure = tl.unsure.filter(Boolean).length;
   lines.push(`status: ${Object.entries(share).map(([k, v]) => `${k} ${Math.round((100 * v) / tl.t.length)}%`).join(", ")}; unsure ${Math.round((100 * unsure) / Math.max(1, tl.t.length))}%`);
-  for (const e of s.events) lines.push(`  ${fmt(e.t - s.sound.startTime)}  ${e.kind}${e.page ? ` → page ${e.page}` : ""}${e.how ? ` (${e.how})` : ""}${e.bar != null ? ` bar ${e.bar}` : ""}`);
+  for (const e of s.events) lines.push(`  ${fmt(e.t - s.sound.startTime)}  ${e.kind}${e.page ? ` → page ${e.page}` : ""}${e.how ? ` (${e.how})` : ""}${e.bar != null ? ` bar ${e.bar}` : ""}${e.why ? ` ${e.why}: bar ${e.fromBar} p${e.fromPage} → bar ${e.toBar} p${e.toPage}` : ""}`);
   return lines.join("\n") + "\n";
 }
 

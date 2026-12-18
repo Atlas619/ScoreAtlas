@@ -1806,9 +1806,16 @@ window.scoreAtlasTester = (on = true) => {
   $("testGroup").hidden = !testerOn;
   if (!testerOn) return;
   if (!tester) {
+    const C = window.Capacitor, P = C && C.Plugins && C.Plugins.TesterUpload;
     tester = new Tester({ url: READER_URL, idle: () => mode === "idle" && !replay, onChange: showTestStatus });
     window.addEventListener("online", () => sendTestsSoon(2000));
     setInterval(() => sendTestsSoon(0), 5 * 60000);
+    // background sending (ScoreAtlasDev on the iPad: native/plugins/tester-upload), when this app has it
+    if (P && typeof P.status === "function") {
+      P.status().then((st) => { if (st && st.enabled) { tester.background = P; tester.backgroundStatus(); sendTestsSoon(1000); } }).catch(() => {});
+    }
+    // a session left unfinished (the app closed or stopped while following) is sent as far as it was saved
+    tester.recover(tape ? tape.id : null).then((n) => { if (n) { toast(n === 1 ? "A session that wasn't finished was kept for sending." : `${n} sessions that weren't finished were kept for sending.`, 3500); sendTestsSoon(2000); } }).catch(() => {});
   }
   showTestSettings();
   sendTestsSoon(3000);
@@ -1827,12 +1834,17 @@ function showTestStatus(st) {
   if (!el || !st) return;
   const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
   const parts = [];
-  if (st.sending) parts.push("Sending a session…");
+  const playing = (sec) => { const m = Math.round(sec / 60); return sec >= 90 ? `${m} min of playing` : `${Math.round(sec)} s of playing`; };
+  if (st.keepError) parts.push(st.keepError);
+  if (st.sending) parts.push(tester && tester.background ? "Handing a session to the iPad for sending…" : "Sending a session…");
   else if (st.waiting) parts.push(`${st.waiting === 1 ? "One session" : `${st.waiting} sessions`} waiting to be sent.`);
+  const bg = st.background && st.background.sessions ? st.background.sessions : [];
+  for (const b of bg) parts.push(b.error ? `A session (${playing(b.seconds)}) is waiting: ${b.error}` : `Sending ${playing(b.seconds)} in the background (${b.total - b.left} of ${b.total} files sent; this goes on with the app closed).`);
   if (st.check) parts.push(st.check.text);
   if (st.error && !(st.check && st.check.ok === false)) parts.push(st.error);
-  if (st.last) parts.push(`Last sent ${ago(st.last.at)} (${Math.round(st.last.seconds)} s of playing).`);
-  if (!parts.length) parts.push(settings.testSend === false ? "Not sending sessions." : "Nothing waiting. Sessions are sent after Stop.");
+  if (st.kept && (!st.last || st.kept.at > st.last.at)) parts.push(`${st.kept.how === "recovered" ? "Kept a session that wasn't finished" : "Kept the last session"} ${ago(st.kept.at)} (${playing(st.kept.seconds)}).`);
+  if (st.last) parts.push(`Last sent ${ago(st.last.at)} (${playing(st.last.seconds)}).`);
+  if (!parts.length) parts.push(settings.testSend === false ? "Not sending sessions." : "Nothing waiting. Sessions are saved as you play and sent after Stop.");
   el.textContent = parts.join(" ");
 }
 $("setTestSend").addEventListener("change", (e) => { settings.testSend = e.target.checked; saveSettings(); showTestStatus(tester && tester.status); if (settings.testSend) sendTestsSoon(500); });
@@ -1865,15 +1877,41 @@ function startTape() {
   tapeTurns = turnLog.length;
   tapeTimer = setInterval(tapeTick, 100);
   snapLater("start", 400);
+  tapeSaved = 0;
+  saveTape(tape); // the sheet music and context at once: even a session the app never stops keeps those
+}
+let tapeSaved = 0;
+// What's new on the tape, saved on the iPad (every minute of playing: a session is never lost whole)
+function saveTape(t, info) {
+  if (!t || !tester || !recorder) return Promise.resolve();
+  let files;
+  try { files = t.flush(recorder); } catch (e) { tapeError(e); return Promise.resolve(); }
+  tapeSaved = recorder.duration;
+  return tester.save(t.id, files, { open: true, seconds: Math.round(recorder.duration), ...info }).catch(tapeError);
+}
+function tapeError(e) {
+  if (!tester) return;
+  const full = e && (e.name === "QuotaExceededError" || /quota|space/i.test(e.message || ""));
+  tester.status.keepError = full ? "The iPad is out of room for test sessions: the session couldn't be saved." : `The session couldn't be saved (${(e && (e.message || e.name)) || "unknown"}).`;
+  console.log("test session:", e);
+  showTestStatus(tester.status);
 }
 // What the app shows, at each heard frame (the tape keeps one every 0.1 s of the audio clock)
 function tapeSample(t) {
   const f = follower.lesson, j = follower.position;
+  // every jump with what made it (a lookup, the belief, a check, the notes, I'm here): which rule moved the page
+  const mv = follower.lastMove;
+  if (mv && mv !== tape.lastMove) {
+    tape.lastMove = mv;
+    const bar = (k) => (f && f.played && k >= 0 ? f.played[k] : -1);
+    tape.event(t, "move", { why: mv.why || "?", fromBar: bar(mv.from), toBar: bar(mv.to), fromPage: follower.pageAt[mv.from] || 0, toPage: follower.pageAt[mv.to] || 0 });
+  }
   const other = shown.find((e) => e.page !== state.page);
   tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure, pos: j, played: f && f.played ? f.played[j] : -1 });
 }
 function tapeTick() {
   if (!tape || mode !== "follow" || !follower) return;
+  if (recorder && recorder.duration - tapeSaved >= TEST_SETTINGS.flushEvery) saveTape(tape);
   while (tapeTurns < turnLog.length) {
     const e = turnLog[tapeTurns++];
     tape.event(e.time, "turn", { page: e.page, how: e.how });
@@ -1923,13 +1961,15 @@ function keepTape() {
   tape = null;
   if (!t || !recorder || !tester) return;
   t.event(lastFrameTime, "stop");
-  if (recorder.duration < TEST_SETTINGS.minSeconds) return;
+  if (recorder.duration < TEST_SETTINGS.minSeconds) { tester.serial(t.id, () => tester.forget(t.id)).catch(() => {}); return; } // too short to keep
   t.context.notes = notesState ? { ...notesState } : null;
   t.context.turnShift = settings.turnShift;
   try {
-    const pkg = t.package({ chunks: recorder.chunks, rate: recorder.rate, startTime: recorder.startTime });
-    tester.keep(pkg).then(() => sendTestsSoon(3000), () => {});
-  } catch (e) { console.log("test session not kept:", e && e.message); }
+    const pkg = t.package(recorder);
+    tester.save(t.id, pkg.files, { open: false, seconds: pkg.manifest.seconds })
+      .then(() => tester.finish(t.id, pkg.manifest))
+      .then(() => sendTestsSoon(3000), tapeError);
+  } catch (e) { tapeError(e); }
 }
 
 // Play the last session from `at` seconds into it

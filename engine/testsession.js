@@ -6,13 +6,19 @@
 //   tape.sample(t, { page, pages, bar, status, pos, played });   // every 0.1 s (t: the audio clock, seconds)
 //   tape.event(t, "turn", { page, how });                          // page turns, I'm here, Stop
 //   tape.picture(t, "turn", jpegBytes);                            // the screen as it looked
-//   const { id, manifest, files } = tape.package({ chunks, rate, startTime });
+//   const files = tape.flush(recorder);                             // about once a minute while playing: what's new
+//   const { id, manifest, files } = tape.package(recorder);         // at Stop: the rest, and the whole manifest
+//
+// Since 2026-12-18 a tape is saved as it goes (a 30-minute session built in one piece at Stop was lost): each flush gives
+// the sound heard since the last one as new parts (sound.wav.001 starts with a WAV header whose sizes are left open;
+// tools/tester_fetch.mjs fills them in after joining), the pictures taken since, and session.json again.
 
 export const TEST_SETTINGS = {
   every: 0.1, // seconds between samples
   minSeconds: 20, // shorter sessions aren't kept
   part: 8e6, // bytes per uploaded file (the server takes 12 MB at most)
   maxPictures: 200,
+  flushEvery: 60, // seconds of playing between saves while following
 };
 
 const STATUS = { waiting: 0, searching: 1, following: 2, finished: 3 };
@@ -26,6 +32,15 @@ export class SessionTape {
     this.pictures = []; // { t, why, name, bytes }
     this.attached = []; // { name, bytes }: the sheet music it followed
     this.lastT = -Infinity;
+    this.created = new Date().toISOString();
+    this.sizes = new Map(); // name → bytes of every file handed out so far
+    this.heard = 0; // samples already in sound parts
+    this.rate = 16000;
+    this.startTime = 0;
+    this.soundParts = [];
+    this.picsOut = 0;
+    this.attOut = 0;
+    this.moves = 0;
   }
 
   // one moment: page (first page showing), pages (a second page side by side, or 0), bar (highlighted measure, -1 none),
@@ -58,29 +73,85 @@ export class SessionTape {
 
   get seconds() { const t = this.cols.t; return t.length ? t[t.length - 1] - t[0] : 0; }
 
-  // Everything to send: session.json (context, timeline, events, pictures' times), the pictures, the sound in parts
-  package({ chunks = [], rate = 16000, startTime = 0 } = {}) {
+  // What's new since the last flush (session.json always, written again): rec is the Recorder (length, rate, startTime,
+  // slice) or { chunks, rate, startTime }
+  flush(rec = {}, final = false) {
+    const src = soundSource(rec);
+    this.rate = src.rate;
+    if (src.startTime != null) this.startTime = src.startTime;
     const files = [];
-    const sound = wavBytes(joinInt16(chunks), rate);
-    const parts = splitParts("sound.wav", sound, TEST_SETTINGS.part);
-    const heard = (sound.length - 44) / 2 / rate;
-    for (const p of this.pictures) files.push({ name: p.name, bytes: p.bytes });
-    for (const a of this.attached) files.push(...splitParts(a.name, a.bytes, TEST_SETTINGS.part).map((p, i, all) => (all.length === 1 ? { name: a.name, bytes: p.bytes } : p)));
+    for (; this.picsOut < this.pictures.length; this.picsOut++) { const p = this.pictures[this.picsOut]; files.push({ name: p.name, bytes: p.bytes }); }
+    for (; this.attOut < this.attached.length; this.attOut++) {
+      const a = this.attached[this.attOut];
+      files.push(...splitParts(a.name, a.bytes, TEST_SETTINGS.part).map((p, i, all) => (all.length === 1 ? { name: a.name, bytes: p.bytes } : p)));
+    }
+    const fresh = src.length - this.heard;
+    if (fresh > 0 || (final && !this.soundParts.length)) {
+      const pcm = src.slice(this.heard, src.length);
+      const head = this.soundParts.length ? 0 : 44;
+      const bytes = new Uint8Array(head + pcm.length * 2);
+      if (head) bytes.set(wavHeader(this.rate, null));
+      const v = new DataView(bytes.buffer);
+      for (let i = 0; i < pcm.length; i++) v.setInt16(head + i * 2, pcm[i], true);
+      const first = this.soundParts.length + 1;
+      const parts = splitParts("sound.wav", bytes, TEST_SETTINGS.part).map((p, i) => ({ name: `sound.wav.${String(first + i).padStart(3, "0")}`, bytes: p.bytes }));
+      for (const p of parts) this.soundParts.push(p.name);
+      files.push(...parts);
+      this.heard = src.length;
+    }
     const session = {
       id: this.id,
       context: this.context,
-      sound: { rate, startTime, seconds: heard, parts: parts.map((p) => p.name) },
+      sound: { rate: this.rate, startTime: this.startTime, seconds: this.heard / this.rate, parts: this.soundParts.slice(), header: "sizes left open: fill them in after joining" },
       statusNames: Object.keys(STATUS),
       timeline: this.cols,
       events: this.events,
       pictures: this.pictures.map(({ t, why, name }) => ({ t, why, name })),
       attached: this.attached.map((a) => a.name),
+      finished: !!final,
     };
     files.unshift({ name: "session.json", bytes: new TextEncoder().encode(JSON.stringify(session)) });
-    files.push(...parts);
-    const manifest = { id: this.id, created: new Date().toISOString(), seconds: Math.round(chunks.length ? heard : this.seconds), files: files.map((f) => ({ name: f.name, size: f.bytes.length })) };
-    return { id: this.id, manifest, files };
+    for (const f of files) this.sizes.set(f.name, f.bytes.length);
+    return files;
   }
+
+  manifest() {
+    const seconds = this.heard ? this.heard / this.rate : this.seconds;
+    return { id: this.id, created: this.created, seconds: Math.round(seconds), files: [...this.sizes].map(([name, size]) => ({ name, size })) };
+  }
+
+  // The rest, at Stop: { id, manifest (every file of the session), files (those not handed out by an earlier flush) }
+  package(rec = {}) {
+    const files = this.flush(rec, true);
+    return { id: this.id, manifest: this.manifest(), files };
+  }
+}
+
+// The recorder, or a plain list of chunks (tests), as { length, rate, startTime, slice(from, to) }
+function soundSource(rec) {
+  if (typeof rec.slice === "function") return rec;
+  const all = joinInt16(rec.chunks || []);
+  return { length: all.length, rate: rec.rate || 16000, startTime: rec.startTime ?? 0, slice: (a, b) => all.subarray(a, b) };
+}
+
+// A WAV header for 16-bit mono; dataBytes null leaves the sizes open (0xFFFFFFFF: "until the end of the file")
+export function wavHeader(rate, dataBytes) {
+  const out = new Uint8Array(44);
+  const v = new DataView(out.buffer);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) out[o + i] = s.charCodeAt(i); };
+  const open = dataBytes == null;
+  str(0, "RIFF"); v.setUint32(4, open ? 0xffffffff : 36 + dataBytes, true); str(8, "WAVE");
+  str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, "data"); v.setUint32(40, open ? 0xffffffff : dataBytes, true);
+  return out;
+}
+
+// After joining sound.wav.001, .002, ...: the header's sizes filled in
+export function closeWav(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length >= 44) { v.setUint32(4, bytes.length - 8, true); v.setUint32(40, bytes.length - 44, true); }
+  return bytes;
 }
 
 export function joinInt16(chunks) {
@@ -95,12 +166,8 @@ export function joinInt16(chunks) {
 // 16-bit mono WAV
 export function wavBytes(int16, rate) {
   const out = new Uint8Array(44 + int16.length * 2);
+  out.set(wavHeader(rate, int16.length * 2));
   const v = new DataView(out.buffer);
-  const str = (o, s) => { for (let i = 0; i < s.length; i++) out[o + i] = s.charCodeAt(i); };
-  str(0, "RIFF"); v.setUint32(4, 36 + int16.length * 2, true); str(8, "WAVE");
-  str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  str(36, "data"); v.setUint32(40, int16.length * 2, true);
   for (let i = 0; i < int16.length; i++) v.setInt16(44 + i * 2, int16[i], true);
   return out;
 }

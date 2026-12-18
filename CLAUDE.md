@@ -23,6 +23,31 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Tester sessions saved as you play, sent in the background (2026-12-18; tester builds only, not a release):** the
+  owner's 30-minute session never reached the iPad's send queue (a 6-minute one did). A session was built and saved
+  only at Stop: the whole WAV joined in memory (about 58 MB for 30 minutes) and kept as one ~90 MB IndexedDB record,
+  with every failure swallowed (console only), and nothing saved if the app was closed or stopped while following.
+  Design `docs/superpowers/specs/2026-12-18-background-sending-design.md`. **Saved as you play**: `SessionTape.flush`
+  (at the start, then every `TEST_SETTINGS.flushEvery` 60 s of playing, app `saveTape`): new sound as a new part
+  (`sound.wav.001` begins with a WAV header with open sizes; `tools/tester_fetch.mjs` fills them in after joining),
+  new pictures, session.json again (`finished` false until Stop); `package(recorder)` at Stop gives the rest and the
+  whole manifest. Recorder keeps whole seconds (`blocks`, `slice()`, `chunks` getter). **tester.js**: one record per
+  file (`tester|<id>|<name>`), `tester|<id>` sizes/manifest, `tester|open`; `recover()` at start finishes sessions left
+  open and sends them (toast); keep errors shown in Settings → Testing (`keepError`, e.g. out of room); status says
+  how much playing was kept/sent. **Test box**: 250 MB a session; `POST …/done?wait=1` keeps the manifest waiting (202,
+  `pending.json`) until the last file arrives (any order). **Background sending**: local Capacitor plugin
+  `native/plugins/tester-upload` (`TesterUpload`: status/add/submit/setKey; background URLSession
+  `<app id>.tester-upload`; files in Application Support/TesterUpload; retries a minute later, waits on 400/403/413;
+  every call refused unless the app ID ends in `.dev`); tester.js hands finished sessions over when `status()` says
+  enabled and drops them locally. Never compiled here (no Xcode): the owner's next Run is the test. **Move causes**:
+  follower `moveTo(j, why)` / `lastMove`; sessions log each jump as a `move` event (lookup…, belief…, check…, notes…,
+  here; bars and pages from/to). Tests: testsession-unit (flushes join to the same WAV), testbox-server (manifest
+  first, files in any order), tester.cjs (29: a session whose browser is killed mid-play recovered and sent; background
+  hand-over with a stand-in plugin), native-sim, long-text. sw.js cache v39. **Following switches from session 1, off
+  until measured:** `notes.nearOrder`/`nearPairs` (a passage returning with its bars in another order or read a little
+  differently counts as a copy: K bars near-equal within R bars of each), `notes.quiet` (no note move while quiet or
+  within that many seconds of sound), `notes.reanchor` (a strong note start two or more pages from the start page moves
+  that page's hold); session 1's replay: page changes in the first restart 8 → 4 with all three. `tests/s1-unit.js`.
 - **ScoreAtlasDev (2026-12-17; not a release):** the owner asked for a second app on the iPad for test builds, next
   to the App Store app: "What I build with Xcode's Run button becomes ScoreAtlasDev. The App Store version stays exactly
   as it is when I archive and upload. Nothing about the dev version should ever end up in an App Store upload." Run
@@ -1483,7 +1508,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v38`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v39`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1593,6 +1618,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `node tests/snear-unit.js`: by sound, the copy on the page showing is kept at a restart (exact and near copies),
     and taken first while searching only once that page has been tracked well for 5 s (1.2.7).
   - `node tests/devapp-unit.js`: ScoreAtlasDev (Run builds) next to the App Store app (Archive builds stay ScoreAtlas).
+  - `node tests/s1-unit.js`: following by notes, from the owner's first tester session: passages in another order count
+    as copies, no note move while quiet, a strong note start far from the start page moves its hold (switches).
   - `node tests/testsession-unit.js`, `node tests/testbox-server.mjs` and `NODE_PATH="$(npm root -g)" node tests/tester.cjs`:
     tester sessions (the tape, the test box on the reader, the app sending sessions through a local reader).
   - `node tests/notepage-unit.js`: by notes, a move to another page goes to the copy on the page showing once that page

@@ -9,6 +9,7 @@
 		"allowsLinkPreview": false
 	},
 	"packageClassList": [
-		"TranskunPlugin"
+		"TranskunPlugin",
+		"TesterUploadPlugin"
 	]
 }
