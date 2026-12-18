@@ -43,5 +43,19 @@ async function why(recognizer) {
   check("no steps: plain message", /one listen took 0\.9\d s\): following by sound\./.test(w || ""), w);
 }
 
+{ // every listen is reported (tester sessions log them): how long it took and the wait until the next one
+  const runs = [];
+  const l = new NoteListener({ needs: () => "normal", onNotes: () => {}, recognizer: transkun(plugin(0.05, [0.01, 0.02, 0.02], "release")), onRun: (r) => runs.push(r) });
+  await l.start();
+  for (let k = 0; k < 4; k++) l.push(new Float32Array(44100), 44100, k);
+  l.fellBehind();
+  await new Promise((r) => setTimeout(r, 3800));
+  l.stop();
+  const r = runs[0] || {};
+  check("each listen reported", runs.length >= 2, runs.length);
+  check("a listen's time and the wait after it", r.took > 0.04 && r.took < 0.5 && r.wait > 0.5 && r.wait < 3 && r.mode === "normal", JSON.stringify(r));
+  check("times the page stuttered counted, then reset", r.behind === 1 && runs[1] && runs[1].behind === 0, JSON.stringify(runs.slice(0, 2)));
+}
+
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);

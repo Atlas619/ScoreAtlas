@@ -77,13 +77,15 @@ export function toBase64(x) {
 
 export class NoteListener {
   // needs(): "normal" or "burst" (the follower's needsNotes); onNotes(notes, upTo); onStatus(status)
-  constructor({ needs, onNotes, onStatus = () => {}, recognizer = basicPitch(), settings = recognizer.settings, test = {} }) {
+  constructor({ needs, onNotes, onStatus = () => {}, recognizer = basicPitch(), settings = recognizer.settings, test = {}, onRun = null }) {
     this.rec = recognizer;
     this.rate = recognizer.rate;
     this.cfg = settings;
     this.needs = needs;
     this.onNotes = onNotes;
     this.onStatus = onStatus;
+    this.onRun = onRun; // after each listen: { took, wait, mode, slow, notes, behind } (tester sessions log them)
+    this.behind = 0; // times something else fell behind since the last listen
     this.test = test; // { fail: true } the recognizer won't load; { slow: s } each run takes s seconds longer; { anySpeed:
     // true } listen however slow the device is (tests in a browser without a graphics chip)
     this.buf = new Float32Array(this.rate * (settings.window + 2));
@@ -158,8 +160,9 @@ export class NoteListener {
   schedule() {
     if (this.stopped) return;
     const i = this.pace.interval(this.needs ? this.needs() : "normal");
-    if (i === null) return this.stop(`Listening for notes fell behind (one listen took ${(this.pace.last || 0).toFixed(2)} s${this.detail()}): following by sound until you tap Follow again.`);
+    if (i === null) return void this.stop(`Listening for notes fell behind (one listen took ${(this.pace.last || 0).toFixed(2)} s${this.detail()}): following by sound until you tap Follow again.`);
     this.timer = setTimeout(() => this.run(), i * 1000);
+    return i;
   }
 
   async run() {
@@ -177,7 +180,8 @@ export class NoteListener {
       return this.stop(`The note recognizer stopped (${err.message || err}): following by sound.`);
     }
     if (this.stopped) return;
-    this.pace.ran((performance.now() - t0) / 1000);
+    const took = (performance.now() - t0) / 1000;
+    this.pace.ran(took);
     const upTo = end - this.cfg.trim, from = end - W;
     for (const n of got) {
       const t = from + n.t;
@@ -188,14 +192,19 @@ export class NoteListener {
     while (this.notes.length && this.notes[0].t < upTo - this.cfg.keep) this.notes.shift();
     this.onNotes(this.notes, upTo);
     this.status();
-    this.schedule();
+    const wait = this.schedule();
+    if (this.onRun) {
+      const p = this.pace;
+      try { this.onRun({ took: +took.toFixed(3), wait: wait == null ? null : +wait.toFixed(2), mode: p.mode, slow: +p.slow.toFixed(2), notes: got.length, behind: this.behind }); } catch {}
+    }
+    this.behind = 0;
   }
 
   // Whether a run over the pianist's sound has finished yet
   get heardAny() { return !!(this.pace && this.pace.runs); }
 
   // Something else lagged (page drawing, the microphone): listen less often for a while
-  fellBehind() { if (this.pace) this.pace.fellBehind(); }
+  fellBehind() { if (this.pace) { this.pace.fellBehind(); this.behind++; } }
 
   status() {
     const s = this.pace ? this.pace.status : null;

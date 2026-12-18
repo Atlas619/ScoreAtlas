@@ -24,17 +24,36 @@ const close = (a, b) => a !== null && Math.abs(a - b) < 1e-9;
   check("too slow: no listening for notes", p.interval("normal") === null && p.stopped === "too slow");
   check("unknown speed: no listening for notes", new NotePace(null).interval() === null);
 }
-{ // backing off when runs slow down, and recovering
+{ // backing off when runs slow down suddenly, and recovering
   const p = new NotePace(0.1);
-  for (let i = 0; i < 6; i++) p.ran(0.3);
+  for (let i = 0; i < 3; i++) p.ran(0.1);
+  p.ran(0.4);
   const slowed = p.interval("normal");
-  check("runs slow down: waits get longer", slowed > 1, slowed);
+  check("runs slow down suddenly: waits get longer", slowed > 1, slowed);
+  for (let i = 0; i < 30; i++) p.ran(0.45);
+  check("runs steadily slower: paced by what the device affords", Math.abs(p.interval("normal") - 0.45 / PACE.share) < 0.01, p.interval("normal"));
   for (let i = 0; i < 30; i++) p.ran(0.1);
   check("runs fast again: back to the usual pace", close(p.interval("normal"), 1), p.interval("normal"));
   p.fellBehind();
   check("page drawing stuttered: backs off", p.interval("normal") > 1);
+  for (let i = 0; i < 5; i++) p.ran(0.1);
+  check("page drawing smooth again: back to the usual pace", close(p.interval("normal"), 1), p.interval("normal"));
   p.ran(2.5);
   check("a run over 2 s: stops listening for notes", p.interval("normal") === null && p.stopped === "fell behind");
+}
+{ // tester session 2 (2026-12-18): the first listen heard no sound (quick), then every listen took 0.45 s
+  const p = new NotePace(0.02);
+  for (let i = 0; i < 40; i++) p.ran(0.45 + 0.03 * Math.sin(i));
+  const i = p.interval("normal");
+  check("quick first listen, steady 0.45 s listens: about every 1.3 s, not every 10 s", i !== null && i < 1.5, i);
+  p.fellBehind(); p.fellBehind();
+  for (let k = 0; k < 6; k++) p.ran(0.45);
+  check("... and after the page stuttered, back to that pace", p.interval("normal") < 1.5, p.interval("normal"));
+}
+{ // very quick listens that jitter (0.005 to 0.04 s) never count as slowing down
+  const p = new NotePace(0.01);
+  for (let i = 0; i < 40; i++) p.ran(i % 3 ? 0.005 : 0.04);
+  check("quick listens that jitter: the usual pace", close(p.interval("normal"), 1), p.interval("normal"));
 }
 
 console.log(fails ? `${fails} FAILED` : "all passed");

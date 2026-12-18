@@ -66,6 +66,15 @@ Team into it, and their local copy then conflicts with our changes when they pul
   when this container is reclaimed a few minutes after a turn ends (two restarts on 2026-12-18): stay in the turn (sleep
   loops) while lab jobs run; and the lab engine copy must carry the NOTEMPO/TSCALE switches (engq lacked NOTEMPO, which
   made a run look 5 points worse).
+  **Note-listening pace (2026-12-18, from session 2; a fix for the next release, 1.1.0.1):** session 2 listened for notes
+  once every 10 s for the whole 45 minutes (session 1: about once a second). NotePace compared every listen with the
+  first one: once listens ran 1.5x slower than that (0.45 s in session 2: the iPad warming up, or a quick first listen),
+  the waits grew to their limit (8x) and came back only if listens got faster than 1.35x the first one. Now (`engine/notepace.js` `ran`): the first listen over the pianist's sound sets
+  the usual time; only a listen 1.5x slower than the running average backs off, and every other listen goes back toward
+  the usual pace (listens under `quick` 0.1 s never back off); a device steadily slower is paced by `share` (0.45 s listens: one every 1.3 s). `recover` removed.
+  Tester sessions log every listen (`listen` events: rec, took, wait, mode, slow, notes, behind = page stutters since
+  the last listen; NoteListener `onRun`); `pageTurner.tapeEvents()`. Tests: notepace-unit (the old rule gives 10.3 s on
+  the new checks), notelisten-unit (+3), notes-follow.cjs (a tester session logs listens). sw.js cache v42.
 - **ScoreAtlasDev (2026-12-17; not a release):** the owner asked for a second app on the iPad for test builds, next
   to the App Store app: "What I build with Xcode's Run button becomes ScoreAtlasDev. The App Store version stays exactly
   as it is when I archive and upload. Nothing about the dev version should ever end up in an App Store upload." Run
@@ -1526,7 +1535,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v41`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v42`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.

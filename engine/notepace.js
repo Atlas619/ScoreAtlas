@@ -12,8 +12,11 @@ export const PACE = {
   share: 0.35, // at most this share of the device's time spent listening for notes
   slowest: 0.5, // fewer runs a second than this affordable: don't listen for notes (follow by sound)
   slowRun: 2, // a run taking longer than this many seconds: stop listening for notes until Follow starts again
-  backoff: 1.5, // runs slower than this many times the expected time: wait this many times longer between runs
-  recover: 0.9, // ... and back toward the usual pace once runs are this fast again
+  backoff: 1.5, // a run this many times slower than the usual (a sudden slowdown: the iPad busy or warm): wait this many
+  // times longer between runs; each run that isn't such a jump goes back toward the usual pace by the same factor.
+  // (A device steadily this slow is already paced by share; until 2026-12-18 the waits stayed long whenever runs were
+  // slower than the first one, a listen over no sound for Transkun: one listen every 10 s for a whole session.)
+  quick: 0.1, // a listen shorter than this never counts as a slowdown (it costs next to nothing, however it jitters)
   smooth: 0.3, // weight of the newest run in the running average of run times
 };
 
@@ -48,10 +51,12 @@ export class NotePace {
     this.runs++;
     this.last = seconds;
     if (seconds > c.slowRun) { this.stopped = "fell behind"; return; }
-    this.avg = this.avg ? (1 - c.smooth) * this.avg + c.smooth * seconds : seconds;
     if (!this.expected) this.expected = seconds;
-    if (this.avg > c.backoff * this.expected) this.slow = Math.min(8, this.slow * c.backoff);
-    else if (this.avg < c.recover * c.backoff * this.expected && this.slow > 1) this.slow = Math.max(1, this.slow / c.backoff);
+    // the first run over the pianist's sound sets the usual time (the measure at the start may have heard no sound)
+    if (this.runs === 1 || !this.avg) { this.avg = seconds; return; }
+    if (seconds > c.backoff * this.avg && seconds > (c.quick || 0)) this.slow = Math.min(8, this.slow * c.backoff);
+    else if (this.slow > 1) this.slow = Math.max(1, this.slow / c.backoff);
+    this.avg = (1 - c.smooth) * this.avg + c.smooth * seconds;
   }
 
   // Something else fell behind (page drawing stuttered, listening to the microphone lagged): back off

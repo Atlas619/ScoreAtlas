@@ -1746,6 +1746,8 @@ function startNoteListening() {
     needs: () => (follower === fol ? fol.needsNotes() : "normal"),
     onNotes: (notes, upTo) => { if (follower === fol && mode === "follow") fol.hearNotes(notes, upTo); },
     onStatus,
+    // tester sessions log every listen (how long it took, the wait until the next one), so a review sees the pace
+    onRun: (r) => { if (tape && follower === fol) tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r }); },
     recognizer,
     test,
   }); };
@@ -1777,6 +1779,7 @@ function showNotesStatus() {
 window.pageTurner.notes = () => ({ state: notesState, listening: !!noteListener && !noteListener.stopped, heard: noteListener ? noteListener.notes.length : 0, est: follower ? follower.noteEst || null : null });
 
 // for tests: the sound of the session going on (in memory, and in all) and of the last one (Listen back)
+window.pageTurner.tapeEvents = () => (tape ? tape.events.map((e) => ({ ...e })) : null);
 window.pageTurner.recording = () => ({
   now: recorder ? { seconds: recorder.duration, kept: recorder.keptDuration, full: recorder.full } : null,
   last: lastRecording ? { seconds: lastRecording.duration, samples: lastRecording.samples.length / lastRecording.rate } : null,

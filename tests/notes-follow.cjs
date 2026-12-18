@@ -133,6 +133,17 @@ async function statusText(page) {
 
   // 4. the iPad app with Transkun (a stand-in plugin): the sound reaches it at 44.1 kHz, its notes reach the follower
   a = await open({}, standIn(false));
+  await a.page.evaluate(() => window.scoreAtlasTester(true)); // a tester build: the session's tape logs every listen
+  await a.page.click('#followBtn');
+  await a.page.waitForFunction(() => window.pageTurner.mode === 'follow');
+  await a.page.waitForFunction((t) => window.pageTurner.audioTime > t, page2 - 2, { timeout: 200000 });
+  const listens = await a.page.evaluate(() => (window.pageTurner.tapeEvents() || []).filter((e) => e.kind === 'listen'));
+  const L0 = listens[listens.length - 1] || {};
+  check('tester session: every listen logged (time, wait, pace)', listens.length >= 3 && L0.rec === 'Transkun' && L0.took >= 0 && L0.wait > 0 && L0.wait < 3 && L0.slow >= 1, `${listens.length} listens, last ${JSON.stringify(L0)}`);
+  await a.page.click('#followBtn');
+  await a.page.waitForFunction(() => window.pageTurner.mode === 'idle');
+  await a.ctx.close();
+  a = await open({}, standIn(false));
   r = await follow(a.page, page2 + 3);
   const tk = await a.page.evaluate(() => ({ ...window.__tk, audio: window.pageTurner.audioTime }));
   t = turnOk(r.turns);
