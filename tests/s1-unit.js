@@ -49,9 +49,8 @@ check("off: they do", look(make({ nearOrder: 0 }), frameOf(18), frameOf(3)) !== 
 
 // quiet: a minute of silence, or only a moment of sound after one
 check("quiet off: a note move after a silence", look(make({ quiet: 0 }), frameOf(9), frameOf(3), (f) => { f.silentRun = 3000; }) !== null);
-check("quiet 0.5: no note move in a silence", look(make({ quiet: 0.5 }), frameOf(9), frameOf(3), (f) => { f.silentRun = 3000; }) === null);
-check("... nor within half a second of sound after it", look(make({ quiet: 0.5 }), frameOf(9), frameOf(3), (f) => { f.recent = new Array(10).fill({ sounding: true }); }) === null);
-check("... but with sound going on, it moves", look(make({ quiet: 0.5 }), frameOf(9), frameOf(3)) !== null);
+check("quiet 2: no note move in a silence", look(make({ quiet: 2 }), frameOf(9), frameOf(3), (f) => { f.silentRun = 3000; }) === null);
+check("... but in a short rest, or with sound going on, it moves", look(make({ quiet: 2 }), frameOf(9), frameOf(3), (f) => { f.silentRun = 50; }) !== null && look(make({ quiet: 2 }), frameOf(9), frameOf(3)) !== null);
 
 // reanchor: started on page 1, the notes find the pianist on page 3 with the whole belief
 const start = (notes) => {

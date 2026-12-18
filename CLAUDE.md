@@ -45,8 +45,8 @@ Team into it, and their local copy then conflicts with our changes when they pul
   first, files in any order), tester.cjs (29: a session whose browser is killed mid-play recovered and sent; background
   hand-over with a stand-in plugin), native-sim, long-text. sw.js cache v39. **Following switches from session 1, off
   until measured:** `notes.nearOrder`/`nearPairs` (a passage returning with its bars in another order or read a little
-  differently counts as a copy: K bars near-equal within R bars of each), `notes.quiet` (no note move while quiet or
-  within that many seconds of sound), `notes.reanchor` (a strong note start two or more pages from the start page moves
+  differently counts as a copy: K bars near-equal within R bars of each), `notes.quiet` (no note move after that many
+  seconds of silence), `notes.reanchor` (a strong note start two or more pages from the start page moves
   that page's hold); session 1's replay: page changes in the first restart 8 → 4 with all three. `tests/s1-unit.js`.
 - **ScoreAtlasDev (2026-12-17; not a release):** the owner asked for a second app on the iPad for test builds, next
   to the App Store app: "What I build with Xcode's Run button becomes ScoreAtlasDev. The App Store version stays exactly

@@ -133,8 +133,8 @@ export const FOLLOW_SETTINGS = {
     // page's hold (the anchor) too, so the sound's check doesn't pull the follower back there (2026-12-17: started on
     // page 19, playing page 21, pulled back to 19 and on to 23 in the first 25 s); false: off
     reanchor: false,
-    // No note move while it's quiet or within `quiet` seconds of sound after a pause (2026-12-17: the page changed
-    // twice after a minute of near-silence); 0: off
+    // No note move after `quiet` seconds of silence, until the playing starts again (2026-12-17: the page changed twice
+    // after a minute of near-silence); 0: off
     quiet: 0,
     lag: 1, // seconds the notes arrive late, when the frames carry no time
     burstFor: 4, // seconds of faster listening after a restart, a jump or a page flip (see needsNotes)
@@ -1239,7 +1239,7 @@ export class Follower {
     if (N.vouch > 0) { const hc = se.coarseIndex(Math.max(this.lesson.startOf[this.position], this.position - lag)); this.noteHere = { clock: this.clock || 0, mass: B.massNear(hc), cost: B.cost[hc] }; }
     this.noteEst = { frame, mass: est.mass, cost: cEst };
     if (cEst > N.fitCost) { this.nVote = null; return; } // the notes fit nowhere well (noodling, or misheard)
-    if (N.quiet > 0 && (this.silentRun > N.quiet * FRAME_RATE || this.recent.length < N.quiet * FRAME_RATE)) { this.nVote = null; return; } // quiet: see notes.quiet
+    if (N.quiet > 0 && this.silentRun > N.quiet * FRAME_RATE) { this.nVote = null; return; } // quiet: see notes.quiet
     // (at the end of the music, what follows is a held chord or a restart: only a pause first says restart)
     if (this.status !== "waiting" && this.lesson.endOf[this.position] - this.position < 1.5 * FRAME_RATE && !B.restarted && Math.abs(frame - this.position) > F.jump) { this.nVote = null; return; }
     if (this.status === "searching") {
