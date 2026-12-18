@@ -176,6 +176,32 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     errors.push(...a.errors);
     await a.ctx.close();
 
+    // 4b. the owner's case: leaving the app while following (Follow stops by itself); the session is kept whole and sent
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
+    a = await open(dir, { flushEvery: 10 });
+    await a.page.click('#followBtn');
+    await a.page.waitForFunction(() => window.pageTurner.mode === 'follow');
+    await a.page.waitForFunction(() => window.pageTurner.audioTime > 34, null, { timeout: 200000 });
+    await a.page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    check('leaving the app stops Follow', (await a.page.evaluate(() => window.pageTurner.mode)) === 'idle');
+    await a.page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await a.page.waitForFunction(() => { const s = window.pageTurner.tester.status; return s && s.last && !s.waiting; }, null, { timeout: 30000 }).catch(() => {});
+    list = await sessions();
+    rec = null;
+    if (list.length === 1) rec = JSON.parse(Buffer.from(await (await box(`/${list[0].id}/files/session.json`)).arrayBuffer()).toString());
+    check('a session ended by leaving the app is sent whole', list.length === 1 && rec && rec.finished !== false && rec.sound.seconds >= 30, rec ? `${rec.sound.seconds.toFixed(1)} s, finished ${rec.finished}` : `${list.length} on the box`);
+    for (const x of list) await box(`/${x.id}`, KEY, { method: 'DELETE' });
+    errors.push(...a.errors);
+    await a.ctx.close();
+
     // 5. background sending: the session is handed to the system's sender and leaves the page's queue; the test box
     // lists it once every file has arrived, whatever the order
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
