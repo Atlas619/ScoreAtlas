@@ -191,3 +191,12 @@ anything personal here. Only versions, numbers, pass/fail, and decisions.
 - Tests: all pass.
 - Bills: nothing.
 - Audiveris: newest release still 5.11.0 (already tested); nothing to do.
+
+### 2026-12-18
+- Feedback: none. App Store (1.1 live): no ratings or reviews yet (us, gb, ca, au, de). GitHub issues/comments: none.
+  Gmail: nothing relevant in the last 26 h. Web search: nothing about this app.
+- Server: version 13, 0.54 s, queued 0, reading 0. Live Warm-ups reading 54 s, 59 of 64 bars. `/v1/numbers` → "185".
+- Site and web app: all 200, www redirects. Pages deploys: last 10 succeeded.
+- Tests: all pass.
+- Bills: nothing.
+- Audiveris: newest release still 5.11.0 (already tested); nothing to do.
