@@ -17,7 +17,7 @@ const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-testbox-'));
 const box = (p, key = KEY, opts = {}) => fetch(`${BOX}/v1/test/sessions${p}`, { ...opts, headers: { 'X-ScoreAtlas-Test': key } });
 const sessions = async () => (await (await box('')).json()).sessions;
 
-async function open(dir, { tester = true, key = KEY, offline = false, background = false, flushEvery = 0 } = {}) {
+async function open(dir, { tester = true, key = KEY, offline = false, background = false, flushEvery = 0, keepSound = 0 } = {}) {
   const ctx = await chromium.launchPersistentContext(dir, {
     viewport: { width: 1032, height: 1376 },
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${WAV}%noloop`],
@@ -59,6 +59,7 @@ async function open(dir, { tester = true, key = KEY, offline = false, background
   await page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
   await page.keyboard.press('Escape');
   if (flushEvery) await page.evaluate((s) => import('./engine/testsession.js').then((m) => { m.TEST_SETTINGS.flushEvery = s; }), flushEvery);
+  if (keepSound) await page.evaluate((s) => import('./engine/testsession.js').then((m) => { m.TEST_SETTINGS.keepSound = s; }), keepSound);
   if (tester) await page.evaluate(() => window.scoreAtlasTester(true));
   if (offline) await ctx.setOffline(true);
   await page.waitForTimeout(300);
@@ -198,6 +199,42 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     rec = null;
     if (list.length === 1) rec = JSON.parse(Buffer.from(await (await box(`/${list[0].id}/files/session.json`)).arrayBuffer()).toString());
     check('a session ended by leaving the app is sent whole', list.length === 1 && rec && rec.finished !== false && rec.sound.seconds >= 30, rec ? `${rec.sound.seconds.toFixed(1)} s, finished ${rec.finished}` : `${list.length} on the box`);
+    for (const x of list) await box(`/${x.id}`, KEY, { method: 'DELETE' });
+    errors.push(...a.errors);
+    await a.ctx.close();
+
+    // 4c. a long session (2026-12-18: the owner's 45 minutes arrived as 30): a tester session records past the old
+    // 30-minute cap and keeps only the last part in memory, letting go of sound already saved; shrunk here to seconds
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
+    a = await open(dir, { flushEvery: 5, keepSound: 8 });
+    await a.page.click('#followBtn');
+    await a.page.waitForFunction(() => window.pageTurner.mode === 'follow');
+    await a.page.waitForFunction(() => window.pageTurner.audioTime > 36, null, { timeout: 200000 });
+    const mid = await a.page.evaluate(() => window.pageTurner.recording().now);
+    check('memory holds only the last part while recording', mid && mid.seconds > 30 && mid.kept < 16, mid ? `${mid.seconds.toFixed(1)} s heard, ${mid.kept.toFixed(1)} s in memory` : 'no recorder');
+    await a.page.click('#followBtn');
+    await a.page.waitForFunction(() => window.pageTurner.mode === 'idle');
+    const last = await a.page.evaluate(() => window.pageTurner.recording().last);
+    check('Listen back keeps the last part', last && last.seconds >= 8 && last.seconds < 20 && Math.abs(last.samples - last.seconds) < 0.01, last ? `${last.seconds.toFixed(1)} s` : 'none');
+    await a.page.waitForFunction(() => { const s = window.pageTurner.tester.status; return s && s.last && !s.waiting; }, null, { timeout: 30000 }).catch(() => {});
+    list = await sessions();
+    rec = null;
+    let wavBytes = 0;
+    if (list.length === 1) {
+      rec = JSON.parse(Buffer.from(await (await box(`/${list[0].id}/files/session.json`)).arrayBuffer()).toString());
+      for (const name of rec.sound.parts) wavBytes += (await (await box(`/${list[0].id}/files/${name}`)).arrayBuffer()).byteLength;
+    }
+    const sentSeconds = (wavBytes - 44) / 2 / 16000;
+    check('the whole session\'s sound is sent', rec && rec.sound.seconds > 34 && Math.abs(sentSeconds - rec.sound.seconds) < 0.01, rec ? `${rec.sound.seconds.toFixed(1)} s listed, ${sentSeconds.toFixed(1)} s of sound` : `${list.length} on the box`);
+    if (list.length === 1) {
+      // the parts join into one recording with no gap: the sound let go from memory was saved first
+      const all = [];
+      for (const name of rec.sound.parts) all.push(Buffer.from(await (await box(`/${list[0].id}/files/${name}`)).arrayBuffer()));
+      const pcm = Buffer.concat(all).subarray(44);
+      let silent = 0, run = 0;
+      for (let i = 0; i + 1 < pcm.length; i += 2) { if (pcm.readInt16LE(i) === 0) { run++; silent = Math.max(silent, run); } else run = 0; }
+      check('no hole in the sent sound', silent < 16000, `longest run of zeros ${(silent / 16000).toFixed(2)} s`);
+    }
     for (const x of list) await box(`/${x.id}`, KEY, { method: 'DELETE' });
     errors.push(...a.errors);
     await a.ctx.close();

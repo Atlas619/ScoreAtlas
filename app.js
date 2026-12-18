@@ -1776,11 +1776,19 @@ function showNotesStatus() {
 }
 window.pageTurner.notes = () => ({ state: notesState, listening: !!noteListener && !noteListener.stopped, heard: noteListener ? noteListener.notes.length : 0, est: follower ? follower.noteEst || null : null });
 
+// for tests: the sound of the session going on (in memory, and in all) and of the last one (Listen back)
+window.pageTurner.recording = () => ({
+  now: recorder ? { seconds: recorder.duration, kept: recorder.keptDuration, full: recorder.full } : null,
+  last: lastRecording ? { seconds: lastRecording.duration, samples: lastRecording.samples.length / lastRecording.rate } : null,
+});
+
 function startRecording() {
   recorder = new Recorder();
   mic.onSamples = (block, rate, time) => { if (recorder) recorder.push(block, rate, time); if (noteListener) noteListener.push(block, rate, time); };
   sessionStart = { turns: turnLog.length, page: state.page };
   startTape();
+  // a tester session records longer: the sound saved each minute is let go, so memory holds only the last 30 minutes
+  if (tape) recorder.extend(TEST_SETTINGS.maxSound, TEST_SETTINGS.keepSound);
 }
 
 function keepRecording() {
@@ -1788,7 +1796,7 @@ function keepRecording() {
   keepTape();
   if (recorder && recorder.duration > 5) {
     lastRecording = {
-      samples: recorder.samples(), rate: recorder.rate, startTime: recorder.startTime, duration: recorder.duration,
+      samples: recorder.samples(), rate: recorder.rate, startTime: recorder.keptStartTime, duration: recorder.keptDuration,
       log: practice, sec: practice ? scoreSectionOf() : null, turns: turnLog.slice(sessionStart.turns), firstPage: sessionStart.page,
     };
   }
@@ -1887,7 +1895,9 @@ function saveTape(t, info) {
   let files;
   try { files = t.flush(recorder); } catch (e) { tapeError(e); return Promise.resolve(); }
   tapeSaved = recorder.duration;
-  return tester.save(t.id, files, { open: true, seconds: Math.round(recorder.duration), ...info }).catch(tapeError);
+  const rec = recorder, upTo = t.heard;
+  return tester.save(t.id, files, { open: true, seconds: Math.round(recorder.duration), ...info })
+    .then(() => rec.release(upTo), tapeError); // saved on the iPad: older sound may leave memory
 }
 function tapeError(e) {
   if (!tester) return;
@@ -1912,6 +1922,7 @@ function tapeSample(t) {
 function tapeTick() {
   if (!tape || mode !== "follow" || !follower) return;
   if (recorder && recorder.duration - tapeSaved >= TEST_SETTINGS.flushEvery) saveTape(tape);
+  if (recorder && recorder.full && !tape.soundFull) { tape.soundFull = true; tape.event(lastFrameTime, "sound-full", { seconds: Math.round(recorder.duration) }); }
   while (tapeTurns < turnLog.length) {
     const e = turnLog[tapeTurns++];
     tape.event(e.time, "turn", { page: e.page, how: e.how });

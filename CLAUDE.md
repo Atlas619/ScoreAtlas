@@ -34,7 +34,7 @@ Team into it, and their local copy then conflicts with our changes when they pul
   whole manifest. Recorder keeps whole seconds (`blocks`, `slice()`, `chunks` getter). **tester.js**: one record per
   file (`tester|<id>|<name>`), `tester|<id>` sizes/manifest, `tester|open`; `recover()` at start finishes sessions left
   open and sends them (toast); keep errors shown in Settings → Testing (`keepError`, e.g. out of room); status says
-  how much playing was kept/sent. **Test box**: 250 MB a session; `POST …/done?wait=1` keeps the manifest waiting (202,
+  how much playing was kept/sent. **Test box**: 250 MB a session (400 MB since the same day's sound fix); `POST …/done?wait=1` keeps the manifest waiting (202,
   `pending.json`) until the last file arrives (any order). **Background sending**: local Capacitor plugin
   `native/plugins/tester-upload` (`TesterUpload`: status/add/submit/setKey; background URLSession
   `<app id>.tester-upload`; files in Application Support/TesterUpload; retries a minute later, waits on 400/403/413;
@@ -55,7 +55,14 @@ Team into it, and their local copy then conflicts with our changes when they pul
   stricter rule (the bar itself returning near the other place) was identical to off on the public set and the owner's
   memos. Public by notes pooled over three seeds: practice right 80.51 → 80.96%, page 94.04 → 94.55% (every seed better);
   run-throughs right 84.50 → 85.09, page 92.52 → 93.03 (6 better, none worse); by sound identical; owner memos a tie;
-  synthetic suites unchanged; session 1 replay page changes 27 → 19. sw.js cache v40. Lab note: background runs stop
+  synthetic suites unchanged; session 1 replay page changes 27 → 19. sw.js cache v40. **Sound past 30 minutes (2026-12-18, session 2):** the owner's 45-minute session arrived whole
+  (timeline and events to 45:23) but its sound stopped at 30:00: the Recorder's cap (`maxSeconds` 30 min, from 0.3.3,
+  when the session's sound lived only in memory). Tester sessions now `recorder.extend(TEST_SETTINGS.maxSound 2 h,
+  keepSound 30 min)`: after each save on the iPad `saveTape` calls `recorder.release(tape.heard)` and whole seconds
+  older than the last 30 minutes leave memory (`keptStart`, `keptStartTime`, `keptDuration`; `slice` counts from the
+  very start; Listen back, Check my notes and takes get the last 30 minutes); a `sound-full` event marks the cap. The App
+  Store app is unchanged (no tape: no extend). Test box 400 MB a session (2 h of sound is 230 MB plus pictures).
+  `pageTurner.recording()`; recorder-unit (+9), tester.cjs 4c (35 checks). sw.js cache v41. Lab note: background runs stop
   when this container is reclaimed a few minutes after a turn ends (two restarts on 2026-12-18): stay in the turn (sleep
   loops) while lab jobs run; and the lab engine copy must carry the NOTEMPO/TSCALE switches (engq lacked NOTEMPO, which
   made a run look 5 points worse).
@@ -1519,7 +1526,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v40`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v41`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.

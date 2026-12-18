@@ -26,4 +26,25 @@ for (const rate of [48000, 44100]) {
   for (let s = 0; s < 48000 * 3; s += 1024) rec.push(new Float32Array(1024).fill(0.1), 48000, s / 48000);
   check("stops at its limit", rec.length === 16000 && rec.full, String(rec.length));
 }
+{
+  // tester builds (2026-12-18): record past the 30-minute cap, keep only the last part in memory once saved elsewhere
+  const rec = new Recorder({ rate: 1000, maxSeconds: 10 });
+  const feed = (sec) => { for (let k = 0; k < sec; k++) { const b = new Float32Array(1000); b.fill(((rec.length / 1000) % 7) / 10); rec.push(b, 1000, 5 + rec.length / 1000); } };
+  rec.extend(40, 10);
+  feed(25);
+  check("extended: records past the old limit", Math.abs(rec.length - 25000) <= 2 && !rec.full, String(rec.length));
+  check("nothing let go before it is saved", rec.keptStart === 0 && rec.blocks.length >= 24);
+  const saved = rec.slice(0, rec.length);
+  rec.release(20000);
+  check("saved sound older than the window is let go (whole seconds)", rec.keptStart === 14000, String(rec.keptStart));
+  check("kept start time on the engine's clock", Math.abs(rec.keptStartTime - 19) < 0.01, String(rec.keptStartTime));
+  check("kept duration", Math.abs(rec.keptDuration - (rec.length - 14000) / 1000) < 1e-9, String(rec.keptDuration));
+  const late = rec.slice(14000, rec.length);
+  check("slice counts from the very start", late.length === saved.length - 14000 && late.every((v, i) => v === saved[14000 + i]));
+  check("samples() gives what is kept", rec.samples().length === rec.length - 14000);
+  rec.release(rec.length);
+  check("never lets go of the last window", rec.length - rec.keptStart >= 10000, String(rec.length - rec.keptStart));
+  feed(30);
+  check("stops at the extended limit", rec.full && rec.length === 40000, String(rec.length));
+}
 process.exit(fails ? 1 : 0);

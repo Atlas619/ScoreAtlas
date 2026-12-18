@@ -18,7 +18,7 @@ import fs from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import path from "node:path";
 
-export const TEST_LIMITS = { fileMB: 12, sessionMB: 250, totalMB: 2048, keepDays: 14, minKey: 12 };
+export const TEST_LIMITS = { fileMB: 12, sessionMB: 400, totalMB: 2048, keepDays: 14, minKey: 12 };
 const ID = /^[A-Za-z0-9-]{8,64}$/, NAME = /^[A-Za-z0-9._-]{1,80}$/;
 
 let dataDir = "/data";
