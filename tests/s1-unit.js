@@ -67,5 +67,8 @@ check("reanchor off: the start page still holds", r0.anchor && r0.anchor.page ==
 check("reanchor on: the hold moves with it", r1.anchor && r1.anchor.page === 3 && !r1.anchor.seen);
 check("every move says what made it", r1.lastMove && r1.lastMove.why === "notes-start");
 
+// the shipped defaults (2026-12-18): passages in another order and the moving hold on, the quiet rule off
+check("defaults: nearOrder 3, reanchor on, quiet off", FOLLOW_SETTINGS.notes.nearOrder === 3 && FOLLOW_SETTINGS.notes.reanchor === true && FOLLOW_SETTINGS.notes.quiet === 0);
+
 console.log(fails ? `${fails} FAILED` : "all pass");
 process.exit(fails ? 1 : 0);

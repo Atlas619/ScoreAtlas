@@ -48,6 +48,17 @@ Team into it, and their local copy then conflicts with our changes when they pul
   differently counts as a copy: K bars near-equal within R bars of each), `notes.quiet` (no note move after that many
   seconds of silence), `notes.reanchor` (a strong note start two or more pages from the start page moves
   that page's hold); session 1's replay: page changes in the first restart 8 → 4 with all three. `tests/s1-unit.js`.
+  **Shipped 2026-12-18: `nearOrder` 3 and `reanchor` on** (Listen for notes; `quiet` stays off: identical everywhere,
+  never acts). `copyFrameOnPage` tries the bar's own copies first, then copies a bar either side, then the passage rule
+  (tiers; without them a copy could land up to 3 bars off inside an exact repeat, snear-unit). The passage rule also links
+  bars a few apart inside one repeated passage, so a note move there is left to the tracker (notepage-unit checks it); a
+  stricter rule (the bar itself returning near the other place) was identical to off on the public set and the owner's
+  memos. Public by notes pooled over three seeds: practice right 80.51 → 80.96%, page 94.04 → 94.55% (every seed better);
+  run-throughs right 84.50 → 85.09, page 92.52 → 93.03 (6 better, none worse); by sound identical; owner memos a tie;
+  synthetic suites unchanged; session 1 replay page changes 27 → 19. sw.js cache v40. Lab note: background runs stop
+  when this container is reclaimed a few minutes after a turn ends (two restarts on 2026-12-18): stay in the turn (sleep
+  loops) while lab jobs run; and the lab engine copy must carry the NOTEMPO/TSCALE switches (engq lacked NOTEMPO, which
+  made a run look 5 points worse).
 - **ScoreAtlasDev (2026-12-17; not a release):** the owner asked for a second app on the iPad for test builds, next
   to the App Store app: "What I build with Xcode's Run button becomes ScoreAtlasDev. The App Store version stays exactly
   as it is when I archive and upload. Nothing about the dev version should ever end up in an App Store upload." Run
@@ -1508,7 +1519,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v39`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v40`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.

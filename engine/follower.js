@@ -126,15 +126,22 @@ export const FOLLOW_SETTINGS = {
     nearCopy: 0.7,
     // A passage that returns with its bars in another order or read a little differently (the owner's Schumann,
     // 2026-12-17: reading bars 321-325 return as 353, 350, 351 (60% alike), 352, 349) is a copy too: bars x and y count
-    // when, within nearOrder bars of each, nearPairs bars of one are near-equal to bars of the other (0: off)
-    nearOrder: 0,
+    // when, within nearOrder bars of each, nearPairs bars of one are near-equal to bars of the other (0: off).
+    // 3 (2026-12-18, with reanchor): public by notes pooled over three tempo seeds, practice right 80.51 -> 80.96%,
+    // page 94.04 -> 94.55% (every seed better; the Arabeske page +5 to +11, Liszt S145/1 +4 to +5; Beethoven 8-1 -2 to
+    // -3); run-throughs right 84.50 -> 85.09, page 92.52 -> 93.03 (6 better, none worse); by sound identical (practice and
+    // run-throughs); the owner's memos a tie (by notes one moment either way, by sound identical); synthetic suites
+    // unchanged; the owner's tester session 1 replayed: page changes 27 -> 19, in the first restart 8 -> 4
+    nearOrder: 3,
     nearPairs: 3,
     // A note match strong enough to start two or more pages from the page shown at the start (anchorMass) moves that
     // page's hold (the anchor) too, so the sound's check doesn't pull the follower back there (2026-12-17: started on
-    // page 19, playing page 21, pulled back to 19 and on to 23 in the first 25 s); false: off
-    reanchor: false,
+    // page 19, playing page 21, pulled back to 19 and on to 23 in the first 25 s); false: off. On with nearOrder 3
+    // (2026-12-18, measured together, see above; alone the owner's memos identical).
+    reanchor: true,
     // No note move after `quiet` seconds of silence, until the playing starts again (2026-12-17: the page changed twice
-    // after a minute of near-silence); 0: off
+    // after a minute of near-silence); 0: off. 2 measured (2026-12-18): identical on the public set and the owner's memos
+    // (never acts there), so off until a session shows it does something.
     quiet: 0,
     lag: 1, // seconds the notes arrive late, when the frames carry no time
     burstFor: 4, // seconds of faster listening after a restart, a jump or a page flip (see needsNotes)
@@ -1164,7 +1171,11 @@ export class Follower {
       return both / (A.length + B.length - both);
     };
     const R = this.cfg.notes.nearOrder || 0, K = this.cfg.notes.nearPairs || 3;
-    // the passages around x and y hold K bars near-equal to bars of the other (any order, each bar counted once)
+    // the passages around x and y hold K bars near-equal to bars of the other (any order, each bar counted once). This
+    // also links bars a few apart inside one repeated passage (bar 2 and the return's bar 7), so a note move there is
+    // left to the tracker, and a copy picked by copyFrameOnPage tries the bar's own copies first (tiers below).
+    // (A stricter rule, the bar itself returning near the other place, measured 2026-12-18: identical to off on the
+    // public set and the owner's memos, so it gave up the gain.)
     const passage = (x, y) => {
       if (!(R > 0) || Math.abs(x - y) <= 2 * R + 2) return false;
       const usedY = new Set();
@@ -1178,12 +1189,23 @@ export class Follower {
       const k = x < y ? x + ":" + y : y + ":" + x;
       let v = memo.get(k);
       if (v === undefined) {
-        v = Math.abs(x - y) > 2 && ((share(x, y) >= T && share(x - 1, y - 1) >= T) || passage(x, y));
+        v = Math.abs(x - y) > 2 && share(x, y) >= T && share(x - 1, y - 1) >= T;
         memo.set(k, v);
       }
       return v;
     };
-    return one(a, b) || (!direct && (one(a, b - 1) || one(a, b + 1)));
+    const inPassage = (x, y) => {
+      const k = "p" + (x < y ? x + ":" + y : y + ":" + x);
+      let v = memo.get(k);
+      if (v === undefined) memo.set(k, (v = passage(x, y)));
+      return v;
+    };
+    // direct: true, the bar itself only; "bar", also the bars beside it; false, the passage rule too; "passage": only the
+    // passage rule (copyFrameOnPage tries it last, so an exact or near copy of the bar itself
+    // wins and the follower lands on the corresponding bar, not a bar or two beside it)
+    if (direct === "passage") return inPassage(a, b);
+    const bar = one(a, b) || (direct !== true && (one(a, b - 1) || one(a, b + 1)));
+    return bar || (!direct && inPassage(a, b));
   }
 
   // Frames a and b are in bars that are written copies (sameAs) or near copies (nearCopy) of each other, more than a bar apart
@@ -1205,7 +1227,7 @@ export class Follower {
     while (a > L.startOf[frame] && ms[a - 1] === m) a--;
     while (b + 1 < ms.length && ms[b + 1] === m && L.startOf[b + 1] === L.startOf[frame]) b++;
     const share = (frame - a) / Math.max(1, b - a);
-    for (const direct of [true, false]) {
+    for (const direct of [true, "bar", "passage"]) {
       let best = null;
       for (let i = 0; i < ms.length; ) {
         let j = i;

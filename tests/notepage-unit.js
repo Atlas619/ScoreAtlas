@@ -40,12 +40,14 @@ const look = (fol, { status = "following", from = 14, to = 3, good = 0, flip = 0
   return moved;
 };
 // pageHold: bar 15 (page 2) -> bar 2 (page 1), not a copy of the place (bar 15 is a copy of bar 7, near copies reach
-// a bar either side)
-const H = { pageHold: 8, pageCopy: 0 };
+// a bar either side). The passage rule (nearOrder) is off here: it links bars a few apart inside a repeated passage, so
+// it would leave this move to the tracker (checked below)
+const H = { pageHold: 8, pageCopy: 0, nearOrder: 0 };
 check("pageHold: settled on this page (10 s), no note move to another page", look(make(H), { from: 14, to: 1, good: 10 }) === null);
 check("... not settled yet (3 s): the note move happens", look(make(H), { from: 14, to: 1, good: 3 }) === 1);
 check("... on the same page (bar 15 -> 10) it happens", look(make(H), { from: 14, to: 9, good: 10 }) === 9);
-check("pageHold off: it happens", look(make({ pageHold: 0, pageCopy: 0 }), { from: 14, to: 1, good: 10 }) === 1);
+check("pageHold off: it happens", look(make({ pageHold: 0, pageCopy: 0, nearOrder: 0 }), { from: 14, to: 1, good: 10 }) === 1);
+check("passage rule on (shipped, 2026-12-18): the move inside the repeated passage is left to the tracker", look(make({ pageHold: 0, pageCopy: 0 }), { from: 14, to: 1, good: 10 }) === null);
 // pageCopy, after a restart (searching): the notes say bar 4 (page 1); its copy on the page showing is bar 12
 const C = { pageHold: 0, pageCopy: 5 };
 check("pageCopy: settled, the copy on the page showing is taken (bar 12, not bar 4)", look(make(C), { status: "searching", to: 3, good: 6 }) === 11);
