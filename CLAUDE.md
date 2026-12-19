@@ -23,6 +23,24 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Markings recolored, resized and turned (2026-12-19, late night; web app live, iPad not uploaded):** the owner: "make
+  it so that you can edit the color and whatnot of markings, text, etc after placing them ... tilt these markings ... by
+  rotating them. Have there be alignment tools so that its easy to make them line up at each 90 degree angle. Make all
+  these changes and the ones we've done so far on the pen markings as well." The Move tool is now **Select**
+  (`data-tool="move"`): a tap picks any marking, pen and highlighter strokes included (`marks.selected`, `select`,
+  `deselect`, `onSelect`); the picked one shows a dashed outline turned with it, a round knob to turn it and a square
+  corner to resize it (`handleAt`, `geometry`, `decorate`); a panel beside it (`#markEdit`, app `placeMarkEdit`) changes
+  its color (inks, or highlighter colors for a highlight, and the wheel; `recolor`), its size (`#meSize`, `sizeTo`),
+  turns it a quarter turn either way (`turnBy`), **Straighten**s it onto the nearest right angle (`straighten`), changes a
+  note's words (Edit words; a tap on a note with Select no longer opens them at once), deletes it (`removeSelected`).
+  Angles `r` in degrees, clockwise: stamps, numbers and notes are drawn turned around their middle; strokes have their
+  points turned and scaled (and `w`, `z`, `r` kept). Turning lands on 0/90/180/270° within `SNAP` 7° (knob and two
+  fingers twisting; blue lines along the angle while it holds); moving lines a marking's middle up with another's
+  within 6 px (`alignMove`, blue line). Two fingers on a picked marking (or any note, stamp or number, as before) pinch
+  and twist it; on strokes only once picked (strokes cover the page). One Undo step per change. `MARKS_BUILD` 4. A
+  page turn or another tool lets go. `pageTurner.markHandles()` (tests). `tests/mark-transform.cjs` (42); mark-edit
+  updated (Edit words; a note's height now measured on the page's aspect); a11y and long-text show the panel. sw.js
+  cache v47.
 - **Twin fix and a movable Mark toolbar (2026-12-19, night; web app live, iPad not uploaded):** from tester sessions 5
   and 6 (the owner: "Yes, ship it" for a rule that only acts on far-apart repeats, judged on their Schumann recordings,
   since the public set never meets it). **`copyCont` 8** (follower `lastGood`, `contAlt`, in `soundMove` and
@@ -1617,7 +1635,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v46`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v47`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1736,6 +1754,9 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `NODE_PATH="$(npm root -g)" node tests/mark-dock.cjs`: the Mark toolbar dragged to each side, kept after a reload,
     the handle tapped round the sides, sliding aside while a stroke comes near it.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
+  - `NODE_PATH="$(npm root -g)" node tests/mark-transform.cjs`: Select a marking (stamp, number, note, pen line,
+    highlight): recolor, resize (corner, slider, two fingers), turn (quarter turns, knob, twisting, landing on right
+    angles), Straighten, line up while moving, Edit words, Delete, Undo, kept after a reload.
   - `NODE_PATH="$(npm root -g)" node tests/mark-hold.cjs`: marking while following holds the page; the pedal still turns;
     after Done, pages turn again.
   - `node tests/devapp-unit.js`: ScoreAtlasDev (Run builds) next to the App Store app (Archive builds stay ScoreAtlas).

@@ -93,18 +93,20 @@ const ORIGIN = 'http://localhost:8765';
   check('Undo brings the old words back', notes.length === 1 && notes[0].s === 'breathe here');
   note = notes[0];
   // the box a note fills on the page (as marks.js measures it): its middle stays put when pinched
-  const mid = (n) => { const w = 0.011 * (n.z || 1) * n.s.length; return [n.x + w / 2, n.y + 0.012 * (n.z || 1)]; };
+  const A = u.h / u.w; // the page's height for its width (a note's height is measured in widths)
+  const mid = (n) => { const w = 0.011 * (n.z || 1) * n.s.length; return [n.x + w / 2, n.y + (0.012 * (n.z || 1)) / A]; };
   const m0 = mid(note);
   await pinch(u.x + m0[0] * u.w, u.y + m0[1] * u.h, 60, 120, 41);
   const big = (await allMarks()).find((s) => s.t === 'note');
   const m1 = mid(big);
   check('a pinch around the note makes it twice as big', Math.abs(big.z / (note.z || 1) - 2) < 0.05, `${(big.z / (note.z || 1)).toFixed(2)}x`);
   check('... keeping its middle in place', Math.hypot((m1[0] - m0[0]) * u.w, (m1[1] - m0[1]) * u.h) < 2);
-  // Move: a tap on the note opens it too; Delete removes it, Undo brings it back
+  // Select: a tap on the note picks it, and Edit words opens them; Delete removes it, Undo brings it back
   await page.click('[data-tool="move"]');
   await page.mouse.click(u.x + m1[0] * u.w, u.y + m1[1] * u.h);
+  await page.click('#meWords');
   await page.waitForSelector('#noteInput:not([hidden])');
-  check('a tap on the note with Move opens its words', (await page.inputValue('#noteText')) === 'breathe here');
+  check('a tap on the note with Select, then Edit words, opens its words', (await page.inputValue('#noteText')) === 'breathe here');
   await page.click('#noteDelete');
   check('Delete removes the note', !(await allMarks()).some((s) => s.t === 'note') && !(await page.isVisible('#noteInput')));
   await page.click('#markUndo');

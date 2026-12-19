@@ -55,7 +55,7 @@ const reader = new Reader({
 const PDFJS = new URL("./vendor/pdfjs/", import.meta.url).href;
 // Right after an update, the browser may hand over a mix of new and old files (it may reuse a file for a few
 // minutes): if so, forget the kept copies and load again, once
-if (marksModule.MARKS_BUILD !== 3) {
+if (marksModule.MARKS_BUILD !== 4) {
   let tried = false;
   try { tried = sessionStorage.getItem("pt-reloaded") === "1"; sessionStorage.setItem("pt-reloaded", "1"); } catch {}
   if (!tried) {
@@ -372,6 +372,7 @@ async function show(n, opts = {}) {
   const before = state.page;
   state.page = Math.max(1, Math.min(state.count, n));
   const newPage = state.page !== before;
+  if (newPage && marks.selected) marks.deselect(); // a picked marking is let go when the page turns
   const two = isTwoUp();
   view.half = !!opts.half && !two && state.page < state.count;
   updateCounter();
@@ -895,6 +896,14 @@ window.pageTurner = {
   get notecheck() { return lastReport && lastReport.notecheck ? { checked: lastReport.notecheck.checked, missed: lastReport.notecheck.missed, wrong: lastReport.notecheck.wrong } : null; },
   get setlist() { return setlist ? { name: setlist.list.name, index: setlist.index, count: setlist.list.items.length } : null; },
   marks: () => marks.data(),
+  // the picked marking's handles on the screen (tests): { page, center, turn, size } in client pixels, or null
+  markHandles: () => {
+    const sel = marks.selected, c = sel && marks.layers.get(sel.page);
+    if (!c || !c.isConnected) return null;
+    const r = c.getBoundingClientRect(), k = c.crop, sx = r.width / (k.x1 - k.x0), sy = r.height / (k.y1 - k.y0);
+    const g = marks.geometry(sel.s, sx, sy, 1), at = (p) => ({ x: r.left + p[0] - k.x0 * sx, y: r.top + p[1] - k.y0 * sy });
+    return { page: sel.page, center: at(g.c), turn: at(g.handle), size: at(g.corner), guides: marks.guides.length };
+  },
   get key() { return state.key; },
   get hands() { return hands; },
   get partner() { return partnerOn(); }, // With a partner chosen for this piece
@@ -2824,9 +2833,10 @@ function setMarkMode(on) {
   }
   markBar.hidden = !on;
   markBar.classList.remove("dodge");
+  if (!on) marks.deselect();
   document.body.classList.toggle("marking", on);
   markBtn.setAttribute("aria-pressed", String(on));
-  if (on) { closePanels(); toast(mode === "follow" ? "Marking: the page stays put while you write. Tap Done to go on following from this page." : "Marking: write with the Pencil or a finger, pinch to zoom, Move to drag a marking. Drag the toolbar's handle to move it. Tap Done when finished.", 3000); }
+  if (on) { closePanels(); toast(mode === "follow" ? "Marking: the page stays put while you write. Tap Done to go on following from this page." : "Marking: write with the Pencil or a finger, pinch to zoom, Select to move, turn, resize or recolor a marking. Drag the toolbar's handle to move it. Tap Done when finished.", 3000); }
   else if (!$("noteInput").hidden) closeNoteInput();
 }
 markBtn.addEventListener("click", () => { setMarkMode(!marks.markMode); backToMusic(); });
@@ -2908,6 +2918,7 @@ try { Object.assign(pen, JSON.parse(localStorage.getItem("pt-pen") || "{}")); } 
 const savePen = () => { try { localStorage.setItem("pt-pen", JSON.stringify({ color: pen.color, size: pen.size, hl: marks.hlColor, tool: marks.tool.kind, stamp: marks.stamp })); } catch {} };
 function pickTool(kind) {
   marks.tool = { kind, color: pen.color };
+  if (kind !== "move") marks.deselect();
   for (const b of markBar.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", String(b.dataset.tool === kind));
   $("inkRow").hidden = !["pen", "text", "stamp", "finger"].includes(kind);
   $("hlRow").hidden = kind !== "highlight";
@@ -2916,7 +2927,7 @@ function pickTool(kind) {
   $("sizeWrap").hidden = kind === "erase" || kind === "move";
   $("markHint").hidden = kind !== "erase" && kind !== "move";
   $("markHint").textContent = kind === "move"
-    ? "Drag a marking to move it. Pinch to zoom; with one finger, move around the zoomed page."
+    ? "Touch a marking to pick it: drag it, turn it by its round knob, resize it by its square one or with two fingers, and change its color below. Pinch elsewhere to zoom."
     : "Touch a marking to remove it.";
   drawPenChoice();
   savePen();
@@ -3013,6 +3024,99 @@ $("noteDelete").addEventListener("click", () => { const n = notePlace; if (n && 
 $("noteCancel").addEventListener("click", closeNoteInput);
 $("noteText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("noteOk").click(); } e.stopPropagation(); });
 for (const ev of ["pointerdown", "pointerup", "click"]) $("noteInput").addEventListener(ev, (e) => e.stopPropagation());
+// The panel beside a picked marking (Select): its color, size, quarter turns, Straighten, words, Delete
+const markEdit = $("markEdit");
+let meFor = null; // the marking the panel was filled for
+function placeMarkEdit() {
+  const sel = marks.selected;
+  const rect = sel && marks.markMode && marks.tool.kind === "move" && !marks.active && !marks.resizing ? marks.selectionRect() : null;
+  if (!rect) { markEdit.hidden = true; meFor = null; return; }
+  if (meFor !== sel.s) fillMarkEdit(sel.s);
+  markEdit.hidden = false;
+  showMarkEditValues(sel.s);
+  const r = stand.getBoundingClientRect(), w = markEdit.offsetWidth, h = markEdit.offsetHeight;
+  const cx = (rect.left + rect.right) / 2 - r.left;
+  let top = rect.bottom - r.top + 12; // below the marking, or above it if it doesn't fit below
+  if (top + h > r.height - 8) top = rect.top - r.top - h - 12;
+  markEdit.style.left = `${Math.max(8, Math.min(r.width - w - 8, cx - w / 2))}px`;
+  markEdit.style.top = `${Math.max(8, Math.min(r.height - h - 8, top))}px`;
+}
+function fillMarkEdit(s) {
+  meFor = s;
+  const row = $("meColors"), hl = s.t === "hl";
+  row.textContent = "";
+  const choices = hl
+    ? [["#ffd200", "Yellow"], ["#7ed957", "Green"], ["#ff7eb6", "Pink"], ["#6ec6ff", "Light blue"]]
+    : [[INKS.black, "Black"], [INKS.red, "Red"], [INKS.blue, "Blue"]];
+  for (const [c, name] of choices) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "swatch";
+    b.dataset.c = c;
+    b.setAttribute("aria-label", name);
+    const dot = document.createElement("i");
+    dot.style.background = c;
+    b.append(dot);
+    b.addEventListener("click", () => marks.recolor(c));
+    row.append(b);
+  }
+  const wheel = document.createElement("label");
+  wheel.className = "swatch wheel";
+  const input = document.createElement("input");
+  input.type = "color";
+  input.setAttribute("aria-label", "Any color for the marking");
+  wheel.append(input, document.createElement("i"));
+  let from = null;
+  input.addEventListener("input", () => { // shown live while choosing; one Undo step when chosen
+    const sel = marks.selected;
+    if (!sel) return;
+    if (from === null) from = sel.s.c;
+    sel.s.c = input.value;
+    marks.draw(sel.page);
+    showMarkEditValues(sel.s);
+  });
+  input.addEventListener("change", () => {
+    const sel = marks.selected;
+    if (!sel) return;
+    if (from !== null) sel.s.c = from;
+    from = null;
+    marks.recolor(input.value);
+  });
+  row.append(wheel);
+  $("meWords").hidden = s.t !== "note";
+}
+function showMarkEditValues(s) {
+  const swatches = [...$("meColors").querySelectorAll("[data-c]")];
+  const custom = !swatches.some((b) => b.dataset.c === s.c);
+  for (const b of swatches) b.setAttribute("aria-pressed", String(b.dataset.c === s.c));
+  const wheel = $("meColors").querySelector(".wheel");
+  if (wheel) {
+    wheel.dataset.on = String(custom);
+    wheel.querySelector("i").style.background = custom ? s.c : "";
+    if (/^#[0-9a-f]{6}$/i.test(s.c || "")) wheel.querySelector("input").value = s.c;
+  }
+  markEdit.querySelector(".size-dot").style.background = s.c || "";
+  $("meSize").value = String(s.z || 1);
+  const deg = Math.round((((s.r || 0) % 360) + 360) % 360);
+  $("meAngle").textContent = `${deg}°`;
+  $("meStraight").disabled = deg % 90 === 0;
+}
+marks.onSelect = () => placeMarkEdit();
+$("meSize").addEventListener("input", (e) => { marks.sizeTo(Number(e.target.value)); markEdit.style.opacity = "0.6"; });
+$("meSize").addEventListener("change", (e) => { marks.sizeTo(Number(e.target.value), true); markEdit.style.opacity = ""; placeMarkEdit(); });
+$("meLeft").addEventListener("click", () => marks.turnBy(-90));
+$("meRight").addEventListener("click", () => marks.turnBy(90));
+$("meStraight").addEventListener("click", () => marks.straighten());
+$("meDelete").addEventListener("click", () => marks.removeSelected());
+$("meWords").addEventListener("click", () => {
+  const sel = marks.selected, rect = marks.selectionRect();
+  if (!sel || sel.s.t !== "note" || !rect) return;
+  const note = sel.s, page = sel.page;
+  marks.deselect();
+  marks.onText(page, note.x, note.y, rect.left, rect.bottom + 8, note);
+});
+for (const ev of ["pointerdown", "pointerup", "click"]) markEdit.addEventListener(ev, (e) => e.stopPropagation());
+window.addEventListener("resize", () => { if (marks.selected) placeMarkEdit(); });
 marks.size = pen.size;
 try { const saved = JSON.parse(localStorage.getItem("pt-pen") || "{}"); if (saved.hl) marks.hlColor = saved.hl; if (saved.stamp) marks.stamp = saved.stamp; } catch {}
 $("markClear").addEventListener("click", (e) => {
@@ -4561,6 +4665,7 @@ function applyZoom() {
   $("zoomChip").hidden = !on;
   $("zoomText").textContent = `${Math.round(zoom.z * 100)}%`;
   pager?.update();
+  if (marks.selected) placeMarkEdit();
 }
 // keep the zoomed music covering the screen (no empty space past its edges)
 function clampZoom() {
@@ -4599,7 +4704,7 @@ function resetZoom() { zoom.z = 1; zoom.x = 0; zoom.y = 0; applyZoom(); sharpenL
 $("zoomReset").addEventListener("click", () => { resetZoom(); backToMusic(); });
 const touches = new Map();
 let pinch = null, panning = null;
-const isControl = (e) => e.target.closest && e.target.closest("button, input, label, textarea, select, .floatbar, .unlock, .modebar, .note-input, .pager");
+const isControl = (e) => e.target.closest && e.target.closest("button, input, label, textarea, select, .floatbar, .unlock, .modebar, .note-input, .mark-edit, .pager");
 stand.addEventListener("pointerdown", (e) => {
   if (isControl(e) || e.pointerType === "pen") return; // the Pencil writes; fingers zoom
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -4607,9 +4712,9 @@ stand.addEventListener("pointerdown", (e) => {
     const [a, b] = [...touches.values()];
     marks.cancelActive(); // in Mark mode the first finger may have begun a stroke: it was the start of a pinch
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, from: { z: zoom.z, x: zoom.x, y: zoom.y, fx: (a.x + b.x) / 2, fy: (a.y + b.y) / 2 } };
-    // in Mark mode, two fingers around (or one on) a text note, stamp or finger number make it bigger or smaller
+    // in Mark mode, two fingers around (or one on) a text note, stamp, finger number or a picked stroke resize and turn it
     const item = marks.markMode && $("noteInput").hidden && (marks.sizedAt((a.x + b.x) / 2, (a.y + b.y) / 2) || marks.sizedAt(a.x, a.y));
-    if (item) { pinch.resize = true; marks.startResize(item); }
+    if (item) { pinch.resize = true; pinch.a0 = Math.atan2(b.y - a.y, b.x - a.x); marks.startResize(item); }
     down = null; // not a tap or a swipe
     panning = null;
   } else if (touches.size === 1 && zoom.z > 1.01 && !locked && (!marks.markMode || marks.tool.kind === "move")) {
@@ -4622,7 +4727,9 @@ stand.addEventListener("pointermove", (e) => {
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && pinch.resize && touches.size >= 2) {
     const [a, b] = [...touches.values()];
-    marks.resizeTo(Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+    let turn = ((Math.atan2(b.y - a.y, b.x - a.x) - pinch.a0) * 180) / Math.PI; // two fingers twisting turn it too
+    turn = ((turn + 540) % 360) - 180;
+    marks.resizeTo(Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, Math.abs(turn) < 2 ? 0 : turn);
   } else if (pinch && touches.size >= 2) {
     const [a, b] = [...touches.values()];
     zoomTo(pinch.from.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), (a.x + b.x) / 2, (a.y + b.y) / 2, pinch.from);
@@ -4652,7 +4759,7 @@ stand.addEventListener("wheel", (e) => {
 let down = null;
 stand.addEventListener("pointerdown", (e) => {
   if (e.button > 0 || locked) return;
-  if (e.target.closest && e.target.closest("button, input, label, .markbar, .replaybar, .unlock, .modebar, .pager")) { down = null; return; } // controls over the music
+  if (e.target.closest && e.target.closest("button, input, label, .markbar, .mark-edit, .replaybar, .unlock, .modebar, .pager")) { down = null; return; } // controls over the music
   if (pinch || touches.size > 1) { down = null; return; } // two fingers: a pinch
   down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
   // press and hold a bar: "I'm here" (not while marking, picking a loop, or zoomed in and moving the page)

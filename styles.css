@@ -520,6 +520,20 @@ a.btn { text-decoration: none; }
 }
 .note-input textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; resize: vertical; min-height: 56px; }
 .note-input .actions { justify-content: flex-end; }
+/* the panel beside a picked marking: its color, size and angle */
+.mark-edit {
+  position: absolute; z-index: 7; display: grid; gap: 6px; padding: 8px 10px; max-width: calc(100% - 16px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--panel-shadow);
+  transition: opacity .12s;
+}
+.mark-edit .me-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mark-edit .colors { gap: 2px; }
+.mark-edit .me-size { display: flex; align-items: center; gap: 8px; flex: 1 1 120px; min-width: 120px; }
+.mark-edit .me-size input { flex: 1; min-width: 0; accent-color: var(--brass, #8a6a1f); }
+.mark-edit .me-size .size-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); flex: none; }
+.mark-edit .me-angle { font: 600 13px/1 "IBM Plex Mono", ui-monospace, monospace; color: var(--muted); min-width: 3.2em; text-align: center; }
+.mark-edit .me-delete { margin-left: auto; color: var(--rec); }
+.mark-edit #meStraight { display: inline-flex; align-items: center; gap: 4px; }
 .note-input .note-delete { margin-right: auto; color: var(--rec); }
 @media (max-width: 700px) { .tool-btn .tl { display: none; } .tool-btn { min-width: 44px; min-height: 44px; } }
 

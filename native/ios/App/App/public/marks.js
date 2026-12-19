@@ -5,7 +5,7 @@
 // While the Pencil is writing, touches from the hand resting on the screen are ignored (they don't turn the page).
 
 // Bumped when the markings change in a way app.js depends on (app.js checks it: mixed old and new files reload)
-export const MARKS_BUILD = 3;
+export const MARKS_BUILD = 4;
 
 export const INKS = { black: "#1a1d21", red: "#c62828", blue: "#1f5fc4" };
 export const HIGHLIGHTS = { yellow: "#ffd200", green: "#7ed957", pink: "#ff7eb6", blue: "#6ec6ff" };
@@ -15,6 +15,17 @@ export const washOf = (hex, a = 0.36) => {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
   return m ? `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${a})` : HIGHLIGHT;
 };
+
+// Turning markings: angles in degrees, clockwise; a turn within SNAP degrees of a right angle (0, 90, 180, 270) lands on it
+export const SNAP = 7;
+const clone = (o) => JSON.parse(JSON.stringify(o));
+// a copy of what a change may touch (for Undo; angle and size written even when the marking has none yet)
+const snapshot = (s) => ({ ...clone(s), r: s.r || 0, z: s.z || 1 });
+const restore = (s, from) => Object.assign(s, clone(from));
+const norm = (d) => { d %= 360; if (d > 180) d -= 360; if (d <= -180) d += 360; return Math.round(d * 100) / 100; };
+// the right angle a turn snaps to, or null
+export const snapAngle = (d, within = SNAP) => { const n = Math.round(d / 90) * 90; return Math.abs(d - n) <= within ? norm(n) : null; };
+const isStroke = (s) => !!s.p;
 
 // Stamps: what each one is called (for buttons and reading aloud)
 export const STAMPS = [
@@ -117,7 +128,10 @@ export class Marks {
     this.stamp = "mf";
     this.size = 1; // stroke size, 0.3 to 3 (1 is the usual pen)
     this.onText = null; // (page, x, y, clientX, clientY, note): the page asks for the words of a text note there (note: one to change)
-    this.resizing = null; // a text note, stamp or finger number being pinched bigger or smaller
+    this.resizing = null; // a marking being pinched, turned or resized by a handle ({ page, s, from, mid, A })
+    this.selected = null; // the marking picked with Select ({ page, s }): handles to turn and resize it, a panel to edit it
+    this.onSelect = null; // (selected or null): the selection appeared, changed or went
+    this.guides = []; // alignment lines shown while moving or turning ({ x } or { y } page fractions, or { angle })
     this.markMode = false; // fingers draw too
     this.undoStack = [];
     this.save = save;
@@ -163,6 +177,7 @@ export class Marks {
     c.dataset.page = String(page);
     this.layers.set(page, c);
     this.draw(page);
+    if (this.selected && this.selected.page === page && this.onSelect) setTimeout(() => this.onSelect && this.onSelect(this.selected), 0); // drawn again: the panel follows
     return c;
   }
 
@@ -171,6 +186,17 @@ export class Marks {
     if (!c) return;
     c.getContext("2d").clearRect(0, 0, c.width, c.height);
     for (const s of this.pages[page] || []) this.paintOn(c, s);
+    const t = this.resizing, sel = this.selected;
+    if (t && t.page === page) this.decorate(c, t.s, true);
+    else if (sel && sel.page === page && this.markMode) this.decorate(c, sel.s, this.tool.kind === "move");
+  }
+
+  // how much taller than wide a page is (from its layer on screen; a US letter page if not shown)
+  aspect(page) {
+    const c = this.layers.get(page);
+    if (!c || !c.width) return 1.294;
+    const k = c.crop;
+    return (c.height / (k.y1 - k.y0)) / (c.width / (k.x1 - k.x0));
   }
 
   // paint a stroke on a layer, through the layer's crop
@@ -190,6 +216,12 @@ export class Marks {
 
   paint(ctx, s, W, H) {
     ctx.save();
+    if (!isStroke(s) && s.r) { // a turned stamp, number or note: turned around its middle
+      const [cx, cy] = this.center(s, H / W);
+      ctx.translate(cx * W, cy * H);
+      ctx.rotate((s.r * Math.PI) / 180);
+      ctx.translate(-cx * W, -cy * H);
+    }
     if (s.t === "stamp") {
       drawStamp(ctx, s.k, s.x * W, s.y * H, 0.022 * W * (s.z || 1), s.c);
     } else if (s.t === "note") {
@@ -255,14 +287,29 @@ export class Marks {
       const scale = { x: r.width / (k.x1 - k.x0), y: r.height / (k.y1 - k.y0) }; // screen pixels per page fraction
       const [x, y, p] = at(e);
       const kind = this.tool.kind;
-      // Move: drag the marking under the finger or Pencil (on an empty spot, the page moves instead, when zoomed in)
+      // Select: the picked marking's knobs turn or resize it; a marking under the finger or Pencil is picked and can be
+      // dragged; an empty spot lets go of it (and the page moves instead, when zoomed in)
       if (kind === "move") {
+        const handle = this.handleAt(page, x, y, scale);
+        if (handle) {
+          swallow(e);
+          try { root.setPointerCapture(e.pointerId); } catch {}
+          const sel = this.selected;
+          this.startResize(sel);
+          const m = this.resizing.mid;
+          this.active = { id: e.pointerId, page, c, r: scale, at, handle, s: sel.s, m, a0: Math.atan2((y - m[1]) * scale.y, (x - m[0]) * scale.x), d0: Math.max(4, Math.hypot((x - m[0]) * scale.x, (y - m[1]) * scale.y)) };
+          if (this.onSelect) this.onSelect(null);
+          return;
+        }
         const hit = this.hitAt(page, x, y, scale);
-        if (!hit) { this.active = null; return; } // not ours: the music stand handles it
+        if (!hit) { this.active = null; this.deselect(); return; } // not ours: the music stand handles it
         swallow(e);
         try { root.setPointerCapture(e.pointerId); } catch {}
-        this.active = { id: e.pointerId, page, c, r: scale, at, move: hit, from: JSON.parse(JSON.stringify(hit)), start: [x, y], last: [x, y] };
-        this.drawWith(page, null, hit);
+        this.active = { id: e.pointerId, page, c, r: scale, at, move: hit, from: snapshot(hit), start: [x, y], last: [x, y] };
+        const was = this.selected;
+        this.selected = { page, s: hit };
+        if (was && was.page !== page) this.draw(was.page);
+        this.draw(page);
         return;
       }
       swallow(e);
@@ -284,11 +331,20 @@ export class Marks {
       swallow(e);
       if (e.pointerType === "pen") this.lastPen = performance.now();
       if (a.tap) return;
+      if (a.handle) {
+        const [x, y] = a.at(e), m = a.m, dx = (x - m[0]) * a.r.x, dy = (y - m[1]) * a.r.y;
+        if (a.handle === "turn") this.resizeTo(1, ((Math.atan2(dy, dx) - a.a0) * 180) / Math.PI);
+        else this.resizeTo(Math.hypot(dx, dy) / a.d0, 0);
+        return;
+      }
       if (a.move) {
         const [x, y] = a.at(e);
-        this.shift(a.move, x - a.last[0], y - a.last[1]);
+        if (!a.moving && Math.hypot((x - a.start[0]) * a.r.x, (y - a.start[1]) * a.r.y) > 3 && this.onSelect) { a.moving = true; this.onSelect(null); }
         a.last = [x, y];
-        this.drawWith(a.page, null, a.move);
+        restore(a.move, a.from);
+        const [ddx, ddy] = this.alignMove(a.page, a.move, x - a.start[0], y - a.start[1], a.r);
+        this.shift(a.move, ddx, ddy);
+        this.draw(a.page);
         return;
       }
       const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
@@ -317,12 +373,13 @@ export class Marks {
         else if (this.onText) this.onText(a.page, t.x, t.y, t.cx, t.cy, this.hitAt(a.page, t.x, t.y, a.r, (s) => s.t === "note"));
         return;
       }
+      if (a.handle) { this.endResize(); return; }
       if (a.move) {
         const moved = Math.hypot((a.last[0] - a.start[0]) * a.r.x, (a.last[1] - a.start[1]) * a.r.y) > 1;
         if (moved) { this.undoStack.push({ page: a.page, moved: a.move, from: a.from }); this.changed(); }
-        this.draw(a.page);
-        // a tap on a text note with Move: change its words
-        if (!moved && a.move.t === "note" && this.onText && e.type !== "pointercancel") this.onText(a.page, a.move.x, a.move.y, e.clientX, e.clientY, a.move);
+        else restore(a.move, a.from);
+        this.guides = [];
+        this.select(a.page, a.move); // picked: its panel shows (change its color, size, angle, words)
         return;
       }
       if (this.tool.kind === "erase") {
@@ -336,58 +393,246 @@ export class Marks {
   }
 
   // the page as it will look with a stroke still being drawn (for the highlighter, drawn whole each time), or with a
-  // marking being moved outlined
+  // marking outlined (a text note whose words are being changed)
   drawWith(page, stroke, picked = null) {
     this.draw(page);
     const c = this.layers.get(page);
     if (!c) return;
     if (stroke) this.paintOn(c, stroke);
-    if (picked) {
-      const b = this.bounds(picked), k = c.crop, ctx = c.getContext("2d");
-      const W = c.width / (k.x1 - k.x0), H = c.height / (k.y1 - k.y0), pad = 6 * (window.devicePixelRatio || 1);
-      ctx.save();
-      ctx.translate(-k.x0 * W, -k.y0 * H);
-      ctx.strokeStyle = "#8a6a1f";
-      ctx.lineWidth = 1.5 * (window.devicePixelRatio || 1);
-      ctx.setLineDash([6, 4]);
-      ctx.strokeRect(b.x0 * W - pad, b.y0 * H - pad, (b.x1 - b.x0) * W + 2 * pad, (b.y1 - b.y0) * H + 2 * pad);
-      ctx.restore();
-    }
+    if (picked) this.decorate(c, picked, false);
   }
 
-  // a marking's box on the page (page fractions; roughly, for text and stamps)
-  bounds(s) {
-    if (s.p) {
+  // the marking's box before turning (page fractions; roughly, for text and stamps). A: page height / width
+  rawBox(s, A = 1.294) {
+    if (isStroke(s)) {
       let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
       for (let i = 0; i < s.p.length; i += 3) { x0 = Math.min(x0, s.p[i]); x1 = Math.max(x1, s.p[i]); y0 = Math.min(y0, s.p[i + 1]); y1 = Math.max(y1, s.p[i + 1]); }
       const h = (s.w || 0) / 2;
-      return { x0: x0 - h, y0: y0 - h, x1: x1 + h, y1: y1 + h };
+      return { x0: x0 - h, y0: y0 - h / A, x1: x1 + h, y1: y1 + h / A };
     }
     const z = s.z || 1;
     if (s.t === "note") {
       const lines = String(s.s).split("\n"), w = 0.011 * z * Math.max(...lines.map((l) => l.length));
-      return { x0: s.x, y0: s.y, x1: s.x + w, y1: s.y + 0.024 * z * lines.length };
+      return { x0: s.x, y0: s.y, x1: s.x + w, y1: s.y + (0.024 * z * lines.length) / A };
     }
     const r = s.t === "stamp" ? 0.03 * z : 0.016 * Math.sqrt(z);
     return { x0: s.x - r, y0: s.y - r * 0.8, x1: s.x + r, y1: s.y + r * 0.8 };
   }
 
-  // the topmost marking at (x, y) on a page, within a finger's width (scale: screen pixels per page fraction)
+  // the point a marking turns and grows around
+  center(s, A = 1.294) {
+    if (!isStroke(s) && s.t !== "note") return [s.x, s.y];
+    const b = this.rawBox(s, A);
+    return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+  }
+
+  // a point turned by deg around (cx, cy), on a page A times taller than wide (page fractions)
+  static turnPoint(x, y, cx, cy, deg, A) {
+    const t = (deg * Math.PI) / 180, X = x - cx, Y = (y - cy) * A;
+    return [cx + X * Math.cos(t) - Y * Math.sin(t), cy + (X * Math.sin(t) + Y * Math.cos(t)) / A];
+  }
+
+  // a marking's box on the page, turned (page fractions)
+  bounds(s, A = 1.294) {
+    const b = this.rawBox(s, A);
+    if (isStroke(s) || !s.r) return b;
+    const [cx, cy] = this.center(s, A);
+    const pts = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].map(([x, y]) => Marks.turnPoint(x, y, cx, cy, s.r, A));
+    return { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) };
+  }
+
+  // the outline of a picked marking, its handles and the alignment lines, in units of sx, sy per page fraction
+  // (u: those units per screen pixel): { c, corners, handle, corner, r }
+  geometry(s, sx, sy, u = 1) {
+    const A = sy / sx, b = this.rawBox(s, A), [cx, cy] = this.center(s, A);
+    const r = isStroke(s) ? 0 : s.r || 0, t = (r * Math.PI) / 180, co = Math.cos(t), si = Math.sin(t);
+    const c = [cx * sx, cy * sy];
+    const hw = ((b.x1 - b.x0) * sx) / 2 + 7 * u, hh = ((b.y1 - b.y0) * sy) / 2 + 7 * u;
+    const ox = ((b.x0 + b.x1) / 2 - cx) * sx, oy = ((b.y0 + b.y1) / 2 - cy) * sy; // box middle off the turning point
+    const at = (lx, ly) => [c[0] + (lx + ox) * co - (ly + oy) * si, c[1] + (lx + ox) * si + (ly + oy) * co];
+    const corners = [at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)];
+    return { c, corners, top: at(0, -hh), handle: at(0, -hh - 28 * u), corner: corners[2], r };
+  }
+
+  // draw the dashed outline (with handles to turn and resize when `handles`) and any alignment lines on a layer
+  decorate(c, s, handles) {
+    const k = c.crop, ctx = c.getContext("2d");
+    const W = c.width / (k.x1 - k.x0), H = c.height / (k.y1 - k.y0), dpr = c.width / (parseFloat(c.style.width) || c.width);
+    const g = this.geometry(s, W, H, dpr), brass = "#8a6a1f";
+    ctx.save();
+    ctx.translate(-k.x0 * W, -k.y0 * H);
+    ctx.lineWidth = 1.5 * dpr;
+    for (const l of this.guides) { // alignment lines across the page
+      ctx.strokeStyle = "rgba(31, 138, 208, 0.85)";
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.beginPath();
+      if (l.x !== undefined) { ctx.moveTo(l.x * W, 0); ctx.lineTo(l.x * W, H); }
+      if (l.y !== undefined) { ctx.moveTo(0, l.y * H); ctx.lineTo(W, l.y * H); }
+      if (l.angle !== undefined) { // a right angle reached while turning: a line through the marking along it
+        const t = (l.angle * Math.PI) / 180, R = Math.max(W, H);
+        ctx.moveTo(g.c[0] - Math.cos(t) * R, g.c[1] - Math.sin(t) * R);
+        ctx.lineTo(g.c[0] + Math.cos(t) * R, g.c[1] + Math.sin(t) * R);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = brass;
+    ctx.setLineDash([6 * dpr, 4 * dpr]);
+    ctx.beginPath();
+    g.corners.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.stroke();
+    if (handles) {
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(...g.top); ctx.lineTo(...g.handle); ctx.stroke();
+      const knob = (x, y, square) => {
+        ctx.fillStyle = "#fffdf8";
+        ctx.strokeStyle = brass;
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath();
+        if (square) ctx.rect(x - 6 * dpr, y - 6 * dpr, 12 * dpr, 12 * dpr);
+        else ctx.arc(x, y, 7.5 * dpr, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      };
+      knob(...g.handle, false);
+      knob(...g.corner, true);
+      if (this.resizing && this.resizing.turning) { // the angle, beside the turning handle
+        const deg = Math.round(((s.r || 0) % 360 + 360) % 360);
+        ctx.font = `700 ${Math.round(12 * dpr)}px "Atkinson Hyperlegible", Arial, sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = brass;
+        ctx.fillText(`${deg}°`, g.handle[0] + 12 * dpr, g.handle[1]);
+      }
+    }
+    ctx.restore();
+  }
+
+  // inside (or within reach of) a marking's turned box? (screen pixels from page fractions by scale)
+  nearBox(s, x, y, scale, reach) {
+    const A = scale.y / scale.x, b = this.rawBox(s, A);
+    if (!isStroke(s) && s.r) { const [cx, cy] = this.center(s, A); [x, y] = Marks.turnPoint(x, y, cx, cy, -s.r, A); }
+    const dx = Math.max(b.x0 - x, 0, x - b.x1) * scale.x, dy = Math.max(b.y0 - y, 0, y - b.y1) * scale.y;
+    return Math.hypot(dx, dy) < reach;
+  }
+
+  // the topmost marking at (x, y) on a page, within a finger's width (scale: screen pixels per page fraction);
+  // the picked marking first, anywhere in its box
   hitAt(page, x, y, scale, which = null) {
     const list = this.pages[page] || [];
-    const reach = 16;
+    const reach = 16, sel = this.selected;
+    if (sel && sel.page === page && list.includes(sel.s) && (!which || which(sel.s)) && this.nearBox(sel.s, x, y, scale, reach)) return sel.s;
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i];
       if (which && !which(s)) continue;
-      if (s.p) {
+      if (isStroke(s)) {
         for (let j = 0; j < s.p.length; j += 3) if (Math.hypot((s.p[j] - x) * scale.x, (s.p[j + 1] - y) * scale.y) < reach + (s.t === "hl" ? 10 : 2)) return s;
         continue;
       }
-      const b = this.bounds(s);
-      const dx = Math.max(b.x0 - x, 0, x - b.x1) * scale.x, dy = Math.max(b.y0 - y, 0, y - b.y1) * scale.y;
-      if (Math.hypot(dx, dy) < reach) return s;
+      if (this.nearBox(s, x, y, scale, reach)) return s;
     }
     return null;
+  }
+
+  // the picked marking's turning knob or resizing corner under (x, y): "turn", "size" or null
+  handleAt(page, x, y, scale) {
+    const sel = this.selected;
+    if (!sel || sel.page !== page || this.tool.kind !== "move") return null;
+    const g = this.geometry(sel.s, scale.x, scale.y, 1), px = [x * scale.x, y * scale.y];
+    const d = (q) => Math.hypot(q[0] - px[0], q[1] - px[1]);
+    if (d(g.handle) < 22) return "turn";
+    if (d(g.corner) < 20) return "size";
+    return null;
+  }
+
+  // pick a marking (Select): handles show, the page asks for its panel; null lets go
+  select(page, s) {
+    const was = this.selected;
+    this.selected = s ? { page, s } : null;
+    if (was && (!s || was.page !== page)) this.draw(was.page);
+    if (s) this.draw(page);
+    if (this.onSelect) this.onSelect(this.selected);
+  }
+
+  deselect() { if (this.selected) this.select(null, null); }
+
+  // where the picked marking is on the screen ({ left, top, right, bottom }), or null when its page isn't showing
+  selectionRect() {
+    const sel = this.selected, c = sel && this.layers.get(sel.page);
+    if (!c || !c.isConnected) return null;
+    const r = c.getBoundingClientRect(), k = c.crop, sx = r.width / (k.x1 - k.x0), sy = r.height / (k.y1 - k.y0);
+    const g = this.geometry(sel.s, sx, sy, 1), xs = [...g.corners, g.handle].map((p) => r.left + p[0] - k.x0 * sx), ys = [...g.corners, g.handle].map((p) => r.top + p[1] - k.y0 * sy);
+    return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+  }
+
+  // the picked marking changed by fn, as one Undo step
+  editSelected(fn) {
+    const sel = this.selected;
+    if (!sel) return false;
+    const from = snapshot(sel.s);
+    fn(sel.s);
+    this.undoStack.push({ page: sel.page, moved: sel.s, from });
+    this.draw(sel.page);
+    this.changed();
+    if (this.onSelect) this.onSelect(this.selected);
+    return true;
+  }
+
+  recolor(color) { return this.editSelected((s) => { s.c = color; }); }
+
+  // turn the picked marking by deg (Turn left / right), or onto the nearest right angle (Straighten)
+  turnBy(deg) {
+    const sel = this.selected;
+    if (!sel) return false;
+    this.startResize(sel);
+    this.resizeTo(1, deg, false);
+    this.endResize();
+    return true;
+  }
+
+  straighten() {
+    const sel = this.selected;
+    if (!sel) return false;
+    const r = sel.s.r || 0, n = Math.round(r / 90) * 90;
+    return n !== r ? this.turnBy(n - r) : false;
+  }
+
+  // the picked marking's size (1 = as placed at the usual size): live while a slider moves, one Undo step at its end
+  sizeTo(z, done = false) {
+    const sel = this.selected;
+    if (!sel) return;
+    if (!this.resizing) this.startResize(sel);
+    this.resizeTo(z / this.resizing.from.z, 0, false);
+    if (done) this.endResize();
+  }
+
+  removeSelected() {
+    const sel = this.selected, list = sel && this.pages[sel.page];
+    if (!list || !list.includes(sel.s)) return false;
+    list.splice(list.indexOf(sel.s), 1);
+    this.undoStack.push({ page: sel.page, erased: [sel.s] });
+    this.selected = null;
+    this.draw(sel.page);
+    this.changed();
+    if (this.onSelect) this.onSelect(null);
+    return true;
+  }
+
+  // a move by (dx, dy) nudged so the marking's middle lines up with another marking's middle (within 6 pixels), with
+  // the lines it lines up on shown; the nudged move is returned
+  alignMove(page, s, dx, dy, scale) {
+    const A = scale.y / scale.x, [cx, cy] = this.center(s, A), mx = cx + dx, my = cy + dy;
+    let bx = null, by = null;
+    for (const o of this.pages[page] || []) {
+      if (o === s) continue;
+      const [ox, oy] = this.center(o, A);
+      if (Math.abs(ox - mx) * scale.x < 6 && (bx === null || Math.abs(ox - mx) < Math.abs(bx - mx))) bx = ox;
+      if (Math.abs(oy - my) * scale.y < 6 && (by === null || Math.abs(oy - my) < Math.abs(by - my))) by = oy;
+    }
+    this.guides = [];
+    if (bx !== null) { dx += bx - mx; this.guides.push({ x: bx }); }
+    if (by !== null) { dy += by - my; this.guides.push({ y: by }); }
+    return [dx, dy];
   }
 
   shift(s, dx, dy) {
@@ -400,7 +645,9 @@ export class Marks {
     const a = this.active;
     if (!a) return;
     this.active = null;
-    if (a.move) Object.assign(a.move, a.from);
+    if (a.move) restore(a.move, a.from);
+    if (a.handle) this.resizing = null;
+    this.guides = [];
     if (a.erased && a.erased.length) { this.undoStack.push({ page: a.page, erased: a.erased }); this.changed(); }
     this.draw(a.page);
   }
@@ -422,44 +669,68 @@ export class Marks {
     return true;
   }
 
-  // the text note, stamp or finger number under a point on the screen (where a pinch would resize it), or null
+  // the marking under a point on the screen (where a pinch would resize and turn it), or null
   sizedAt(cx, cy) {
     for (const [page, c] of this.layers) {
       if (!c.isConnected) continue;
       const r = c.getBoundingClientRect(), k = c.crop;
       if (cx < r.left - 16 || cx > r.right + 16 || cy < r.top - 16 || cy > r.bottom + 16) continue;
       const x = k.x0 + ((cx - r.left) / r.width) * (k.x1 - k.x0), y = k.y0 + ((cy - r.top) / r.height) * (k.y1 - k.y0);
-      const s = this.hitAt(page, x, y, { x: r.width / (k.x1 - k.x0), y: r.height / (k.y1 - k.y0) }, (m) => m.t === "note" || m.t === "stamp" || m.t === "text");
+      // pen and highlighter strokes only once picked (strokes cover the page: a pinch near one would rarely mean it)
+      const sel = this.selected;
+      const s = this.hitAt(page, x, y, { x: r.width / (k.x1 - k.x0), y: r.height / (k.y1 - k.y0) }, (m) => !isStroke(m) || (sel && sel.s === m));
       if (s) return { page, s };
     }
     return null;
   }
 
-  // pinch a marking bigger or smaller: begin, by f (finger distance now / at the start), end (one Undo step)
+  // change a marking's size and angle: begin; by f (bigger) and deg (turned, landing on a right angle within SNAP when
+  // snap); end (one Undo step). Pen and highlighter strokes are redrawn bigger and turned; the others keep z and r.
   startResize(hit) {
-    const s = hit.s, b = this.bounds(s);
-    this.resizing = { page: hit.page, s, from: { z: s.z || 1, x: s.x, y: s.y }, mid: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] };
-    this.drawWith(hit.page, null, s);
+    const s = hit.s, A = this.aspect(hit.page);
+    this.resizing = { page: hit.page, s, from: snapshot(s), mid: this.center(s, A), A };
+    this.draw(hit.page);
   }
 
-  resizeTo(f) {
-    const r = this.resizing;
-    if (!r) return;
-    const s = r.s;
-    Object.assign(s, r.from);
-    s.z = Math.min(8, Math.max(0.3, r.from.z * f));
-    const b = this.bounds(s); // keep the marking's middle where it was (text notes grow from their top-left corner)
-    s.x += r.mid[0] - (b.x0 + b.x1) / 2;
-    s.y += r.mid[1] - (b.y0 + b.y1) / 2;
-    this.drawWith(r.page, null, s);
+  resizeTo(f, deg = 0, snap = true) {
+    const t = this.resizing;
+    if (!t) return;
+    const s = t.s, A = t.A, from = t.from;
+    restore(s, from);
+    let r = norm(from.r + deg);
+    this.guides = [];
+    const snapped = snap && deg ? snapAngle(r) : null;
+    if (snapped !== null) { r = snapped; this.guides = [{ angle: r }, { angle: r + 90 }]; }
+    t.turning = !!deg;
+    if (isStroke(s)) {
+      const z = Math.min(8, Math.max(0.2, from.z * f)), k = z / from.z, turn = r - from.r, [mx, my] = t.mid;
+      for (let i = 0; i < s.p.length; i += 3) {
+        const x = mx + (s.p[i] - mx) * k, y = my + (s.p[i + 1] - my) * k;
+        [s.p[i], s.p[i + 1]] = turn ? Marks.turnPoint(x, y, mx, my, turn, A) : [x, y];
+      }
+      s.w = from.w * k;
+      s.z = z;
+      s.r = r;
+    } else {
+      s.z = Math.min(8, Math.max(0.3, from.z * f));
+      s.r = r;
+      const [cx, cy] = this.center(s, A); // keep the marking's middle where it was (text notes grow from a corner)
+      s.x += t.mid[0] - cx;
+      s.y += t.mid[1] - cy;
+    }
+    this.draw(t.page);
   }
 
   endResize() {
-    const r = this.resizing;
-    if (!r) return;
+    const t = this.resizing;
+    if (!t) return;
     this.resizing = null;
-    if (Math.abs((r.s.z || 1) - r.from.z) > 0.005) { this.undoStack.push({ page: r.page, moved: r.s, from: r.from }); this.changed(); }
-    this.draw(r.page);
+    this.guides = [];
+    const s = t.s, from = t.from;
+    if (Math.abs((s.z || 1) - from.z) > 0.005 || Math.abs((s.r || 0) - from.r) > 0.01) { this.undoStack.push({ page: t.page, moved: s, from }); this.changed(); }
+    if (this.tool.kind === "move" && (this.pages[t.page] || []).includes(s)) this.select(t.page, s);
+    else this.draw(t.page);
+    if (this.onSelect && this.selected) this.onSelect(this.selected);
   }
 
   add(page, stroke) {
@@ -493,8 +764,10 @@ export class Marks {
     if (u.added) { const i = list.lastIndexOf(u.added); if (i >= 0) list.splice(i, 1); }
     if (u.erased) list.push(...u.erased);
     if (u.cleared) this.pages[u.page] = u.cleared;
-    if (u.moved) Object.assign(u.moved, u.from);
+    if (u.moved) restore(u.moved, u.from);
+    if (this.selected && !(this.pages[this.selected.page] || []).includes(this.selected.s)) this.selected = null;
     this.draw(u.page);
+    if (this.onSelect) this.onSelect(this.selected);
     this.changed();
     return true;
   }
@@ -504,6 +777,7 @@ export class Marks {
     if (!list || !list.length) return false;
     this.undoStack.push({ page, cleared: list });
     this.pages[page] = [];
+    if (this.selected && this.selected.page === page) { this.selected = null; if (this.onSelect) this.onSelect(null); }
     this.draw(page);
     this.changed();
     return true;

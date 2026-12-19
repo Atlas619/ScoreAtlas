@@ -44,6 +44,10 @@
     <symbol id="i-finger" viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V4a1.5 1.5 0 0 1 3 0v6M15 10V6a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-.5A5.5 5.5 0 0 1 6 17l-2.2-4a1.5 1.5 0 0 1 2.6-1.5L9 14"/></symbol>
     <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M8.5 20H20"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 19l-1 1H8.5l-4-4z"/><path d="M9 11l5.5 5.5"/></symbol>
     <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+    <symbol id="i-turnl" viewBox="0 0 24 24"><path d="M4.5 9.5A8 8 0 1 1 6 16.5"/><path d="M4 4.5v5h5"/></symbol>
+    <symbol id="i-turnr" viewBox="0 0 24 24"><path d="M19.5 9.5A8 8 0 1 0 18 16.5"/><path d="M20 4.5v5h-5"/></symbol>
+    <symbol id="i-level" viewBox="0 0 24 24"><path d="M3 15h18"/><path d="M5 10.5l14-4" stroke-dasharray="2 2.5"/><path d="M12 15v4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5"/><path d="M6.5 6.5l1 13.5h9l1-13.5"/><path d="M10 10v6.5M14 10v6.5"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   </svg>
   <div class="app">
@@ -136,7 +140,7 @@
         <button class="mark-grip" id="markGrip" type="button" aria-label="Move the toolbar: top, bottom, left or right" title="Drag to move the toolbar, or tap to move it to the next side"><span aria-hidden="true"></span></button>
         <div class="mark-row">
           <span class="tool-group tools" role="group" aria-label="Tool">
-            <button class="btn small tool-btn" type="button" data-tool="move" aria-label="Move markings"><svg class="i"><use href="#i-move"/></svg><span class="tl">Move</span></button>
+            <button class="btn small tool-btn" type="button" data-tool="move" aria-label="Select markings: move, turn, resize or recolor them"><svg class="i"><use href="#i-move"/></svg><span class="tl">Select</span></button>
             <button class="btn small tool-btn" type="button" data-tool="pen" aria-label="Pen"><svg class="i"><use href="#i-pen"/></svg><span class="tl">Pen</span></button>
             <button class="btn small tool-btn" type="button" data-tool="highlight" aria-label="Highlighter"><svg class="i"><use href="#i-hl"/></svg><span class="tl">Highlight</span></button>
             <button class="btn small tool-btn" type="button" data-tool="text" aria-label="Text"><svg class="i"><use href="#i-text"/></svg><span class="tl">Text</span></button>
@@ -173,6 +177,20 @@
       <div class="note-input" id="noteInput" hidden>
         <textarea id="noteText" rows="2" placeholder="Type a note" aria-label="Text of the note"></textarea>
         <div class="actions"><button id="noteDelete" class="btn small note-delete" type="button" hidden>Delete</button><button id="noteCancel" class="btn small" type="button">Cancel</button><button id="noteOk" class="btn small primary" type="button">Add</button></div>
+      </div>
+      <div class="mark-edit" id="markEdit" hidden role="toolbar" aria-label="Change the picked marking">
+        <div class="me-row">
+          <span class="tool-group colors" id="meColors" role="group" aria-label="Color of the marking"></span>
+          <label class="me-size"><span class="size-dot" aria-hidden="true"></span><input id="meSize" type="range" min="0.3" max="4" step="0.05" value="1" aria-label="Size of the marking"></label>
+        </div>
+        <div class="me-row">
+          <button id="meLeft" class="btn small icon" type="button" aria-label="Turn left a quarter turn" title="Turn left 90°"><svg class="i"><use href="#i-turnl"/></svg></button>
+          <button id="meRight" class="btn small icon" type="button" aria-label="Turn right a quarter turn" title="Turn right 90°"><svg class="i"><use href="#i-turnr"/></svg></button>
+          <button id="meStraight" class="btn small" type="button" title="Turn it onto the nearest right angle"><svg class="i"><use href="#i-level"/></svg><span>Straighten</span></button>
+          <span class="me-angle" id="meAngle" aria-live="polite"></span>
+          <button id="meWords" class="btn small" type="button" hidden>Edit words</button>
+          <button id="meDelete" class="btn small icon me-delete" type="button" aria-label="Delete the marking" title="Delete"><svg class="i"><use href="#i-trash"/></svg></button>
+        </div>
       </div>
       <div class="metrobar floatbar" id="metroBar" hidden role="group" aria-label="Metronome">
         <div class="metro-top">
@@ -441,7 +459,7 @@
         <p><b>Piece → Edit pages</b>: take out blank pages, change the order, turn sideways scans, or add pages from another PDF. Markings move with their pages.</p>
       </details>
       <details><summary>Apple Pencil</summary>
-        <p>Tap <b>Mark</b> first (so nothing is marked by accident), then write with the Pencil or a finger. Tools: <b>Pen</b> (black, red, blue, or any color from the wheel), <b>Highlight</b>, <b>Text</b> (tap where the note goes, then type), <b>Stamps</b> (dynamics, hairpins, accents, fermata, breath and pedal marks; slide the row for more), fingering <b>1–5</b> and the <b>Eraser</b>. The slider sets the size. <b>Move</b> drags any marking to a new place (Undo puts it back). Tap a text note with <b>Text</b> or <b>Move</b> to change its words or delete it. Put two fingers on either side of a text note, stamp or finger number and pinch to make it bigger or smaller. Pinch with two fingers to zoom in for small notes; with Move, one finger moves around the zoomed page. If the toolbar is in the way, drag its handle (the short bar on top) to the top, bottom, left or right of the music, or tap the handle to move it to the next side; it stays there next time, and it slides aside by itself while you write near it. Tap <b>Done</b> when finished. Markings stay with the piece. While following, the page stays put as you mark (your pedal still turns it); after Done, following goes on from the page showing.</p>
+        <p>Tap <b>Mark</b> first (so nothing is marked by accident), then write with the Pencil or a finger. Tools: <b>Pen</b> (black, red, blue, or any color from the wheel), <b>Highlight</b>, <b>Text</b> (tap where the note goes, then type), <b>Stamps</b> (dynamics, hairpins, accents, fermata, breath and pedal marks; slide the row for more), fingering <b>1–5</b> and the <b>Eraser</b>. The slider sets the size. With <b>Select</b>, touch any marking (pen lines and highlights too) to pick it: drag it to a new place (it lines up with another marking's middle when it comes close, with a blue line to show it), turn it by its round knob (it lands on 0°, 90°, 180° or 270° when it comes near one), or resize it by its square corner. The panel beside it changes its color and size, turns it a quarter turn either way, <b>Straighten</b>s it onto the nearest right angle, changes a text note's words, or deletes it; Undo takes back each change. Two fingers on a picked marking (or on any text note, stamp or finger number) pinch it bigger or smaller and turn it as they twist. Tap a text note with <b>Text</b> to change its words. Pinch elsewhere to zoom in for small notes; with Select, one finger moves around the zoomed page. If the toolbar is in the way, drag its handle (the short bar on top) to the top, bottom, left or right of the music, or tap the handle to move it to the next side; it stays there next time, and it slides aside by itself while you write near it. Tap <b>Done</b> when finished. Markings stay with the piece. While following, the page stays put as you mark (your pedal still turns it); after Done, following goes on from the page showing.</p>
       </details>
       <details><summary>View, pedal and performing</summary>
         <ul>
