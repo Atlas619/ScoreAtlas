@@ -23,6 +23,14 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Markings resized and edited (2026-12-19, evening; web app live, iPad not uploaded):** the owner: "when in mark mode
+  can you make it so that after putting down text, stamps, etc, that you can pinch it to resize it and also make it so
+  that text can be edited after putting it somewhere." In Mark mode, two fingers around (pinch midpoint on) a text note,
+  stamp or finger number, or one finger on it, resize it instead of zooming (`marks.sizedAt`, `startResize`/`resizeTo`/
+  `endResize`; size 0.3-8, a text note keeps its middle in place; one Undo step each; pen and highlighter strokes are
+  not resized, a pinch on empty music still zooms). A tap on a text note with Text or Move opens the note box with its
+  words, Save and Delete (`#noteDelete`; `marks.editNote`, empty words delete; Undo brings either back). `MARKS_BUILD`
+  3. `tests/mark-edit.cjs` (20); long-text and a11y have the note box in edit mode. sw.js cache v45.
 - **Automatic partner (2026-12-19, same day; web app live, iPad not uploaded):** the owner: "make it so that the app
   switches automatically between playing alone and playing with a partner depending on whether it hears the
   accompaniment part ... the toggle is just a safety"; three choices (owner): Practice → Playing **Automatic** (default)
@@ -1592,7 +1600,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v44`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v45`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1706,6 +1714,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     with a partner (2026-12-19).
   - `node tests/partnerwatch-unit.js` and `NODE_PATH="$(npm root -g)" node tests/partner-auto.cjs`: Automatic hears a
     partner (the watch's rules; a synthesized duet switches, the solo part alone doesn't).
+  - `NODE_PATH="$(npm root -g)" node tests/mark-edit.cjs`: pinch a stamp, finger number or text note to resize it; tap a
+    text note with Text or Move to change or delete its words; Undo; kept after a reload.
   - `NODE_PATH="$(npm root -g)" node tests/mark-hold.cjs`: marking while following holds the page; the pedal still turns;
     after Done, pages turn again.
   - `node tests/devapp-unit.js`: ScoreAtlasDev (Run builds) next to the App Store app (Archive builds stay ScoreAtlas).

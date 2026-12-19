@@ -55,7 +55,7 @@ const reader = new Reader({
 const PDFJS = new URL("./vendor/pdfjs/", import.meta.url).href;
 // Right after an update, the browser may hand over a mix of new and old files (it may reuse a file for a few
 // minutes): if so, forget the kept copies and load again, once
-if (marksModule.MARKS_BUILD !== 2) {
+if (marksModule.MARKS_BUILD !== 3) {
   let tried = false;
   try { tried = sessionStorage.getItem("pt-reloaded") === "1"; sessionStorage.setItem("pt-reloaded", "1"); } catch {}
   if (!tried) {
@@ -2908,17 +2908,35 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", dra
 $("markUndo").addEventListener("click", () => { if (!marks.undo()) toast("Nothing to undo", 1000); });
 // text notes: type the words where the page was tapped
 let notePlace = null;
-marks.onText = (page, x, y, cx, cy) => {
-  notePlace = { page, x, y };
+// note: a text note already there, to change its words (tapped with Text or Move)
+marks.onText = (page, x, y, cx, cy, note = null) => {
+  notePlace = { page, x, y, note };
   const box = $("noteInput"), r = stand.getBoundingClientRect();
   box.hidden = false;
   box.style.left = `${Math.max(8, Math.min(r.width - 268, cx - r.left))}px`;
   box.style.top = `${Math.max(8, Math.min(r.height - 120, cy - r.top))}px`;
-  $("noteText").value = "";
+  $("noteText").value = note ? note.s : "";
+  $("noteOk").textContent = note ? "Save" : "Add";
+  $("noteDelete").hidden = !note;
+  $("noteText").setAttribute("aria-label", note ? "Change the words of the note" : "Text of the note");
+  if (note) marks.drawWith(page, null, note);
   $("noteText").focus();
+  if (note) $("noteText").select();
 };
-function closeNoteInput() { $("noteInput").hidden = true; notePlace = null; backToMusic(); }
-$("noteOk").addEventListener("click", () => { if (notePlace) marks.addNote(notePlace.page, notePlace.x, notePlace.y, $("noteText").value); closeNoteInput(); });
+function closeNoteInput() {
+  const n = notePlace;
+  $("noteInput").hidden = true;
+  notePlace = null;
+  if (n && n.note) marks.draw(n.page);
+  backToMusic();
+}
+$("noteOk").addEventListener("click", () => {
+  const n = notePlace;
+  if (n && n.note) marks.editNote(n.page, n.note, $("noteText").value);
+  else if (n) marks.addNote(n.page, n.x, n.y, $("noteText").value);
+  closeNoteInput();
+});
+$("noteDelete").addEventListener("click", () => { const n = notePlace; if (n && n.note) marks.editNote(n.page, n.note, ""); closeNoteInput(); });
 $("noteCancel").addEventListener("click", closeNoteInput);
 $("noteText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("noteOk").click(); } e.stopPropagation(); });
 for (const ev of ["pointerdown", "pointerup", "click"]) $("noteInput").addEventListener(ev, (e) => e.stopPropagation());
@@ -4516,6 +4534,9 @@ stand.addEventListener("pointerdown", (e) => {
     const [a, b] = [...touches.values()];
     marks.cancelActive(); // in Mark mode the first finger may have begun a stroke: it was the start of a pinch
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, from: { z: zoom.z, x: zoom.x, y: zoom.y, fx: (a.x + b.x) / 2, fy: (a.y + b.y) / 2 } };
+    // in Mark mode, two fingers around (or one on) a text note, stamp or finger number make it bigger or smaller
+    const item = marks.markMode && $("noteInput").hidden && (marks.sizedAt((a.x + b.x) / 2, (a.y + b.y) / 2) || marks.sizedAt(a.x, a.y));
+    if (item) { pinch.resize = true; marks.startResize(item); }
     down = null; // not a tap or a swipe
     panning = null;
   } else if (touches.size === 1 && zoom.z > 1.01 && !locked && (!marks.markMode || marks.tool.kind === "move")) {
@@ -4526,7 +4547,10 @@ stand.addEventListener("pointerdown", (e) => {
 stand.addEventListener("pointermove", (e) => {
   if (!touches.has(e.pointerId)) return;
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pinch && touches.size >= 2) {
+  if (pinch && pinch.resize && touches.size >= 2) {
+    const [a, b] = [...touches.values()];
+    marks.resizeTo(Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+  } else if (pinch && touches.size >= 2) {
     const [a, b] = [...touches.values()];
     zoomTo(pinch.from.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), (a.x + b.x) / 2, (a.y + b.y) / 2, pinch.from);
   } else if (panning && touches.size === 1 && !(marks.active && marks.active.move)) {
@@ -4538,6 +4562,7 @@ stand.addEventListener("pointermove", (e) => {
 }, true);
 const lift = (e) => {
   touches.delete(e.pointerId);
+  if (touches.size < 2 && pinch && pinch.resize) marks.endResize();
   if (touches.size < 2) pinch = null;
   if (!touches.size) panning = null;
 };

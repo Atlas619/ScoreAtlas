@@ -492,6 +492,7 @@ a.btn { text-decoration: none; }
 }
 .note-input textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; resize: vertical; min-height: 56px; }
 .note-input .actions { justify-content: flex-end; }
+.note-input .note-delete { margin-right: auto; color: var(--rec); }
 @media (max-width: 700px) { .tool-btn .tl { display: none; } .tool-btn { min-width: 44px; min-height: 44px; } }
 
 /* ---------- The metronome ---------- */

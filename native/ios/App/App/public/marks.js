@@ -5,7 +5,7 @@
 // While the Pencil is writing, touches from the hand resting on the screen are ignored (they don't turn the page).
 
 // Bumped when the markings change in a way app.js depends on (app.js checks it: mixed old and new files reload)
-export const MARKS_BUILD = 2;
+export const MARKS_BUILD = 3;
 
 export const INKS = { black: "#1a1d21", red: "#c62828", blue: "#1f5fc4" };
 export const HIGHLIGHTS = { yellow: "#ffd200", green: "#7ed957", pink: "#ff7eb6", blue: "#6ec6ff" };
@@ -116,7 +116,8 @@ export class Marks {
     this.digit = "1";
     this.stamp = "mf";
     this.size = 1; // stroke size, 0.3 to 3 (1 is the usual pen)
-    this.onText = null; // (page, x, y, clientX, clientY): the page asks for the words of a text note there
+    this.onText = null; // (page, x, y, clientX, clientY, note): the page asks for the words of a text note there (note: one to change)
+    this.resizing = null; // a text note, stamp or finger number being pinched bigger or smaller
     this.markMode = false; // fingers draw too
     this.undoStack = [];
     this.save = save;
@@ -313,13 +314,15 @@ export class Marks {
         if (Math.hypot((x - t.x) * a.r.x, (y - t.y) * a.r.y) > 14 || e.type === "pointercancel") return;
         if (t.kind === "finger") this.add(a.page, { t: "text", s: this.digit, x: t.x, y: t.y, c: this.tool.color === INKS.black ? INKS.blue : this.tool.color, z: this.size });
         else if (t.kind === "stamp") this.add(a.page, { t: "stamp", k: this.stamp, x: t.x, y: t.y, c: this.tool.color, z: this.size });
-        else if (this.onText) this.onText(a.page, t.x, t.y, t.cx, t.cy);
+        else if (this.onText) this.onText(a.page, t.x, t.y, t.cx, t.cy, this.hitAt(a.page, t.x, t.y, a.r, (s) => s.t === "note"));
         return;
       }
       if (a.move) {
         const moved = Math.hypot((a.last[0] - a.start[0]) * a.r.x, (a.last[1] - a.start[1]) * a.r.y) > 1;
         if (moved) { this.undoStack.push({ page: a.page, moved: a.move, from: a.from }); this.changed(); }
         this.draw(a.page);
+        // a tap on a text note with Move: change its words
+        if (!moved && a.move.t === "note" && this.onText && e.type !== "pointercancel") this.onText(a.page, a.move.x, a.move.y, e.clientX, e.clientY, a.move);
         return;
       }
       if (this.tool.kind === "erase") {
@@ -370,11 +373,12 @@ export class Marks {
   }
 
   // the topmost marking at (x, y) on a page, within a finger's width (scale: screen pixels per page fraction)
-  hitAt(page, x, y, scale) {
+  hitAt(page, x, y, scale, which = null) {
     const list = this.pages[page] || [];
     const reach = 16;
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i];
+      if (which && !which(s)) continue;
       if (s.p) {
         for (let j = 0; j < s.p.length; j += 3) if (Math.hypot((s.p[j] - x) * scale.x, (s.p[j + 1] - y) * scale.y) < reach + (s.t === "hl" ? 10 : 2)) return s;
         continue;
@@ -405,6 +409,57 @@ export class Marks {
   addNote(page, x, y, text) {
     const s = String(text || "").trim();
     if (s) this.add(page, { t: "note", s, x, y, c: this.tool.color, z: this.size });
+  }
+
+  // new words for a text note already on a page (no words: the note goes; Undo brings either back)
+  editNote(page, note, text) {
+    const s = String(text || "").trim(), list = this.pages[page] || [];
+    if (!list.includes(note) || s === note.s) return false;
+    if (!s) { list.splice(list.indexOf(note), 1); this.undoStack.push({ page, erased: [note] }); }
+    else { this.undoStack.push({ page, moved: note, from: { s: note.s } }); note.s = s; }
+    this.draw(page);
+    this.changed();
+    return true;
+  }
+
+  // the text note, stamp or finger number under a point on the screen (where a pinch would resize it), or null
+  sizedAt(cx, cy) {
+    for (const [page, c] of this.layers) {
+      if (!c.isConnected) continue;
+      const r = c.getBoundingClientRect(), k = c.crop;
+      if (cx < r.left - 16 || cx > r.right + 16 || cy < r.top - 16 || cy > r.bottom + 16) continue;
+      const x = k.x0 + ((cx - r.left) / r.width) * (k.x1 - k.x0), y = k.y0 + ((cy - r.top) / r.height) * (k.y1 - k.y0);
+      const s = this.hitAt(page, x, y, { x: r.width / (k.x1 - k.x0), y: r.height / (k.y1 - k.y0) }, (m) => m.t === "note" || m.t === "stamp" || m.t === "text");
+      if (s) return { page, s };
+    }
+    return null;
+  }
+
+  // pinch a marking bigger or smaller: begin, by f (finger distance now / at the start), end (one Undo step)
+  startResize(hit) {
+    const s = hit.s, b = this.bounds(s);
+    this.resizing = { page: hit.page, s, from: { z: s.z || 1, x: s.x, y: s.y }, mid: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] };
+    this.drawWith(hit.page, null, s);
+  }
+
+  resizeTo(f) {
+    const r = this.resizing;
+    if (!r) return;
+    const s = r.s;
+    Object.assign(s, r.from);
+    s.z = Math.min(8, Math.max(0.3, r.from.z * f));
+    const b = this.bounds(s); // keep the marking's middle where it was (text notes grow from their top-left corner)
+    s.x += r.mid[0] - (b.x0 + b.x1) / 2;
+    s.y += r.mid[1] - (b.y0 + b.y1) / 2;
+    this.drawWith(r.page, null, s);
+  }
+
+  endResize() {
+    const r = this.resizing;
+    if (!r) return;
+    this.resizing = null;
+    if (Math.abs((r.s.z || 1) - r.from.z) > 0.005) { this.undoStack.push({ page: r.page, moved: r.s, from: r.from }); this.changed(); }
+    this.draw(r.page);
   }
 
   add(page, stroke) {
