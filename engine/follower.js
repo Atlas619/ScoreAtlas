@@ -134,6 +134,12 @@ export const FOLLOW_SETTINGS = {
     // unchanged; the owner's tester session 1 replayed: page changes 27 -> 19, in the first restart 8 -> 4
     nearOrder: 3,
     nearPairs: 3,
+    // ... and bars in the middle of a long passage copied at the same distance count too when copied bars lie on both
+    // sides of them within copyBridge bars (at least copyBridgeMin of them; 0: off): the owner's Schumann's
+    // recapitulation repeats bars 4-40 of the exposition 255 bars later, but the reading got bars 11-14 and 26-31
+    // differently in the two places (a fifth to a third of their pitches in common), so they didn't count as copies
+    copyBridge: 0,
+    copyBridgeMin: 4,
     // A note match strong enough to start two or more pages from the page shown at the start (anchorMass) moves that
     // page's hold (the anchor) too, so the sound's check doesn't pull the follower back there (2026-12-17: started on
     // page 19, playing page 21, pulled back to 19 and on to 23 in the first 25 s); false: off. On with nearOrder 3
@@ -143,6 +149,11 @@ export const FOLLOW_SETTINGS = {
     // after a minute of near-silence); 0: off. 2 measured (2026-12-18): identical on the public set and the owner's memos
     // (never acts there), so off until a session shows it does something.
     quiet: 0,
+    // ... and no note move while less than this share of the last soundWindow seconds sounded like music (0: off): in
+    // the owner's lesson (tester session 3, 2026-12-19) talking and near-silence after the playing still gave the note
+    // listener notes, and they moved the page four times in a minute; a single noisy moment restarts `quiet`'s count
+    minSound: 0,
+    soundWindow: 2.5,
     lag: 1, // seconds the notes arrive late, when the frames carry no time
     burstFor: 4, // seconds of faster listening after a restart, a jump or a page flip (see needsNotes)
     // (every 0.25: NOTE_BELIEF's tau was tuned with a look every 0.25 s; the app looks about once a second, so each
@@ -202,6 +213,14 @@ export const FOLLOW_SETTINGS = {
   // tracked well for beliefNearFirst seconds: after its own wrong jump, the page showing says nothing (Chopin op. 10/5)
   beliefNear: true,
   beliefNearFirst: 5,
+  // Every move made from the sound (lookups, the belief, the periodic check), not only the belief's first one, goes to
+  // the copy of the bar on the page showing once the follower has tracked well on that page this many seconds (0: off).
+  // From the owner's tester session 4 (a lesson, 2026-12-19): on page 3 the periodic check jumped to the
+  // recapitulation's copy of the bar on page 19
+  copyStay: 0,
+  // ... and when the page showing hasn't been tracked well that long (a wrong move just took the follower elsewhere),
+  // the copy on the page the follower was last sure of, for this many seconds after (0: only the page showing)
+  copyMemory: 0,
 };
 
 // frames: features recorded while teaching. turns: [{ frame, page }] where frame indexes into frames.
@@ -481,6 +500,15 @@ export class Follower {
 
   push(frame) {
     const F = this.frames;
+    // (how much of the last seconds sounded like music, talking counted as not: see notes.minSound)
+    if (this.cfg.notes && this.cfg.notes.minSound > 0) {
+      const n = Math.round((this.cfg.notes.soundWindow || 2.5) * FRAME_RATE), r = (this.soundRing ||= { bits: new Uint8Array(n), at: 0, sum: 0, n: 0 });
+      const v = frame.sounding && !frame.speech ? 1 : 0;
+      r.sum += v - r.bits[r.at];
+      r.bits[r.at] = v;
+      r.at = (r.at + 1) % n;
+      r.n = Math.min(n, r.n + 1);
+    }
     // someone talking: as if it never happened (no pause, no lookup, no step)
     if (frame.speech) {
       // (notes heard while someone talks aren't trusted either, see hearNotes)
@@ -594,6 +622,8 @@ export class Follower {
     // Frames of good tracking on the page showing since it was last shown (beliefNearFirst)
     if (this.pageGoodPage !== this.page) { this.pageGoodPage = this.page; this.pageGood = 0; }
     if (this.goodRun > 0 && this.pageAt[this.position] === this.page) this.pageGood++;
+    // (the page the follower was last sure of, see copyMemory)
+    if (this.cfg.copyMemory > 0 && this.pageGood >= (this.cfg.copyStay || 5) * FRAME_RATE) this.lastSure = { page: this.page, clock: this.clock || 0 };
     if (this.holdTurns && this.goodRun >= this.frames.holdRelease) this.holdTurns = false;
 
     if (this.recentCost > cfg.unsureCost && !this.notesVouch()) {
@@ -870,7 +900,7 @@ export class Follower {
         const nv = this.nearVote;
         const agrees = nv && Math.abs(near - (nv.frame + this.clock - nv.clock)) <= this.frames.jump;
         this.nearVote = { frame: near, clock: this.clock };
-        if (agrees) { this.moveTo(near, "lookup-near"); return; }
+        if (agrees) { this.soundMove(near, "lookup-near"); return; }
       } else this.nearVote = null;
     }
     // Sheet music read from a scan can fit real playing only so-so everywhere (misread rhythms, a different edition):
@@ -883,7 +913,7 @@ export class Follower {
       const agrees = weak && wv && Math.abs(weak.frame - (wv.frame + (this.clock - wv.clock))) <= this.frames.jump;
       this.weakVote = weak ? { frame: weak.frame, clock: this.clock, count: agrees ? wv.count + 1 : 1 } : null;
       this.pending = null;
-      if (this.weakVote && this.weakVote.count >= this.cfg.weakVotes) { this.weakVote = null; this.moveTo(weak.frame, "lookup-weak"); }
+      if (this.weakVote && this.weakVote.count >= this.cfg.weakVotes) { this.weakVote = null; this.soundMove(weak.frame, "lookup-weak"); }
       return;
     }
     this.weakVote = null;
@@ -940,12 +970,12 @@ export class Follower {
       const agreesFar = fv && Math.abs(pick.frame - (fv.frame + (this.clock - fv.clock))) <= F.jump;
       this.farVote = { frame: pick.frame, clock: this.clock, since: agreesFar ? fv.since : this.clock };
       this.pending = null;
-      if (agreesFar && this.clock - this.farVote.since >= F.farAgree && pick.cost <= this.limits(pick.frame).goodRatio * background) this.moveTo(pick.frame, "lookup-far");
+      if (agreesFar && this.clock - this.farVote.since >= F.farAgree && pick.cost <= this.limits(pick.frame).goodRatio * background) this.soundMove(pick.frame, "lookup-far");
       return;
     }
     this.farVote = null;
     const agrees = this.pending && Math.abs(this.pending.frame - pick.frame) <= this.frames.jump;
-    if (strong || agrees) this.moveTo(pick.frame, "lookup");
+    if (strong || agrees) this.soundMove(pick.frame, "lookup");
     else this.pending = { ...pick, clock: this.clock };
   }
 
@@ -1013,7 +1043,7 @@ export class Follower {
     if (far && free && est.conf >= cfg.beliefJump && here * cfg.beliefRatio < est.conf && fits && good(est.frame) && !stays() && !copyOnPage()) {
       const v = this.bVote, agrees = v && Math.abs(est.frame - v.frame) <= 2 * F.jump + (this.clock - v.clock) * 3;
       this.bVote = { frame: est.frame, clock: this.clock, count: agrees ? v.count + 1 : 1 };
-      if (this.bVote.count >= cfg.beliefVotes) { this.bVote = null; this.moveTo(est.frame, "belief"); }
+      if (this.bVote.count >= cfg.beliefVotes) { this.bVote = null; this.soundMove(est.frame, "belief"); }
       return;
     }
     this.bVote = null;
@@ -1092,10 +1122,10 @@ export class Follower {
     // A run-through (a while of steady following, no stop, no flip): the pianist plays on at their tempo and doesn't
     // jump, so leaving takes much more: a far better fit, agreed on by more checks in a row
     if (this.inRunThrough && !this.flip) {
-      if (pick.cost <= cfg.runThroughRatio * here && this.vote.count >= cfg.runThroughVotes) this.moveTo(pick.frame, "check-runthrough");
+      if (pick.cost <= cfg.runThroughRatio * here && this.vote.count >= cfg.runThroughVotes) this.soundMove(pick.frame, "check-runthrough");
       return;
     }
-    if (this.vote.count >= (this.expectJump && strong ? 1 : 2)) this.moveTo(pick.frame, "check");
+    if (this.vote.count >= (this.expectJump && strong ? 1 : 2)) this.soundMove(pick.frame, "check");
   }
 
   // The pianist's own takes clearly put them somewhere else than where the tracker is (see takesOverrule)
@@ -1200,12 +1230,31 @@ export class Follower {
       if (v === undefined) memo.set(k, (v = passage(x, y)));
       return v;
     };
+    // bars x and y sit in a stretch copied at the same distance (y - x, or a bar either way for a bar read split or
+    // merged) on both sides within W bars, with at least Mb such bars around (notes.copyBridge, copyBridgeMin): a few
+    // bars the reading got differently in the middle of a long returning passage are still that passage's copies
+    const Wb = this.cfg.notes.copyBridge || 0, Mb = this.cfg.notes.copyBridgeMin || 4;
+    const inBridge = (x, y) => {
+      if (!(Wb > 0) || Math.abs(x - y) <= Wb) return false;
+      const k = "b" + x + ":" + y;
+      let v = memo.get(k);
+      if (v === undefined) {
+        const d = y - x, linked = (i) => one(i, i + d) || one(i, i + d - 1) || one(i, i + d + 1) || inPassage(i, i + d);
+        let before = false, after = false, n = 0;
+        for (let j = 1; j <= Wb; j++) {
+          if (linked(x - j)) { before = true; n++; }
+          if (linked(x + j)) { after = true; n++; }
+        }
+        memo.set(k, (v = before && after && n >= Mb));
+      }
+      return v;
+    };
     // direct: true, the bar itself only; "bar", also the bars beside it; false, the passage rule too; "passage": only the
     // passage rule (copyFrameOnPage tries it last, so an exact or near copy of the bar itself
     // wins and the follower lands on the corresponding bar, not a bar or two beside it)
-    if (direct === "passage") return inPassage(a, b);
+    if (direct === "passage") return inPassage(a, b) || inBridge(a, b);
     const bar = one(a, b) || (direct !== true && (one(a, b - 1) || one(a, b + 1)));
-    return bar || (!direct && inPassage(a, b));
+    return bar || (!direct && (inPassage(a, b) || inBridge(a, b)));
   }
 
   // Frames a and b are in bars that are written copies (sameAs) or near copies (nearCopy) of each other, more than a bar apart
@@ -1243,14 +1292,41 @@ export class Follower {
     return null;
   }
 
+  // A move made from the sound (lookups, the belief, the periodic check): to another page, it goes to the copy of that
+  // bar on the page showing instead, once the follower has tracked well on this page for copyStay seconds; when that
+  // copy is where the follower already is, there is no move (see copyStay)
+  // The page whose copy of a passage a move should keep: the page showing once tracked well there `wait` seconds, else
+  // (copyMemory) the page the follower was last sure of, for copyMemory seconds after; null when neither
+  copyHome(wait) {
+    if (this.pageGoodPage === this.page && this.pageGood >= wait * FRAME_RATE) return this.page;
+    const m = this.cfg.copyMemory, L = this.lastSure;
+    return m > 0 && L && (this.clock || 0) - L.clock <= m * FRAME_RATE ? L.page : null;
+  }
+
+  soundMove(j, why) {
+    const s = this.cfg.copyStay;
+    if (s > 0) {
+      const tp = this.pageAt[j], home = this.copyHome(s);
+      if (home !== null && tp !== home && !(this.flip && tp === this.flip.page)) {
+        const alt = this.copyFrameOnPage(j, home);
+        if (alt !== null) {
+          const L = this.lesson, ms = L.measure, p = this.position;
+          if (this.status === "following" && L.startOf[alt] === L.startOf[p] && Math.abs(ms[alt] - ms[p]) <= 1) return;
+          this.moveTo(alt, why + "-copy");
+          return;
+        }
+      }
+    }
+    this.moveTo(j, why);
+  }
+
   // The copy of frame's bar on the page showing, for a note move (see notes.pageCopy), or frame itself
   notePageCopy(frame) {
     const N = this.cfg.notes;
     if (!(N.pageCopy > 0)) return frame;
-    const tp = this.pageAt[frame];
-    if (tp === this.page || (this.flip && tp === this.flip.page)) return frame;
-    if (!(this.pageGoodPage === this.page && this.pageGood >= N.pageCopy * FRAME_RATE)) return frame;
-    const alt = this.copyFrameOnPage(frame, this.page);
+    const tp = this.pageAt[frame], home = this.copyHome(N.pageCopy);
+    if (home === null || tp === home || (this.flip && tp === this.flip.page)) return frame;
+    const alt = this.copyFrameOnPage(frame, home);
     return alt !== null ? alt : frame;
   }
 
@@ -1262,6 +1338,7 @@ export class Follower {
     this.noteEst = { frame, mass: est.mass, cost: cEst };
     if (cEst > N.fitCost) { this.nVote = null; return; } // the notes fit nowhere well (noodling, or misheard)
     if (N.quiet > 0 && this.silentRun > N.quiet * FRAME_RATE) { this.nVote = null; return; } // quiet: see notes.quiet
+    if (N.minSound > 0 && this.soundRing && this.soundRing.sum < N.minSound * this.soundRing.bits.length) { this.nVote = null; return; } // see notes.minSound
     // (at the end of the music, what follows is a held chord or a restart: only a pause first says restart)
     if (this.status !== "waiting" && this.lesson.endOf[this.position] - this.position < 1.5 * FRAME_RATE && !B.restarted && Math.abs(frame - this.position) > F.jump) { this.nVote = null; return; }
     if (this.status === "searching") {
