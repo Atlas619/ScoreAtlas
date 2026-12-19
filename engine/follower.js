@@ -228,6 +228,13 @@ export const FOLLOW_SETTINGS = {
   // recapitulation with page 3 still showing; Encourage One Another +1 to +2 page moments, with either verse counted a
   // tie); synthetic suites identical
   copyStay: 5,
+  // ... and a move to a bar more than a page away from the place the follower last tracked well, at most this many
+  // seconds of playing ago with no pause, page flip or "I'm here" since, goes to the copy of that bar next to that place
+  // (the exposition's bar, not the recapitulation's: tester sessions 5-6, 2026-12-19, where a check jumped from bar 26 to
+  // its twin 283, 16 pages on, a few seconds after a turn; session 5 replayed 77.1/81.0 -> 82.9/86.7 right bar/page; the
+  // owner's Schumann memos, twins judged strictly, by notes new 83.0 -> 86.7, p1 79.5 -> 79.9, p2 the same; the public set
+  // never meets it (identical); Encourage One Another a point worse by sound in one memo; shipped at the owner's word)
+  copyCont: 8,
   // ... and when the page showing hasn't been tracked well that long (a wrong move just took the follower elsewhere),
   // the copy on the page the follower was last sure of, for this many seconds after (0: only the page showing); only for
   // a move that itself leaves the page showing, and forgotten when the pianist turns the page or says where they are
@@ -549,6 +556,7 @@ export class Follower {
     if (this.status === "waiting") this.status = "searching";
 
     if (this.status === "following") this.track(frame);
+    if (this.status === "following" && this.trackingWell()) this.lastGood = { frame: this.position, clock: this.clock }; // (copyCont)
     this.steady = this.status === "following" && this.trackingWell() ? (this.steady || 0) + 1 : this.status === "following" ? this.steady || 0 : 0;
     this.sinceLookup++;
     // The belief is updated with the same search as the lookups (one search, not two): after a check while following,
@@ -578,6 +586,7 @@ export class Follower {
   }
 
   afterPause() {
+    this.lastGood = null; // (copyCont) a stop ends the stretch of playing
     if (this.belief) this.belief.restart(false);
     this.lastRestart = this.clock || 0;
     this.steady = 0; // a stop ends a run-through
@@ -1316,7 +1325,31 @@ export class Follower {
     return m > 0 && L && target !== this.page && (this.clock || 0) - L.clock <= m * FRAME_RATE ? L.page : null;
   }
 
+  // (copyCont) the copy of frame j's bar next to where the follower was last tracking well, when that was within copyCont
+  // seconds of playing with no pause, no flip and no "I'm here" since, and j itself is more than a page away from it
+  contAlt(j) {
+    const c = this.cfg.copyCont, G = this.lastGood;
+    if (!(c > 0) || !G || (this.clock || 0) - G.clock > c * FRAME_RATE) return null;
+    const pg = this.pageAt[G.frame], L = this.lesson;
+    if (Math.abs(this.pageAt[j] - pg) <= 1) return null;
+    let best = null;
+    for (const p of [pg, pg + 1, pg - 1]) {
+      const a = this.copyFrameOnPage(j, p);
+      if (a === null) continue;
+      const d = Math.abs(L.played[a] - L.played[G.frame]);
+      if (!best || d < best.d) best = { a, d };
+    }
+    return best ? best.a : null;
+  }
+
   soundMove(j, why) {
+    const ca = this.contAlt(j);
+    if (ca !== null) {
+      const L = this.lesson, ms = L.measure, p = this.position;
+      if (this.status === "following" && L.startOf[ca] === L.startOf[p] && Math.abs(ms[ca] - ms[p]) <= 1) return;
+      this.moveTo(ca, why + "-cont");
+      return;
+    }
     const s = this.cfg.copyStay;
     if (s > 0) {
       const tp = this.pageAt[j], home = this.copyHome(s, tp);
@@ -1335,6 +1368,8 @@ export class Follower {
 
   // The copy of frame's bar on the page showing, for a note move (see notes.pageCopy), or frame itself
   notePageCopy(frame) {
+    const ca = this.contAlt(frame);
+    if (ca !== null) return ca;
     const N = this.cfg.notes;
     if (!(N.pageCopy > 0)) return frame;
     const tp = this.pageAt[frame], home = this.copyHome(N.pageCopy, tp);
@@ -1469,6 +1504,7 @@ export class Follower {
     this.anchor = { page: this.pageAt[j], until: (this.clock || 0) + this.frames.anchor, seen: true };
     this.told = { frame: j, clock: this.clock || 0 };
     this.lastSure = null; // (copyMemory) the place they told wins
+    this.lastGood = null;
     return true;
   }
 
@@ -1480,6 +1516,7 @@ export class Follower {
     this.noteFlip = this.clock || 0; // listen for notes faster until following steadily again (see needsNotes)
     this.steady = 0;
     this.lastSure = null; // the page they turned to wins over the page the follower was last sure of (copyMemory)
+    this.lastGood = null;
     // the pianist has shown us where they are: stay on that page (or next to it) unless the music clearly says otherwise
     this.anchor = { page, until: this.clock + this.frames.anchor };
     const turns = this.lesson.turns;

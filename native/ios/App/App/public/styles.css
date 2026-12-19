@@ -465,6 +465,34 @@ a.btn { text-decoration: none; }
 
 /* ---------- The Mark toolbar ---------- */
 .markbar { flex-direction: column; align-items: stretch; gap: 8px; width: min(760px, calc(100% - 24px)); padding: 8px; }
+/* the handle: drag the toolbar to the top, bottom, left or right of the music (it snaps there and stays), or tap it */
+.mark-grip { display: grid; place-items: center; align-self: center; width: 72px; min-height: 24px; margin: -4px 0 -6px; padding: 0;
+  border: 0; border-radius: 12px; background: transparent; cursor: grab; touch-action: none; }
+.mark-grip span { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--muted); opacity: .55; }
+.mark-grip:hover span, .mark-grip:focus-visible span { opacity: .9; }
+.mark-grip:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+.markbar.dragging { transition: none; opacity: .92; cursor: grabbing; }
+.markbar.dragging .mark-grip { cursor: grabbing; }
+.markbar { transition: transform .22s ease, opacity .22s ease; }
+.markbar[data-dock="bottom"] { top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.markbar[data-dock="left"], .markbar[data-dock="right"] {
+  top: 12px; bottom: auto; transform: none; width: 176px; max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.markbar[data-dock="left"] { left: 12px; right: auto; }
+.markbar[data-dock="right"] { left: auto; right: 12px; }
+.markbar[data-dock="left"] .mark-row, .markbar[data-dock="right"] .mark-row { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+.markbar[data-dock="left"] .tool-group, .markbar[data-dock="right"] .tool-group { flex-wrap: wrap; justify-content: center; }
+.markbar[data-dock="left"] .tools, .markbar[data-dock="right"] .tools { display: grid; grid-template-columns: 1fr 1fr; }
+.markbar[data-dock="left"] .tool-btn, .markbar[data-dock="right"] .tool-btn { min-width: 0; }
+.markbar[data-dock="left"] .stamps, .markbar[data-dock="right"] .stamps { overflow: visible; }
+.markbar[data-dock="left"] .size-wrap, .markbar[data-dock="right"] .size-wrap { width: 100%; }
+.markbar[data-dock="left"] .size-wrap input, .markbar[data-dock="right"] .size-wrap input { flex: 1 1 auto; min-width: 0; }
+/* while the pen or a finger writes near it, the toolbar slides off to its side (a lip stays) and lets the writing through */
+.markbar.dodge { opacity: .35; pointer-events: none; }
+.markbar.dodge:not([data-dock]), .markbar.dodge[data-dock="top"] { transform: translate(-50%, calc(-100% + 8px)); }
+.markbar.dodge[data-dock="bottom"] { transform: translate(-50%, calc(100% - 8px)); }
+.markbar.dodge[data-dock="left"] { transform: translateX(calc(-100% + 8px)); }
+.markbar.dodge[data-dock="right"] { transform: translateX(calc(100% - 8px)); }
+@media (prefers-reduced-motion: reduce) { .markbar { transition: opacity .22s ease; } }
 .mark-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .mark-row.options { justify-content: flex-start; padding-top: 8px; border-top: 1px solid var(--line); min-height: 44px; }
 .tool-btn { flex-direction: column; gap: 2px; min-height: 50px; min-width: 62px; padding: 4px 8px; font-size: 12px; }
@@ -880,3 +908,8 @@ body.locked .pager { display: none; }
   .wn-foot .btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .whatsnew, .wn-card { animation: none; } }
+/* the Mark toolbar at the side of the music: the stamps wrap into a column instead of scrolling sideways */
+.markbar[data-dock="left"] .mark-row.options .stamps, .markbar[data-dock="right"] .mark-row.options .stamps {
+  flex-wrap: wrap; justify-content: center; overflow: visible; touch-action: auto; -webkit-mask-image: none; mask-image: none; }
+.markbar[data-dock="left"] .mark-row > *, .markbar[data-dock="right"] .mark-row > * { flex: 0 0 auto; }
+.markbar[data-dock="left"] .mark-row.options, .markbar[data-dock="right"] .mark-row.options { min-height: 0; }

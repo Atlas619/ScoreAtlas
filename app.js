@@ -2823,12 +2823,85 @@ function setMarkMode(on) {
     flashMode(`Following from page ${state.page}`);
   }
   markBar.hidden = !on;
+  markBar.classList.remove("dodge");
   document.body.classList.toggle("marking", on);
   markBtn.setAttribute("aria-pressed", String(on));
-  if (on) { closePanels(); toast(mode === "follow" ? "Marking: the page stays put while you write. Tap Done to go on following from this page." : "Marking: write with the Pencil or a finger, pinch to zoom, Move to drag a marking. Tap Done when finished.", 3000); }
+  if (on) { closePanels(); toast(mode === "follow" ? "Marking: the page stays put while you write. Tap Done to go on following from this page." : "Marking: write with the Pencil or a finger, pinch to zoom, Move to drag a marking. Drag the toolbar's handle to move it. Tap Done when finished.", 3000); }
   else if (!$("noteInput").hidden) closeNoteInput();
 }
 markBtn.addEventListener("click", () => { setMarkMode(!marks.markMode); backToMusic(); });
+// The Mark toolbar can sit at the top, bottom, left or right of the music: drag its handle there (it snaps to the nearest
+// side and stays there next time), or tap the handle to move it to the next side. While the pen or a finger writes near
+// it, it slides off to its side and lets the writing through, and comes back a moment after.
+const MARK_DOCKS = ["top", "bottom", "right", "left"];
+function dockMarkBar(dock, save = true) {
+  if (!MARK_DOCKS.includes(dock)) dock = "top";
+  markBar.dataset.dock = dock;
+  markBar.style.left = markBar.style.top = markBar.style.right = markBar.style.bottom = "";
+  if (save) try { localStorage.setItem("pt-markbar", dock); } catch {}
+}
+try { dockMarkBar(localStorage.getItem("pt-markbar") || "top", false); } catch { dockMarkBar("top", false); }
+{
+  const grip = $("markGrip");
+  let drag = null;
+  grip.addEventListener("pointerdown", (e) => {
+    const r = markBar.getBoundingClientRect();
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+    grip.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  grip.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+    drag.moved = true;
+    const o = stand.getBoundingClientRect();
+    markBar.classList.add("dragging");
+    Object.assign(markBar.style, { left: `${e.clientX - drag.dx - o.left}px`, top: `${e.clientY - drag.dy - o.top}px`, right: "auto", bottom: "auto" });
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const moved = drag.moved;
+    drag = null;
+    markBar.classList.remove("dragging");
+    if (!moved) return; // a tap: the click below moves it to the next side
+    // the side of the music nearest to where it was let go
+    const o = stand.getBoundingClientRect(), x = (e.clientX - o.left) / o.width, y = (e.clientY - o.top) / o.height;
+    const near = [["top", y], ["bottom", 1 - y], ["left", x], ["right", 1 - x]].sort((a, b) => a[1] - b[1])[0][0];
+    dockMarkBar(near);
+    grip.dataset.dragged = "1"; // not a tap
+  };
+  grip.addEventListener("pointerup", end);
+  grip.addEventListener("pointercancel", end);
+  grip.addEventListener("click", () => {
+    if (grip.dataset.dragged) { delete grip.dataset.dragged; return; }
+    const next = MARK_DOCKS[(MARK_DOCKS.indexOf(markBar.dataset.dock) + 1) % MARK_DOCKS.length];
+    dockMarkBar(next);
+    toast(`Toolbar at the ${next}`, 1000);
+  });
+  // out of the way while writing near it: a press that began on the music (not on the toolbar) coming within 40 px of it
+  let writing = null, back = 0;
+  const nearBar = (x, y) => {
+    const r = markBar.getBoundingClientRect(), m = 40;
+    return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m;
+  };
+  const dodge = (on) => {
+    clearTimeout(back);
+    if (on) markBar.classList.add("dodge");
+    else back = setTimeout(() => markBar.classList.remove("dodge"), 900);
+  };
+  window.addEventListener("pointerdown", (e) => {
+    if (!marks.markMode || markBar.hidden || markBar.contains(e.target) || !stand.contains(e.target) || isControl(e)) return;
+    writing = e.pointerId;
+    if (nearBar(e.clientX, e.clientY) || markBar.classList.contains("dodge")) dodge(true);
+  }, true);
+  window.addEventListener("pointermove", (e) => {
+    if (writing !== e.pointerId || !marks.markMode) return;
+    if (nearBar(e.clientX, e.clientY)) dodge(true);
+  }, true);
+  const lift = (e) => { if (writing === e.pointerId) { writing = null; if (markBar.classList.contains("dodge")) dodge(false); } };
+  window.addEventListener("pointerup", lift, true);
+  window.addEventListener("pointercancel", lift, true);
+}
 // The Mark toolbar: a row of tools, and below it the chosen tool's options (colors, fingers, stamps) with a size slider
 const pen = { color: INKS.black, size: 1 };
 try { Object.assign(pen, JSON.parse(localStorage.getItem("pt-pen") || "{}")); } catch {}

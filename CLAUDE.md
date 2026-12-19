@@ -23,6 +23,23 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Twin fix and a movable Mark toolbar (2026-12-19, night; web app live, iPad not uploaded):** from tester sessions 5
+  and 6 (the owner: "Yes, ship it" for a rule that only acts on far-apart repeats, judged on their Schumann recordings,
+  since the public set never meets it). **`copyCont` 8** (follower `lastGood`, `contAlt`, in `soundMove` and
+  `notePageCopy`): a move to a bar more than a page away from the place last tracked well (at most 8 s of playing ago, no
+  pause, flip or "I'm here" since) goes to that bar's copy next to that place. Session 5 replayed 77.1/81.0 -> 82.9/86.7
+  (right bar/page; a check had jumped from bar 26 to its recapitulation twin 283 three times right after an automatic
+  turn); session 6, A, identical; B bar -1.3; T2 76.8/83.1 -> 77.3/85.4; Schumann memos with twins judged strictly, by
+  notes new 83.0 -> 86.7, p1 79.5 -> 79.9, p2 the same; Encourage One Another by sound t4 73.5 -> 71.7, with flips by
+  notes pooled 81.9 -> 81.3; public practice and run-throughs identical (never acts); synthetic and score suites
+  identical. Answer keys made from Transkun notes lean toward the recapitulation in twin bars (its reading fits the notes
+  better): judge twins with twin-strict or twin-lenient keys. `tests/copycont-unit.js` (11). **Mark toolbar** (owner: "the
+  toolbar is in the way if I want to mark something at the top of the page"): a handle (`#markGrip`) drags it to the top,
+  bottom, left or right of the music (snaps to the nearest side, `data-dock`, localStorage `pt-markbar`; at the sides a
+  176 px column, stamps wrap); a tap on the handle moves it to the next side; a stroke that began on the music coming
+  within 40 px of it slides it off to its side (`.dodge`, an 8 px lip stays, writing goes through) until 0.9 s after the
+  pen lifts. `tests/mark-dock.cjs` (14). Plan for the bigger change: `docs/superpowers/specs/2026-12-19-one-follower-design.md`
+  (one estimate over place and tempo with a pianist model, run silently in ScoreAtlasDev first). sw.js cache v46.
 - **Markings resized and edited (2026-12-19, evening; web app live, iPad not uploaded):** the owner: "when in mark mode
   can you make it so that after putting down text, stamps, etc, that you can pinch it to resize it and also make it so
   that text can be edited after putting it somewhere." In Mark mode, two fingers around (pinch midpoint on) a text note,
@@ -1600,7 +1617,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v45`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v46`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1716,6 +1733,9 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     partner (the watch's rules; a synthesized duet switches, the solo part alone doesn't).
   - `NODE_PATH="$(npm root -g)" node tests/mark-edit.cjs`: pinch a stamp, finger number or text note to resize it; tap a
     text note with Text or Move to change or delete its words; Undo; kept after a reload.
+  - `NODE_PATH="$(npm root -g)" node tests/mark-dock.cjs`: the Mark toolbar dragged to each side, kept after a reload,
+    the handle tapped round the sides, sliding aside while a stroke comes near it.
+  - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
   - `NODE_PATH="$(npm root -g)" node tests/mark-hold.cjs`: marking while following holds the page; the pedal still turns;
     after Done, pages turn again.
   - `node tests/devapp-unit.js`: ScoreAtlasDev (Run builds) next to the App Store app (Archive builds stay ScoreAtlas).
