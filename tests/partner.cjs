@@ -61,6 +61,21 @@ function twoPianos(dir) {
   check('With a partner turns it on', (await pt(() => window.pageTurner.partner)) && (await pressed(1)) === 'true' && /partner's part too/.test(await page.textContent('#partnerNote')));
   check('the Practice button shows something is on', await page.isVisible('#practiceDot'));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  // accessibility of the open menu with the partner row, light and dark (when AXE points at axe.min.js)
+  if (process.env.AXE) {
+    const src = fs.readFileSync(process.env.AXE, 'utf8');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      await page.waitForTimeout(200);
+      const v = await page.evaluate(async (src) => {
+        if (!window.axe) eval(src);
+        const r = await window.axe.run(document.querySelector('#practiceMenu'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+        return r.violations.map((x) => x.id + ' ' + x.nodes.map((n) => n.target.join(' ')).join(', '));
+      }, src);
+      check(`the Practice menu with the partner choice passes accessibility (${theme})`, v.length === 0, v.join(' | '));
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+  }
 
   await page.click('#handsChoice [data-hand=left]');
   await page.waitForFunction(() => window.pageTurner.hands === 'left', null, { timeout: 15000 }).catch(() => {});

@@ -82,6 +82,13 @@
               </div>
             </div>
             <p class="note" id="handsNote">Follow listens for the hand you practice; Hear the music plays it.</p>
+            <div class="hands-row" id="partnerRow" hidden>
+              <span class="hands-label">Playing</span>
+              <div class="segmented" role="group" aria-label="Whether someone plays the other part with you" id="partnerChoice">
+                <button type="button" data-partner="0" aria-pressed="true">Alone</button><button type="button" data-partner="1" aria-pressed="false">With a partner</button>
+              </div>
+            </div>
+            <p class="note" id="partnerNote" hidden></p>
             <div class="menu-list">
               <button id="loopBtn" class="menu-item" type="button" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span><b class="lbl">Loop a passage</b><small id="loopHint">Tap Loop, then the first and the last bar</small></span></button>
               <button id="troubleBtn" class="menu-item" type="button"><svg class="i"><use href="#i-target"/></svg><span><b>Trouble spots</b><small>The bars you stumble on, one at a time</small></span></button>
@@ -420,6 +427,7 @@
           <li><b>Loop a passage</b>: then tap the first and the last bar. Each repetition is counted with its tempo.</li>
           <li><b>Trouble spots</b>: the passages where you hesitated, slowed down or missed notes lately. Tap one: it loops with the metronome a little slower, and each clean time steps the tempo up.</li>
           <li><b>Hands</b>: Left or Right, and Follow listens for that hand only (and Hear the music plays it).</li>
+          <li><b>Playing</b>: With a partner, when someone plays the other piano or the accompaniment with you (a lesson, a rehearsal). Follow then listens for their part too, so their playing doesn't pull it to the wrong place. Offered when the sheet music has parts you don't play. Nothing is learned from these sessions. Kept for each piece; choose Alone to turn it off.</li>
           <li><b>Hear the music</b>: plays the sheet music from the page on screen with the bar highlighted; drag Speed to slow it down.</li>
           <li><b>Keep this take</b> (in the practice report, or while listening back) saves the session's recording with the piece; <b>Kept takes</b> plays them back with the highlight, or shares them as sound files.</li>
           <li><b>Metronome</b>: tap the number to type a tempo, or Tap tempo; pick any time signature and 1–4 clicks a beat. With a loop, the tempo ladder speeds up after each clean time.</li>

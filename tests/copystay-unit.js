@@ -16,9 +16,11 @@ let fails = 0;
 const check = (name, ok, detail = "") => { if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`); };
 
 const S = FOLLOW_SETTINGS;
-check("shipped defaults: copyStay, copyMemory, notes.copyBridge, notes.minSound off",
-  !(S.copyStay > 0) && !(S.copyMemory > 0) && !(S.notes.copyBridge > 0) && !(S.notes.minSound > 0),
+check("shipped defaults (2026-12-19): copyStay 5, copyMemory 30, notes.copyBridge 6, notes.minSound 0.2",
+  S.copyStay === 5 && S.copyMemory === 30 && S.notes.copyBridge === 6 && S.notes.minSound === 0.2,
   JSON.stringify([S.copyStay, S.copyMemory, S.notes.copyBridge, S.notes.minSound]));
+// the checks below set each switch themselves
+const OFF = { copyStay: 0, copyMemory: 0 };
 
 // 24 bars, 12 a page. Bar k of page 1 holds a chord pattern of its own (code k); page 2 returns page 1's bars in order,
 // except bars 16-20 (0-based 15-19), which the "reading" got differently (codes 50-54).
@@ -33,7 +35,7 @@ const measures = codes.map((c, i) => ({ ...src.measures[0], number: String(i + 1
 const score = { ...src, measures, pages: 2 };
 const sec = scoreSection(score, { sampleRate: 22050, leadBeats: 1 });
 const lesson = { version: 2, sections: [sec] };
-const make = (top = {}, notes = {}) => new Follower(lesson, { page: 2, settings: { ...S, ...top, notes: { ...S.notes, nearOrder: 3, ...notes } } });
+const make = (top = {}, notes = {}) => new Follower(lesson, { page: 2, settings: { ...S, ...OFF, ...top, notes: { ...S.notes, nearOrder: 3, copyBridge: 0, minSound: 0, ...notes } } });
 const frameOf = (L, bar) => { const a = L.measure.indexOf(bar); let b = a; while (L.measure[b + 1] === bar) b++; return Math.round((a + b) / 2); };
 
 // copyBridge: bar 18 (0-based 17) was read differently from bar 6 (5), but the bars around both return 12 bars apart
@@ -69,9 +71,10 @@ check("... following and the copy is where the follower already is: no move", so
 
 // copyMemory: a wrong move just took the follower to page 2 (not tracked well there yet); it had been sure of page 1
 // 10 s before. A sound move to bar 15 (page 2's copy of bar 3) goes back to bar 3 on page 1.
-const back = (fol, ago) => {
+const back = (fol, ago, page = 3) => {
   const L = fol.lesson;
-  fol.status = "following"; fol.position = frameOf(L, 21); fol.page = 2; fol.clock = 200 * 50; fol.flip = null;
+  // page 3 stands for the page a wrong move went to (this piece has two pages; a move to page 2 leaves it)
+  fol.status = "following"; fol.position = frameOf(L, 21); fol.page = page; fol.clock = 200 * 50; fol.flip = null;
   fol.pageGoodPage = 2; fol.pageGood = 0; fol.lastSure = { page: 1, clock: fol.clock - ago * 50 };
   let moved = null; fol.moveTo = (f, why) => { moved = [L.measure[f], why]; };
   fol.soundMove(frameOf(L, 14), "belief");
@@ -80,12 +83,13 @@ const back = (fol, ago) => {
 check("copyMemory 30: sure of page 1 10 s ago, the move keeps page 1's copy (bar 3)", st(back(make({ copyStay: 5, copyMemory: 30 }), 10)) === st([2, "belief-copy"]), st(back(make({ copyStay: 5, copyMemory: 30 }), 10)));
 check("... 40 s ago: too long, bar 15 itself", st(back(make({ copyStay: 5, copyMemory: 30 }), 40)) === st([14, "belief"]));
 check("copyMemory off: bar 15 itself", st(back(make({ copyStay: 5 }), 10)) === st([14, "belief"]));
+check("... a move that stays on the page showing confirms the place: bar 15 itself", st(back(make({ copyStay: 5, copyMemory: 30 }), 10, 2)) === st([14, "belief"]));
 {
   const fol = make({ copyStay: 5, copyMemory: 30 });
   fol.page = 1; fol.pageGoodPage = 1; fol.pageGood = 4 * 50; fol.clock = 77 * 50;
   // track() records the page once it has been tracked well copyStay seconds; mimic its rule
   fol.pageGood = 5 * 50; if (fol.cfg.copyMemory > 0 && fol.pageGood >= fol.cfg.copyStay * 50) fol.lastSure = { page: fol.page, clock: fol.clock };
-  check("copyHome: the page showing once tracked well", fol.copyHome(5) === 1);
+  check("copyHome: the page showing once tracked well", fol.copyHome(5, 2) === 1);
 }
 
 // minSound: a note look that would move the follower is ignored while the last 2.5 s hardly sounded like music

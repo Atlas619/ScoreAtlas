@@ -23,6 +23,35 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Stay on your copy, playing with a partner, talking (2026-12-19, from the owner's lesson sessions 3-4; web app live,
+  iPad not uploaded; version numbers set at upload):** the owner: "Go ahead with all three things." **Stay on your copy**
+  (follower): every move from the sound (lookups, the belief, the periodic check) to another page goes to the copy of
+  that bar on the page showing once that page has been tracked well 5 s (`copyStay` 5, `soundMove`, why "...-copy");
+  when a wrong move just took the follower off the page it was sure of, that page counts for 30 s (`copyMemory` 30,
+  `lastSure`, `copyHome(wait, target)`), only for moves that themselves leave the page showing (a move that stays there
+  confirms the place: a first version took a correct notes jump back of 27 bars back to the page left, Schumann memo
+  part 2), forgotten when the pianist turns the page or holds a bar; the notes' copy rule (`notePageCopy`) uses the same
+  home. Twin passages link across bars the reading got differently (`notes.copyBridge` 6: bars copied at the same
+  distance on both sides within 6 bars, at least `copyBridgeMin` 4): the Henle's recapitulation (bars 4-40 = 259-295)
+  linked only in pieces before (bars 15-25, 32-39), all of it now with both pianos. Measured: the lesson (session 4,
+  both pianos) right bar 76.6 -> 80.3%, right page 82.5 -> 89.8%; public practice at three tempo seeds by notes page
+  94.49/94.52/94.65 -> 94.80/94.98/95.02 (right 81.10/80.85/80.94 -> 81.80/81.52/81.49), by sound page
+  96.19/95.79/95.68 -> 96.42/96.13/96.03; run-throughs page by notes 93.10 -> 93.88, by sound 93.17 -> 94.22 (no piece
+  worse); owner memos a tie (Schumann by notes -2 of 635: a real jump to the identical recapitulation with page 3
+  showing; Encourage One Another +1 to +2 page moments, a tie with either verse counted); synthetic suites identical.
+  **Talking** (`notes.minSound` 0.2, `soundWindow` 2.5 s, follower `soundRing` counts sounding frames that aren't
+  speech): no note move while less than a fifth of the last 2.5 s sounded like music; the lesson's three note moves
+  during talking had 0-6% (Transkun heard notes in near silence); public identical, owner Schumann identical, Encourage
+  One Another +1 moment. **Playing with a partner** (Practice menu: Playing Alone / With a partner, `#partnerRow`,
+  `partnerOf` (other parts hold >= 100 notes and >= 10%), localStorage `pt-partner` per piece, `partnerLesson`: every
+  part, the section's bars and order; Help line): Follow listens for every part; nothing is learned from such sessions
+  (takes, tempo, corrected notes, the automatic note check); not with one hand. The lesson replayed: solo only 71.4/76.6
+  (right/page), both pianos 76.6/82.5. One-hand and partner references now use the section's repaired bars
+  (`scoreOf` through `scoreAsFollowed`: one-hand lessons and Hear the music had ignored `repairBars`); the hand cache is
+  keyed by section. **Highlight**: the box glides only to the next bar on the same page, jumps otherwise (`markGlide`);
+  tester pictures read the box with the glide off (session 4's page-19 box was a picture taken mid-glide; the boxes were
+  right). Tests: `tests/copystay-unit.js` (22), `tests/partner.cjs` (13, accessibility of the menu with AXE), snear-unit
+  and nearcopy-unit updated for the new defaults. sw.js cache v43.
 - **Tester sessions saved as you play, sent in the background (2026-12-18; tester builds only, not a release):** the
   owner's 30-minute session never reached the iPad's send queue (a 6-minute one did). A session was built and saved
   only at Stop: the whole WAV joined in memory (about 58 MB for 30 minutes) and kept as one ~90 MB IndexedDB record,
@@ -1535,7 +1564,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v42`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v43`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1644,6 +1673,9 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     brand-new user (App Store 1.1; the update test serves git 2ff6fc9 as 1.0 and a stand-in reader on port 8794).
   - `node tests/snear-unit.js`: by sound, the copy on the page showing is kept at a restart (exact and near copies),
     and taken first while searching only once that page has been tracked well for 5 s (1.2.7).
+  - `node tests/copystay-unit.js` and `NODE_PATH="$(npm root -g)" node tests/partner.cjs` (`AXE=` adds the menu's
+    accessibility check): staying on the copy on the page showing, twin bridges, no note moves while talking; playing
+    with a partner (2026-12-19).
   - `node tests/devapp-unit.js`: ScoreAtlasDev (Run builds) next to the App Store app (Archive builds stay ScoreAtlas).
   - `node tests/s1-unit.js`: following by notes, from the owner's first tester session: passages in another order count
     as copies, no note move while quiet, a strong note start far from the start page moves its hold (switches).

@@ -87,6 +87,7 @@ const loopBtn = $("loopBtn"), reportPanel = $("report");
 let historyTab = "session"; // the Practice history panel's tab: session, takes or journal
 let practice = null; // PracticeLog while following with sheet music
 let sessionHands = "both";
+let sessionPartner = false; // the last Follow listened for a partner's part too (nothing is learned from it)
 let sessionPage = 1; // the page Follow started on (the tempo tries replay the session from there)
 let lastPlace = null; // where following stood when the last session stopped: { key, played, page } (kept with the piece)
 let lastReport = null; // the most recent session's report
@@ -540,27 +541,30 @@ function finishTeach() {
 
 // Practicing one hand: the reference is the sheet music's notes for that hand only (built once per piece and hand)
 let hands = "both"; // "both", "left" or "right"
-const handCache = new Map(); // `${key}|${hand}` -> lesson
+const handCache = new Map(); // `${key}|${hand}` -> { sec, lesson }
 // The sheet music as it was added (parts chosen, pages placed), from a section
-function scoreOf(sec) {
-  let score = keepParts(readScore(sec.scoreFile), sec.options && sec.options.parts);
+// (bars mended to the printed counts and notes corrected as when it was added, so its bars are the section's own: the
+// one-hand and partner references and Hear the music share the section's bar boxes and play order; all: every part)
+function scoreOf(sec, all = false) {
+  let score = scoreAsFollowed(sec, all);
   const o = sec.options || {};
   if (o.pageStarts && o.pageStarts.length) score = withPageStarts(score, o.pageStarts, o.firstPage || 1);
   else score = shiftPages(score, o.firstPage || 1);
-  return fitMeters(score).score; // bars read too long squeezed back to the meter, as the follower hears them
+  return score;
 }
 function handLesson(hand) {
   const sec = scoreSectionOf();
   if (!sec || hand === "both" || !sec.scoreFile) return state.lesson;
   const key = `${state.key}|${hand}`;
-  if (handCache.has(key)) return handCache.get(key);
+  const had = handCache.get(key);
+  if (had && had.sec === sec) return had.lesson; // (the same sheet music: made again, e.g. at a new tempo, it is made again)
   const score = keepHand(scoreOf(sec), hand);
   if (!score.measures.some((m) => m.notes.length)) throw new Error(`the sheet music has no ${hand}-hand notes`);
   const hs = scoreSection(score, sec.tempoScale > 0 && sec.tempoScale !== 1 ? { ...SCORE_SETTINGS, tempoScale: sec.tempoScale } : SCORE_SETTINGS);
   for (const k of ["layout", "measures", "pages", "name", "order", "scoreFile", "options", "partList", "barInfo"]) hs[k] = sec[k];
   hs.hand = hand;
   const lesson = { version: 2, sections: [hs] };
-  handCache.set(key, lesson);
+  handCache.set(key, { sec, lesson });
   return lesson;
 }
 async function setHands(hand) {
@@ -583,13 +587,64 @@ async function setHands(hand) {
 }
 for (const b of $("handsChoice").querySelectorAll("button")) b.addEventListener("click", () => setHands(b.dataset.hand));
 
+// Playing with a partner (2026-12-19, the owner's lesson: the teacher played the second piano while Follow listened for
+// the solo part only): Follow listens for every part of the sheet music, the pianist's and the other piano's or the
+// accompaniment's. Kept per piece (localStorage pt-partner); offered when parts the pianist doesn't play hold a good
+// share of the notes. Nothing is learned from such a session (takes, tempo, corrected notes): the partner's sound is in it.
+const partnerCache = new Map(); // key -> { sec, lesson } with every part
+function partnerOf(sec) {
+  const parts = (sec && sec.partList) || [], mine = sec && sec.options && sec.options.parts;
+  if (!mine || !mine.length || parts.length < 2 || parts.some((p) => p.notes === undefined)) return false;
+  const total = parts.reduce((n, p) => n + (p.notes || 0), 0);
+  const other = parts.reduce((n, p, i) => n + (mine.includes(i) ? 0 : p.notes || 0), 0);
+  return other >= 100 && other >= 0.1 * total;
+}
+function partnerMap() { try { return JSON.parse(localStorage.getItem("pt-partner") || "{}") || {}; } catch { return {}; } }
+function partnerOn() { const sec = scoreSectionOf(); return !!(state.key && partnerMap()[state.key] && partnerOf(sec)); }
+function partnerLesson() {
+  const sec = scoreSectionOf();
+  if (!sec || !sec.scoreFile) return state.lesson;
+  const had = partnerCache.get(state.key);
+  if (had && had.sec === sec) return had.lesson;
+  const score = scoreOf(sec, true);
+  const ps = scoreSection(score, sec.tempoScale > 0 && sec.tempoScale !== 1 ? { ...SCORE_SETTINGS, tempoScale: sec.tempoScale } : SCORE_SETTINGS);
+  for (const k of ["layout", "measures", "pages", "name", "order", "scoreFile", "options", "partList", "barInfo"]) ps[k] = sec[k];
+  ps.partner = true;
+  const lesson = { version: 2, sections: [ps] };
+  partnerCache.set(state.key, { sec, lesson });
+  return lesson;
+}
+async function setPartner(on) {
+  if (mode !== "idle" || !state.key) return;
+  const map = partnerMap();
+  if (on) map[state.key] = true; else delete map[state.key];
+  try { localStorage.setItem("pt-partner", JSON.stringify(map)); } catch {}
+  updateButtons();
+  if (!on) { toast("Playing alone: Follow listens for your part", 2000); return; }
+  setStatus("Learning your partner's part…");
+  await breathe();
+  try {
+    partnerLesson();
+    setStatus(null);
+    toast("With a partner: Follow listens for their part too", 3000);
+  } catch (err) {
+    setStatus(null);
+    delete map[state.key];
+    try { localStorage.setItem("pt-partner", JSON.stringify(map)); } catch {}
+    toast(`Couldn't: ${err.message || err}`, 3000);
+  }
+  updateButtons();
+}
+for (const b of $("partnerChoice").querySelectorAll("button")) b.addEventListener("click", () => setPartner(b.dataset.partner === "1"));
+
 async function startFollow() {
   if (!state.lesson || mode !== "idle") return;
   const ready = startMic();
   stopNoteCheck(); // it would slow the listening down
   stopHear();
   let lesson = state.lesson;
-  try { lesson = handLesson(hands); } catch { hands = "both"; }
+  const withPartner = hands === "both" && partnerOn();
+  try { lesson = withPartner ? partnerLesson() : handLesson(hands); } catch { hands = "both"; }
   // the sheet music as heard through this piano, microphone and room (the sound translation learned from earlier
   // sessions, engine/translate.js); the untranslated reference is kept to learn more from this session
   followRef = flattenLesson(lesson);
@@ -599,7 +654,7 @@ async function startFollow() {
   // it was on (or the one before or after): copies of the same music elsewhere then lose to that place
   const last = lastPlace && lastPlace.key === state.key && Math.abs(lastPlace.page - state.page) <= 1 ? lastPlace : null;
   // what was learned from the pianist's playing: a second opinion on the sheet music's places (engine/hindsight.js)
-  const opinions = hands === "both" ? ownTakes(scoreSectionOf()) : null;
+  const opinions = hands === "both" && !withPartner ? ownTakes(scoreSectionOf()) : null;
   if (opinions) ensureSameAs(scoreSectionOf());
   // Start from the page on screen: the pianist may begin anywhere, and the page is a hint where
   follower = new Follower(lesson, {
@@ -626,6 +681,8 @@ async function startFollow() {
   loopState = { endReached: false, quiet: 0, reps: 0, last: null };
   ladder.seen = 0;
   sessionHands = hands;
+  sessionPartner = withPartner;
+  if (withPartner) flashMode("Listening for your partner's part too");
   sessionPage = state.page;
   startRecording();
   startNoteListening();
@@ -731,6 +788,8 @@ window.pageTurner = {
   marks: () => marks.data(),
   get key() { return state.key; },
   get hands() { return hands; },
+  get partner() { return partnerOn(); },
+  get sessionPartner() { return sessionPartner; },
   get hearing() { return hear ? { played: hearPlayed(), speed: hear.speed, seconds: hear.starts[hear.starts.length - 1] - hear.starts[hear.k0] } : null; },
   get loop() { return loop ? { ...loop } : null; },
   get zoom() { return { ...zoom }; },
@@ -861,7 +920,13 @@ function updateButtons() {
   for (const id of ["troubleBtn", "hearBtn"]) $(id).disabled = !placed || mode === "teach" || mode === "replay";
   for (const b of $("handsChoice").querySelectorAll("button")) { b.disabled = !sec || mode !== "idle"; b.setAttribute("aria-pressed", String(b.dataset.hand === (sec ? hands : "both"))); }
   $("practiceNote").hidden = placed;
-  $("practiceDot").hidden = !(loop || hands !== "both" || hear);
+  {
+    const can = !!(sec && state.key && partnerOf(sec)), on = can && partnerOn();
+    $("partnerRow").hidden = $("partnerNote").hidden = !can;
+    for (const b of $("partnerChoice").querySelectorAll("button")) { b.disabled = !can || mode !== "idle" || hands !== "both"; b.setAttribute("aria-pressed", String((b.dataset.partner === "1") === on)); }
+    $("partnerNote").textContent = hands !== "both" ? "With one hand, Follow listens for that hand only." : on ? "Follow listens for your partner's part too (the other piano or the accompaniment). Nothing is learned from these sessions." : "Someone playing the other piano or the accompaniment with you? Choose With a partner, so Follow listens for their part too.";
+  }
+  $("practiceDot").hidden = !(loop || hands !== "both" || hear || partnerOn());
   $("replayBtn").hidden = !lastRecording;
   $("hearBtn").querySelector("b").textContent = hear ? "Stop the music" : "Hear the music";
   micBtn.textContent = micCheck ? "Stop" : "Check microphone";
@@ -992,7 +1057,7 @@ $("barsReadBtn").addEventListener("click", async () => {
 
 // The measure being played, highlighted on the page (when the piece has sheet music)
 // The follower's position wobbles a little, so the highlight is smoothed (see engine/marker.js)
-let movesSeen = 0, markerBar = -1; // markerBar: the bar the highlight is on (-1: none), for test sessions
+let movesSeen = 0, markerBar = -1, markGlide = null; // markerBar: the bar the highlight is on (-1: none), for test sessions; markGlide: the bar and page it was last placed on
 function drawMarker() {
   const f = follower && follower.lesson;
   const sure = f && follower.status === "following" && !follower.unsure;
@@ -1007,9 +1072,15 @@ function drawMarker() {
   const box = m >= 0 && f.layout ? f.layout[m] : null;
   if (box) halfTurnCheck(box);
   const at = entryFor(box);
-  if (!at || !settings.highlight) { marker.hidden = true; return; }
+  if (!at || !settings.highlight) { marker.hidden = true; markGlide = null; return; }
+  // (it glides to the next bar; anywhere else, after a jump, a repeat or a turn, it goes there at once instead of
+  // sliding across the page: 2026-12-19, a picture of a tester session caught it mid-slide between two lines)
+  const glide = !marker.hidden && markGlide && markGlide.page === box.page && Math.abs(markGlide.m - m) <= 1;
+  if (!glide) marker.style.transition = "none";
   placeOnPage(marker, box, at.canvas);
   marker.hidden = false;
+  if (!glide) { void marker.offsetWidth; marker.style.transition = ""; }
+  markGlide = { m, page: box.page };
 }
 
 // Half-page turns while following: once the pianist is in the bottom half of the page, show the next page's top half
@@ -1232,7 +1303,7 @@ function finishPractice() {
   try { r = practice.report(); } catch (err) { console.warn("practice report failed", err); return; }
   if (!r.bars.length) return;
   const date = Date.now();
-  lastReport = { ...r, sec, log: practice, hand: sessionHands, date, key: state.key };
+  lastReport = { ...r, sec, log: practice, hand: sessionHands, partner: sessionPartner, date, key: state.key };
   const key = state.key;
   const summary = {
     date, hand: sessionHands, seconds: Math.round(r.seconds), plays: [...r.plays], hesitations: [...r.hesitations],
@@ -1252,7 +1323,7 @@ function finishPractice() {
   // of at least a minute: the evidence for correcting misread notes (correctFromPlaying) builds up without asking
   let speed = 0;
   try { speed = +localStorage.getItem("pt-note-speed") || 0; } catch {}
-  if (settings.learn && speed >= 6 && sessionHands === "both" && r.seconds >= 60) setTimeout(() => { if (mode === "idle") checkMyNotes(true); }, 800);
+  if (settings.learn && speed >= 6 && sessionHands === "both" && !sessionPartner && r.seconds >= 60) setTimeout(() => { if (mode === "idle") checkMyNotes(true); }, 800);
 }
 
 // Learn from my playing (engine/hindsight.js, since 1.1): after a session with sheet music, the app looks back over the
@@ -1276,7 +1347,7 @@ function ensureSameAs(sec) {
 }
 const learnQueue = []; // sessions waiting to be looked back on (one runs at a time)
 async function learnTakes(log, sec, key) {
-  if (!settings.learn || !sec || sessionHands !== "both" || !log || log.n < 20 * FRAME_RATE) return;
+  if (!settings.learn || !sec || sessionHands !== "both" || sessionPartner || !log || log.n < 20 * FRAME_RATE) return;
   learnQueue.push({ log, sec, key });
   if (learningTakes) return;
   learningTakes = true;
@@ -1316,7 +1387,7 @@ async function learnFrom(log, sec, key) {
 // tempo the sheet music is made at, it is made again at the pianist's tempo, keeping what was learned (takes, notes
 // corrected). Not with one hand (a different reference), and only with Learn from my playing on.
 async function learnTempo(log, sec, key) {
-  if (!settings.learn || !sec || !sec.scoreFile || sessionHands !== "both" || !log || !log.lesson || !log.lesson.played) return;
+  if (!settings.learn || !sec || !sec.scoreFile || sessionHands !== "both" || sessionPartner || !log || !log.lesson || !log.lesson.played) return;
   const played = log.lesson.played;
   // tests: pt-test-notempo makes the session teach no tempo by itself, so the tries always run (a fast test session
   // is sometimes measured by itself and sometimes not)
@@ -1958,7 +2029,10 @@ async function snapStand() {
     g.drawImage(cv, (r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
   }
   if (!marker.hidden) {
+    // (where it is going, not where a glide has got to)
+    marker.style.transition = "none";
     const r = marker.getBoundingClientRect();
+    marker.style.transition = "";
     g.fillStyle = "rgba(176, 132, 48, 0.2)";
     g.fillRect((r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
     g.strokeStyle = "rgba(176, 132, 48, 0.95)";
@@ -4048,7 +4122,7 @@ async function checkMyNotes(quiet = false) {
     say(null);
     renderReport();
     drawOverlay();
-    if (r.hand === "both") await correctFromPlaying(r);
+    if (r.hand === "both" && !r.partner) await correctFromPlaying(r);
   } catch (err) {
     say(null);
     if (!job.stop) toast(`Couldn't check the notes: ${err.message || err}`, 3200);
@@ -4060,9 +4134,9 @@ async function checkMyNotes(quiet = false) {
 
 // The sheet music as it is followed: the ticked parts, bars mended to the printed counts, corrections made (the same
 // measure numbers as the follower's lesson)
-function scoreAsFollowed(sec) {
+function scoreAsFollowed(sec, all = false) {
   const o = sec.options || {};
-  let score = keepParts(readScore(sec.scoreFile), o.parts);
+  let score = keepParts(readScore(sec.scoreFile), all ? null : o.parts);
   if (o.printedCounts && !(o.pageStarts && o.pageStarts.length) && (o.firstPage || 1) === 1) {
     const counts = { ...o.printedCounts }, ms = score.measures;
     const q = ms.map((m) => m.quarters).sort((a, b) => a - b), usual = q[q.length >> 1] || 4;

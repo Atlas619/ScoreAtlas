@@ -137,8 +137,9 @@ export const FOLLOW_SETTINGS = {
     // ... and bars in the middle of a long passage copied at the same distance count too when copied bars lie on both
     // sides of them within copyBridge bars (at least copyBridgeMin of them; 0: off): the owner's Schumann's
     // recapitulation repeats bars 4-40 of the exposition 255 bars later, but the reading got bars 11-14 and 26-31
-    // differently in the two places (a fifth to a third of their pitches in common), so they didn't count as copies
-    copyBridge: 0,
+    // differently in the two places (a fifth to a third of their pitches in common), so they didn't count as copies.
+    // 6 (2026-12-19, with copyStay 5 and copyMemory 30, judged together): see copyStay
+    copyBridge: 6,
     copyBridgeMin: 4,
     // A note match strong enough to start two or more pages from the page shown at the start (anchorMass) moves that
     // page's hold (the anchor) too, so the sound's check doesn't pull the follower back there (2026-12-17: started on
@@ -152,7 +153,9 @@ export const FOLLOW_SETTINGS = {
     // ... and no note move while less than this share of the last soundWindow seconds sounded like music (0: off): in
     // the owner's lesson (tester session 3, 2026-12-19) talking and near-silence after the playing still gave the note
     // listener notes, and they moved the page four times in a minute; a single noisy moment restarts `quiet`'s count
-    minSound: 0,
+    // 0.2 (2026-12-19): the lesson's three note moves during talking had 0-6% music before them (one at 62% was kept);
+    // public set identical (no talking in it), the owner's memos Schumann identical, Encourage One Another +1 moment
+    minSound: 0.2,
     soundWindow: 2.5,
     lag: 1, // seconds the notes arrive late, when the frames carry no time
     burstFor: 4, // seconds of faster listening after a restart, a jump or a page flip (see needsNotes)
@@ -216,11 +219,19 @@ export const FOLLOW_SETTINGS = {
   // Every move made from the sound (lookups, the belief, the periodic check), not only the belief's first one, goes to
   // the copy of the bar on the page showing once the follower has tracked well on that page this many seconds (0: off).
   // From the owner's tester session 4 (a lesson, 2026-12-19): on page 3 the periodic check jumped to the
-  // recapitulation's copy of the bar on page 19
-  copyStay: 0,
+  // recapitulation's copy of the bar on page 19.
+  // 5 (2026-12-19, with copyMemory 30 and notes.copyBridge 6): the lesson replayed with both pianos, right bar 76.6 ->
+  // 80.3%, right page 82.5 -> 89.8%; public practice at three tempo seeds, by notes right 81.10/80.85/80.94 ->
+  // 81.80/81.52/81.49, page 94.49/94.52/94.65 -> 94.80/94.98/95.02, by sound page 96.19/95.79/95.68 ->
+  // 96.42/96.13/96.03 (every seed better); run-throughs by notes page 93.10 -> 93.88 (4 pieces up, none down), by sound
+  // 93.17 -> 94.22; the owner's memos a tie (Schumann by notes -2 of 635 moments, both a jump to the identical
+  // recapitulation with page 3 still showing; Encourage One Another +1 to +2 page moments, with either verse counted a
+  // tie); synthetic suites identical
+  copyStay: 5,
   // ... and when the page showing hasn't been tracked well that long (a wrong move just took the follower elsewhere),
-  // the copy on the page the follower was last sure of, for this many seconds after (0: only the page showing)
-  copyMemory: 0,
+  // the copy on the page the follower was last sure of, for this many seconds after (0: only the page showing); only for
+  // a move that itself leaves the page showing, and forgotten when the pianist turns the page or says where they are
+  copyMemory: 30,
 };
 
 // frames: features recorded while teaching. turns: [{ frame, page }] where frame indexes into frames.
@@ -1296,17 +1307,19 @@ export class Follower {
   // bar on the page showing instead, once the follower has tracked well on this page for copyStay seconds; when that
   // copy is where the follower already is, there is no move (see copyStay)
   // The page whose copy of a passage a move should keep: the page showing once tracked well there `wait` seconds, else
-  // (copyMemory) the page the follower was last sure of, for copyMemory seconds after; null when neither
-  copyHome(wait) {
+  // (copyMemory) the page the follower was last sure of, for copyMemory seconds after, for a move to `target` that
+  // itself leaves the page showing (a move that stays there confirms the place: traced 2026-12-19, Schumann memo part 2,
+  // the notes found a jump back of 27 bars and a lookup near it was taken back to the page left); null when neither
+  copyHome(wait, target) {
     if (this.pageGoodPage === this.page && this.pageGood >= wait * FRAME_RATE) return this.page;
     const m = this.cfg.copyMemory, L = this.lastSure;
-    return m > 0 && L && (this.clock || 0) - L.clock <= m * FRAME_RATE ? L.page : null;
+    return m > 0 && L && target !== this.page && (this.clock || 0) - L.clock <= m * FRAME_RATE ? L.page : null;
   }
 
   soundMove(j, why) {
     const s = this.cfg.copyStay;
     if (s > 0) {
-      const tp = this.pageAt[j], home = this.copyHome(s);
+      const tp = this.pageAt[j], home = this.copyHome(s, tp);
       if (home !== null && tp !== home && !(this.flip && tp === this.flip.page)) {
         const alt = this.copyFrameOnPage(j, home);
         if (alt !== null) {
@@ -1324,7 +1337,7 @@ export class Follower {
   notePageCopy(frame) {
     const N = this.cfg.notes;
     if (!(N.pageCopy > 0)) return frame;
-    const tp = this.pageAt[frame], home = this.copyHome(N.pageCopy);
+    const tp = this.pageAt[frame], home = this.copyHome(N.pageCopy, tp);
     if (home === null || tp === home || (this.flip && tp === this.flip.page)) return frame;
     const alt = this.copyFrameOnPage(frame, home);
     return alt !== null ? alt : frame;
@@ -1455,6 +1468,7 @@ export class Follower {
     this.recentFresh = true;
     this.anchor = { page: this.pageAt[j], until: (this.clock || 0) + this.frames.anchor, seen: true };
     this.told = { frame: j, clock: this.clock || 0 };
+    this.lastSure = null; // (copyMemory) the place they told wins
     return true;
   }
 
@@ -1465,6 +1479,7 @@ export class Follower {
     if (this.noteBelief) { this.noteBelief.setPage(page); this.noteBelief.restart(); }
     this.noteFlip = this.clock || 0; // listen for notes faster until following steadily again (see needsNotes)
     this.steady = 0;
+    this.lastSure = null; // the page they turned to wins over the page the follower was last sure of (copyMemory)
     // the pianist has shown us where they are: stay on that page (or next to it) unless the music clearly says otherwise
     this.anchor = { page, until: this.clock + this.frames.anchor };
     const turns = this.lesson.turns;
