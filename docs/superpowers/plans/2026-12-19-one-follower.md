@@ -105,13 +105,12 @@ judge tools in the scratchpad (`ts3/fm7.mjs`, `ts3/rjudge.sh`, `tsjudge.mjs`, `o
 - Test: `tests/oneshow-unit.js`
 
 **Interfaces:**
-- Consumes: `OneBelief` (`pageMass`, `update` result), the lesson's `pageAt`/`played`, the follower's turn times
-  (`turns`, for the next page).
-- Produces: `export const SHOW_SETTINGS = { leave: 0.7, dwellNext: 0, dwellNear: 0.6, dwellFar: 1.2, farPages: 2 }`;
-  `new OneShow(lesson, settings)`; `step(time, est, pageMass, trackerTurnDue) -> { page, bar, sure }`;
-  `flipped(page)` (the pianist turned: show it at once).
+- Consumes: `OneBelief` (`pm`, `page`, `pageMass()`, `M`, `se`) and its `update` result.
+- Produces: `export const SHOW_SETTINGS = { leave: 0.7, lead: 1.0, dwellNear: 0.6, dwellFar: 1.2, farPages: 2,
+  sure: 0.5 }`; `new OneShow(belief, page, settings)`; `step(time, est) -> { page, coarse, sure, changed }`
+  (`changed`: "turn", "jump" or null); `flipped(page)` (the pianist turned: show it at once).
 - Rule: the shown page changes when another page holds ≥ `leave` of the estimate for the dwell of its distance (the
-  next page: as soon as the tracker's own turn is due or the estimate is there, so turns are never later than today;
+  next page: as soon as `leave` of the estimate is in this page's last `lead` seconds (at its tempo) or on the next page;
   1 page back: `dwellNear` s; 2+ pages: `dwellFar` s); the bar is the likeliest bar on the shown page; `sure` when the
   estimate's `conf` ≥ 0.5.
 
