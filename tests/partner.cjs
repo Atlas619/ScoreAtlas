@@ -1,5 +1,6 @@
-// Playing with a partner (2026-12-19): a two-piano score where the pianist plays the Solo part offers "With a partner"
-// in the Practice menu; Follow then listens for both pianos; the choice is kept per piece; off with one hand.
+// Playing with a partner (2026-12-19): a two-piano score where the pianist plays the Solo part offers Automatic (the
+// default), Alone and With a partner in the Practice menu; With a partner, Follow listens for both pianos from the start;
+// the choice is kept per piece, can change while following, and waits with one hand (tests/partner-auto.cjs: Automatic).
 //   NODE_PATH="$(npm root -g)" node tests/partner.cjs   (needs tests/output/scores/warmups_play.wav for the microphone)
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -54,11 +55,13 @@ function twoPianos(dir) {
   const added = await page.waitForFunction(() => /Sheet music: 16 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 30000 }).then(() => true, () => false);
   check('a two-piano score is added', added);
   await menu();
-  check('the Practice menu offers playing with a partner (Solo ticked, Piano II not)', await page.isVisible('#partnerRow') && (await pressed(0)) === 'true',
-    await page.textContent('#partnerNote'));
-  await page.click('#partnerChoice [data-partner="1"]');
+  check('the Practice menu offers playing with a partner, Automatic first (Solo ticked, Piano II not)', await page.isVisible('#partnerRow') && (await pressed('auto')) === 'true'
+    && (await pt(() => window.pageTurner.partnerChoice)) === 'auto' && /Automatic/.test(await page.textContent('#partnerNote')), await page.textContent('#partnerNote'));
+  const warmed = await page.waitForFunction(() => window.pageTurner.partnerReady, null, { timeout: 60000 }).then(() => true, () => false);
+  check('the partner\'s part is made in the background while idle', warmed);
+  await page.click('#partnerChoice [data-partner="partner"]');
   await page.waitForFunction(() => window.pageTurner.partner, null, { timeout: 20000 }).catch(() => {});
-  check('With a partner turns it on', (await pt(() => window.pageTurner.partner)) && (await pressed(1)) === 'true' && /partner's part too/.test(await page.textContent('#partnerNote')));
+  check('With a partner turns it on', (await pt(() => window.pageTurner.partner)) && (await pressed('partner')) === 'true' && /partner's part too/.test(await page.textContent('#partnerNote')));
   check('the Practice button shows something is on', await page.isVisible('#practiceDot'));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   // accessibility of the open menu with the partner row, light and dark (when AXE points at axe.min.js)
@@ -80,30 +83,50 @@ function twoPianos(dir) {
   await page.click('#handsChoice [data-hand=left]');
   await page.waitForFunction(() => window.pageTurner.hands === 'left', null, { timeout: 15000 }).catch(() => {});
   await menu();
-  check('with one hand, the partner choice waits', await page.isDisabled('#partnerChoice [data-partner="0"]') && /one hand/.test(await page.textContent('#partnerNote')));
+  check('with one hand, the partner choice waits', await page.isDisabled('#partnerChoice [data-partner="alone"]') && /one hand/.test(await page.textContent('#partnerNote')));
   await page.click('#handsChoice [data-hand=both]');
   await page.waitForFunction(() => window.pageTurner.hands === 'both', null, { timeout: 15000 }).catch(() => {});
   await page.keyboard.press('Escape');
 
   await page.click('#followBtn');
-  const started = await page.waitForFunction(() => window.pageTurner.mode === 'follow' && window.pageTurner.sessionPartner, null, { timeout: 20000 }).then(() => true, () => false);
+  const started = await page.waitForFunction(() => window.pageTurner.mode === 'follow' && window.pageTurner.sessionPartner && window.pageTurner.partnerLeads, null, { timeout: 20000 }).then(() => true, () => false);
   check('Follow listens for the partner too', started);
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(2000);
+  // the safety: choosing Alone while following puts the pianist's own follower in charge at once, and back
+  await menu();
+  const live = !(await page.isDisabled('#partnerChoice [data-partner="alone"]'));
+  await page.click('#partnerChoice [data-partner="alone"]');
+  const aloneNow = await page.waitForFunction(() => !window.pageTurner.partnerLeads, null, { timeout: 5000 }).then(() => true, () => false);
+  check('while following, Alone takes over at once', live && aloneNow && /your part only/.test(await page.textContent('#partnerNote')), await page.textContent('#partnerNote'));
+  await page.click('#partnerChoice [data-partner="partner"]');
+  const back = await page.waitForFunction(() => window.pageTurner.partnerLeads, null, { timeout: 5000 }).then(() => true, () => false);
+  check('and With a partner takes over again', back);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1000);
   await page.click('#followBtn');
   await page.waitForFunction(() => window.pageTurner.mode === 'idle', null, { timeout: 15000 }).catch(() => {});
 
   await page.reload();
   await page.waitForFunction(() => /Sheet music: 16 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 30000 }).catch(() => {});
   await menu();
-  check('the choice is kept for the piece after a reload', (await pt(() => window.pageTurner.partner)) && (await pressed(1)) === 'true');
-  await page.click('#partnerChoice [data-partner="0"]');
-  await page.waitForFunction(() => !window.pageTurner.partner, null, { timeout: 5000 }).catch(() => {});
-  check('Alone turns it off', !(await pt(() => window.pageTurner.partner)) && (await pressed(0)) === 'true');
+  check('the choice is kept for the piece after a reload', (await pt(() => window.pageTurner.partner)) && (await pressed('partner')) === 'true');
+  await page.click('#partnerChoice [data-partner="alone"]');
+  await page.waitForFunction(() => window.pageTurner.partnerChoice === 'alone', null, { timeout: 5000 }).catch(() => {});
+  check('Alone turns it off', !(await pt(() => window.pageTurner.partner)) && (await pressed('alone')) === 'true');
   await page.keyboard.press('Escape');
   await page.click('#followBtn');
   const alone = await page.waitForFunction(() => window.pageTurner.mode === 'follow', null, { timeout: 20000 }).then(() => true, () => false);
-  check('then Follow listens for the solo part only', alone && !(await pt(() => window.pageTurner.sessionPartner)));
+  await page.waitForTimeout(3000);
+  check('then Follow listens for the solo part only', alone && !(await pt(() => window.pageTurner.sessionPartner)) && !(await pt(() => window.pageTurner.partnerLeads)));
   await page.click('#followBtn');
+  await page.waitForFunction(() => window.pageTurner.mode === 'idle', null, { timeout: 15000 }).catch(() => {});
+  await menu();
+  await page.click('#partnerChoice [data-partner="auto"]');
+  await page.waitForFunction(() => window.pageTurner.partnerChoice === 'auto', null, { timeout: 5000 }).catch(() => {});
+  check('Automatic again', (await pressed('auto')) === 'true' && !(await pt(() => window.pageTurner.partner)));
+  // the two-choice menu of the morning kept "true" for With a partner: still With a partner
+  const old = await pt(() => { const k = window.pageTurner.key; localStorage.setItem('pt-partner', JSON.stringify({ [k]: true })); return window.pageTurner.partnerChoice; });
+  check('a choice kept by the two-choice menu still reads as With a partner', old === 'partner');
 
   check('no page errors', errors.length === 0, errors.join(' | '));
   for (const r of results) console.log(r);

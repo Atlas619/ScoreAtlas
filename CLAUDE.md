@@ -23,6 +23,33 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Automatic partner (2026-12-19, same day; web app live, iPad not uploaded):** the owner: "make it so that the app
+  switches automatically between playing alone and playing with a partner depending on whether it hears the
+  accompaniment part ... the toggle is just a safety"; three choices (owner): Practice → Playing **Automatic** (default)
+  · Alone · With a partner (`pt-partner` per piece: absent = auto, "alone", "partner"; `true` from the morning's
+  two-choice menu reads as "partner"). For a piece with a partner's part (`partnerCan`, both hands) Follow runs two
+  followers on every frame, notes and flip (`aloneF`, `partnerF`; `follower` is the one in charge, the other turns no
+  pages); the every-part lesson is made in `partnerworker.js` (14 s for the Henle in Node) when the piece opens and is
+  idle (`warmPartner`), and joins a Follow already running when ready. Automatic: the partner's follower takes over
+  once `engine/partnerwatch.js` hears a partner (its follower tracking well, notes vouching, in bars where the
+  pianist's part rests and another plays, on or beside the page showing: 5 s within 30 s over 3 bars) and keeps it
+  until Stop; Alone / With a partner, also while following, put that one in charge at once. The practice report follows
+  the pianist's own follower; nothing is learned once a partner's follower led (`sessionPartner`). Tester sessions log
+  `partner` events. **Measured** (lab `duo/`, owner sessions and memos, answer keys): playing along with the pianist's
+  own part is no clue (at the same place the solo alone fit better even while the teacher played: the orchestra's
+  harmonies are the solo's), only the partner's own passages; by sound alone the pianist's theme at bars 12-19 was
+  taken for the oboe's 4-11 (false alarms 20 s into two solo memos, -2 and -6 points), so the notes must vouch: then
+  the lesson (session 4) heard at 1 min, right bar / page 71.1/76.3 -> 76.6/84.0 (With a partner from the start
+  81.2/91.1); sessions 1-2, the Schumann memos (with and without flips) and the EOA memos never switch (identical to
+  Alone); by sound Automatic never switches. Tried: "partner only where you rest" as one reference (lesson 78.2/87.7,
+  but solo memos -2: not shipped). Costs a second follower's work on such pieces (about double following's share).
+  Tests: `tests/partnerwatch-unit.js` (16), `tests/partner.cjs` (19), `tests/partner-auto.cjs` (7: a duet heard, the
+  solo part alone not; `pt-test-partner-sound` lets the watch hear by sound under webdriver). sw.js cache v44.
+  **Marking while following** (owner, same day: "when the user is using the mark feature while following is on, the
+  page doesn't jump to random places"): while Mark is on during Follow the app turns no page by itself (`pagesHeld`:
+  turns and jumps from the follower held and logged as tape `held` events, rest turns, half-page peeks, loop pages);
+  the pedal still turns; Done tells every follower the pianist is on the page showing (`pianistTurned`), flashes
+  "Following from page N" (tape `markdone`). `tests/mark-hold.cjs` (7).
 - **Stay on your copy, playing with a partner, talking (2026-12-19, from the owner's lesson sessions 3-4; web app live,
   iPad not uploaded; version numbers set at upload):** the owner: "Go ahead with all three things." **Stay on your copy**
   (follower): every move from the sound (lookups, the belief, the periodic check) to another page goes to the copy of
@@ -1543,6 +1570,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3), and tried at other
     tempos when a session teaches none (`tryTempos`, run by `tempoworker.js`; see 1.2.5; tries that agree, 1.2.5.1).
   - `testsession.js`: `SessionTape`, what a tester build records while following (tester sessions, 2026-12-16).
+  - `partnerwatch.js`: `PartnerWatch`, hearing a partner (Practice → Playing → Automatic, 2026-12-19).
   - `reread.js`: pieces read again with today's reader (App Store 1.1): `REREAD` limits, `rereadReason`, `clearlyWorse`,
     `readingSize`, `mapParts`, `sameBars`, the daily budget (`withinBudget`, `spend`), `due`.
   - `hindsight.js`: Learn from my playing since 1.1 (takes by hindsight, `keepTakes`); `learn.js`: the 0.7 version (no longer called). `translate.js` (off), `autocorrect.js`, `notes.js` (tests only): see 0.8.
@@ -1564,7 +1592,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `sw.js`: offline (cache `page-turner-v43`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v44`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1676,6 +1704,10 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `node tests/copystay-unit.js` and `NODE_PATH="$(npm root -g)" node tests/partner.cjs` (`AXE=` adds the menu's
     accessibility check): staying on the copy on the page showing, twin bridges, no note moves while talking; playing
     with a partner (2026-12-19).
+  - `node tests/partnerwatch-unit.js` and `NODE_PATH="$(npm root -g)" node tests/partner-auto.cjs`: Automatic hears a
+    partner (the watch's rules; a synthesized duet switches, the solo part alone doesn't).
+  - `NODE_PATH="$(npm root -g)" node tests/mark-hold.cjs`: marking while following holds the page; the pedal still turns;
+    after Done, pages turn again.
   - `node tests/devapp-unit.js`: ScoreAtlasDev (Run builds) next to the App Store app (Archive builds stay ScoreAtlas).
   - `node tests/s1-unit.js`: following by notes, from the owner's first tester session: passages in another order count
     as copies, no note move while quiet, a strong note start far from the start page moves its hold (switches).

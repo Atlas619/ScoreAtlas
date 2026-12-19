@@ -454,6 +454,8 @@ a.btn { text-decoration: none; }
 .menu-item[aria-pressed="true"] b { color: var(--brass-strong); }
 .menu-item:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
 .hands-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#partnerRow { flex-wrap: wrap; row-gap: 6px; }
+#partnerChoice button { padding: 7px 10px; }
 .hands-label { font-weight: 700; font-size: 15px; }
 .segmented button:disabled { opacity: .45; cursor: default; }
 .view-menu > .menu-title:not(:first-child) { padding-top: 10px; border-top: 1px solid var(--line); }
