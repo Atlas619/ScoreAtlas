@@ -47,8 +47,9 @@ export class OneShow {
     if (ending >= cfg.leave) { this.page = next; this.cand = null; changed = "turn"; }
     else {
       let best = this.page, bm = mass.get(this.page) || 0;
-      for (const [p, m] of mass) if (m > bm) { bm = m; best = p; }
-      if (best !== this.page && bm >= cfg.leave) {
+      if (cfg.estPage) { best = B.page[est.coarse]; bm = best === this.page ? bm : est.conf; }
+      else for (const [p, m] of mass) if (m > bm) { bm = m; best = p; }
+      if (best !== this.page && bm >= cfg.leave && bm >= (cfg.ratio || 0) * (mass.get(this.page) || 0)) {
         if (this.cand !== best) { this.cand = best; this.since = time; }
         const d = Math.abs(best - this.page), wait = d >= cfg.farPages ? cfg.dwellFar : cfg.dwellNear;
         if (time - this.since >= wait - 1e-9) { this.page = best; this.cand = null; changed = "jump"; }
@@ -57,7 +58,9 @@ export class OneShow {
     // the likeliest place on the page showing
     let top = -1;
     for (let c = 0; c < B.M; c++) if (B.page[c] === this.page && (top < 0 || pm[c] > pm[top])) top = c;
-    const sure = est.conf >= cfg.sure && top >= 0 && B.page[est.coarse] === this.page;
+    const onPage = B.page[est.coarse] === this.page;
+    if (cfg.estBar && onPage) top = est.coarse;
+    const sure = est.conf >= cfg.sure && top >= 0 && onPage;
     return { page: this.page, coarse: top, sure, changed };
   }
 }

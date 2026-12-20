@@ -40,6 +40,11 @@ export const ONE_SETTINGS = {
   //               (1: fully; 0: off). A passage read a little differently in one place says nothing about which copy
   //               the pianist plays: the pianist model (where they just were) decides.
   copyMinBars: 8, // ... only copies at least this many bars apart (a passage's own bars a few apart stay told apart)
+  shownEach: 1, // the page showing (setPage): its places this much likelier at every update (1: off) ...
+  shownNext: false, // ... and the next page's too
+  goodSound: 0, // places fitting the sound under this share of the background all count alike (0: off): which of
+  //               them the pianist plays is left to the pianist model, as today's follower holds a place tracked well
+  goodNotes: 0, // the same for notes: within this of the lowest cost all count alike
 };
 
 const RESTARTS = ["lineStart", "prevLineStart", "pageStart", "pieceStart", "restartMemory"];
@@ -217,7 +222,8 @@ export class OneBelief {
   }
 
   // frames: frames of playing since the last update (0: nothing played: nothing changes); row/background: the sound
-  // search's cost per coarse place; notes: { row, lowest } from the note matcher when a look came in
+  // search's cost per coarse place; notes: { row, lowest, lag } from the note matcher when a look came in (lag: frames of
+  // playing between the end of the notes heard and now)
   update({ frames = 0, row = null, background = 1, notes = null } = {}) {
     const { M, T, cfg, se } = this;
     if (!(frames > 0)) return this.estimate();
@@ -301,18 +307,32 @@ export class OneBelief {
     const lik = this.lik.fill(1);
     if (row) {
       const bg = background > 0 ? background : 1, r = this.share(row);
-      for (let c = 0; c < M; c++) lik[c] = Math.exp(-(r[c] / bg) / cfg.tauSound);
+      for (let c = 0; c < M; c++) lik[c] = Math.exp(-Math.max(0, r[c] / bg - cfg.goodSound) / cfg.tauSound);
     }
     if (this.flipLeft > 0) {
       for (let c = 0; c < M; c++) if (this.page[c] === this.flipPage) lik[c] *= cfg.flipEach;
       this.flipLeft -= frames;
     }
+    // the page showing (setPage): the pianist reads it, so its places (and the next page's) are a little likelier
+    if (cfg.shownEach > 1 && this.shown != null) {
+      for (let c = 0; c < M; c++) if (this.page[c] === this.shown || (cfg.shownNext && this.page[c] === this.shown + 1)) lik[c] *= cfg.shownEach;
+    }
+    // notes: they describe the playing up to `lag` frames ago (a transcriber needs sound after a note), so a place's
+    // note fit is the fit of where that place's pianist was then: lag frames back at its tempo
+    let nl = null;
     if (notes && notes.row) {
       const lo = Number.isFinite(notes.lowest) ? notes.lowest : Math.min(...notes.row), r = this.share(notes.row);
-      for (let c = 0; c < M; c++) lik[c] *= Math.exp(-(r[c] - lo) / cfg.tauNotes);
+      const ev = (v) => Math.exp(-Math.max(0, v - lo - cfg.goodNotes) / cfg.tauNotes);
+      if (notes.lag > 0) {
+        nl = this.noteLik || (this.noteLik = new Float64Array(M * T));
+        for (let t = 0; t < T; t++) {
+          const d = Math.round((notes.lag / se.factor) * cfg.tempos[t]);
+          for (let c = 0; c < M; c++) nl[t * M + c] = ev(r[Math.max(first[c], c - d)]);
+        }
+      } else for (let c = 0; c < M; c++) lik[c] *= ev(r[c]);
     }
     let s = 0;
-    for (let t = 0; t < T; t++) for (let c = 0; c < M; c++) { const i = t * M + c; const v = nb[i] * lik[c]; nb[i] = v; s += v; }
+    for (let t = 0; t < T; t++) for (let c = 0; c < M; c++) { const i = t * M + c; const v = nb[i] * lik[c] * (nl ? nl[i] : 1); nb[i] = v; s += v; }
     if (!(s > 0) || !Number.isFinite(s)) {
       for (let t = 0; t < T; t++) for (let c = 0; c < M; c++) nb[t * M + c] = this.prior[c] * tm[t];
       s = 1;

@@ -146,5 +146,23 @@ function play(B, M, from, updates, speed, copyOffset = null) {
   check("6000 places: an update in under 2 ms", ms < 2, `${ms.toFixed(2)} ms`);
 }
 
+{ // notes arrive late (a transcriber needs sound after a note): with their lag the estimate doesn't trail by it
+  const run = (lag) => {
+    const { se, lesson, M } = piece();
+    const B = new OneBelief(se, lesson);
+    let x = 0, est = null;
+    for (let i = 0; i < 24; i++) {
+      x += 6.25;
+      const then = Math.round(x - 30 / FACTOR), row = new Float64Array(M).fill(0.3); // the notes describe 30 frames ago
+      for (let d = -1; d <= 1; d++) if (then + d >= 0) row[then + d] = 0;
+      est = B.update({ frames: 25, row: null, notes: { row, lowest: 0, lag } });
+    }
+    return est.coarse - Math.round(x);
+  };
+  const off = run(0), on = run(30);
+  check("late notes without their lag: the estimate trails", off <= -5, `${off} places`);
+  check("... with it: on the place", Math.abs(on) <= 2, `${on} places`);
+}
+
 console.log(results.join("\n"));
 process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);
