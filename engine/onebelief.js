@@ -36,6 +36,10 @@ export const ONE_SETTINGS = {
   tauNotes: 0.05, // evidence: exp(-(cost - lowest) / tauNotes)
   backSeconds: [0, 2, 4, 6, 8, 10, 12, 14, 16], // restarts for a taught lesson (no bars): this many seconds back
   window: 2, // seconds: the belief within this of the likeliest place counts as its confidence
+  copyShare: 1, // copies of a passage (setCopies) share their evidence: each place fits as well as its best copy
+  //               (1: fully; 0: off). A passage read a little differently in one place says nothing about which copy
+  //               the pianist plays: the pianist model (where they just were) decides.
+  copyMinBars: 8, // ... only copies at least this many bars apart (a passage's own bars a few apart stay told apart)
 };
 
 const RESTARTS = ["lineStart", "prevLineStart", "pageStart", "pieceStart", "restartMemory"];
@@ -63,7 +67,9 @@ export class OneBelief {
       this.page[c] = lesson.pageAt ? lesson.pageAt[f] : 1;
       if (played && played[f] >= 0) this.bar[c] = played[f];
     }
+    this.order = lesson.order || null;
     this.buildBars(lesson);
+    this.copyOff = null;
     this.shown = null;
     this.prior = new Float64Array(M);
     this.setPage(null);
@@ -106,6 +112,47 @@ export class OneBelief {
       pageStart[k] = newPage ? k : pageStart[k - 1];
     }
     Object.assign(this, { barStart: start, barSection: section, lineStart, pageStart, barMass: new Float64Array(K), dest: new Float64Array(K) });
+  }
+
+  // copies of a passage: groups[measure] = [measures with the same (or nearly the same) notes]. Every place gets, as its
+  // copies, the places at the same share of each played pass of those measures (and of other passes of its own measure).
+  setCopies(groups) {
+    const { M, K, barStart, barSection } = this, order = this.order;
+    if (!groups || !K || !order) { this.copyOff = null; return; }
+    const passes = new Map(); // measure -> played bars
+    for (let k = 0; k < K; k++) { const m = order[k]; if (!passes.has(m)) passes.set(m, []); passes.get(m).push(k); }
+    const end = (k) => (k + 1 < K && barSection[k + 1] === barSection[k] ? barStart[k + 1] : this.sectionEnd(barStart[k]));
+    const off = new Int32Array(M + 1), list = [];
+    for (let c = 0; c < M; c++) {
+      off[c] = list.length;
+      const k = this.bar[c];
+      if (k < 0) continue;
+      const m = order[k], far = (groups[m] || []).filter((x) => Math.abs(x - m) >= this.cfg.copyMinBars);
+      const others = new Set([...far.flatMap((x) => passes.get(x) || []), ...(passes.get(m) || [])]);
+      others.delete(k);
+      if (!others.size) continue;
+      const a = barStart[k], len = Math.max(1, end(k) - a), share = (c - a) / len;
+      for (const k2 of others) { const a2 = barStart[k2], len2 = Math.max(1, end(k2) - a2); list.push(Math.min(M - 1, a2 + Math.round(share * len2))); }
+    }
+    off[M] = list.length;
+    this.copyOff = off;
+    this.copyList = Int32Array.from(list);
+    this.shared = new Float64Array(M);
+  }
+
+  sectionEnd(c) { const f = this.se.first[c]; let e = c; while (e + 1 < this.M && this.se.first[e + 1] === f) e++; return e + 1; }
+
+  // a row with each place's cost lowered toward its best copy's (copyShare)
+  share(row) {
+    const { copyOff: off, copyList: list, M } = this, w = this.cfg.copyShare;
+    if (!off || !(w > 0)) return row;
+    const out = this.shared;
+    for (let c = 0; c < M; c++) {
+      let v = row[c];
+      for (let i = off[c]; i < off[c + 1]; i++) if (row[list[i]] < v) v = row[list[i]];
+      out[c] = row[c] - w * (row[c] - v);
+    }
+    return out;
   }
 
   // the page showing: restarts "anywhere" favor it
@@ -253,16 +300,16 @@ export class OneBelief {
     // 4. evidence
     const lik = this.lik.fill(1);
     if (row) {
-      const bg = background > 0 ? background : 1;
-      for (let c = 0; c < M; c++) lik[c] = Math.exp(-(row[c] / bg) / cfg.tauSound);
+      const bg = background > 0 ? background : 1, r = this.share(row);
+      for (let c = 0; c < M; c++) lik[c] = Math.exp(-(r[c] / bg) / cfg.tauSound);
     }
     if (this.flipLeft > 0) {
       for (let c = 0; c < M; c++) if (this.page[c] === this.flipPage) lik[c] *= cfg.flipEach;
       this.flipLeft -= frames;
     }
     if (notes && notes.row) {
-      const lo = Number.isFinite(notes.lowest) ? notes.lowest : Math.min(...notes.row);
-      for (let c = 0; c < M; c++) lik[c] *= Math.exp(-(notes.row[c] - lo) / cfg.tauNotes);
+      const lo = Number.isFinite(notes.lowest) ? notes.lowest : Math.min(...notes.row), r = this.share(notes.row);
+      for (let c = 0; c < M; c++) lik[c] *= Math.exp(-(r[c] - lo) / cfg.tauNotes);
     }
     let s = 0;
     for (let t = 0; t < T; t++) for (let c = 0; c < M; c++) { const i = t * M + c; const v = nb[i] * lik[c]; nb[i] = v; s += v; }

@@ -23,6 +23,19 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **One follower, stage 1 (2026-12-20; lab only, nothing in the app changes):** the owner: "Start the one-follower
+  plan." Plan `docs/superpowers/plans/2026-12-19-one-follower.md` (design `docs/superpowers/specs/2026-12-19-one-follower-design.md`).
+  Built: `engine/onebelief.js` (`OneBelief`: one probability over coarse place x 5 tempos, moved by a pianist model:
+  playing on at a tempo, going back 0-8 bars, line/page/piece starts, restarts where this session restarted, flips,
+  "I'm here"; sound and notes as evidence; `setCopies`: far copies share their evidence, off unless given) and
+  `engine/oneshow.js` (`OneShow`: the page and bar shown from the estimate, turning a second ahead); tests
+  `tests/onebelief-unit.js` (14), `tests/oneshow-unit.js` (7). Lab (scratchpad `onef/`, Drive `onef-tools.tgz`, notes
+  `onef/STAGE1.md`): today's follower replayed on six tester sessions with the one follower beside it on the same
+  evidence (parity with the tester replays exact). Untuned, pooled over 1743 moments: today 78.1/85.1 (right bar/page),
+  one follower 76.3/82.9: ahead on A, T1, T2, behind on ts5 (it moved to the recapitulation twin, whose reading fits the
+  playing better) and B. Copies sharing evidence fixes ts5 but costs three others. Next: fit by likelihood (plan Task
+  4), copy links from the reading's own twins, memo and public harnesses; shadow mode in ScoreAtlasDev only once it is
+  at least level.
 - **Markings recolored, resized and turned (2026-12-19, late night; web app live, iPad not uploaded):** the owner: "make
   it so that you can edit the color and whatnot of markings, text, etc after placing them ... tilt these markings ... by
   rotating them. Have there be alignment tools so that its easy to make them line up at each 90 degree angle. Make all

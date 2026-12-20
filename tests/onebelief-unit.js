@@ -72,6 +72,26 @@ function play(B, M, from, updates, speed, copyOffset = null) {
   const r2 = play(B, M, 0, 6, 6.25, 24 * PER); // they start at the top of page 3, which sounds like the top of page 1
   check("the pianist turns to the copy's page: the estimate goes there within 3 s", barOf(r2.est.coarse) >= 24, `bar ${barOf(r2.est.coarse)}`);
 }
+{ // copies share their evidence: a copy read a little better elsewhere doesn't pull the estimate away
+  const run = (share) => {
+    const { se, lesson, M } = piece();
+    const B = new OneBelief(se, lesson, { copyShare: share ? 1 : 0 });
+    const groups = {}; for (let k = 0; k < 12; k++) { groups[k] = [k + 24]; groups[k + 24] = [k]; }
+    B.setCopies(groups);
+    B.flip(1); // they start on page 1 (the page showing)
+    play(B, M, 0, 4, 6.25); // bars 0-3 on page 1 (the copy fits equally there)
+    let x = 25, est;
+    for (let i = 0; i < 10; i++) { // then the copy on page 3 fits clearly better than where they are
+      x += 6.25; const at = Math.round(x), r = new Float64Array(M).fill(1);
+      for (let d = -1; d <= 1; d++) { r[at + d] = 0.5; r[at + 24 * PER + d] = 0.2; }
+      est = B.update({ frames: 25, row: r, background: 1 });
+    }
+    return barOf(est.coarse);
+  };
+  const without = run(false), withShare = run(true);
+  check("copies read differently: without sharing the estimate jumps to the better-read copy", without >= 24, `bar ${without}`);
+  check("... with copies sharing their evidence it stays where they are playing", withShare < 12, `bar ${withShare}`);
+}
 { // silence: nothing moves, nothing fades
   const { se, lesson, M } = piece();
   const B = new OneBelief(se, lesson);
