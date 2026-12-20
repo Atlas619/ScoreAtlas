@@ -9,7 +9,7 @@
 
 import { FRAME_RATE } from "./features.js";
 
-export const SHOW_SETTINGS = { leave: 0.7, lead: 1.0, dwellNear: 0.6, dwellFar: 1.2, farPages: 2, sure: 0.5 };
+export const SHOW_SETTINGS = { leave: 0.7, lead: 1.0, dwellNear: 0.6, dwellFar: 1.2, farPages: 2, sure: 0.5, copyStay: false };
 
 export class OneShow {
   // belief: a OneBelief; page: the page showing when following starts
@@ -49,7 +49,17 @@ export class OneShow {
       let best = this.page, bm = mass.get(this.page) || 0;
       if (cfg.estPage) { best = B.page[est.coarse]; bm = best === this.page ? bm : est.conf; }
       else for (const [p, m] of mass) if (m > bm) { bm = m; best = p; }
-      if (best !== this.page && bm >= cfg.leave && bm >= (cfg.ratio || 0) * (mass.get(this.page) || 0)) {
+      let here = mass.get(this.page) || 0;
+      if (cfg.copyStay && best !== this.page && B.copyOff) {
+        // places on that page whose copy is on the page showing count for staying (the pianist is on the copy in front of them)
+        const off = B.copyOff, list = B.copyList; let moved = 0;
+        for (let c = 0; c < B.M; c++) {
+          if (B.page[c] !== best || !(pm[c] > 0)) continue;
+          for (let i = off[c]; i < off[c + 1]; i++) if (B.page[list[i]] === this.page) { moved += pm[c]; break; }
+        }
+        bm -= moved; here += moved;
+      }
+      if (best !== this.page && bm >= cfg.leave && bm >= (cfg.ratio || 0) * here) {
         if (this.cand !== best) { this.cand = best; this.since = time; }
         const d = Math.abs(best - this.page), wait = d >= cfg.farPages ? cfg.dwellFar : cfg.dwellNear;
         if (time - this.since >= wait - 1e-9) { this.page = best; this.cand = null; changed = "jump"; }

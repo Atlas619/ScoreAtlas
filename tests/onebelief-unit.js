@@ -92,6 +92,27 @@ function play(B, M, from, updates, speed, copyOffset = null) {
   check("copies read differently: without sharing the estimate jumps to the better-read copy", without >= 24, `bar ${without}`);
   check("... with copies sharing their evidence it stays where they are playing", withShare < 12, `bar ${withShare}`);
 }
+{ // copyHold: after a pause the copies don't share for a few seconds (a restart may go to either copy)
+  const run = (hold) => {
+    const { se, lesson, M } = piece();
+    const B = new OneBelief(se, lesson, { copyHold: hold });
+    const groups = {}; for (let k = 0; k < 12; k++) { groups[k] = [k + 24]; groups[k + 24] = [k]; }
+    B.setCopies(groups);
+    B.flip(1);
+    play(B, M, 0, 4, 6.25); // bars 0-3 on page 1
+    B.pause(); // then a restart: the copy on page 3 fits clearly better
+    let x = 25, est;
+    for (let i = 0; i < 6; i++) {
+      x += 6.25; const at = Math.round(x), r = new Float64Array(M).fill(1);
+      for (let d = -1; d <= 1; d++) { r[at + d] = 0.5; r[at + 24 * PER + d] = 0.2; }
+      est = B.update({ frames: 25, row: r, background: 1 });
+    }
+    return barOf(est.coarse);
+  };
+  const always = run(0), held = run(6);
+  check("copyHold 0: copies share right after a pause too (stays on page 1)", always < 12, `bar ${always}`);
+  check("copyHold 6: right after a pause the better-read copy wins", held >= 24, `bar ${held}`);
+}
 { // silence: nothing moves, nothing fades
   const { se, lesson, M } = piece();
   const B = new OneBelief(se, lesson);

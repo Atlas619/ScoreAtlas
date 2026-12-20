@@ -39,6 +39,8 @@ export const ONE_SETTINGS = {
   copyShare: 1, // copies of a passage (setCopies) share their evidence: each place fits as well as its best copy
   //               (1: fully; 0: off). A passage read a little differently in one place says nothing about which copy
   //               the pianist plays: the pianist model (where they just were) decides.
+  copyHold: 0, // copies share only once this many seconds have been played since the last pause (0: always): a
+  //              pianist who restarts may go to either copy; one who plays on stays on theirs
   copyMinBars: 8, // ... only copies at least this many bars apart (a passage's own bars a few apart stay told apart)
   shownEach: 1, // the page showing (setPage): its places this much likelier at every update (1: off) ...
   shownNext: false, // ... and the next page's too
@@ -151,6 +153,7 @@ export class OneBelief {
   share(row) {
     const { copyOff: off, copyList: list, M } = this, w = this.cfg.copyShare;
     if (!off || !(w > 0)) return row;
+    if (this.cfg.copyHold > 0 && this.sincePause < this.cfg.copyHold * FRAME_RATE) return row; // a restart may go to either copy
     const out = this.shared;
     for (let c = 0; c < M; c++) {
       let v = row[c];
@@ -177,7 +180,7 @@ export class OneBelief {
     this.priorSum = 1;
   }
 
-  pause() { this.pauseDue = true; this.recordNext = true; }
+  pause() { this.pauseDue = true; this.recordNext = true; this.sincePause = 0; }
 
   // the pianist turned to a page: their places are likelier, and they are about to start somewhere
   flip(page) {
@@ -227,6 +230,7 @@ export class OneBelief {
   update({ frames = 0, row = null, background = 1, notes = null } = {}) {
     const { M, T, cfg, se } = this;
     if (!(frames > 0)) return this.estimate();
+    this.sincePause = (this.sincePause ?? Infinity) + frames;
     this.updates++;
     let b = this.b, nb = this.nb;
     const first = se.first, cs = this.cs;

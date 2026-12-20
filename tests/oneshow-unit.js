@@ -32,6 +32,15 @@ const est = (c, conf = 0.9) => ({ coarse: c, conf, tempo: 1 });
   const b = S.step(0.5, est(36));
   check("the next page turns a little before its first bar", a.page === 1 && b.page === 2 && b.changed === "turn", `${a.page} then ${b.page}`);
 }
+{ // copyStay: a jump to a page whose places have a copy on the page showing counts for staying
+  const mk = () => { const B = belief(); const off = new Int32Array(M + 1), list = [];
+    for (let c = 0; c < M; c++) { off[c] = list.length; if (B.page[c] === 3) list.push(c - 80); else if (B.page[c] === 1) list.push(c + 80); }
+    off[M] = list.length; B.copyOff = off; B.copyList = Int32Array.from(list); return B; };
+  const go = (copyStay) => { const B = mk(), S = new OneShow(B, 1, { copyStay }); B.set([[90, 0.8], [10, 0.2]]); let p; for (let i = 0; i <= 4; i++) p = S.step(i * 0.5, est(90)).page; return p; };
+  const off = go(false), on = go(true);
+  check("copyStay off: the page with more belief is shown", off === 3, `page ${off}`);
+  check("copyStay on: the copy on the page showing keeps the page", on === 1, `page ${on}`);
+}
 { // a leap two pages away waits dwellFar; one page back waits dwellNear
   const B = belief(), S = new OneShow(B, 3);
   B.set([[10, 0.9]]); // page 1, two pages away

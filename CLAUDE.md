@@ -41,6 +41,14 @@ Team into it, and their local copy then conflicts with our changes when they pul
   continuous, back by itself, Stop), notelisten-unit (+1), long-text and a11y with the notice. sw.js cache v48. Not
   known: what took the microphone at 12:36 (the last 20 s were quiet, talking level). The owner's own recording of the
   lesson ("MasterClass Session", 58 MB on Drive) is over the Drive connector's 10 MB limit.
+- **One follower, stage 2 (2026-12-20; lab only, nothing in the app changes):** two beliefs (a soft one, evidence 0.3/0.15,
+  decides the page; the sharp one's likeliest place on that page is the bar), the notes' lag (`notes.lag`), the bar
+  advanced at the estimate's tempo between updates (lab XTRA), a 0.5 s turn lead. Public 38 pieces (practice by notes):
+  right bar 74.5 -> 79.0%, page 93.7 -> 93.0%. Tester sessions (7, with the lesson ktvkgd) with far-copy sharing on the
+  page belief after 6 s of playing (`copyHold`, new): 81.5/84.8 against today's 77.6/83.9; owner memos still behind
+  (78.1/79.5 against 82.5/84.9). New switches, off: OneBelief `copyHold`, OneShow `copyStay`. Notes `onef/STAGE2.md`
+  (scratchpad, Drive Lab). Memo answer keys lean toward the better-read copy in the Schumann's twin bars: judge twins with
+  twin-lenient or twin-strict keys.
 - **One follower, stage 1 (2026-12-20; lab only, nothing in the app changes):** the owner: "Start the one-follower
   plan." Plan `docs/superpowers/plans/2026-12-19-one-follower.md` (design `docs/superpowers/specs/2026-12-19-one-follower-design.md`).
   Built: `engine/onebelief.js` (`OneBelief`: one probability over coarse place x 5 tempos, moved by a pianist model:
