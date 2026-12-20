@@ -51,13 +51,17 @@ Team into it, and their local copy then conflicts with our changes when they pul
   clock stops with the microphone). `tests/mic-stall.cjs` (11: cut off, refused without a tap, Listen again, clock
   continuous, back by itself, Stop), notelisten-unit (+1), long-text and a11y with the notice. sw.js cache v48. Not
   known: what took the microphone at 12:36 (the last 20 s were quiet, talking level). The owner's own recording of the
-  lesson ("MasterClass Session", 58 MB on Drive) is over the Drive connector's 10 MB limit.
+  lesson ("MasterClass Session", 58 MB on Drive, shared by link) starts 8 min 16 s after the app's session (the app heard
+  only its first 4:20): replayed (lab `mc/`), today's follower 70.8% right bar, 81.6% right page with no page flips.
 - **One follower, stage 2 (2026-12-20; lab only, nothing in the app changes):** two beliefs (a soft one, evidence 0.3/0.15,
   decides the page; the sharp one's likeliest place on that page is the bar), the notes' lag (`notes.lag`), the bar
   advanced at the estimate's tempo between updates (lab XTRA), a 0.5 s turn lead. Public 38 pieces (practice by notes):
   right bar 74.5 -> 79.0%, page 93.7 -> 93.0%. Tester sessions (7, with the lesson ktvkgd) with far-copy sharing on the
   page belief after 6 s of playing (`copyHold`, new): 81.5/84.8 against today's 77.6/83.9; owner memos still behind
-  (78.1/79.5 against 82.5/84.9). New switches, off: OneBelief `copyHold`, OneShow `copyStay`. Notes `onef/STAGE2.md`
+  (78.1/79.5 against 82.5/84.9). New switches, off: OneBelief `copyHold`, OneShow `copyStay`, `sharpOver` (rejected: it
+  lost public pages). The lab's public runs had followed at the written tempo (TSCALE ignored: fixed); with it, pooled
+  over three seeds: today 79.85/93.86, one follower 82.12/94.77 (every seed agrees). Sessions with the MasterClass (8,
+  2189 moments): today 76.5/83.5, one follower with far copies 81.3/84.1. Still behind on the owner's memos. Notes `onef/STAGE2.md`
   (scratchpad, Drive Lab). Memo answer keys lean toward the better-read copy in the Schumann's twin bars: judge twins with
   twin-lenient or twin-strict keys.
 - **One follower, stage 1 (2026-12-20; lab only, nothing in the app changes):** the owner: "Start the one-follower
