@@ -1,6 +1,7 @@
 // Edit pages with a PDF locked against changes (an owner password): the panel says so at once and Save stays off,
 // instead of failing at Save with pdf-lib's "Expected instance of n, but got instance of undefined" (or, for a simpler
-// locked file, saving scrambled pages). An unlocked PDF still saves; a locked one can't be added as extra pages.
+// locked file, saving scrambled pages). "Make an editable copy" turns its pages into pictures in the panel, keeping the
+// pages taken out so far, and then Save works. An unlocked PDF still saves; a locked one's pages are added as pictures.
 //   NODE_PATH="$(npm root -g)" node tests/pages-locked.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -45,6 +46,23 @@ const FIX = (f) => path.join(__dirname, 'fixtures', f);
     check('taking out a page keeps Save off', await page.isDisabled('.pe-save'));
     const t0 = await page.textContent('#toast');
     check('no "Couldn\'t save" error', !/Couldn't save/.test(t0), t0);
+    // the editable copy: pictures of the pages, the page taken out stays out
+    check('the note offers an editable copy', await page.isVisible('.pe-unlock') && await page.isEnabled('.pe-unlock'));
+    await page.click('.pe-unlock');
+    const ready = await page.waitForFunction(() => /Editable copy ready/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 }).then(() => true, () => false);
+    check('Make an editable copy finishes', ready, await page.textContent('#toast'));
+    check('... the lock note goes and Save is on', await page.isHidden('.pe-locked') && await page.isEnabled('.pe-save') && await page.isEnabled('.pe-copy'));
+    check('... the page taken out is still out', /1 page \(1 taken out\)/.test(await page.textContent('.pe-info')), await page.textContent('.pe-info'));
+    await page.click('.pe-save');
+    const saved1 = await page.waitForFunction(() => /Saved: 1 page/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 }).then(() => true, () => false);
+    check('the copy saves with the page taken out', saved1, await page.textContent('#toast'));
+    await page.waitForFunction(() => document.querySelector('#pageNum').value === '1 / 1', null, { timeout: 15000 }).catch(() => {});
+    check('the piece now has 1 page', (await page.evaluate(() => document.querySelector('#pageNum').value)) === '1 / 1', await page.evaluate(() => document.querySelector('#pageNum').value));
+    const ink = await page.evaluate(() => { const c = document.querySelector('.page canvas'); if (!c) return -1; const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) k++; return k / (d.length / 4); });
+    check('... and its page shows the music', ink > 0.005 && ink < 0.5, ink.toFixed(4));
+    await page.waitForTimeout(800);
+    await openEditor();
+    check('the saved copy is no longer locked', await page.isHidden('.pe-locked') && await page.isEnabled('.pe-save'));
     await page.click('.pe-cancel');
 
     // an unlocked PDF: no note, Save works
@@ -53,15 +71,15 @@ const FIX = (f) => path.join(__dirname, 'fixtures', f);
     await page.waitForTimeout(800);
     await openEditor();
     check('an unlocked PDF: no lock note, Save on', await page.isHidden('.pe-locked') && await page.isEnabled('.pe-save'));
-    // adding the locked PDF's pages is refused with a message
+    // a locked PDF's pages are added as pictures, with a message
     await page.setInputFiles('.pe-file', FIX('locked.pdf'));
-    await page.waitForFunction(() => /locked against changes/.test(document.querySelector('#toast').textContent), null, { timeout: 5000 }).catch(() => {});
-    check('adding pages from a locked PDF is refused with a message', /locked against changes/.test(await page.textContent('#toast')) && (await page.$$('.pe-page')).length === 2);
-    check('Save still on', await page.isEnabled('.pe-save'));
+    await page.waitForFunction(() => /as pictures: it was locked/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 }).catch(() => {});
+    check('pages from a locked PDF are added as pictures, with a message', /as pictures: it was locked/.test(await page.textContent('#toast')) && (await page.$$('.pe-page')).length === 4, await page.textContent('#toast'));
+    check('Save still on, no lock note', await page.isEnabled('.pe-save') && await page.isHidden('.pe-locked'));
     await page.click('.pe-page:nth-child(2) [aria-label="Move earlier"]');
     await page.click('.pe-save');
-    const saved = await page.waitForFunction(() => /Saved: 2 pages/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 }).then(() => true, () => false);
-    check('the unlocked PDF saves', saved, await page.textContent('#toast'));
+    const saved = await page.waitForFunction(() => /Saved: 4 pages/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 }).then(() => true, () => false);
+    check('the unlocked PDF saves with the added pages', saved, await page.textContent('#toast'));
     check('no page errors', errors.length === 0, errors.join(' | '));
   } catch (err) {
     check('ran without throwing', false, err.message);

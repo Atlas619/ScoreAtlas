@@ -777,6 +777,7 @@ a.btn { text-decoration: none; }
 .caveat .i { width: 20px; height: 20px; color: var(--brass-strong); margin-top: 1px; }
 .caveat p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .caveat b { color: var(--ink); font-weight: 700; }
+.pe-locked .pe-unlock { margin-top: 10px; }
 .read-ask .caveat p { font-size: 14px; }
 
 /* Help: the note listening speed test */

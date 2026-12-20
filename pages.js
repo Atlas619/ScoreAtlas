@@ -12,6 +12,33 @@ export function lockedPdf(bytes) {
   return tail.length < bytes.length && /\/Encrypt\s*\d+\s+\d+\s+R|\/Encrypt\s*<</.test(text(bytes));
 }
 
+// an editable copy of a PDF that is locked against changes: each page drawn by PDF.js (which can read the locked file)
+// and put into a new PDF as a picture at the page's own size, so markings (kept as fractions of the page) stay where
+// they were. Pages look the same; their text can no longer be selected. onPage(n, total) after each page.
+export async function pictureCopy(doc, { maxSide = 2400, quality = 0.88, onPage = () => {} } = {}) {
+  const { PDFDocument } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js");
+  const out = await PDFDocument.create();
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    const v1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: Math.min(4, maxSide / Math.max(v1.width, v1.height)) });
+    const c = document.createElement("canvas");
+    c.width = Math.round(vp.width);
+    c.height = Math.round(vp.height);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const blob = await new Promise((done) => c.toBlob(done, "image/jpeg", quality));
+    const img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+    out.addPage([v1.width, v1.height]).drawImage(img, { x: 0, y: 0, width: v1.width, height: v1.height });
+    c.width = c.height = 0; // let the iPad have the memory back at once
+    page.cleanup();
+    onPage(n, doc.numPages);
+  }
+  return out.save();
+}
+
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 export class PageEditor {
@@ -23,6 +50,8 @@ export class PageEditor {
     this.info = panel.querySelector(".pe-info");
     this.pick = panel.querySelector(".pe-file");
     this.locked = panel.querySelector(".pe-locked");
+    this.unlock = panel.querySelector(".pe-unlock");
+    if (this.unlock) this.unlock.addEventListener("click", () => this.makeEditable());
     panel.querySelector(".pe-close").addEventListener("click", () => this.close());
     panel.querySelector(".pe-cancel").addEventListener("click", () => this.close());
     panel.querySelector(".pe-add").addEventListener("click", () => this.pick.click());
@@ -58,6 +87,30 @@ export class PageEditor {
     return locked;
   }
 
+  // the piece's own PDF is locked: swap in a picture copy, keeping the pages taken out, moved and turned so far
+  async makeEditable() {
+    const s = this.sources[0];
+    if (!s || !s.locked || this.busy) return;
+    this.busy = true;
+    const label = this.unlock.textContent;
+    this.unlock.disabled = true;
+    try {
+      const bytes = await pictureCopy(s.doc, { onPage: (n, total) => { this.unlock.textContent = `Making the copy: page ${n} of ${total}`; } });
+      if (this.sources[0] !== s) return; // closed meanwhile
+      s.bytes = bytes;
+      s.locked = false;
+      s.pictures = true;
+      this.showLocked();
+      this.toast("Editable copy ready: take out or move pages, then Save", 3500);
+    } catch (err) {
+      this.toast(`Couldn't make the copy: ${err.message || err}`, 3500);
+    } finally {
+      this.busy = false;
+      this.unlock.disabled = false;
+      this.unlock.textContent = label;
+    }
+  }
+
   close() {
     this.panel.hidden = true;
     for (const s of (this.sources || []).slice(1)) s.doc.destroy();
@@ -67,13 +120,18 @@ export class PageEditor {
 
   async addPdf(bytes, name) {
     let doc;
-    if (lockedPdf(bytes)) { this.toast(`${name.replace(/\.pdf$/i, "")} is locked against changes, so its pages can't be added`, 3500); return; }
     try { doc = await this.loadDoc(bytes.slice()); } catch { this.toast(`Couldn't open ${name}`, 2500); return; }
-    const src = this.sources.push({ bytes, doc, name }) - 1;
+    const locked = lockedPdf(bytes);
+    if (locked) { // its pages can only be added as pictures (see pictureCopy)
+      this.toast(`${name.replace(/\.pdf$/i, "")} is locked against changes: adding its pages as pictures…`, 8000);
+      try { bytes = await pictureCopy(doc); } catch (err) { doc.destroy(); this.toast(`Couldn't add ${name}: ${err.message || err}`, 3500); return; }
+      if (!this.isOpen) { doc.destroy(); return; }
+    }
+    const src = this.sources.push({ bytes, doc, name, pictures: locked }) - 1;
     for (let n = 1; n <= doc.numPages; n++) this.items.push({ src, page: n, rot: 0, removed: false, thumb: null, ink: null });
     this.render();
     await this.thumbs();
-    this.toast(`Added ${doc.numPages} page${doc.numPages === 1 ? "" : "s"} from ${name.replace(/\.pdf$/i, "")} at the end`, 2600);
+    this.toast(`Added ${doc.numPages} page${doc.numPages === 1 ? "" : "s"} from ${name.replace(/\.pdf$/i, "")} at the end${locked ? " (as pictures: it was locked against changes)" : ""}`, locked ? 4000 : 2600);
   }
 
   // small pictures of the pages, and how much ink each has (to find blank ones)

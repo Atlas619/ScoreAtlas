@@ -31,9 +31,16 @@ Team into it, and their local copy then conflicts with our changes when they pul
   (an `/Encrypt` entry in the trailer: the last megabyte, else the whole file): Edit pages shows a note (`.pe-locked`:
   locked by whoever made it; to get a copy you can edit, Files → Share → Print → spread two fingers on the preview →
   Share → Save to Files) and turns Save and Save as a copy off; adding pages from a locked PDF is refused with a message.
-  The Edit pages panel now scrolls only its page grid (actions always in view). `tests/pages-locked.cjs` (11; the old app
+  The Edit pages panel now scrolls only its page grid (actions always in view). **Editable copy** (owner, same day: "Edit
+  pages should get a button that makes an editable picture copy ... the smoothest implementation and best UI"): the lock
+  note has **Make an editable copy** (`.pe-unlock`, `PageEditor.makeEditable`): `pictureCopy(doc)` (pages.js) draws each
+  page with PDF.js (which reads the locked file) at 2400 px on its long side, JPEG 0.88, into a new pdf-lib PDF at the
+  page's own size (markings, kept as page fractions, stay put); it replaces the piece's bytes inside the panel, so the
+  pages already taken out, moved or turned stay so, the note goes and Save / Save as a copy work as usual (markings,
+  sheet music, practice history kept by the usual save). Pages from a locked PDF added with Add pages are made pictures
+  the same way, with a toast saying so. About 0.2 s and 260 KB (engraved) to 680 KB (scan) a page here. `tests/pages-locked.cjs` (11; the old app
   fails 5 and saved 4 scrambled pages) with `tests/fixtures/locked.pdf` (our aba_dc, AES-256, print only); long-text now
-  sees buttons and pictures, like text, only where their scrolling area shows them. sw.js cache v49.
+  sees buttons and pictures, like text, only where their scrolling area shows them. sw.js cache v49, v50 with the editable copy.
 - **Microphone taken away (2026-12-20, from the owner's lesson, tester session ktvkgd; web app live, iPad not uploaded):**
   the owner: "the app stopped following me near the beginning of the lesson and the app only sent about 13 minutes of
   recording." At 12:36 the microphone's sound stopped arriving while ScoreAtlas stayed on screen (iPadOS gives the
@@ -1689,7 +1696,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v49`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v50`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1810,7 +1817,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `NODE_PATH="$(npm root -g)" node tests/mic-stall.cjs`: the microphone taken away while following: the notice, Listen
     again, the clock going on, back by itself.
   - `NODE_PATH="$(npm root -g)" node tests/pages-locked.cjs`: Edit pages with a PDF locked against changes (note shown,
-    Save off, its pages not added to another piece) and an unlocked one (saves as before).
+    Save off; Make an editable copy, then Save; its pages added to another piece as pictures) and an unlocked one.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
   - `NODE_PATH="$(npm root -g)" node tests/mark-transform.cjs`: Select a marking (stamp, number, note, pen line,
     highlight): recolor, resize (corner, slider, two fingers), turn (quarter turns, knob, twisting, landing on right
