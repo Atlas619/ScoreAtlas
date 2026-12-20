@@ -41,6 +41,12 @@ const est = (c, conf = 0.9) => ({ coarse: c, conf, tempo: 1 });
   check("copyStay off: the page with more belief is shown", off === 3, `page ${off}`);
   check("copyStay on: the copy on the page showing keeps the page", on === 1, `page ${on}`);
 }
+{ // sharpOver: a sharper belief 90% sure of a place on another page shows that page at once
+  const go = (sharpOver, conf) => { const B = belief(), S = new OneShow(B, 1, { sharpOver }); B.set([[10, 0.6], [90, 0.4]]); return S.step(0, est(10), est(90, conf)).page; };
+  check("sharpOver off: the soft belief's page stays", go(0, 0.95) === 1);
+  check("sharpOver 0.9: a sharp estimate 95% sure moves the page", go(0.9, 0.95) === 3);
+  check("... but not one only 80% sure", go(0.9, 0.8) === 1);
+}
 { // a leap two pages away waits dwellFar; one page back waits dwellNear
   const B = belief(), S = new OneShow(B, 3);
   B.set([[10, 0.9]]); // page 1, two pages away

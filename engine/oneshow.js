@@ -9,7 +9,7 @@
 
 import { FRAME_RATE } from "./features.js";
 
-export const SHOW_SETTINGS = { leave: 0.7, lead: 1.0, dwellNear: 0.6, dwellFar: 1.2, farPages: 2, sure: 0.5, copyStay: false };
+export const SHOW_SETTINGS = { leave: 0.7, lead: 1.0, dwellNear: 0.6, dwellFar: 1.2, farPages: 2, sure: 0.5, copyStay: false, sharpOver: 0 };
 
 export class OneShow {
   // belief: a OneBelief; page: the page showing when following starts
@@ -34,7 +34,9 @@ export class OneShow {
   flipped(page) { this.page = page; this.cand = null; }
 
   // after an update of the belief (est: its estimate): { page, coarse, sure, changed: "turn" | "jump" | null }
-  step(time, est) {
+  // sharp: optionally a sharper belief's estimate over the same places (two beliefs: the soft one shown here decides the
+  // page); when it is at least `sharpOver` sure (0: off) of a place on another page, that page is shown at once
+  step(time, est, sharp = null) {
     const { cfg, B } = this;
     if (!est) return { page: this.page, coarse: -1, sure: false, changed: null };
     const pm = B.pm, mass = B.pageMass();
@@ -64,6 +66,9 @@ export class OneShow {
         const d = Math.abs(best - this.page), wait = d >= cfg.farPages ? cfg.dwellFar : cfg.dwellNear;
         if (time - this.since >= wait - 1e-9) { this.page = best; this.cand = null; changed = "jump"; }
       } else this.cand = null;
+    }
+    if (cfg.sharpOver > 0 && sharp && sharp.conf >= cfg.sharpOver && B.page[sharp.coarse] !== this.page) {
+      this.page = B.page[sharp.coarse]; this.cand = null; changed = changed || "jump";
     }
     // the likeliest place on the page showing
     let top = -1;
