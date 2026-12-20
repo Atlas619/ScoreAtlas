@@ -73,6 +73,18 @@ check("within a bar of the bar played at least 80% of the time", nearBar >= 0.8,
 const last = judged[judged.length - 1].c;
 check("it ends on page 3", last.page === 3, JSON.stringify(last));
 
+// the nudge toward the follower's bar: off, the shadow still runs; on, the beliefs hold more near the follower's bar
+{
+  const off = run(true, { shadow: { hint: 0 } });
+  check("with the nudge off the follower is the same too", alone.pos.every((p, i) => p === off.pos[i]));
+  const fol = new Follower(lesson, { page: 2, settings });
+  const sh = new OneShadow(fol, 2, { hint: 3 });
+  for (const f of frames.slice(0, 400)) fol.push(f);
+  const bar = fol.status === "following" && !fol.unsure ? fol.lesson.measure[fol.position] : -1;
+  let near = 0; for (let c = 0; c < sh.one.M; c++) { const m = fol.lesson.measure[fol.searcher.endFrame[c]]; if (m >= 0 && Math.abs(m - bar) <= 1) near += sh.one.pm[c]; }
+  check("with the nudge on and the follower sure, most of the sharp belief is within a bar of its bar", bar >= 0 && near > 0.5, `bar ${bar}, mass ${near.toFixed(2)}`);
+}
+
 // an error inside the shadow switches it off and leaves the follower alone
 const bad = run(true, { sabotage: true });
 check("a shadow that throws: the follower still does exactly the same", alone.pos.every((p, i) => p === bad.pos[i]));
@@ -92,7 +104,7 @@ check("... and the shadow says so when asked (the app logs it and stops asking)"
 {
   const fol = new Follower(lesson, { page: 1, settings });
   const a = new OneShadow(fol, 1), g = a.copyGroups();
-  check("shipped settings: copyMin 120, agree 0.1, agMin 4", ONE_SHADOW.copyMin === 120 && ONE_SHADOW.agree === 0.1 && ONE_SHADOW.agMin === 4);
+  check("shipped settings: copyMin 120, agree 0.1, agMin 4, hint 3", ONE_SHADOW.copyMin === 120 && ONE_SHADOW.agree === 0.1 && ONE_SHADOW.agMin === 4 && ONE_SHADOW.hint === 3);
   check("no far copies 120 bars apart in a 36-bar piece", !g.t && !g.f);
   const fol2 = new Follower(lesson, { page: 1, settings });
   const b = new OneShadow(fol2, 1, { copyMin: 20 }), g2 = b.copyGroups();

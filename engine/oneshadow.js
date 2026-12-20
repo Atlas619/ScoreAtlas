@@ -5,7 +5,8 @@
 // sharp belief has under `agree` of its mass on that page, the page that both beliefs hold most (product of their
 // page masses) is shown instead, unless the sharp's top bar has a copy on the page showing (`agMin` bars or more apart)
 // or the pianist turned the page since the last pause. The bar shown is the sharp belief's likeliest place on the page,
-// carried on at its tempo between updates. Nothing here changes what the follower does.
+// carried on at its tempo between updates. While the follower is sure, both beliefs are nudged toward its bar (`hint`:
+// the follower's own lookups find the place again faster after a restart). Nothing here changes what the follower does.
 import { OneBelief } from "./onebelief.js";
 import { OneShow } from "./oneshow.js";
 
@@ -16,6 +17,7 @@ export const ONE_SHADOW = {
   copyMin: 120, // far copies (bars this far apart) share evidence
   agree: 0.1, // the agreement rule acts when the sharp belief holds under this on the page showing
   agMin: 4, // copies this many bars apart or more keep the page showing (the bar guard)
+  hint: 3, // while the follower is sure, places within a bar of its bar get this many times the belief (0: off)
 };
 
 export class OneShadow {
@@ -132,11 +134,14 @@ export class OneShadow {
   step(frames, row, background) {
     const fol = this.fol, now = fol.lastTime ?? 0, pn = this.pending;
     if (pn && fol.lastTime !== undefined) pn.lag = Math.max(0, (fol.lastTime - pn.upTo) * 50);
-    const est = this.one.update({ frames, row, background, notes: pn });
+    let est = this.one.update({ frames, row, background, notes: pn });
+    const near = this.hintBar();
+    if (near >= 0 && this.nudge(this.one, near)) est = this.one.estimate();
     this.pending = null;
     this.tU = now;
     this.tempo = est ? est.tempo : 1;
-    const est2 = this.two.update({ frames, row, background, notes: pn });
+    let est2 = this.two.update({ frames, row, background, notes: pn });
+    if (near >= 0 && this.nudge(this.two, near)) est2 = this.two.estimate();
     const sh = this.show.step(now, est2);
     if (!(this.flipT > (this.pauseT ?? -1e9))) this.agreement(sh, est, now);
     const B = this.one, pm = B.pm;
@@ -145,6 +150,26 @@ export class OneShadow {
     this.shown = { ...sh, coarse: top, sure: top >= 0 };
     this.one.setPage(sh.page);
     this.two.setPage(sh.page);
+  }
+
+  // the follower's bar while it is sure (and the hint is on), else -1
+  hintBar() {
+    const fol = this.fol;
+    if (!(this.S.hint > 0) || fol.status !== "following" || fol.unsure) return -1;
+    const m = fol.lesson.measure[fol.position];
+    return m >= 0 ? m : -1;
+  }
+
+  // places within a bar of `bar` get S.hint times the belief (renormalized)
+  nudge(B, bar) {
+    const L = this.fol.lesson, se = this.fol.searcher;
+    if (!this.coarseBar) { this.coarseBar = new Int32Array(B.M); for (let c = 0; c < B.M; c++) this.coarseBar[c] = L.measure[se.endFrame[c]]; }
+    const w = this.S.hint, { M, T } = B, cb = this.coarseBar;
+    let z = 0;
+    for (let t = 0; t < T; t++) for (let c = 0; c < M; c++) { const k = t * M + c, m = cb[c]; if (m >= 0 && Math.abs(m - bar) <= 1) B.b[k] *= w; z += B.b[k]; }
+    if (!(z > 0)) return false;
+    for (let k = 0; k < B.b.length; k++) B.b[k] /= z;
+    return true;
   }
 
   // when the sharp belief all but rules out the page showing, show the page both beliefs hold most
