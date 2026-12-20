@@ -23,6 +23,17 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Edit pages and locked PDFs (2026-12-20; web app live, iPad not uploaded):** the owner: Edit pages "kept on telling me
+  'Couldn't save the pages: Expected instance of n, but got instance of undefined'" on a PDF made by MuseScore and saved
+  again by macOS (Joy to the World; never commit it). The PDF carries an owner password (AES, "change: no", printing
+  allowed): PDF.js shows it, but pdf-lib can't read its locked parts (with object streams it throws that message; with a
+  plain table it silently copied the locked streams, so a save came out scrambled). Now `pages.js` `lockedPdf(bytes)`
+  (an `/Encrypt` entry in the trailer: the last megabyte, else the whole file): Edit pages shows a note (`.pe-locked`:
+  locked by whoever made it; to get a copy you can edit, Files → Share → Print → spread two fingers on the preview →
+  Share → Save to Files) and turns Save and Save as a copy off; adding pages from a locked PDF is refused with a message.
+  The Edit pages panel now scrolls only its page grid (actions always in view). `tests/pages-locked.cjs` (11; the old app
+  fails 5 and saved 4 scrambled pages) with `tests/fixtures/locked.pdf` (our aba_dc, AES-256, print only); long-text now
+  sees buttons and pictures, like text, only where their scrolling area shows them. sw.js cache v49.
 - **Microphone taken away (2026-12-20, from the owner's lesson, tester session ktvkgd; web app live, iPad not uploaded):**
   the owner: "the app stopped following me near the beginning of the lesson and the app only sent about 13 minutes of
   recording." At 12:36 the microphone's sound stopped arriving while ScoreAtlas stayed on screen (iPadOS gives the
@@ -1674,7 +1685,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v48`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v49`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1794,6 +1805,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     the handle tapped round the sides, sliding aside while a stroke comes near it.
   - `NODE_PATH="$(npm root -g)" node tests/mic-stall.cjs`: the microphone taken away while following: the notice, Listen
     again, the clock going on, back by itself.
+  - `NODE_PATH="$(npm root -g)" node tests/pages-locked.cjs`: Edit pages with a PDF locked against changes (note shown,
+    Save off, its pages not added to another piece) and an unlocked one (saves as before).
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
   - `NODE_PATH="$(npm root -g)" node tests/mark-transform.cjs`: Select a marking (stamp, number, note, pen line,
     highlight): recolor, resize (corner, slider, two fingers), turn (quarter turns, knob, twisting, landing on right

@@ -2,6 +2,16 @@
 // pages from other PDFs, then save the piece as a new PDF. The pages themselves are copied as they are (pdf-lib, no
 // loss of quality); markings move with their pages.
 
+// a PDF saved with a lock against changes (an owner password): PDF.js shows it, but pdf-lib can't read its encrypted
+// objects ("Expected instance of n, but got instance of undefined"). Its /Encrypt entry sits in the trailer or the
+// cross-reference stream's dictionary, which are never encrypted themselves.
+export function lockedPdf(bytes) {
+  const tail = bytes.subarray(Math.max(0, bytes.length - (1 << 20))); // the last megabyte holds the trailer
+  const text = (b) => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; };
+  if (/\/Encrypt\s*\d+\s+\d+\s+R|\/Encrypt\s*<</.test(text(tail))) return true;
+  return tail.length < bytes.length && /\/Encrypt\s*\d+\s+\d+\s+R|\/Encrypt\s*<</.test(text(bytes));
+}
+
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 export class PageEditor {
@@ -12,6 +22,7 @@ export class PageEditor {
     this.grid = panel.querySelector(".pe-grid");
     this.info = panel.querySelector(".pe-info");
     this.pick = panel.querySelector(".pe-file");
+    this.locked = panel.querySelector(".pe-locked");
     panel.querySelector(".pe-close").addEventListener("click", () => this.close());
     panel.querySelector(".pe-cancel").addEventListener("click", () => this.close());
     panel.querySelector(".pe-add").addEventListener("click", () => this.pick.click());
@@ -29,13 +40,22 @@ export class PageEditor {
 
   // doc: the open PDF.js document; bytes: its file
   async open(doc, bytes, name) {
-    this.sources = [{ bytes, doc, name }];
+    this.sources = [{ bytes, doc, name, locked: lockedPdf(bytes) }];
     this.items = [];
     this.name = name;
     this.panel.hidden = false;
+    this.showLocked();
     for (let n = 1; n <= doc.numPages; n++) this.items.push({ src: 0, page: n, rot: 0, removed: false, thumb: null, ink: null });
     this.render();
     await this.thumbs();
+  }
+
+  // the note about a locked PDF, and Save / Save as a copy off while one is in the piece
+  showLocked() {
+    const locked = (this.sources || []).some((x) => x.locked);
+    if (this.locked) this.locked.hidden = !locked;
+    this.panel.querySelectorAll(".pe-save, .pe-copy").forEach((b) => { b.disabled = locked; });
+    return locked;
   }
 
   close() {
@@ -47,6 +67,7 @@ export class PageEditor {
 
   async addPdf(bytes, name) {
     let doc;
+    if (lockedPdf(bytes)) { this.toast(`${name.replace(/\.pdf$/i, "")} is locked against changes, so its pages can't be added`, 3500); return; }
     try { doc = await this.loadDoc(bytes.slice()); } catch { this.toast(`Couldn't open ${name}`, 2500); return; }
     const src = this.sources.push({ bytes, doc, name }) - 1;
     for (let n = 1; n <= doc.numPages; n++) this.items.push({ src, page: n, rot: 0, removed: false, thumb: null, ink: null });
@@ -143,6 +164,7 @@ export class PageEditor {
   async save(asCopy) {
     const keep = this.items.filter((x) => !x.removed);
     if (!keep.length) { this.toast("Keep at least one page", 2000); return; }
+    if (this.showLocked()) { this.toast("This PDF is locked against changes, so its pages can't be saved", 3500); return; }
     const buttons = this.panel.querySelectorAll(".pe-save, .pe-copy");
     buttons.forEach((x) => { x.disabled = true; });
     try {
@@ -163,6 +185,7 @@ export class PageEditor {
       this.toast(`Couldn't save the pages: ${err.message || err}`, 3500);
     } finally {
       buttons.forEach((x) => { x.disabled = false; });
+      this.showLocked();
     }
   }
 }

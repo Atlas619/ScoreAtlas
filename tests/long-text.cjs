@@ -49,7 +49,9 @@ function audit(rootSels) {
         if (rects.length) texts.push({ el, rects, text: n.textContent.trim().slice(0, 40) });
       }
       // boxes text must not run into (other buttons, fields, pictures)
-      const boxes = [...root.querySelectorAll('button, input:not([type=hidden]), select, img, canvas, .lib-thumb')].filter(shown).map((b) => ({ b, r: b.getBoundingClientRect() })).filter((x) => x.r.width > 2 && x.r.height > 2);
+      // (seen, like text, only where a scrolling area around them shows them)
+      const seenIn = (b, r) => { for (let a = b.parentElement; a && a !== root.parentElement; a = a.parentElement) { const as = getComputedStyle(a); if (/auto|scroll/.test(as.overflowY) && a.scrollHeight > a.clientHeight + 1) { const s = a.getBoundingClientRect(); const l = Math.max(r.left, s.left), t = Math.max(r.top, s.top), rr = Math.min(r.right, s.right), bb = Math.min(r.bottom, s.bottom); return { left: l, top: t, right: rr, bottom: bb, width: rr - l, height: bb - t }; } } return r; };
+      const boxes = [...root.querySelectorAll('button, input:not([type=hidden]), select, img, canvas, .lib-thumb')].filter(shown).map((b) => ({ b, r: seenIn(b, b.getBoundingClientRect()) })).filter((x) => x.r.width > 2 && x.r.height > 2);
       for (const t of texts) {
         const say = (what) => problems.push(`${sel} · ${describe(t.el)} “${t.text}”: ${what}`);
         const s = getComputedStyle(t.el);
@@ -184,7 +186,7 @@ const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#help
     'Microphone taken away': async () => { await page.evaluate(() => { const m = document.getElementById('modebar'); m.hidden = false; document.getElementById('modeText').textContent = 'Not hearing the microphone: another app may be using it'; document.getElementById('micAgain').hidden = false; }); },
     'Replay bar': async () => { await page.evaluate((n) => { document.getElementById('modebar').hidden = true; document.getElementById('micAgain').hidden = true; const b = document.getElementById('replayBar'); b.hidden = false; document.getElementById('rpTitle').textContent = `Take: ${n}`; document.getElementById('rpTime').textContent = '12:34 / 45:06'; }, LONG); },
     'Hear bar': async () => { await page.evaluate((n) => { document.getElementById('replayBar').hidden = true; const b = document.getElementById('hearBar'); b.hidden = false; document.getElementById('hearWhat').textContent = `Left hand · ${n}`; document.getElementById('hearTime').textContent = '1:02 / 4:00'; }, LONG); },
-    'Edit pages': async () => { await page.evaluate(() => { document.getElementById('hearBar').hidden = true; }); await card(); await page.click('#editPagesBtn'); await page.waitForTimeout(900); },
+    'Edit pages': async () => { await page.evaluate(() => { document.getElementById('hearBar').hidden = true; }); await card(); await page.click('#editPagesBtn'); await page.waitForTimeout(900); await page.evaluate(() => { const n = document.querySelector('.pe-locked'); if (n) n.hidden = false; }); },
   };
   const sizes = [['iPad portrait', 810, 1080], ['iPad landscape', 1080, 810], ['iPad mini', 744, 1133], ['phone', 390, 844]];
   let total = 0;
