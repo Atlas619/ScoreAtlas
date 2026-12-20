@@ -23,6 +23,24 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Microphone taken away (2026-12-20, from the owner's lesson, tester session ktvkgd; web app live, iPad not uploaded):**
+  the owner: "the app stopped following me near the beginning of the lesson and the app only sent about 13 minutes of
+  recording." At 12:36 the microphone's sound stopped arriving while ScoreAtlas stayed on screen (iPadOS gives the
+  microphone to something else, e.g. a recording app in Slide Over or Split View, a call, Siri: no "background" event,
+  the samples just stop); Follow ran on for 42 more minutes hearing nothing: the audio clock stood at 756.01 s, about
+  100 page turns by hand and 1927 note listens (Transkun over the same last 16 s) all stamped then, so the session held
+  only 12:36 of sound. Nothing in the app watched for it (no native code touches the audio session). Now: listen.js
+  `Microphone` keeps `lastFeed`, reports `onTrouble` (AudioContext `onstatechange` not running, track mute/unmute/ended)
+  and `relisten()` starts it again keeping the feature extractor (the clock and the room's learned noise go on; a new
+  sample rate continues the clock by `timeBase`); app.js `MIC_WATCH` { stall 2.5, relisten 5, retry 15 } (`micWatch`
+  every second while teaching or following): no sound 2.5 s → the audio asked to resume (tape `mic-stall`); 5 s → the
+  mode bar says "Not hearing the microphone: another app may be using it" with **Listen again** (`#micAgain`, a tap the
+  iPad may want) and the microphone is started again by itself every 15 s; sound back → "Listening again" (`mic-back`).
+  NoteListener skips a listen with no new sound (`lastRun`). Tape events carry `w` (seconds on the wall clock: the audio
+  clock stops with the microphone). `tests/mic-stall.cjs` (11: cut off, refused without a tap, Listen again, clock
+  continuous, back by itself, Stop), notelisten-unit (+1), long-text and a11y with the notice. sw.js cache v48. Not
+  known: what took the microphone at 12:36 (the last 20 s were quiet, talking level). The owner's own recording of the
+  lesson ("MasterClass Session", 58 MB on Drive) is over the Drive connector's 10 MB limit.
 - **One follower, stage 1 (2026-12-20; lab only, nothing in the app changes):** the owner: "Start the one-follower
   plan." Plan `docs/superpowers/plans/2026-12-19-one-follower.md` (design `docs/superpowers/specs/2026-12-19-one-follower-design.md`).
   Built: `engine/onebelief.js` (`OneBelief`: one probability over coarse place x 5 tempos, moved by a pianist model:
@@ -1648,7 +1666,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v47`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v48`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1766,6 +1784,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     text note with Text or Move to change or delete its words; Undo; kept after a reload.
   - `NODE_PATH="$(npm root -g)" node tests/mark-dock.cjs`: the Mark toolbar dragged to each side, kept after a reload,
     the handle tapped round the sides, sliding aside while a stroke comes near it.
+  - `NODE_PATH="$(npm root -g)" node tests/mic-stall.cjs`: the microphone taken away while following: the notice, Listen
+    again, the clock going on, back by itself.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
   - `NODE_PATH="$(npm root -g)" node tests/mark-transform.cjs`: Select a marking (stamp, number, note, pen line,
     highlight): recolor, resize (corner, slider, two fingers), turn (quarter turns, knob, twisting, landing on right

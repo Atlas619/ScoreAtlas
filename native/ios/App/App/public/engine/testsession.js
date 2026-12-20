@@ -62,7 +62,11 @@ export class SessionTape {
     return true;
   }
 
-  event(t, kind, data = {}) { this.events.push({ t: Math.round(t * 100) / 100, kind, ...data }); }
+  // (w: seconds on the wall clock since the tape began: the audio clock stops when the microphone stops)
+  event(t, kind, data = {}) {
+    if (this.wall0 === undefined) this.wall0 = Date.now();
+    this.events.push({ t: Math.round(t * 100) / 100, kind, ...data, w: Math.round((Date.now() - this.wall0) / 100) / 10 });
+  }
 
   picture(t, why, bytes) {
     if (!bytes || this.pictures.length >= TEST_SETTINGS.maxPictures) return null;

@@ -189,7 +189,7 @@ body.marking .page > canvas:first-child { box-shadow: 0 0 0 3px var(--brass), va
   background: var(--surface); border: 1px solid var(--line); box-shadow: var(--panel-shadow);
   font-size: 15px; font-weight: 700;
 }
-.modebar:not(:has(#teachDone:not([hidden]))) { padding-right: 16px; }
+.modebar:not(:has(#teachDone:not([hidden]), #micAgain:not([hidden]))) { padding-right: 16px; }
 #modeText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modebar .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--brass); flex: none; animation: pulse 1.4s ease-in-out infinite; }
 .modebar[data-mode="teach"] .dot { background: var(--rec); }

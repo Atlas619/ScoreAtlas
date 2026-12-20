@@ -488,6 +488,46 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /* ---------- Teach and Follow ---------- */
 const mic = new Microphone(onFrame);
 let micStarting = null;
+
+// The microphone taken away. iPadOS can stop it while ScoreAtlas stays on screen (a recording app in Slide Over or Split
+// View, a call, Siri): no "went into the background" event comes, the sound simply stops (a lesson, 2026-12-20: Follow
+// ran on for 42 minutes hearing nothing). While teaching or following, no sound for `stall` seconds: the audio is asked
+// to resume; after `relisten` seconds the microphone is started again (the clock goes on, as after a pause; tried again
+// every `retry` seconds) and the mode bar says so, with a Listen again button (the iPad may want a tap for it).
+const MIC_WATCH = { stall: 2.5, relisten: 5, retry: 15 };
+let micLost = null, relistening = null, micTestRefuse = false;
+mic.onTrouble = (what) => { if (tape && mode === "follow") tape.event(lastFrameTime, what ? "mic-trouble" : "mic-ok", { what: what || "back" }); };
+function micWatch() {
+  if (mode !== "follow" && mode !== "teach") { micLost = null; return; }
+  if (micStarting || (!mic.running && !micLost)) return;
+  const gap = mic.running ? (performance.now() - mic.lastFeed) / 1000 : Infinity;
+  if (gap < MIC_WATCH.stall) { if (micLost) micBack(); return; }
+  if (!micLost) {
+    micLost = { since: mic.lastFeed, tried: 0, shown: false };
+    if (tape) tape.event(lastFrameTime, "mic-stall", { state: mic.ctx ? mic.ctx.state : "none" });
+    if (mic.ctx) mic.ctx.resume().catch(() => {});
+  }
+  if (gap >= MIC_WATCH.relisten) {
+    if (!micLost.shown) { micLost.shown = true; updateModebar(); }
+    if (performance.now() - micLost.tried > MIC_WATCH.retry * 1000) { micLost.tried = performance.now(); relistenNow(false); }
+  }
+}
+function relistenNow(fromTap) {
+  if (relistening) return relistening;
+  relistening = (micTestRefuse ? Promise.reject(Object.assign(new Error("test"), { name: "NotAllowedError" })) : mic.relisten())
+    .then(() => { if (tape) tape.event(lastFrameTime, "mic-relisten", { tap: fromTap }); })
+    .catch((err) => { if (tape) tape.event(lastFrameTime, "mic-refused", { tap: fromTap, err: String((err && err.name) || err) }); })
+    .finally(() => { relistening = null; });
+  return relistening;
+}
+function micBack() {
+  const was = micLost;
+  micLost = null;
+  if (tape) tape.event(lastFrameTime, "mic-back", { after: Math.round((performance.now() - was.since) / 100) / 10 });
+  if (was.shown) toast("Listening again", 1600);
+  updateModebar();
+}
+setInterval(micWatch, 1000);
 function startMic() {
   if (mic.running && !micStarting) return Promise.resolve();
   if (!micStarting) micStarting = mic.start().finally(() => { micStarting = null; });
@@ -848,6 +888,7 @@ function noteLastPlace() {
 }
 
 function stopMode(quiet = false) {
+  micLost = null;
   if (mode === "teach") teach = null;
   stopNoteListening();
   if (mode === "follow") noteLastPlace();
@@ -877,6 +918,11 @@ const turnLog = [];
 }
 
 window.pageTurner = {
+  // for tests: the microphone taken away (its sound cut off) and the iPad refusing to start it again without a tap
+  stallMic: () => { if (mic.source) mic.source.disconnect(); },
+  refuseMic: (on) => { micTestRefuse = !!on; },
+  micLost: () => (micLost ? { shown: micLost.shown } : null),
+  micTime: () => mic.time,
   get audioTime() { return lastFrameTime; },
   get mode() { return mode; },
   get page() { return state.page; },
@@ -1007,7 +1053,10 @@ function updateModebar(st = follower && follower.state()) {
   modebar.hidden = mode === "idle";
   modebar.dataset.mode = mode;
   progress.hidden = mode !== "follow";
-  if (mode === "teach") {
+  $("micAgain").hidden = !(micLost && micLost.shown && mode !== "idle");
+  if (micLost && micLost.shown && mode !== "idle") {
+    modeText.textContent = "Not hearing the microphone: another app may be using it";
+  } else if (mode === "teach") {
     const secs = teach ? teach.frames.length / FRAME_RATE : 0;
     modeText.textContent = `Teaching from page ${teach ? teach.startPage : state.page} · ${clock(secs)} · ${plural(teach ? teach.turns.length : 0, "page turn")} · tap Done at the end`;
   } else if (mode === "follow" && st) {
@@ -2691,6 +2740,8 @@ teachBtn.addEventListener("click", () => {
   backToMusic();
 });
 $("teachDone").addEventListener("click", () => { if (mode === "teach") finishTeach(); backToMusic(); });
+// the microphone taken away (see MIC_WATCH): started again from the tap the iPad may want
+$("micAgain").addEventListener("click", () => { if (micLost) { micLost.tried = performance.now(); relistenNow(true); } });
 followBtn.addEventListener("click", () => {
   if (!state.lesson && mode === "idle") {
     setCard(true);

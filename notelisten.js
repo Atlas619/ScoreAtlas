@@ -169,6 +169,9 @@ export class NoteListener {
     if (this.stopped) return;
     const W = this.cfg.window;
     if (this.time === null || this.filled < this.rate) return this.schedule(); // not enough sound yet
+    // no new sound since the last listen (the microphone went quiet: another app took it): nothing new to hear
+    if (this.filled === this.lastRun) return this.schedule();
+    this.lastRun = this.filled;
     const end = this.time, upToSample = this.filled, t0 = performance.now();
     const samples = this.rec.incremental ? this.between(this.sent, upToSample) : this.recent(W);
     let got;

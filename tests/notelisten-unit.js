@@ -49,7 +49,15 @@ async function why(recognizer) {
   await l.start();
   for (let k = 0; k < 4; k++) l.push(new Float32Array(44100), 44100, k);
   l.fellBehind();
+  // the microphone goes on: a quarter second of new sound every quarter second
+  let k = 4;
+  const feed = setInterval(() => { l.push(new Float32Array(11025), 44100, k); k += 0.25; }, 250);
   await new Promise((r) => setTimeout(r, 3800));
+  clearInterval(feed);
+  const heard = runs.length;
+  // then no new sound (the system took the microphone away: a lesson, 2026-12-20): no listens over the same sound
+  await new Promise((r) => setTimeout(r, 3500));
+  check("no new sound: no listen over the same sound again", runs.length <= heard + 1, `${heard} -> ${runs.length}`);
   l.stop();
   const r = runs[0] || {};
   check("each listen reported", runs.length >= 2, runs.length);
