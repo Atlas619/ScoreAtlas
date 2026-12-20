@@ -23,6 +23,25 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **One follower in shadow (2026-12-20; tester builds only, nothing changes for anyone else):** the owner: "wait until
+  its level on my memos" before recording the new follower silently in ScoreAtlasDev; candidate C is level there
+  (memos 83.6/85.1 against today's 82.5/84.9; tester sessions 82.5/85.8 against 77.6/83.9; public with flips 81.9/94.5
+  against 79.9/93.9 at three seeds; without flips bars +2.4, pages -0.3; with Transkun's notes a tie with flips, +1.0/+0.4
+  without). `engine/oneshadow.js` (`OneShadow`, `ONE_SHADOW`): a sharp OneBelief (copyHold 6, exact far copies 120 bars
+  apart) and a soft one (tauSound 0.3, tauNotes 0.15, passage-level far copies) whose estimate OneShow (lead 0.5) turns into
+  a page; when the sharp belief holds under 0.1 on that page, the page both hold most is shown instead, unless the sharp's
+  top bar has a copy on the page showing (agMin 4, `barLinks` worked out per bar when asked) or the pianist turned the
+  page since the last pause; the bar is the sharp belief's likeliest place on the page, carried on at its tempo. It hooks
+  the follower's belief (update, restart), note belief (hear) and pianistTurned, never changes them, and switches itself
+  off on any error (`safe`). Same results as the lab's version on the public set with and without flips (a flip is noted
+  just after the last frame heard). app.js `startShadow(aloneF)` when a tester tape runs; the tape's timeline has
+  `onePage` and `oneBar` (0/-1 when off) and a `shadow` event (on, ms to start, or the error). Start-up on the 545-bar
+  Schumann 0.75 s here (17 s before `nearCopy` remembered each pair's share in a table, `near.table` up to 1000 bars,
+  Float64 so a share of exactly 0.7 stays 0.7, and its answers in Int8 tables: the follower's results identical on the
+  public set). `tests/oneshadow-unit.js` (14: the follower identical with the shadow beside it, the shadow on the right
+  page 90%+, an error leaves the follower alone), tester.cjs (+2). sw.js cache v51 (onebelief, oneshow, oneshadow in the
+  list). HEARD score-eval: 26 pass with this container's omr/aba_dc.mxl (24 bars played, not 32), the same on the
+  committed code: that test reading, not the follower.
 - **Edit pages and locked PDFs (2026-12-20; web app live, iPad not uploaded):** the owner: Edit pages "kept on telling me
   'Couldn't save the pages: Expected instance of n, but got instance of undefined'" on a PDF made by MuseScore and saved
   again by macOS (Joy to the World; never commit it). The PDF carries an owner password (AES, "change: no", printing
@@ -1674,6 +1693,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3), and tried at other
     tempos when a session teaches none (`tryTempos`, run by `tempoworker.js`; see 1.2.5; tries that agree, 1.2.5.1).
   - `testsession.js`: `SessionTape`, what a tester build records while following (tester sessions, 2026-12-16).
+  - `onebelief.js`, `oneshow.js`, `oneshadow.js`: the one follower (lab, stage 1-2) and its shadow in tester sessions (2026-12-20).
   - `partnerwatch.js`: `PartnerWatch`, hearing a partner (Practice → Playing → Automatic, 2026-12-19).
   - `reread.js`: pieces read again with today's reader (App Store 1.1): `REREAD` limits, `rereadReason`, `clearlyWorse`,
     `readingSize`, `mapParts`, `sameBars`, the daily budget (`withinBudget`, `spend`), `due`.
@@ -1696,7 +1716,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v50`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v51`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1818,6 +1838,8 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     again, the clock going on, back by itself.
   - `NODE_PATH="$(npm root -g)" node tests/pages-locked.cjs`: Edit pages with a PDF locked against changes (note shown,
     Save off; Make an editable copy, then Save; its pages added to another piece as pictures) and an unlocked one.
+  - `node tests/oneshadow-unit.js`: the one follower in shadow (tester sessions): the follower unchanged beside it, its page
+    and bar, errors switching it off, flips, far copies, the tape's columns.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
   - `NODE_PATH="$(npm root -g)" node tests/mark-transform.cjs`: Select a marking (stamp, number, note, pen line,
     highlight): recolor, resize (corner, slider, two fingers), turn (quarter turns, knob, twisting, landing on right

@@ -3,7 +3,7 @@
 // tests run it in Node.
 //
 //   const tape = new SessionTape({ piece, version, ... });
-//   tape.sample(t, { page, pages, bar, status, pos, played });   // every 0.1 s (t: the audio clock, seconds)
+//   tape.sample(t, { page, pages, bar, status, pos, played, one }); // every 0.1 s (t: the audio clock, seconds)
 //   tape.event(t, "turn", { page, how });                          // page turns, I'm here, Stop
 //   tape.picture(t, "turn", jpegBytes);                            // the screen as it looked
 //   const files = tape.flush(recorder);                             // about once a minute while playing: what's new
@@ -29,7 +29,7 @@ export class SessionTape {
   constructor(context = {}) {
     this.context = context;
     this.id = `${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}-${Math.random().toString(36).slice(2, 8)}`;
-    this.cols = { t: [], page: [], page2: [], bar: [], status: [], unsure: [], pos: [], played: [] };
+    this.cols = { t: [], page: [], page2: [], bar: [], status: [], unsure: [], pos: [], played: [], onePage: [], oneBar: [] };
     this.events = [];
     this.pictures = []; // { t, why, name, bytes }
     this.attached = []; // { name, bytes }: the sheet music it followed
@@ -46,7 +46,8 @@ export class SessionTape {
   }
 
   // one moment: page (first page showing), pages (a second page side by side, or 0), bar (highlighted measure, -1 none),
-  // status (the follower's), unsure, pos (frame in the reference), played (played-order bar)
+  // status (the follower's), unsure, pos (frame in the reference), played (played-order bar); one: what the one follower
+  // in shadow would show, { page, measure } (onePage 0 and oneBar -1 when it isn't running)
   sample(t, s) {
     if (t < this.lastT + TEST_SETTINGS.every * 0.9) return false;
     this.lastT = t;
@@ -59,6 +60,8 @@ export class SessionTape {
     c.unsure.push(s.unsure ? 1 : 0);
     c.pos.push(s.pos == null ? -1 : s.pos);
     c.played.push(s.played == null ? -1 : s.played);
+    c.onePage.push(s.one ? s.one.page | 0 : 0);
+    c.oneBar.push(s.one && s.one.measure != null ? s.one.measure : -1);
     return true;
   }
 

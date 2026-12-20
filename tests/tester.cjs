@@ -119,6 +119,13 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     const span = n ? tl.t[n - 1] - tl.t[0] : 0;
     check('the timeline has a sample every 0.1 s, from the start of the sound to its end', n > 0 && Math.abs(n - span * 10) < span && tl.t[0] - snd.startTime < 3 && snd.startTime + snd.seconds - tl.t[n - 1] < 1.5,
       `${n} samples over ${span.toFixed(1)} s, sound ${snd.startTime && snd.startTime.toFixed(1)}+${snd.seconds && snd.seconds.toFixed(1)} s, timeline ${n && tl.t[0].toFixed(1)}–${n && tl.t[n - 1].toFixed(1)}`);
+    // the one follower in shadow (2026-12-20): what it would have shown, beside what the app showed
+    const shEv = (json.events || []).find((e) => e.type === 'shadow' || e.what === 'shadow' || e.kind === 'shadow');
+    const op = tl.onePage || [], ob = tl.oneBar || [];
+    const onPage = op.filter((p, i) => p > 0 && p === tl.page[i]).length, withBar = ob.filter((b) => b >= 0).length;
+    check('the one follower ran in shadow: what it would show is in the timeline, mostly the page the app showed',
+      op.length === n && ob.length === n && withBar > 0.5 * n && onPage > 0.7 * n, `event ${JSON.stringify(shEv)}, ${withBar} of ${n} with a bar, ${onPage} on the app's page`);
+    check('it says it started and how long that took', !!shEv && shEv.on === true && shEv.ms >= 0, JSON.stringify(shEv));
     check('it knows the piece and settings', json.context && json.context.pages === 4 && json.context.sheetMusic && json.context.sheetMusic.measures > 0 && json.context.settings, json.context && json.context.piece);
     const pics = names.filter((n) => /^pic-\d{3}-.+\.jpg$/.test(n));
     check('pictures of the screen, at the start and at a page turn', pics.some((n) => /start/.test(n)) && pics.some((n) => /turn/.test(n)), pics.join(' '));

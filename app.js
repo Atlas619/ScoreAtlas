@@ -35,6 +35,7 @@ import { Pager } from "./pager.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
 import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
+import { OneShadow } from "./engine/oneshadow.js";
 import { Tester } from "./tester.js";
 import { PartnerWatch, partnerRests } from "./engine/partnerwatch.js";
 
@@ -834,6 +835,7 @@ async function startFollow() {
   sessionPartner = withPartner;
   sessionPage = state.page;
   startRecording();
+  startShadow(aloneF);
   startNoteListening();
   updateButtons();
   updateModebar();
@@ -2176,7 +2178,26 @@ function tapeSample(t) {
     tape.event(t, "move", { why: mv.why || "?", fromBar: bar(mv.from), toBar: bar(mv.to), fromPage: follower.pageAt[mv.from] || 0, toPage: follower.pageAt[mv.to] || 0 });
   }
   const other = shown.find((e) => e.page !== state.page);
-  tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure, pos: j, played: f && f.played ? f.played[j] : -1 });
+  let one = null;
+  if (shadow) { try { one = shadow.current(t); } catch (e) { shadowOff(e); } }
+  tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure, pos: j, played: f && f.played ? f.played[j] : -1, one });
+}
+// The one follower in shadow (tester sessions only, 2026-12-20): it listens beside the pianist's own follower and the tape
+// notes what it would show (onePage, oneBar), so tester sessions compare it with what the app showed. It turns nothing.
+let shadow = null;
+function startShadow(F) {
+  shadow = null;
+  if (!tape || !F || !F.belief || !F.lesson || !F.lesson.measure) return;
+  const t0 = performance.now();
+  try {
+    shadow = new OneShadow(F, state.page);
+    tape.event(lastFrameTime, "shadow", { on: true, ms: Math.round(performance.now() - t0) });
+  } catch (e) { shadowOff(e); }
+}
+function shadowOff(e) {
+  shadow = null;
+  console.log("one follower in shadow:", e);
+  if (tape) tape.event(lastFrameTime, "shadow", { on: false, err: String((e && (e.message || e.name)) || e).slice(0, 200) });
 }
 function tapeTick() {
   if (!tape || mode !== "follow" || !follower) return;
@@ -2230,6 +2251,7 @@ async function snapStand() {
 // After Stop: the session with its sound, kept on the iPad and sent when the app is idle
 function keepTape() {
   clearInterval(tapeTimer);
+  shadow = null;
   const t = tape;
   tape = null;
   if (!t || !recorder || !tester) return;

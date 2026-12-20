@@ -1208,10 +1208,33 @@ export class Follower {
         if (!by.has(m)) by.set(m, []);
         by.get(m).push(W.midi[i]);
       }
-      this.near = { lesson: L, by, memo: new Map() };
+      // each pair's share remembered (a 545-bar piece asks for the same pairs millions of times: the one follower's
+      // copy links, 2026-12-20): a table up to 1000 bars (8 MB), a map beyond
+      let top = -1;
+      for (const m of by.keys()) if (m > top) top = m;
+      const n = top + 1, table = n <= 1000 ? new Float64Array(n * n).fill(-1) : null; // full precision: a share of exactly 0.7 must stay 0.7
+      // the answers per pair too (one, passage, bridge), as tables (-1 not yet asked) when the share table fits
+      const tab = () => (table ? new Int8Array(n * n).fill(-1) : null);
+      this.near = { lesson: L, by, memo: new Map(), n, table, shares: table ? null : new Map(), oneT: tab(), passT: tab(), bridT: tab() };
     }
-    const { by, memo } = this.near;
+    const { by, memo, n, table, shares, oneT, passT, bridT } = this.near;
+    // remembered answer for (x, y) of a kind: in its table when both are bars of the piece, else by name
+    const remember = (T, key, x, y, f) => {
+      if (T && x >= 0 && y >= 0 && x < n && y < n) { const k = x * n + y; let v = T[k]; if (v < 0) T[k] = v = f() ? 1 : 0; return v === 1; }
+      let v = memo.get(key());
+      if (v === undefined) memo.set(key(), (v = f()));
+      return v;
+    };
     const share = (x, y) => {
+      if (x > y) { const z = x; x = y; y = z; }
+      if (x < 0 || y >= n) return 0;
+      if (table) { const k = x * n + y; let v = table[k]; if (v < 0) table[k] = v = share0(x, y); return v; }
+      const k = x * n + y;
+      let v = shares.get(k);
+      if (v === undefined) shares.set(k, (v = share0(x, y)));
+      return v;
+    };
+    const share0 = (x, y) => {
       const A = by.get(x), B = by.get(y);
       if (!A || !B || !A.length || !B.length) return 0;
       const count = new Map();
@@ -1236,19 +1259,12 @@ export class Follower {
       return n >= K;
     };
     const one = (x, y) => {
-      const k = x < y ? x + ":" + y : y + ":" + x;
-      let v = memo.get(k);
-      if (v === undefined) {
-        v = Math.abs(x - y) > 2 && share(x, y) >= T && share(x - 1, y - 1) >= T;
-        memo.set(k, v);
-      }
-      return v;
+      if (x > y) { const z = x; x = y; y = z; }
+      return remember(oneT, () => x + ":" + y, x, y, () => Math.abs(x - y) > 2 && share(x, y) >= T && share(x - 1, y - 1) >= T);
     };
     const inPassage = (x, y) => {
-      const k = "p" + (x < y ? x + ":" + y : y + ":" + x);
-      let v = memo.get(k);
-      if (v === undefined) memo.set(k, (v = passage(x, y)));
-      return v;
+      if (x > y) { const z = x; x = y; y = z; }
+      return remember(passT, () => "p" + x + ":" + y, x, y, () => passage(x, y));
     };
     // bars x and y sit in a stretch copied at the same distance (y - x, or a bar either way for a bar read split or
     // merged) on both sides within W bars, with at least Mb such bars around (notes.copyBridge, copyBridgeMin): a few
@@ -1256,18 +1272,15 @@ export class Follower {
     const Wb = this.cfg.notes.copyBridge || 0, Mb = this.cfg.notes.copyBridgeMin || 4;
     const inBridge = (x, y) => {
       if (!(Wb > 0) || Math.abs(x - y) <= Wb) return false;
-      const k = "b" + x + ":" + y;
-      let v = memo.get(k);
-      if (v === undefined) {
+      return remember(bridT, () => "b" + x + ":" + y, x, y, () => {
         const d = y - x, linked = (i) => one(i, i + d) || one(i, i + d - 1) || one(i, i + d + 1) || inPassage(i, i + d);
-        let before = false, after = false, n = 0;
+        let before = false, after = false, c = 0;
         for (let j = 1; j <= Wb; j++) {
-          if (linked(x - j)) { before = true; n++; }
-          if (linked(x + j)) { after = true; n++; }
+          if (linked(x - j)) { before = true; c++; }
+          if (linked(x + j)) { after = true; c++; }
         }
-        memo.set(k, (v = before && after && n >= Mb));
-      }
-      return v;
+        return before && after && c >= Mb;
+      });
     };
     // direct: true, the bar itself only; "bar", also the bars beside it; false, the passage rule too; "passage": only the
     // passage rule (copyFrameOnPage tries it last, so an exact or near copy of the bar itself
