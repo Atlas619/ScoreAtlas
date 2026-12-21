@@ -42,7 +42,11 @@ Team into it, and their local copy then conflicts with our changes when they pul
   same), `fitCost` 0.4 (it also gates vouching: right -0.7), a fit for every far note move (`moveFit` 0.4: right -0.7;
   0.45: memos -3 moments, the same as pageFit). **To check on the owner's next sessions** (standing rule below): stray
   moves and page changes while playing something else, and how fast a real restart is found. `tests/calm-unit.js` (16).
-  sw.js cache v55.
+  sw.js cache v55. **Checked on the owner's session 9** (2026-12-21, 20261221171022-jtw6yc, 60 min Henle, Transkun; the build had
+  it: its note starts on other pages match the replay with it, 16 live vs 20, not 48 without): the same sound replayed with and
+  without it, right bar/page 79.9/88.5 vs 80.2/87.4, restarts right at the first moment 66 vs 65%, by 4 s 86 vs 84%, never found
+  in the stretch 4 vs 6, moves 298 vs 346 (page-changing 128 vs 168). No random playing in the session (2 of 1311 windows fit the
+  piece under 0.5), so that part is still to check. Kept. Live: bar 81.7, page 91.6 (session 8 live 66.2/78.9).
 - **Session 8 fixes (2026-12-21; web app live, iPad not uploaded):** the owner's 56-minute tester session
   (20261220234438-821lja, Henle, Transkun; Drive "Tester sessions/20261220234438-821lja") lost 11 minutes (24:46-36:00) on
   the recapitulation twin (bars 283-290, page 19) while the owner practiced bars 28-34 (page 3); owner: "Yes, put in the
@@ -1588,7 +1592,16 @@ the extra loss is mid-passage: moments 8 s+ after a restart 7.5 -> 11.8, unsure 
 4. **Identical copies of a bar elsewhere (about 5 points):** what can be done beyond the pianist turning the page.
 5. **A couple of bars off (about 2 points).**
 
-Progress: (none yet; calmer following with random playing shipped 2026-12-21 alongside, not a roadmap item.)
+Progress (calmer following with random playing shipped 2026-12-21 alongside, not a roadmap item):
+- **Item 1, 2026-12-21 (lab, nothing shipped):** today's follower vs the one follower (C+TH3+THP5) moment by moment by seconds
+  since a restart (lab `ab/q-mom2.sh`, `q-mom3.sh`, `ab/mom2cmp.mjs`). Public practice WITHOUT page flips: the one follower is not
+  better in the first 4 s (lost 9.2% vs 9.0%: at 1-2 s it keeps showing the old place, 35 vs 47% right) and +2.9 later.
+  WITH page flips (the owner's way): 1-2 s 61.2 vs 60.4, 2-3 s 81.1 vs 72.9, 3-4 s 83.1 vs 79.9, all 83.5 vs 80.2. On the
+  owner's tester sessions (age in a key run, `onef/sesswin.mjs`): first moment 65.3 vs 60.1, next 2 s 84.0 vs 75.7, 3-5 s
+  88.5 vs 78.8; session 9 alone 84.6 vs 79.9. Tried: sound moves after a pause waiting 1.5 s for the notes (first sound
+  guesses at about 0.8 s are a coin flip, 37 right / 47 wrong): restart window the same, later -0.5: not shipped. Next: the
+  hybrid display (today's page and bar while it is sure, the one follower's while it is unsure) measured with flips, then
+  the owner's yes before anything users see changes.
 
 ### Earlier roadmap
 
