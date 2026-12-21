@@ -40,7 +40,11 @@ Team into it, and their local copy then conflicts with our changes when they pul
   Float64 so a share of exactly 0.7 stays 0.7, and its answers in Int8 tables: the follower's results identical on the
   public set). `tests/oneshadow-unit.js` (16: the follower identical with the shadow beside it (nudge on and off), the shadow on the right
   page 90%+, an error leaves the follower alone), tester.cjs (+2). sw.js cache v51 (onebelief, oneshow, oneshadow in the
-  list). HEARD score-eval: 26 pass with this container's omr/aba_dc.mxl (24 bars played, not 32), the same on the
+  list). **Page hint** (2026-12-21, `pageHint` 5, sw v53): while the follower is not sure, the shadow's places on the
+  follower's page get 5x the belief (a copy of a passage on a far page waits after a restart; lab THP). Public no flips at
+  three tempo seeds, bar/page: 78.09/84.81 -> 78.24/85.14, 77.57/84.59 -> 77.75/84.85, 76.98/83.93 -> 77.11/84.16; with
+  flips 82.91/94.96 -> 83.12/95.24; owner memos 84.28/86.53 -> 84.47/86.72 (fair page), sessions 83.33/87.43 ->
+  83.22/87.43; the shadow gives the lab's results exactly (Polonaise 53, Liszt S145/2, Haydn 48-2). HEARD score-eval: 26 pass with this container's omr/aba_dc.mxl (24 bars played, not 32), the same on the
   committed code: that test reading, not the follower. **Hybrids measured the same day (lab, not in the app):** HYB, today's
   page and bar while the follower is sure (following, not unsure), the shadow's otherwise; HYBB, today's page always and
   the shadow's bar on it while today is unsure; TH (`hint` 3, on in the shadow since 21:40 UTC), while the follower is sure
@@ -1725,7 +1729,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v52`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v53`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.

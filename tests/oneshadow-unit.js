@@ -85,6 +85,22 @@ check("it ends on page 3", last.page === 3, JSON.stringify(last));
   check("with the nudge on and the follower sure, most of the sharp belief is within a bar of its bar", bar >= 0 && near > 0.5, `bar ${bar}, mass ${near.toFixed(2)}`);
 }
 
+// the page hint: while the follower is not sure, the places on its page get pageHint times the belief
+{
+  const off = run(true, { shadow: { pageHint: 0 } });
+  check("with the page hint off the follower is the same too", alone.pos.every((p, i) => p === off.pos[i]));
+  const fol = new Follower(lesson, { page: 2, settings });
+  const sh = new OneShadow(fol, 2, { hint: 0, pageHint: 5 });
+  const B = sh.one, before = B.pageMass().get(2) || 0;
+  const real = sh.fol; sh.fol = { status: "following", unsure: true, page: 2 }; // the follower as it would be, unsure on page 2
+  const pg = sh.hintPage();
+  const moved = sh.nudgePage(B, pg), after = B.pageMass().get(2) || 0;
+  check("while the follower is unsure, the page hint names its page and raises that page's share", pg === 2 && moved && (after > before || before > 0.999), `page ${pg}, ${before.toFixed(3)} -> ${after.toFixed(3)}`);
+  sh.fol = { status: "following", unsure: false, page: 2 };
+  const quiet = sh.hintPage(); sh.fol = real;
+  check("... and stays quiet while the follower is sure (the bar hint takes over)", quiet === -1);
+}
+
 // an error inside the shadow switches it off and leaves the follower alone
 const bad = run(true, { sabotage: true });
 check("a shadow that throws: the follower still does exactly the same", alone.pos.every((p, i) => p === bad.pos[i]));
@@ -104,7 +120,7 @@ check("... and the shadow says so when asked (the app logs it and stops asking)"
 {
   const fol = new Follower(lesson, { page: 1, settings });
   const a = new OneShadow(fol, 1), g = a.copyGroups();
-  check("shipped settings: copyMin 120, agree 0.1, agMin 4, hint 3", ONE_SHADOW.copyMin === 120 && ONE_SHADOW.agree === 0.1 && ONE_SHADOW.agMin === 4 && ONE_SHADOW.hint === 3);
+  check("shipped settings: copyMin 120, agree 0.1, agMin 4, hint 3, pageHint 5", ONE_SHADOW.copyMin === 120 && ONE_SHADOW.agree === 0.1 && ONE_SHADOW.agMin === 4 && ONE_SHADOW.hint === 3 && ONE_SHADOW.pageHint === 5);
   check("no far copies 120 bars apart in a 36-bar piece", !g.t && !g.f);
   const fol2 = new Follower(lesson, { page: 1, settings });
   const b = new OneShadow(fol2, 1, { copyMin: 20 }), g2 = b.copyGroups();
