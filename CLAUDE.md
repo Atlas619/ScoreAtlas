@@ -2011,6 +2011,19 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   remake the roadmap to reflect that. Iterate through this continuously until I tell you otherwise." The other rules stay:
   ship only what helps on the public set and doesn't hurt the owner's recordings, ask before users see a change, a new
   tester session comes first once the current step is at a checkpoint, "stop." pauses everything.
+- **How to work on following** (owner, 2026-12-21; every session and the nightly review follow it): "work as efficiently as you
+  can while keeping the quality as high as possible. If the two ever conflict, quality wins."
+  - Choosing what to work on: 1. "Start from my real mistakes: the long wrong stretches and repeated errors in my sessions,
+    not just the averages." 2. "Before building an idea, test its best possible case. If even that gains little, drop it and
+    move on." 3. "Look up what you've already tried first, so nothing gets tested twice."
+  - Testing: 1. "Try ideas in quick simulations first. Save full replays for the ones that survive, and the full public test
+    with three tempo seeds for finalists." 2. "Always report wrong bars next to right bars, and check that the scoring is
+    fair before trusting a big gain." 3. "Stop a test early once it clearly can't pass." 4. "While a long test runs, work on
+    something else useful."
+  - Not to cut: 1. "A change still ships only if it helps on the big public test set and doesn't hurt my recordings." 2. "Run
+    all the usual tests before anything goes live." 3. "Ask me before anything changes what users see." 4. "If you find a
+    mistake in your own results, tell me and correct it everywhere, like you did with the one follower."
+  - Reporting: "keep updates short: what you found, what it means for me, and what's next."
 - **Standing rule: what makes things worse goes** (owner, 2026-12-21): "when my practice sessions or your testing show
   that something we shipped is making following (or anything else) worse, fix it or remove it. Don't keep it just
   because it passed the tests before it shipped. Tell me what you changed and why, with the numbers. Ask me first if it
