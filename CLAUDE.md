@@ -23,6 +23,26 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Calmer following with random playing (2026-12-21; web app live, iPad not uploaded):** the owner: "I feel like the
+  follower is a little bit too sensitive. Playing random stuff makes the follower go to random places ... the app is a bit
+  trigger happy"; shipped with their yes the same day. Measured in the lab (`ab/q-nz.sh`: 8 s of another piece's notes
+  after half the public practice excerpts, 12.5 min of it over 38 pieces; `ab/nzpool.mjs`; `MVLOG` logs every move with
+  what the follower knew): with Listen for notes, today made 13.7 far moves (> 4 bars) and 7.7 page changes a minute of
+  random playing; by sound 10.7 and 3.7. Causes by notes: note moves, the sound's so-so match on the page showing
+  (`lookup-weak`: 33 stray moves to 1 right one in normal practice), the first move after a restart. Shipped (Listen for
+  notes only): `notes.strayFit` 0.55 / `strayFresh` 2.5 (follower `stray()`: while the last note look, at most 2.5 s ago,
+  fit nowhere better than 0.55, lookup-weak, the belief's moves and its start move wait), `notes.startFit` 0.35 (a start
+  by notes needs a fit of 0.35), `notes.pageFit` 0.45 (a note move to another page needs a fit of 0.45; vouching keeps
+  `fitCost` 0.5). Random playing: far 13.7 -> 9.5 a minute, page changes 7.7 -> 5.3. Public practice right/page at three
+  tempo seeds 75.60/85.06 -> 75.51/85.46, 75.29/84.86 -> 75.03/84.98, 74.67/84.71 -> 74.61/84.90; with flips
+  80.01/93.92 -> 80.19/94.64; Transkun's notes (17 pieces) 71.35/78.93 -> 71.31/79.31; owner memos by notes fair11
+  81.19 -> 80.91, twinstr 82.33 -> 82.04 (3 moments of 1069: a right restart to bar 14 of the Schumann held until the
+  sound found it); tester sessions 76.13/84.61 -> 76.20/84.64. Not shipped: two agreeing note looks (`votes` 2: far
+  -17% but right -2.1, 28 pieces worse), `weakVotes` 5, `score.weakRatio` 0.7 (by sound, far -20%, page changes the
+  same), `fitCost` 0.4 (it also gates vouching: right -0.7), a fit for every far note move (`moveFit` 0.4: right -0.7;
+  0.45: memos -3 moments, the same as pageFit). **To check on the owner's next sessions** (standing rule below): stray
+  moves and page changes while playing something else, and how fast a real restart is found. `tests/calm-unit.js` (16).
+  sw.js cache v55.
 - **Session 8 fixes (2026-12-21; web app live, iPad not uploaded):** the owner's 56-minute tester session
   (20261220234438-821lja, Henle, Transkun; Drive "Tester sessions/20261220234438-821lja") lost 11 minutes (24:46-36:00) on
   the recapitulation twin (bars 283-290, page 19) while the owner practiced bars 28-34 (page 3); owner: "Yes, put in the
@@ -1541,6 +1561,37 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Roadmap agreed with the owner
 
+### Following roadmap (owner, 2026-12-21)
+
+The owner: "Please save your deep-research results as our long-term roadmap for improving following. This is the order
+we'll go through over time, alongside whatever else comes up." Take these one at a time, in this order, when working on
+following. The usual rules still apply: a change ships only if it helps on the big public test set and doesn't hurt the
+owner's recordings, judged on three tempo seeds, and ask the owner before anything changes what users see. Keep this
+list and the full report on Drive (Lab folder, `following-roadmap-2026-12-21.md`) up to date as items get done: what
+shipped, what didn't, and why.
+
+The measurement (2026-12-21, lab `ab/q-grid.sh`, `ab/gridpool.mjs`, `ab/moman.mjs` with `MOMLOG`): 38 public pieces in
+practice, no page flips, right bar: perfect score + perfect notes 81.7%, scan reading + perfect notes 75.6%, perfect
+score + sound only 74.2%, scan reading + sound only 66.8%; heard notes (Transkun) instead of perfect ones about -1
+(17 pieces: truth 75.9 vs 75.0, reading 71.4 vs 72.4). So the following logic loses about 18 points even with perfect
+inputs, the reading about 6-7, Listen for notes adds about 8, hearing is not the problem. The 18 points with perfect
+inputs: 8.2 in the first 4 s after a restart (unsure 3.6, a wrong first guess 2.7, still searching 0.8, a copy 0.7),
+identical copies 4.7, a far wrong place after 4 s 3.1 (5.8 in all), a couple of bars off 2.1. With the scan reading
+the extra loss is mid-passage: moments 8 s+ after a restart 7.5 -> 11.8, unsure 4.9 -> 8.2, far 5.8 -> 8.6.
+
+1. **The first 4 seconds after a restart (about 8 points):** still unsure, or the first guess wrong. Lead idea: the "one
+   follower" running silently in tester builds (`engine/oneshadow.js`), about 7 points better on the owner's sessions
+   (83.5% vs 76.1% right bar).
+2. **Score reading (about 6-7 points):** the follower drifts off or becomes unsure mid-passage where the scan read notes
+   wrong.
+3. **A far-off wrong place later in a passage (about 6 points).**
+4. **Identical copies of a bar elsewhere (about 5 points):** what can be done beyond the pianist turning the page.
+5. **A couple of bars off (about 2 points).**
+
+Progress: (none yet; calmer following with random playing shipped 2026-12-21 alongside, not a roadmap item.)
+
+### Earlier roadmap
+
 Steps are numbered across phases, in order. Work through them in that order unless the owner says otherwise.
 
 ### Done so far
@@ -1747,7 +1798,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v54`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v55`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1873,6 +1924,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
     and bar, errors switching it off, flips, far copies, the tape's columns.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
   - `node tests/session8-unit.js`: the session 8 fixes (copyExtend, beliefStartCont, flipFresh).
+  - `node tests/calm-unit.js`: calmer following with random playing (strayFit, startFit, pageFit).
   - `NODE_PATH="$(npm root -g)" node tests/mark-transform.cjs`: Select a marking (stamp, number, note, pen line,
     highlight): recolor, resize (corner, slider, two fingers), turn (quarter turns, knob, twisting, landing on right
     angles), Straighten, line up while moving, Edit words, Delete, Undo, kept after a reload.
@@ -1924,6 +1976,17 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 ## Working with the owner
 
 - Use plain language and give step-by-step instructions for anything they must do on GitHub or the iPad.
+- **Now (owner, 2026-12-21):** "After you ship the calmer following, start working through our long-term roadmap; once
+  I tell you that a new session is in, finish what you were working on, then go review and research the new session."
+  Roadmap item 1 (the first seconds after a restart) is next; a new tester session takes over once the current step is
+  at a checkpoint.
+- **Standing rule: what makes things worse goes** (owner, 2026-12-21): "when my practice sessions or your testing show
+  that something we shipped is making following (or anything else) worse, fix it or remove it. Don't keep it just
+  because it passed the tests before it shipped. Tell me what you changed and why, with the numbers. Ask me first if it
+  changes what users see." This applies to everything in the app, in every session and the nightly review. First
+  check: after the owner practices with the calmer following (2026-12-21), compare from their session data how often
+  the app jumped away or changed pages while they played something random, and how quickly it found them again after
+  a real restart; if it made following worse on their piano, report it and fix it or switch it off.
 - **Every message ends with a to-do list** (owner, 2026-12-17: "From now on, please end every message to me with a to-do
   list"; also the nightly review and every later session): 1. **For me:** anything the owner needs to do or decide, as
   numbered steps (e.g. in Xcode or on the iPad), or "Nothing for you right now." 2. **For you (Claude):** what Claude is

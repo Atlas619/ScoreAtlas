@@ -75,18 +75,17 @@ export const FOLLOW_SETTINGS = {
     startMass: 0.5, // searching: start following at the belief's likeliest place when it holds this much ...
     decideMass: 0.5, // following: move there when it holds this much ...
     over: 3, // ... and this many times the belief near where the follower is ...
-    // Calmer with random playing (2026-12-21, off until the owner's yes; candidate strayFit 0.55, startFit 0.35, pageFit
-    // 0.45): the owner found the follower "trigger happy". With 8 s of another piece's notes after half the excerpts (lab
-    // NOODLE), today makes 13.7 far moves and 7.7 page changes a minute of it; with these 9.5 and 5.3. Public practice
+    // Calmer with random playing (2026-12-21, shipped with the owner's yes the same day): the owner found the follower
+    // "trigger happy". With 8 s of another piece's notes after half the excerpts (lab NOODLE), today makes 13.7 far moves and 7.7 page changes a minute of it; with these 9.5 and 5.3. Public practice
     // right/page at three tempo seeds 75.60/85.06 -> 75.51/85.46, 75.29/84.86 -> 75.03/84.98, 74.67/84.71 ->
     // 74.61/84.90; with flips 80.01/93.92 -> 80.19/94.64; Transkun notes (17 pieces) 71.35/78.93 -> 71.31/79.31; owner
     // memos by notes 81.19 -> 80.91 (3 moments of 1069); tester sessions 76.13/84.61 -> 76.20/84.64.
     // strayFit: while the last note look (at most strayFresh s ago) fit nowhere better than this, the sound's so-so
     // match on the page showing (lookup-weak) and the belief's moves wait (they made 33 stray moves to 1 right one).
-    strayFit: 0,
+    strayFit: 0.55,
     strayFresh: 2.5,
-    startFit: 0, // a start by notes (searching) needs the notes to fit at least this well (0: fitCost)
-    pageFit: 0, // a note move to another page needs the notes to fit at least this well (0: fitCost); vouching keeps fitCost
+    startFit: 0.35, // a start by notes (searching) needs the notes to fit at least this well (0: fitCost)
+    pageFit: 0.45, // a note move to another page needs the notes to fit at least this well (0: fitCost); vouching keeps fitCost
     fitCost: 0.5, // ... and the notes fit there at most this badly (cost per note; noodling fits nowhere)
     // The notes vouch for where the follower is: when the last look put at least `vouch` of the note belief near it and
     // the notes fit there, a poor sound match (pedal, a dense passage) doesn't make it unsure or lost (0: off). The look
