@@ -1583,9 +1583,8 @@ inputs: 8.2 in the first 4 s after a restart (unsure 3.6, a wrong first guess 2.
 identical copies 4.7, a far wrong place after 4 s 3.1 (5.8 in all), a couple of bars off 2.1. With the scan reading
 the extra loss is mid-passage: moments 8 s+ after a restart 7.5 -> 11.8, unsure 4.9 -> 8.2, far 5.8 -> 8.6.
 
-1. **The first 4 seconds after a restart (about 8 points):** still unsure, or the first guess wrong. Lead idea: the "one
-   follower" running silently in tester builds (`engine/oneshadow.js`), about 7 points better on the owner's sessions
-   (83.5% vs 76.1% right bar).
+1. **The first 4 seconds after a restart (about 8 points):** still unsure, or the first guess wrong. The "one follower" (`engine/oneshadow.js`)
+   was the lead idea ("about 7 points better on the owner's sessions"); that lead was a scoring artifact, see Progress.
 2. **Score reading (about 6-7 points):** the follower drifts off or becomes unsure mid-passage where the scan read notes
    wrong.
 3. **A far-off wrong place later in a passage (about 6 points).**
@@ -1593,15 +1592,20 @@ the extra loss is mid-passage: moments 8 s+ after a restart 7.5 -> 11.8, unsure 
 5. **A couple of bars off (about 2 points).**
 
 Progress (calmer following with random playing shipped 2026-12-21 alongside, not a roadmap item):
-- **Item 1, 2026-12-21 (lab, nothing shipped):** today's follower vs the one follower (C+TH3+THP5) moment by moment by seconds
-  since a restart (lab `ab/q-mom2.sh`, `q-mom3.sh`, `ab/mom2cmp.mjs`). Public practice WITHOUT page flips: the one follower is not
-  better in the first 4 s (lost 9.2% vs 9.0%: at 1-2 s it keeps showing the old place, 35 vs 47% right) and +2.9 later.
-  WITH page flips (the owner's way): 1-2 s 61.2 vs 60.4, 2-3 s 81.1 vs 72.9, 3-4 s 83.1 vs 79.9, all 83.5 vs 80.2. On the
-  owner's tester sessions (age in a key run, `onef/sesswin.mjs`): first moment 65.3 vs 60.1, next 2 s 84.0 vs 75.7, 3-5 s
-  88.5 vs 78.8; session 9 alone 84.6 vs 79.9. Tried: sound moves after a pause waiting 1.5 s for the notes (first sound
-  guesses at about 0.8 s are a coin flip, 37 right / 47 wrong): restart window the same, later -0.5: not shipped. Next: the
-  hybrid display (today's page and bar while it is sure, the one follower's while it is unsure) measured with flips, then
-  the owner's yes before anything users see changes.
+- **Item 1, 2026-12-21, CORRECTED the same evening (lab, nothing shipped): the one follower is not the lead idea.** Its
+  "about 7 points better on the owner's sessions" was a scoring artifact: "right bar" counts a moment where today's
+  follower shows nothing (unsure) as not right, and the one follower always shows a bar. Fair test: today's own guess taken
+  also while unsure (`ug` in MOMLOG; lab `ab/forced.mjs`, `onef/forcedsess.mjs`, `forcedage.mjs`, `forced5.mjs`), today / one:
+  owner sessions (3208 moments) 83.3 / 83.8 (as shown today 77.6), owner memos (1069) 83.5 / 84.1 (80.9), public practice
+  without flips 77.8 / 78.4 (75.5), with flips 82.6 / 83.5 (80.2); by time since a restart on the sessions: first moment
+  67.1 / 66.1, next 2 s 82.8 / 83.6, 3-5 s 88.7 / 88.7. So about +0.5 to +0.9 (one tempo seed), no lead after restarts.
+  Also not shipped: the display mix (today's page always, the one follower's bar while today is unsure; HYBB): its extra
+  bars on the public test are right 37% of the time (303 of 830; 1 of 273 in the first second), so wrong bars shown go
+  10.6 -> 15.3%. Sound guesses after a pause waiting 1.5 s for the notes: no gain, later -0.5.
+  Next for item 1: today's own wrong first guesses (after restarts, sound lookups at about 0.8 s: 37 right, 47 wrong).
+- **Rule for judging (2026-12-21): always report wrong bars shown next to right bars** (or make both sides always
+  guess). "Right bar" alone rewards showing a guess all the time. Older one-follower numbers in the Status (shadow, TH, THP,
+  HYB, HYBB against "today") carry this bias in their bar figures; their page figures don't (a page is always shown).
 
 ### Earlier roadmap
 
