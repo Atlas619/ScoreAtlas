@@ -55,14 +55,15 @@ check("... at the same point in the bar", start !== null && Math.abs((start - a5
 check("... but where the pianist turned to page 2, bar 13", barOf(update(make(), { status: "searching", at: mid(2), to: mid(12), flip: { page: 2 } })) === 12);
 check("... but not on a page tracked well for under 5 s (its own wrong jump may have turned to it): bar 13",
   barOf(update(make(), { status: "searching", at: mid(2), to: mid(12), settled: 3 })) === 12);
-check("... and with the rule off, bar 13", barOf(update(make({ beliefNear: false }), { status: "searching", at: mid(2), to: mid(12) })) === 12);
+check("... and with the rule off (and beliefStartCont off), bar 13", barOf(update(make({ beliefNear: false, beliefStartCont: false }), { status: "searching", at: mid(2), to: mid(12) })) === 12);
+check("... with only beliefNear off, the start move's own copy rule (beliefStartCont: copyStay) still keeps bar 5", barOf(update(make({ beliefNear: false }), { status: "searching", at: mid(2), to: mid(12) })) === 4);
 check("searching with page 2 showing: bar 13 itself (the place is on the page showing)",
   barOf(update(make(), { status: "searching", at: mid(2), to: mid(12), page: 2 })) === 12);
 
 // A place on the page showing (bar 3, not a copy) fits about as well as bar 13: no start move, the lookups find it
 const alike = [[mid(2), 0.055]];
 check("searching: a place on the page showing fits about as well: no move to page 2", update(make({ beliefNear: false }), { status: "searching", at: mid(2), to: mid(12), also: alike }) === null);
-check("... with beliefStartCopy off (and beliefNear off), bar 13", barOf(update(make({ beliefStartCopy: false, beliefNear: false }), { status: "searching", at: mid(2), to: mid(12), also: alike })) === 12);
+check("... with beliefStartCopy off (and beliefNear off), bar 13", barOf(update(make({ beliefStartCopy: false, beliefNear: false, beliefStartCont: false }), { status: "searching", at: mid(2), to: mid(12), also: alike })) === 12);
 check("... but where the pianist turned to page 2, bar 13", barOf(update(make(), { status: "searching", at: mid(2), to: mid(12), flip: { page: 2 }, also: alike })) === 12);
 check("... a place on the page showing fitting clearly worse doesn't hold it (to bar 5, the copy)", barOf(update(make({ beliefNear: true }), { status: "searching", at: mid(2), to: mid(12), also: [[mid(2), 0.3]] })) === 4);
 check("... the copy comes first: with page 1 tracked well, bar 5 even where another place on page 1 fits about as well",

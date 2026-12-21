@@ -23,6 +23,24 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Session 8 fixes (2026-12-21; web app live, iPad not uploaded):** the owner's 56-minute tester session
+  (20261220234438-821lja, Henle, Transkun; Drive "Tester sessions/20261220234438-821lja") lost 11 minutes (24:46-36:00) on
+  the recapitulation twin (bars 283-290, page 19) while the owner practiced bars 28-34 (page 3); owner: "Yes, put in the
+  three fixes." **`beliefStartCont`** (follower): the belief's start move goes through `soundMove` (copyCont, copyStay)
+  like the other sound moves: at 24:44, tracking bar 27 on page 3 (4 s after an auto turn, so not yet `beliefNearFirst`),
+  unsure for a second after a note move, it went straight to bar 283. **`notes.flipFresh` 2**: notes whose audio ended
+  less than 2 s after a hand turn don't move the follower off the page turned to (`flipAudio`; 31:01: turned back to page
+  3, stale notes moved it to page 20 0.6 s later). **`notes.copyExtend` 8 / `copyExtendRun` 4 / `copyExtendLow` 0.22**
+  (`nearCopy`, remembered in `extT`): bars sharing at least 0.22 of their notes at the same distance as a run of 4
+  copied bars within 8 count as copies (the Henle's bars 3-14 and their return share only 0.28-0.33 as read; 13:14, 18 s
+  on the exposition in a run-through). Measured: public practice without flips at three tempo seeds right/page
+  75.41/84.85 -> 75.60/85.06, 75.21/84.89 -> 75.29/84.86, 74.49/84.52 -> 74.67/84.71; with flips 79.98/93.88 ->
+  80.01/93.92; owner memos (twin-strict keys) by notes 82.53 -> 82.33, by sound 71.89 -> 72.18 (ties); tester sessions
+  replayed (8) 75.65/84.05 -> 76.13/84.61, session 8 73.1/85.8 -> 74.5/87.9; the shadow on the sessions 82.78/86.30 ->
+  83.53/86.77 (its hints come from the follower). Synthetic suites unchanged. Live session 8 (strict twin key): today
+  66.2/78.9, shadow 74.8/78.6. `tests/session8-unit.js` (13); snear-unit and nearcopy-unit turn the new rules off where
+  they isolate an older one. sw.js cache v54. Memo answer keys (fair11) lean toward the recapitulation in the twin bars:
+  judge Schumann twin changes with `owner/res/twinstr` keys.
 - **One follower in shadow (2026-12-20; tester builds only, nothing changes for anyone else):** the owner: "wait until
   its level on my memos" before recording the new follower silently in ScoreAtlasDev; candidate C is level there
   (memos 83.6/85.1 against today's 82.5/84.9; tester sessions 82.5/85.8 against 77.6/83.9; public with flips 81.9/94.5
@@ -1729,7 +1747,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v53`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v54`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1854,6 +1872,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `node tests/oneshadow-unit.js`: the one follower in shadow (tester sessions): the follower unchanged beside it, its page
     and bar, errors switching it off, flips, far copies, the tape's columns.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
+  - `node tests/session8-unit.js`: the session 8 fixes (copyExtend, beliefStartCont, flipFresh).
   - `NODE_PATH="$(npm root -g)" node tests/mark-transform.cjs`: Select a marking (stamp, number, note, pen line,
     highlight): recolor, resize (corner, slider, two fingers), turn (quarter turns, knob, twisting, landing on right
     angles), Straighten, line up while moving, Edit words, Delete, Undo, kept after a reload.

@@ -32,7 +32,7 @@ const sec = scoreSection(score, { sampleRate: 22050, leadBeats: 1 });
 const lesson = { version: 2, sections: [sec] };
 const on = new Follower(lesson, { page: 3, settings: FOLLOW_SETTINGS });
 const off = new Follower(lesson, { page: 3, settings: { ...FOLLOW_SETTINGS, notes: { ...FOLLOW_SETTINGS.notes, nearCopy: 0 } } });
-const at08 = new Follower(lesson, { page: 3, settings: { ...FOLLOW_SETTINGS, notes: { ...FOLLOW_SETTINGS.notes, nearCopy: 0.8, nearOrder: 0, copyBridge: 0 } } });
+const at08 = new Follower(lesson, { page: 3, settings: { ...FOLLOW_SETTINGS, notes: { ...FOLLOW_SETTINGS.notes, nearCopy: 0.8, nearOrder: 0, copyBridge: 0, copyExtend: 0 } } });
 check("shipped default: near copies at 0.7 (1.2.6.1)", FOLLOW_SETTINGS.notes.nearCopy === 0.7, `${FOLLOW_SETTINGS.notes.nearCopy}`);
 check("the return's bars are near copies of A's", [1, 2, 3, 4, 6, 7].every((k) => on.nearCopy(16 + k, k)), [1, 2, 3, 4, 6, 7].filter((k) => !on.nearCopy(16 + k, k)).join(","));
 check("also the bar with a note missed", on.nearCopy(21, 5));

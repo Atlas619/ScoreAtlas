@@ -141,6 +141,19 @@ export const FOLLOW_SETTINGS = {
     // 6 (2026-12-19, with copyStay 5 and copyMemory 30, judged together): see copyStay
     copyBridge: 6,
     copyBridgeMin: 4,
+    // ... and bars further out from such a copied passage count too when they and every bar between them and the
+    // passage share at least copyExtendLow of their notes at the same distance, next to a run of copyExtendRun copied bars
+    // within copyExtend bars (0: off). The owner's tester session 8 (2026-12-20): the Henle's bars 3-14 and 258-269 share
+    // only 0.28-0.33 of their notes as read, so a note move in the run-through took the recapitulation for the exposition
+    // (13:14, 18 s on page 2). 8/4/0.22 (2026-12-21): session 8 replayed 72.9/86.3 -> 75.1/89.0 (twin-strict key);
+    // public practice identical, with flips 79.98/93.88 -> 80.01/93.92; memos identical with twin-strict keys
+    copyExtend: 8,
+    copyExtendRun: 4,
+    copyExtendLow: 0.22,
+    // Notes heard before the pianist turned a page by hand (their recording ended less than flipFresh seconds after the
+    // turn) don't move the follower off the page turned to: the listen in flight still holds what was played before.
+    // Session 8, 31:01: turned back to page 3, 0.6 s later stale notes moved the follower to page 20 (0: off; 2, 2026-12-21)
+    flipFresh: 2,
     // A note match strong enough to start two or more pages from the page shown at the start (anchorMass) moves that
     // page's hold (the anchor) too, so the sound's check doesn't pull the follower back there (2026-12-17: started on
     // page 19, playing page 21, pulled back to 19 and on to 23 in the first 25 s); false: off. On with nearOrder 3
@@ -209,6 +222,12 @@ export const FOLLOW_SETTINGS = {
   // on the page showing fits about as well (pageAmbiguity, alikeMargin: the rule the lookups and choose() follow); the
   // lookups then find the place on the page
   beliefStartCopy: true,
+  // ... and its move goes through the same continuity rule as the other sound moves (copyCont, copyStay): a far move
+  // seconds after tracking well goes to the copy next to that place. Session 8, 24:44: tracking bar 27 on page 3, unsure
+  // for a second after a note move, the belief's start move went to its recapitulation twin 283 (page 19) and stayed
+  // there 11 minutes (2026-12-21; with copyExtend and flipFresh: public practice three seeds right +0.08..+0.19, memos a
+  // tie, tester sessions 75.65/84.05 -> 76.13/84.61)
+  beliefStartCont: true,
   // ... and when it does go to another page, a written copy (sameAs) or near copy (notes.nearCopy: the written notes
   // mostly the same) of that bar on the page showing is taken instead. Copies sound alike and a reading often gets them a
   // little differently, so the sound fits one copy a little better for no musical reason (the Arabeske's rondo returns:
@@ -1037,7 +1056,7 @@ export class Follower {
           for (let c = 0; c < row.length; c++) if (this.pageAt[this.searcher.endFrame[c]] === this.page && row[c] < b) b = row[c];
           if (b <= Math.max(cE * cfg.pageAmbiguity, cE + 2 * this.limits(est.frame).alikeMargin)) return;
         }
-        this.moveTo(est.frame, "belief-start");
+        if (cfg.beliefStartCont) this.soundMove(est.frame, "belief-start"); else this.moveTo(est.frame, "belief-start");
       }
       return;
     }
@@ -1215,9 +1234,9 @@ export class Follower {
       const n = top + 1, table = n <= 1000 ? new Float64Array(n * n).fill(-1) : null; // full precision: a share of exactly 0.7 must stay 0.7
       // the answers per pair too (one, passage, bridge), as tables (-1 not yet asked) when the share table fits
       const tab = () => (table ? new Int8Array(n * n).fill(-1) : null);
-      this.near = { lesson: L, by, memo: new Map(), n, table, shares: table ? null : new Map(), oneT: tab(), passT: tab(), bridT: tab() };
+      this.near = { lesson: L, by, memo: new Map(), n, table, shares: table ? null : new Map(), oneT: tab(), passT: tab(), bridT: tab(), extT: tab() };
     }
-    const { by, memo, n, table, shares, oneT, passT, bridT } = this.near;
+    const { by, memo, n, table, shares, oneT, passT, bridT, extT } = this.near;
     // remembered answer for (x, y) of a kind: in its table when both are bars of the piece, else by name
     const remember = (T, key, x, y, f) => {
       if (T && x >= 0 && y >= 0 && x < n && y < n) { const k = x * n + y; let v = T[k]; if (v < 0) T[k] = v = f() ? 1 : 0; return v === 1; }
@@ -1285,9 +1304,30 @@ export class Follower {
     // direct: true, the bar itself only; "bar", also the bars beside it; false, the passage rule too; "passage": only the
     // passage rule (copyFrameOnPage tries it last, so an exact or near copy of the bar itself
     // wins and the follower lands on the corresponding bar, not a bar or two beside it)
-    if (direct === "passage") return inPassage(a, b) || inBridge(a, b);
+    // (notes.copyExtend W, copyExtendRun M, copyExtendLow T2): bars x and y sharing at least T2 of their notes lie next
+    // to a run of M bars linked at the same distance on one side within W bars
+    const We = this.cfg.notes.copyExtend || 0, Me = this.cfg.notes.copyExtendRun || 6, Te = this.cfg.notes.copyExtendLow || 0.25;
+    const inExtend = (x, y) => {
+      if (!(We > 0) || Math.abs(x - y) <= We) return false;
+      if (x > y) { const z = x; x = y; y = z; }
+      if (share(x, y) < Te) return false;
+      return remember(extT, () => "e" + x + ":" + y, x, y, () => extend(x, y));
+    };
+    const extend = (x, y) => {
+      const d = y - x, linked = (i) => one(i, i + d) || one(i, i + d - 1) || one(i, i + d + 1);
+      // walk toward a linked run through bars that all share at least T2 at this distance
+      for (const sg of [-1, 1]) {
+        for (let j = 1; j <= We; j++) {
+          const i = x + sg * j;
+          if (linked(i)) { let c = 0; for (let k = 0; k < We; k++) if (linked(i + sg * k)) c++; if (c >= Me) return true; break; }
+          if (share(i, i + d) < Te) break;
+        }
+      }
+      return false;
+    };
+    if (direct === "passage") return inPassage(a, b) || inBridge(a, b) || inExtend(a, b);
     const bar = one(a, b) || (direct !== true && (one(a, b - 1) || one(a, b + 1)));
-    return bar || (!direct && (inPassage(a, b) || inBridge(a, b)));
+    return bar || (!direct && (inPassage(a, b) || inBridge(a, b) || inExtend(a, b)));
   }
 
   // Frames a and b are in bars that are written copies (sameAs) or near copies (nearCopy) of each other, more than a bar apart
@@ -1395,6 +1435,7 @@ export class Follower {
     const B = this.noteBelief, N = this.cfg.notes, F = this.frames, se = this.searcher;
     const lag = this.lastTime !== undefined ? Math.max(0, Math.round((this.lastTime - upTo) * FRAME_RATE)) : Math.round(N.lag * FRAME_RATE);
     const est = B.best(), frame = B.estimateFrame(lag), cEst = B.cost[est.coarse];
+    if (N.flipFresh > 0 && this.flipAudio !== undefined && upTo < this.flipAudio + N.flipFresh && this.pageAt[frame] !== this.page) { this.nVote = null; return; }
     if (N.vouch > 0) { const hc = se.coarseIndex(Math.max(this.lesson.startOf[this.position], this.position - lag)); this.noteHere = { clock: this.clock || 0, mass: B.massNear(hc), cost: B.cost[hc] }; }
     this.noteEst = { frame, mass: est.mass, cost: cEst };
     if (cEst > N.fitCost) { this.nVote = null; return; } // the notes fit nowhere well (noodling, or misheard)
@@ -1527,6 +1568,7 @@ export class Follower {
     if (this.belief) { this.belief.setPage(page); this.belief.restart(true); }
     if (this.noteBelief) { this.noteBelief.setPage(page); this.noteBelief.restart(); }
     this.noteFlip = this.clock || 0; // listen for notes faster until following steadily again (see needsNotes)
+    this.flipAudio = this.lastTime; // (notes.flipFresh) notes heard before this say nothing against the page turned to
     this.steady = 0;
     this.lastSure = null; // the page they turned to wins over the page the follower was last sure of (copyMemory)
     this.lastGood = null;
