@@ -1603,6 +1603,14 @@ Progress (calmer following with random playing shipped 2026-12-21 alongside, not
   bars on the public test are right 37% of the time (303 of 830; 1 of 273 in the first second), so wrong bars shown go
   10.6 -> 15.3%. Sound guesses after a pause waiting 1.5 s for the notes: no gain, later -0.5.
   Next for item 1: today's own wrong first guesses (after restarts, sound lookups at about 0.8 s: 37 right, 47 wrong).
+- **Item 1 closed, 2026-12-21 20:25 UTC: near its limit.** What the notes played since a restart say by themselves (oracle
+  restart time, window up to 6 s; lab `FRESHLOG`, `ab/freshan.mjs`) is about what the follower already shows (3-4 s after a
+  restart 77% best place right vs 80 with flips / 73 without). Overruling it only on clear matches: +0.4 to +0.5 points at
+  most, within noise. The rest is hearing delay: with no lag the notes find the place 65% at 1-1.5 s instead of 47%.
+- **Item 2 started, 2026-12-21: correcting the reading from the pianist's own playing** (lab `nadd2/`: Transkun's notes in the
+  follower's sure bars, no answer key). All the owner's Henle sessions share one reading: 312 of 548 bars clearly heard 3+
+  times, 137 pitches missed by the scan (heard in 60%+ of passes), 467 written pitches never heard. Checked on the page: bars
+  34 and 35 (missed B flat, F sharps) right. The app's own correction (`autocorrect.js`) has never fixed a note for the owner.
 - **Rule for judging (2026-12-21): always report wrong bars shown next to right bars** (or make both sides always
   guess). "Right bar" alone rewards showing a guess all the time. Older one-follower numbers in the Status (shadow, TH, THP,
   HYB, HYBB against "today") carry this bias in their bar figures; their page figures don't (a page is always shown).
@@ -1997,6 +2005,12 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   I tell you that a new session is in, finish what you were working on, then go review and research the new session."
   Roadmap item 1 (the first seconds after a restart) is next; a new tester session takes over once the current step is
   at a checkpoint.
+- **Nonstop on the roadmap** (owner, 2026-12-21, about 20:30 UTC): "keep on working nonstop through the roadmap to improve our
+  score following as much as possible. Set up the auto-continue and don't stop unless I ask you to. If you make it through the
+  whole roadmap do another diagnostic to find out what exactly is missing from making our score following perfect, then
+  remake the roadmap to reflect that. Iterate through this continuously until I tell you otherwise." The other rules stay:
+  ship only what helps on the public set and doesn't hurt the owner's recordings, ask before users see a change, a new
+  tester session comes first once the current step is at a checkpoint, "stop." pauses everything.
 - **Standing rule: what makes things worse goes** (owner, 2026-12-21): "when my practice sessions or your testing show
   that something we shipped is making following (or anything else) worse, fix it or remove it. Don't keep it just
   because it passed the tests before it shipped. Tell me what you changed and why, with the numbers. Ask me first if it
