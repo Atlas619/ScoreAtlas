@@ -75,6 +75,18 @@ export const FOLLOW_SETTINGS = {
     startMass: 0.5, // searching: start following at the belief's likeliest place when it holds this much ...
     decideMass: 0.5, // following: move there when it holds this much ...
     over: 3, // ... and this many times the belief near where the follower is ...
+    // Calmer with random playing (2026-12-21, off until the owner's yes; candidate strayFit 0.55, startFit 0.35, pageFit
+    // 0.45): the owner found the follower "trigger happy". With 8 s of another piece's notes after half the excerpts (lab
+    // NOODLE), today makes 13.7 far moves and 7.7 page changes a minute of it; with these 9.5 and 5.3. Public practice
+    // right/page at three tempo seeds 75.60/85.06 -> 75.51/85.46, 75.29/84.86 -> 75.03/84.98, 74.67/84.71 ->
+    // 74.61/84.90; with flips 80.01/93.92 -> 80.19/94.64; Transkun notes (17 pieces) 71.35/78.93 -> 71.31/79.31; owner
+    // memos by notes 81.19 -> 80.91 (3 moments of 1069); tester sessions 76.13/84.61 -> 76.20/84.64.
+    // strayFit: while the last note look (at most strayFresh s ago) fit nowhere better than this, the sound's so-so
+    // match on the page showing (lookup-weak) and the belief's moves wait (they made 33 stray moves to 1 right one).
+    strayFit: 0,
+    strayFresh: 2.5,
+    startFit: 0, // a start by notes (searching) needs the notes to fit at least this well (0: fitCost)
+    pageFit: 0, // a note move to another page needs the notes to fit at least this well (0: fitCost); vouching keeps fitCost
     fitCost: 0.5, // ... and the notes fit there at most this badly (cost per note; noodling fits nowhere)
     // The notes vouch for where the follower is: when the last look put at least `vouch` of the note belief near it and
     // the notes fit there, a poor sound match (pedal, a dense passage) doesn't make it unsure or lost (0: off). The look
@@ -906,6 +918,12 @@ export class Follower {
     return row[best] <= this.limits(frame).weakRatio * background ? { frame, cost: row[best] } : null;
   }
 
+  // The notes heard just now fit nowhere in the piece (random playing): see notes.strayFit
+  stray() {
+    const N = this.cfg.notes;
+    return !!(N && N.strayFit > 0 && this.noteEst && this.noteEstClock !== undefined && (this.clock || 0) - this.noteEstClock <= N.strayFresh * FRAME_RATE && this.noteEst.cost > N.strayFit);
+  }
+
   enoughToLookUp() {
     let sounding = 0;
     for (const f of this.recent) if (f.sounding) sounding++;
@@ -952,7 +970,7 @@ export class Follower {
       const agrees = weak && wv && Math.abs(weak.frame - (wv.frame + (this.clock - wv.clock))) <= this.frames.jump;
       this.weakVote = weak ? { frame: weak.frame, clock: this.clock, count: agrees ? wv.count + 1 : 1 } : null;
       this.pending = null;
-      if (this.weakVote && this.weakVote.count >= this.cfg.weakVotes) { this.weakVote = null; this.soundMove(weak.frame, "lookup-weak"); }
+      if (this.weakVote && this.weakVote.count >= this.cfg.weakVotes && !this.stray()) { this.weakVote = null; this.soundMove(weak.frame, "lookup-weak"); }
       return;
     }
     this.weakVote = null;
@@ -1056,6 +1074,7 @@ export class Follower {
           for (let c = 0; c < row.length; c++) if (this.pageAt[this.searcher.endFrame[c]] === this.page && row[c] < b) b = row[c];
           if (b <= Math.max(cE * cfg.pageAmbiguity, cE + 2 * this.limits(est.frame).alikeMargin)) return;
         }
+        if (this.stray()) return;
         if (cfg.beliefStartCont) this.soundMove(est.frame, "belief-start"); else this.moveTo(est.frame, "belief-start");
       }
       return;
@@ -1079,7 +1098,7 @@ export class Follower {
       for (let c = 0; c < row.length; c++) if (this.pageAt[this.searcher.endFrame[c]] === this.page && row[c] < best) best = row[c];
       return best <= Math.max(cEst * cfg.pageAmbiguity, cEst + 2 * this.limits(est.frame).alikeMargin);
     };
-    if (far && free && est.conf >= cfg.beliefJump && here * cfg.beliefRatio < est.conf && fits && good(est.frame) && !stays() && !copyOnPage()) {
+    if (far && free && !this.stray() && est.conf >= cfg.beliefJump && here * cfg.beliefRatio < est.conf && fits && good(est.frame) && !stays() && !copyOnPage()) {
       const v = this.bVote, agrees = v && Math.abs(est.frame - v.frame) <= 2 * F.jump + (this.clock - v.clock) * 3;
       this.bVote = { frame: est.frame, clock: this.clock, count: agrees ? v.count + 1 : 1 };
       if (this.bVote.count >= cfg.beliefVotes) { this.bVote = null; this.soundMove(est.frame, "belief"); }
@@ -1438,12 +1457,14 @@ export class Follower {
     if (N.flipFresh > 0 && this.flipAudio !== undefined && upTo < this.flipAudio + N.flipFresh && this.pageAt[frame] !== this.page) { this.nVote = null; return; }
     if (N.vouch > 0) { const hc = se.coarseIndex(Math.max(this.lesson.startOf[this.position], this.position - lag)); this.noteHere = { clock: this.clock || 0, mass: B.massNear(hc), cost: B.cost[hc] }; }
     this.noteEst = { frame, mass: est.mass, cost: cEst };
+    this.noteEstClock = this.clock || 0;
     if (cEst > N.fitCost) { this.nVote = null; return; } // the notes fit nowhere well (noodling, or misheard)
     if (N.quiet > 0 && this.silentRun > N.quiet * FRAME_RATE) { this.nVote = null; return; } // quiet: see notes.quiet
     if (N.minSound > 0 && this.soundRing && this.soundRing.sum < N.minSound * this.soundRing.bits.length) { this.nVote = null; return; } // see notes.minSound
     // (at the end of the music, what follows is a held chord or a restart: only a pause first says restart)
     if (this.status !== "waiting" && this.lesson.endOf[this.position] - this.position < 1.5 * FRAME_RATE && !B.restarted && Math.abs(frame - this.position) > F.jump) { this.nVote = null; return; }
     if (this.status === "searching") {
+      if (N.startFit > 0 && cEst > N.startFit) return; // see notes.startFit
       if (est.mass >= N.startMass && (this.anchorOk(frame) || est.mass >= N.anchorMass)) {
         const far = !this.anchorOk(frame), to = this.notePageCopy(frame);
         this.moveTo(to, "notes-start");
@@ -1473,6 +1494,7 @@ export class Follower {
     if (N.holdInRun && otherPage && this.inRunThrough && this.trackingWell()) { this.nVote = null; return; }
     // (... nor to another page once the follower has tracked well on the page showing for a while: see pageHold)
     if (N.pageHold > 0 && otherPage && this.pageGoodPage === this.page && this.pageGood >= N.pageHold * FRAME_RATE) { this.nVote = null; return; }
+    if (N.pageFit > 0 && otherPage && cEst > N.pageFit) { this.nVote = null; return; } // see notes.pageFit
     let copyOnPage = false;
     if (otherPage) {
       for (let c = 0; c < B.cost.length; c++) if (this.pageAt[se.endFrame[c]] === this.page && B.cost[c] <= cEst + N.alike) { copyOnPage = true; break; }
