@@ -1,16 +1,124 @@
 {
  "jobs": [
   {
+   "name": "Scriabin_Sonatas_5",
+   "tag": "Scriabin_Sonatas_5",
+   "need": "read learn",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Chopin_Ballades_1",
+   "tag": "Chopin_Ballades_1",
+   "need": "read learn",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Beethoven_Piano_Sonatas_3-1",
+   "tag": "Beethoven_Piano_Sonatas_3-1",
+   "need": "learn",
+   "cmd": "cp lab/ab/omr/mu3/Beethoven_Piano_Sonatas_3-1.mxl out/ && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Schumann_Arabeske",
+   "tag": "Schumann_Arabeske",
+   "need": "read",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server"
+  },
+  {
+   "name": "Chopin_Ballades_3",
+   "tag": "Chopin_Ballades_3",
+   "need": "read",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server"
+  },
+  {
+   "name": "Beethoven_Piano_Sonatas_31-1",
+   "tag": "Beethoven_Piano_Sonatas_31-1",
+   "need": "learn",
+   "cmd": "cp lab/ab/omr/mu3/Beethoven_Piano_Sonatas_31-1.mxl out/ && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Haydn_Keyboard_Sonatas_50-1_no_repeat",
+   "tag": "Haydn_Keyboard_Sonatas_50-1_no_repeat",
+   "need": "learn",
+   "cmd": "cp lab/ab/omr/mu3/Haydn_Keyboard_Sonatas_50-1_no_repeat.mxl out/ && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Beethoven_Piano_Sonatas_11-1",
+   "tag": "Beethoven_Piano_Sonatas_11-1",
+   "need": "learn",
+   "cmd": "cp lab/ab/omr/mu3/Beethoven_Piano_Sonatas_11-1.mxl out/ && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Schubert_Impromptu_op.90_D.899_3",
+   "tag": "Schubert_Impromptu_op.90_D.899_3",
+   "need": "read learn",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Mozart_Piano_Sonatas_12-1",
+   "tag": "Mozart_Piano_Sonatas_12-1",
+   "need": "learn",
+   "cmd": "cp lab/ab/omr/mu3/Mozart_Piano_Sonatas_12-1.mxl out/ && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Schumann_Toccata",
+   "tag": "Schumann_Toccata",
+   "need": "learn",
+   "cmd": "cp lab/ab/omr/mu3/Schumann_Toccata.mxl out/ && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Scriabin_Etudes_op_8_11",
+   "tag": "Scriabin_Etudes_op_8_11",
+   "need": "read",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server"
+  },
+  {
+   "name": "Liszt_Concert_Etude_S145_1",
+   "tag": "Liszt_Concert_Etude_S145_1",
+   "need": "read learn",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Chopin_Etudes_op_25_11",
+   "tag": "Chopin_Etudes_op_25_11",
+   "need": "learn",
+   "cmd": "cp lab/ab/omr/mu3/Chopin_Etudes_op_25_11.mxl out/ && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Chopin_Etudes_op_25_5",
+   "tag": "Chopin_Etudes_op_25_5",
+   "need": "read",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server"
+  },
+  {
+   "name": "Liszt_Concert_Etude_S145_2",
+   "tag": "Liszt_Concert_Etude_S145_2",
+   "need": "read learn",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Chopin_Etudes_op_10_8",
+   "tag": "Chopin_Etudes_op_10_8",
+   "need": "read learn",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Chopin_Etudes_op_10_1",
+   "tag": "Chopin_Etudes_op_10_1",
+   "need": "read learn",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Chopin_Etudes_op_10_5",
+   "tag": "Chopin_Etudes_op_10_5",
+   "need": "read learn",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
+  },
+  {
    "name": "try-follow",
    "tag": "Bach_Prelude_bwv_868",
    "need": "sound",
    "cmd": "cd lab/ab && env OWNDIR=../nadd2/pubown LBMOD=../nadd2/lb3/engine/learnbars.js CLEFPUB=1 NOTEMPO=1 TTRY=1 TAGREE=1 BARPUB=1 node follow.one.mjs omr/mu3 --tags Bach_Prelude_bwv_868 --mode practice --selftempo --notes notes/midin --lat 0.6 > ../../out/one.tmp && sha1sum audio/Bach_Prelude_bwv_868.wav >> ../../out/machine.txt"
-  },
-  {
-   "name": "try-read",
-   "tag": "Chopin_Ballades_1",
-   "need": "read learn",
-   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
   }
  ]
 }
