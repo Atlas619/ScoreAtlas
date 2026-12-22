@@ -1,3 +1,0 @@
-#!/bin/bash
-# ap14 build: Reader 11 + patch 13 + patch 14 v2 + patch 15 crash guards (no debug logs)
-exec /tmp/claude-0/s/336006528899/scratchpad/inst-p15/app/bin/Audiveris -constant org.audiveris.omr.sheet.symbol.SymbolsBuilder.minClefTemplateDice=${CLEFT_DICE:-0.65} "$@"

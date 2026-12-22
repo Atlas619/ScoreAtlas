@@ -1,7 +1,7 @@
 # Make a clean rendered PDF look like a home scan of a bound book (or a phone photo of one):
 # curved lines near the spine, a small tilt, blur, gray paper, uneven light, noise, JPEG, pencil marks.
 # python3 degrade.py IN.pdf OUT.pdf SEED [severity 0..2]
-import sys, os, subprocess, tempfile, glob, math, random
+import sys, os, io, subprocess, tempfile, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import cv2
@@ -12,12 +12,14 @@ rng = random.Random(seed)
 class Off:  # NOPENCIL=1: the same page without the pencil marks (the dice are still thrown)
     def __getattr__(self, k): return lambda *a, **b: None
 tmp = tempfile.mkdtemp()
-subprocess.run(["pdftoppm", "-r", "300", "-gray", src, os.path.join(tmp, "p")], check=True)
-pages = sorted(glob.glob(os.path.join(tmp, "p*.pgm")))
+# drawn at 900 dpi and averaged down, as a scanner sees it: at 300 dpi pdftoppm rounds a staff line of 1.5 dots to 1 (mu6 read with 61% of its notes right for that reason alone)
+pages = range(1, 1 + int(next(l for l in subprocess.run(["pdfinfo", src], capture_output=True, text=True, check=True).stdout.splitlines() if l.startswith("Pages:")).split()[1]))
+Image.MAX_IMAGE_PIXELS = None
 fonts = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts.txt")).read().split()  # their order belongs to the dice: the same on every computer
 out = []
 for k, f in enumerate(pages):
-    img = np.asarray(Image.open(f), dtype=np.float32)
+    big = np.asarray(Image.open(io.BytesIO(subprocess.run(["pdftoppm", "-r", "900", "-gray", "-f", str(f), "-l", str(f), src], capture_output=True, check=True).stdout)))
+    img = cv2.resize(big, (round(big.shape[1] / 3), round(big.shape[0] / 3)), interpolation=cv2.INTER_AREA).astype(np.float32)
     H, W = img.shape
     # ink and paper levels
     paper = rng.uniform(205, 240); ink = rng.uniform(15, 70)

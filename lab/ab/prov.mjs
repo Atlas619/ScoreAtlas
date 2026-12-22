@@ -3,7 +3,7 @@
 //   stamp(import.meta.url, inputs): { tool, engine, args, env, inputs } with files and folders as short fingerprints of their contents
 //   differ(a, b): [[what, a's, b's], ...]    LOGS: settings that only write logs
 import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto"; import { fileURLToPath } from "node:url";
-const LOGS = /^(MOMLOG|MVLOG|FRESHLOG|PARDBG|PGDBG|CPDBG|CAPTURE|LABCACHE|FASTENG)$/;
+const LOGS = /^(MOMLOG|RAWLOG|MVLOG|FRESHLOG|PARDBG|PGDBG|CPDBG|CAPTURE|LABCACHE|FASTENG)$/;
 const short = (x) => createHash("sha1").update(x).digest("hex").slice(0, 10);
 export function print(p) { // a file's contents; a folder: its files' names and contents (not deeper; no pictures, sound or logs)
   try {

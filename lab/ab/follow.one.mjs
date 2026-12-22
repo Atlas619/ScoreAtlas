@@ -327,6 +327,8 @@ function run(tag) {
           if (best >= 0.65) { const ends = [...new Set(runs.filter((r) => r[0] >= best - 0.03).map((r) => r[1]))].sort((a, b) => a - b); let places = 0, last = -1e9; for (const e of ends) { if (e - last > 4) places++; last = e; }
             if (places <= 2) kk = { pg: ends.some((e) => S.score.measures[e].page === shownPage), tr: ends.some((e) => { const t = S.toTruth(e); return t >= 0 && Math.abs(t - truth) <= 2; }) }; } } }
       js.push({ since: now - seg.a, ok: got >= 0 && Math.abs(got - truth) <= 1, none: got < 0, seg: segs.indexOf(seg), got, pg: shownPage === tp || shownPage === tq, kk });
+      // RAWLOG: what was shown, unjudged: [piece, stretch, s since its start, s in the recording, bar shown (the true score's count, -1 none), page shown]; again.py judges it a second way
+      if (process.env.RAWLOG && segs.length > 1) RAW.push(JSON.stringify([tag, segs.indexOf(seg), +(now - seg.a).toFixed(2), +(now - seg.a + seg.off).toFixed(3), got, shownPage]));
       // FRESHLOG (lab, 2026-12-21, roadmap 1): how well ONLY the notes since the restart say the place, at the app's lag and with none
       let fresh = null;
       if (process.env.FRESHLOG && segs.length > 1 && now - seg.a < 8 && fol.lesson.written) {
@@ -414,6 +416,8 @@ function run(tag) {
     // are compared at the same tempo (a 0.01 change of the rounded ratio moves a piece by several points)
     if (process.env.RATIOFROM) {
       const hit = fs.readFileSync(process.env.RATIOFROM, "utf8").trim().split("\n").map((l) => JSON.parse(l)).find((o) => o.tag === tag && o.selftempo);
+      const from = fs.readFileSync(process.env.RATIOFROM, "utf8").split("\n")[0].match(/"reading":"([^"]+)"/)?.[1], mine = run0.inputs.reading;
+      if (from !== mine) { console.error(`STOPPED: RATIOFROM's tempo was learned with another reading (${from}, this run reads ${mine})`); process.exit(3); }
       if (hit) { out.selftempo.own = out.selftempo.ratio; ratio = hit.selftempo.ratio; out.selftempo.ratio = ratio; }
     }
     if (ratio !== 1) {
@@ -486,8 +490,9 @@ function run(tag) {
 }
 
 const results = [];
-{ const { stamp } = await import("./prov.mjs"), skip = new Set(["--part", "--par", "--out"]); // what this run ran with, for verdict.mjs
-  console.log(JSON.stringify({ run: stamp(import.meta.url, { engine: process.env.ENGINE || "/home/user/scoreatlas/engine", args: args.filter((a, i) => i > 0 && !skip.has(a) && !skip.has(args[i - 1])), inputs: { reading: fs.existsSync(SCORE) ? SCORE : path.join(HERE, SCORE) } }) })); }
+const RAW = []; if (process.env.RAWLOG) process.on("exit", () => fs.writeFileSync(process.env.RAWLOG, RAW.join("\n") + "\n"));
+let run0; { const { stamp } = await import("./prov.mjs"), skip = new Set(["--part", "--par", "--out"]); // what this run ran with, for verdict.mjs
+  console.log(JSON.stringify({ run: run0 = stamp(import.meta.url, { engine: process.env.ENGINE || "/home/user/scoreatlas/engine", args: args.filter((a, i) => i > 0 && !skip.has(a) && !skip.has(args[i - 1])), inputs: { reading: fs.existsSync(SCORE) ? SCORE : path.join(HERE, SCORE) } }) })); }
 for (const tag of tags) {
   try { const r = run(tag); results.push(r); console.log(JSON.stringify(r)); }
   catch (e) { console.log(JSON.stringify({ tag, error: String(e && e.stack || e).slice(0, 300) })); }

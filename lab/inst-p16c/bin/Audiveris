@@ -1,0 +1,3 @@
+#!/bin/bash
+# the live reader (patches 1-16) with the crash fix (20-empty-table) and nothing else: aud17 branch live16c
+exec /tmp/claude-0/s/336006528899/scratchpad/inst-p16c/app/bin/Audiveris "$@"
