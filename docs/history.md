@@ -30,6 +30,36 @@ see the correction under the following roadmap.
   by where they are printed (MusicXML default-x). Following hardly noticed: with flips 84.1/8.0/97.2 -> 84.6/7.7/96.8 (could be luck), without 79.4/12.3/88.3 -> 78.8/13.5/87.3 (wrong bars and page worse); the owner's five sessions
   81.5/8.5/89.4 -> 82.4/8.2/89.8. The best possible case settled it, with flips: every note read at its true time 84.4/8.4/96.5, every bar its true length 84.1/8.2/97.2, the true notes at the times read 86.0/7.8/97.8, true notes and times 88.5/6.1/98.4.
   Times alone are worth 0.3 points; they pay only together with the right notes. (`nadd2/xp2`, `ab/q-ceil*.sh`, `nadd2/pairup.mjs`.)
+- **Bars the reader got badly wrong, learned from the pianist's playing (2026-12-22; branch `claude/bar-learn`, waiting for the
+  owner's yes):** roadmap item 3. Where a bar was read under half right, a far wrong place shows in 24% of moments after 4 s, against 3%
+  where it was read well. `engine/learnbars.js`: after each session with Listen for notes, the bars heard as written are anchors
+  (placed by their own notes: the follower's clock is up to a bar late), and what was played between two of them, in about the usual
+  time, belongs to the bars between, in played order; after 3+ times through, a bar whose written notes are rarely heard there takes
+  the notes heard in 70%+ of the times (`BAR_SETTINGS`); a written note heard in 25%+ stays (hands practiced apart); a bar heard as
+  written in its place is never replaced and undoes one learned wrongly; a passage printed twice and read alike is learned at both places. App: `learnClefs`,
+  evidence in `<key>|clefs` (`bars`), options `bars`, only in the follower's reference (Check my notes, Hear the music and one hand
+  keep the reading), a toast; Learn from my playing off or Forget what it learned undoes it.
+  Learned on 14 public pieces from the follower's own logs: 43 bars, 37 better, 3 worse, notes right 41 -> 77%. Practice in the passages with learned bars, right/wrong
+  bar and right page: no flips, three tempo seeds together +7.7 right (95% sure of +3.9 to +12.3), -5.0 wrong, +5.2 page (seed b 66.6/16.8/84.3 -> 75.4/11.4/89.2), 10
+  pieces up, none down; with page flips 69.4/15.2/92.8 -> 77.3/10.1/95.6, 9 up, 1 down (Chopin's Ballade 1, -1.3).
+  The owner's five sessions, bars learned from the other four: right/wrong bar 80.9/8.6 -> 81.8/8.3, page 89.3 -> 89.8, right bars up in
+  every session; Encourage One Another: bars 24-26, read an octave low, learned right (checked on the print).
+  **Two mistakes of mine corrected on the way:** the first public test gave the learner the true bar times and flattered it (with the
+  follower's own log that version made 38 bars worse for 59 better); and a fresh review (the `code-review` skill) of the version after that found eight
+  mistakes, each now with its test: notes placed a sixteenth late, one time through counted twice after backing up, long notes cut short, a first ending the pianist skips
+  taken as played, right bars of one or two notes unguarded, copies no longer matched, learned bars kept when Sheet music options count the bars another way, and forgotten after
+  Edit pages. Also fixed, live since the clef fix: Apply under Sheet music options with nothing changed dropped the learned clefs until the
+  next session. **A second review found seven more**, each now with a test that fails without its fix: a jump to a look-alike place threw away the true time through; a bar
+  read as one or two notes counted as heard when passed for a moment, or was skipped because the bar before had the note; a right bar kept a different bar misread the same
+  way from being learned; and what waited for the look back was put in although Forget was tapped or page starts were typed meanwhile, or came back at the next note
+  check. The owner's sessions learn exactly the same bars with these; two public pieces learn four more (`ab/q-bar3.sh`). Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`. sw.js cache v58.
+- **The process, reviewed (2026-12-22; nothing in the app):** the owner: "Make sure that you think of and do absolutely everything to maximize
+  efficiency and quality of work". `CLAUDE.md` 103,000 -> 6,000 tokens (it was read at every step); every test with one command
+  (`tests/all.mjs`); the release points that went wrong before checked by `tests/release-unit.js`; lab runs about 2.5 times faster with
+  identical results (disk cache, hot loops in C); `ab/verdict.mjs` says whether a gain is real or luck. The plug-ins: see the entry below.
+- **A couple of bars off (roadmap item 5), closed 2026-12-22:** 264 of 3268 logged moments were 2-4 bars off with the notes right in 103 of
+  them. The best rules for letting the notes move the follower a short way put 108 moments right and 70 wrong (+0.9 points at the very
+  best, before any side effect); none was both sure and frequent.
 - **Second diagnostic, and a mistake in the test pages (2026-12-22; nothing in the app):** the first roadmap done, the big test was run again with
   clefs and learned bars on (`ab/q-diag2.sh`, `nadd2/diag3.mjs`). Nearly half of the far-off places after 4 s (187 of 400) came from two of the 38 pieces, Chopin's
   Polonaise op. 53 and Beethoven's Sonata 22, first movement. The *pages* are wrong there, not the reader: the lab's engraving (musicxml2ly and LilyPond) had scrambled the notes and keys and
