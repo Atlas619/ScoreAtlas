@@ -140,7 +140,7 @@ function truthOf(p) {
 
 // --- the score, as the app would make it ---
 function scoreFor(tag, p) {
-  const print = JSON.parse(fs.readFileSync(path.join(HERE, "mu6", tag + ".pages.json"), "utf8")), printed = (i) => print.pageOf[i] || print.pages; // the page a true bar is printed on (mu6pages.py)
+  const print = JSON.parse(fs.readFileSync(path.join(HERE, process.env.PAGESET || "mu6", tag + ".pages.json"), "utf8")), printed = (i) => print.pageOf[i] || print.pages; // the page a true bar is printed on (mu6pages.py)
   if (SCORE.startsWith("truth:")) {
     // the true notes, laid out on the pages of a reading (so page flips match that reading's pages)
     const s = readScore(fs.readFileSync(path.join(ASAP, p.xml_score)));
