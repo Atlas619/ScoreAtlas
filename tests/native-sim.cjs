@@ -37,6 +37,22 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('the app opens from the copied files (sample piece)', (await page.textContent('#pageNum')) === '1 / 4');
   check('it tells the app it is ready, and asks to keep the screen on', msgs.some((m) => m.ready) && msgs.some((m) => m.keepAwake === true), JSON.stringify(msgs));
   check('the typefaces are built in', await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px "Atkinson Hyperlegible"') && [...document.fonts].some((f) => f.family.includes('Fraunces') && f.status === 'loaded'); }));
+  // ScoreAtlasDev's own updates (DevUpdate in SceneDelegate.swift tells the page; the page says when to start again with one)
+  const uses = () => page.evaluate(() => window.__native.filter((m) => m.dev === 'use').length);
+  const tell = (st) => page.evaluate((st) => window.scoreAtlasDev({ checking: false, running: null, builtIn: 58, problem: null, next: null, failed: 0, ...st }), st);
+  const one = { number: 1, date: 'December 22', notes: ['Badly read bars are learned.', 'Second note'] };
+  check('no updates part unless the app speaks of them', await page.evaluate(() => document.getElementById('devGroup').hidden));
+  await tell({ checking: true });
+  check('it says what runs', /what Xcode built in \(web app 58\)\. Looking for updates/.test(await page.textContent('#devStatus')));
+  await tell({ next: one });
+  check('nothing touched yet: the update is used at once', (await uses()) === 1);
+  await page.keyboard.press('ArrowRight'); // the pedal
+  await tell({ next: one });
+  check('after a touch or the pedal it waits and says so', (await uses()) === 1 && /Update 1 of December 22 is ready/.test(await page.textContent('#devStatus')) && (await page.$$('#devNotes li')).length === 2 && /ready/.test(await page.textContent('#toast')));
+  await page.evaluate(() => document.getElementById('devUse').click());
+  check('... and is used when asked', (await uses()) === 2);
+  await tell({ running: one });
+  check('nothing to use when it runs the newest', (await uses()) === 2 && /runs update 1 of December 22\. It is the newest/.test(await page.textContent('#devStatus')) && await page.evaluate(() => document.getElementById('devUse').hidden));
   // a file sent to ScoreAtlas (the app passes where it copied it)
   const ok = await page.evaluate((u) => window.scoreAtlasOpen(u, 'aba_dc.pdf'), `${ORIGIN}/samples/warm-ups.pdf`);
   await page.waitForTimeout(1500);

@@ -49,6 +49,11 @@ const call = swift.indexOf("scoreAtlasTester(true)");
 const before = swift.slice(0, call);
 check("Testing is turned on only inside #if DEBUG", call > 0 && before.lastIndexOf("#if DEBUG") > before.lastIndexOf("#endif"));
 check("…and only when the app ID ends in .dev", /bundleIdentifier\?\.hasSuffix\("\.dev"\) == true \{\s*$/.test(before.slice(before.lastIndexOf("#if DEBUG")).split("\n").slice(-2).join("\n")) || /hasSuffix\("\.dev"\)[^\n]*\{\s*\n\s*bridge\?\.webView\?\.evaluateJavaScript\("window\.scoreAtlasTester/.test(swift));
+// its own updates: every use of DevUpdate is in Run builds with an app ID ending in .dev
+const release = swift.replace(/#if DEBUG[\s\S]*?#endif/g, "");
+check("updates by itself only in Run builds", /final class DevUpdate/.test(swift) && !/DevUpdate|dev\?|scoreAtlasDev|instanceDescriptor|CryptoKit/.test(release));
+check("…and only when the app ID ends in .dev", /hasSuffix\("\.dev"\) == true \? DevUpdate\(\) : nil/.test(swift) && (swift.match(/DevUpdate\(/g) || []).length === 1);
+check("the app knows which web app Xcode built in", JSON.parse(read("App/App/public/build.json")).cache === +fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").match(/page-turner-v(\d+)/)[1]);
 const code = fs.readFileSync(path.join(ROOT, "app.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 check("the website never turns Testing on", !/scoreAtlasTester\(\s*(true)?\s*\)/.test(code));
 

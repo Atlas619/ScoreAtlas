@@ -8,6 +8,59 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Bars the reader got badly wrong, learned from the pianist's playing (live 2026-12-22, sw.js cache v59; owner's yes 2026-12-22 on the condition below):** roadmap item 3. Where a bar was read under half right, a far wrong place shows in 24% of moments after 4 s, against 3%
+  where it was read well. `engine/learnbars.js`: after each session with Listen for notes, the bars heard as written are anchors
+  (placed by their own notes: the follower's clock is up to a bar late), and what was played between two of them, in about the usual
+  time, belongs to the bars between, in played order; after 3+ times through, a bar whose written notes are rarely heard there takes
+  the notes heard in 70%+ of the times (`BAR_SETTINGS`); a written note heard in 25%+ stays (hands practiced apart); a bar heard as
+  written in its place is never replaced and undoes one learned wrongly; a passage printed twice and read alike is learned at both places. App: `learnClefs`,
+  evidence in `<key>|clefs` (`bars`), options `bars`, only in the follower's reference (Check my notes, Hear the music and one hand
+  keep the reading), a toast; Learn from my playing off or Forget what it learned undoes it.
+  On the lab's old LilyPond pages (partly faulty; the numbers that decided are the last ones below): learned on 14 public pieces from the follower's own logs: 43 bars, 37 better, 3 worse, notes right 41 -> 77%. Practice in the passages with learned bars, right/wrong
+  bar and right page: no flips, three tempo seeds together +7.7 right (95% sure of +3.9 to +12.3), -5.0 wrong, +5.2 page (seed b 66.6/16.8/84.3 -> 75.4/11.4/89.2), 10
+  pieces up, none down; with page flips 69.4/15.2/92.8 -> 77.3/10.1/95.6, 9 up, 1 down (Chopin's Ballade 1, -1.3).
+  The owner's five sessions, bars learned from the other four: right/wrong bar 80.9/8.6 -> 81.8/8.3, page 89.3 -> 89.8, right bars up in
+  every session; Encourage One Another: bars 24-26, read an octave low, learned right (checked on the print).
+  **Two mistakes of mine corrected on the way:** the first public test gave the learner the true bar times and flattered it (with the
+  follower's own log that version made 38 bars worse for 59 better); and a fresh review (the `code-review` skill) of the version after that found eight
+  mistakes, each now with its test: notes placed a sixteenth late, one time through counted twice after backing up, long notes cut short, a first ending the pianist skips
+  taken as played, right bars of one or two notes unguarded, copies no longer matched, learned bars kept when Sheet music options count the bars another way, and forgotten after
+  Edit pages. Also fixed, live since the clef fix: Apply under Sheet music options with nothing changed dropped the learned clefs until the
+  next session. **A second review found seven more**, each now with a test that fails without its fix: a jump to a look-alike place threw away the true time through; a bar
+  read as one or two notes counted as heard when passed for a moment, or was skipped because the bar before had the note; a right bar kept a different bar misread the same
+  way from being learned; and what waited for the look back was put in although Forget was tapped or page starts were typed meanwhile, or came back at the next note
+  check. The owner's sessions learn exactly the same bars with these; two public pieces learn four more (`ab/q-bar3.sh`). Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`.
+  **What decided** (owner, 2026-12-22: "If the learned bars don't bring some kind of improvement, either to the public set or to my own recordings, with the other at least being the same if not better as well, then don't
+  publish it."): off -> on, right/wrong bar and right page, three tempo seeds each, every number worked out twice. *Public set*, new pages (`mu6`), today's reader, 35 pieces, with page flips: 79.83/11.88/94.31 -> 80.20/11.78/94.31
+  (right +0.37, 95% 0.02 to 0.81; wrong and page: no difference beyond luck; 4 pieces up, 1 down); without page flips 73.94/17.15/84.06 -> 74.20/17.13/83.83 (all three within luck; the page falls in Liszt's S145/1 only, lost for one stretch in
+  two of three seeds). With reader 14's readings, 36 pieces: 83.04/10.37/94.11 -> 83.25/10.21/94.19 and without flips 76.98/15.95/83.75 -> 77.20/15.76/83.79. *The owner's five sessions*, bars learned from the other four: at pace 1.50
+  79.78/8.77/88.66 -> 80.64/8.66/88.94, 1.55 80.31/8.15/89.68 -> 81.26/7.93/90.10, 1.60 79.74/8.93/89.28 -> 80.45/8.55/89.37. Better on both. A small gain over whole pieces, because few bars are read that badly; large where they are. On
+  GitHub's computers (runs 51127119694, 51127180182). Chopin's Etude 10/5 is not in the first: today's reader lost its last page.
+- **ScoreAtlasDev brings itself up to date (2026-12-22; only in Run builds, web app cache v58):** the owner: "ScoreAtlasDev can update itself. Just make sure to tell me what you changed so that I know."
+  `DevUpdate` (`SceneDelegate.swift`, `#if DEBUG` and an app ID ending in `.dev`) looks at the branch `dev-build` when the app opens or comes back (at most every 10 minutes): `dev.json` (number, sw.js's cache version,
+  notes, every file's SHA-256) and the files named by SHA-256. It downloads only what differs, checks every file, and Capacitor serves the new folder from the next start, or at once if nothing has been touched, typed, pedaled or
+  opened since the app started. A build that never gets its page ready isn't used again (what Xcode built in runs instead); a newer Xcode build wins. Settings → Testing says what runs and what changed.
+  `tools/dev_release.mjs "what changed"` publishes. The Swift logic was compiled and run on Linux against a small server (21 checks), the file type-checked with stand-ins for UIKit and Capacitor; the owner's first Run is the test on
+  the iPad. The code review found four faults, all in when the page restarts itself (a second request marked a good update as failed; the pedal didn't count as playing; a file being opened or a recording not kept yet could be lost).
+- **Two standing checks, and what the first one found at once (2026-12-22; nothing in the app):** the owner asked for a quick automatic check of the test material before every big test, and for every deciding number to be
+  worked out a second way. `ab/check.mjs` (pages through `ab/pagecheck.py`, readings, learning logs, keys; 10 s; `gh/pack.sh` and `nadd2/judge7.sh` run it and don't start when something is wrong), `ab/again.py` (its own judge, from
+  what the replays raw showed; `ab/verdict.mjs` and `judge7.sh` compare by themselves), `ab/check.test.sh` (the 12 mistakes of the last days, all caught, 7 s). *Found on the first day:*
+  (1) **the MuseScore pages `mu3` and `mu5` had notes, clefs and signs up to 19% too small for their staff in 41 of 50 pieces** (engraved in one step, MuseScore sizes only the signs: the staff stayed at 1.78 mm);
+  (2) beams of hidden notes (trills written out in the score) were printed, and counted as true beams in the beam figures; a trill line without an end ran across 21 lines of music in Beethoven 31-1; one cadenza ran off the paper (3-1).
+  All 50 pieces are engraved again (`ab/murender6.py`, `ab/mu6`) and right. **Every reading figure from the MuseScore pages before this (today's reader and reader 14: notes right, beams, bars) is to be measured again on them.**
+  (2b) **the scan simulation (`ab/degrade2.py`) rounded thin staff lines to one dot**: it drew the pages at 300 dpi, where 1.5 dots become 1 (on the older, larger print 1.7 became 2). The first readings of `mu6` had 61% of their
+  notes right for that reason alone: clefs, braces and beams unrecognised. Drawn at 900 dpi and averaged down, as a scanner sees it, the same page and reader give 94% instead of 22% (Scriabin op. 8/11). PDFs straight from
+  MuseScore were never affected (96%). The check stopped the big test before it started. (2c) The lab's copy of "today's reader" lacked patch 16; now built from the server's own patches, and the check asks for it.
+  (3) one more wrong moment in the owner's keys (session 5, 4:20, bar 45 taken for its twin 300): corrected, at most 0.02 points. The owner's session figures stand, now checked twice (learned bars, off -> on at three
+  tempos: right 80.3 -> 81.3, 79.8 -> 80.6, 79.7 -> 80.5; wrong 8.2 -> 7.9, 8.8 -> 8.7, 8.9 -> 8.6; page 89.7 -> 90.1, 88.7 -> 88.9, 89.3 -> 89.4).
+- **Mistakes of the lab's in how the owner's sessions, the test pages and a comparison were judged (2026-12-22; nothing in the app):**
+  (1) *Answer keys:* in the Schumann, whose bars 3-39 come back as 258-294, some passages had been put in the wrong copy (session 9, 11:42 to 12:10; session 5, 10:52 to 11:22), and right playing
+  was counted wrong. The new keys (`nadd2/keys7`) take the side from the notes that differ between the copies (bar 40 F natural, bar 295 F sharp).
+  (2) *Page turns:* the replays repeated turns the pianist had made only to answer a mistake of the app of that day (8 of 78). Those are left out now; in session 8 they had cost about four minutes counted wrong.
+  (3) *Pages:* MuseScore printed the pedal signs over notes and beams in 7 of the 50 pieces (first written here as 15, which is how many have pedal marks); engraved again (`ab/mu5`, then `ab/mu6`: next entry up).
+  (4) *A wrong comparison given to the owner:* the learned bars "change nothing in your sessions" (78.58/10.22/87.29 -> 78.55/10.39/87.24) came from the replay of an early learner. The final one, same keys and page turns:
+  78.58/10.22/87.29 -> 79.48/10.03/87.63. Every lab run now writes down what it ran with (`ab/prov.mjs`), and `ab/verdict.mjs` refuses a pair that differs in more than what is tested.
+  The five sessions with fair keys and turns, no learned clefs or bars: today's reader 77.0/8.3/88.9, reader 14 83.5/7.2/91.3.
 - **Faulty test pages replaced, "missing bars" withdrawn, and what the reader really does wrong (2026-12-22; nothing in the app yet):** *The mistake:* the lab's LilyPond pages were
   wrong in more places than the two pieces left out: lines ran off the paper (Schumann's Toccata, Chopin's Etude 10/8, Beethoven 17-2, 8-1, 3-1), octave signs and triplet numbers were left out. MuseScore 3 now
   engraves all 50 pieces (12 of them for the first time; `ab/murender.py`, `ab/mu3`). On those pages **9 of 5655 bars are missing, not 181**: "bars missing from the reading" (roadmap item 2, 0.9 points) was the
@@ -30,29 +83,6 @@ see the correction under the following roadmap.
   by where they are printed (MusicXML default-x). Following hardly noticed: with flips 84.1/8.0/97.2 -> 84.6/7.7/96.8 (could be luck), without 79.4/12.3/88.3 -> 78.8/13.5/87.3 (wrong bars and page worse); the owner's five sessions
   81.5/8.5/89.4 -> 82.4/8.2/89.8. The best possible case settled it, with flips: every note read at its true time 84.4/8.4/96.5, every bar its true length 84.1/8.2/97.2, the true notes at the times read 86.0/7.8/97.8, true notes and times 88.5/6.1/98.4.
   Times alone are worth 0.3 points; they pay only together with the right notes. (`nadd2/xp2`, `ab/q-ceil*.sh`, `nadd2/pairup.mjs`.)
-- **Bars the reader got badly wrong, learned from the pianist's playing (2026-12-22; branch `claude/bar-learn`, waiting for the
-  owner's yes):** roadmap item 3. Where a bar was read under half right, a far wrong place shows in 24% of moments after 4 s, against 3%
-  where it was read well. `engine/learnbars.js`: after each session with Listen for notes, the bars heard as written are anchors
-  (placed by their own notes: the follower's clock is up to a bar late), and what was played between two of them, in about the usual
-  time, belongs to the bars between, in played order; after 3+ times through, a bar whose written notes are rarely heard there takes
-  the notes heard in 70%+ of the times (`BAR_SETTINGS`); a written note heard in 25%+ stays (hands practiced apart); a bar heard as
-  written in its place is never replaced and undoes one learned wrongly; a passage printed twice and read alike is learned at both places. App: `learnClefs`,
-  evidence in `<key>|clefs` (`bars`), options `bars`, only in the follower's reference (Check my notes, Hear the music and one hand
-  keep the reading), a toast; Learn from my playing off or Forget what it learned undoes it.
-  Learned on 14 public pieces from the follower's own logs: 43 bars, 37 better, 3 worse, notes right 41 -> 77%. Practice in the passages with learned bars, right/wrong
-  bar and right page: no flips, three tempo seeds together +7.7 right (95% sure of +3.9 to +12.3), -5.0 wrong, +5.2 page (seed b 66.6/16.8/84.3 -> 75.4/11.4/89.2), 10
-  pieces up, none down; with page flips 69.4/15.2/92.8 -> 77.3/10.1/95.6, 9 up, 1 down (Chopin's Ballade 1, -1.3).
-  The owner's five sessions, bars learned from the other four: right/wrong bar 80.9/8.6 -> 81.8/8.3, page 89.3 -> 89.8, right bars up in
-  every session; Encourage One Another: bars 24-26, read an octave low, learned right (checked on the print).
-  **Two mistakes of mine corrected on the way:** the first public test gave the learner the true bar times and flattered it (with the
-  follower's own log that version made 38 bars worse for 59 better); and a fresh review (the `code-review` skill) of the version after that found eight
-  mistakes, each now with its test: notes placed a sixteenth late, one time through counted twice after backing up, long notes cut short, a first ending the pianist skips
-  taken as played, right bars of one or two notes unguarded, copies no longer matched, learned bars kept when Sheet music options count the bars another way, and forgotten after
-  Edit pages. Also fixed, live since the clef fix: Apply under Sheet music options with nothing changed dropped the learned clefs until the
-  next session. **A second review found seven more**, each now with a test that fails without its fix: a jump to a look-alike place threw away the true time through; a bar
-  read as one or two notes counted as heard when passed for a moment, or was skipped because the bar before had the note; a right bar kept a different bar misread the same
-  way from being learned; and what waited for the look back was put in although Forget was tapped or page starts were typed meanwhile, or came back at the next note
-  check. The owner's sessions learn exactly the same bars with these; two public pieces learn four more (`ab/q-bar3.sh`). Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`. sw.js cache v58.
 - **The process, reviewed (2026-12-22; nothing in the app):** the owner: "Make sure that you think of and do absolutely everything to maximize
   efficiency and quality of work". `CLAUDE.md` 103,000 -> 6,000 tokens (it was read at every step); every test with one command
   (`tests/all.mjs`); the release points that went wrong before checked by `tests/release-unit.js`; lab runs about 2.5 times faster with
