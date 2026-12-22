@@ -20,6 +20,9 @@ see the correction under the following roadmap.
   (1) **the MuseScore pages `mu3` and `mu5` had notes, clefs and signs up to 19% too small for their staff in 41 of 50 pieces** (engraved in one step, MuseScore sizes only the signs: the staff stayed at 1.78 mm);
   (2) beams of hidden notes (trills written out in the score) were printed, and counted as true beams in the beam figures; a trill line without an end ran across 21 lines of music in Beethoven 31-1; one cadenza ran off the paper (3-1).
   All 50 pieces are engraved again (`ab/murender6.py`, `ab/mu6`) and right. **Every reading figure from the MuseScore pages before this (today's reader and reader 14: notes right, beams, bars) is to be measured again on them.**
+  (2b) **the scan simulation (`ab/degrade2.py`) rounded thin staff lines to one dot**: it drew the pages at 300 dpi, where 1.5 dots become 1 (on the older, larger print 1.7 became 2). The first readings of `mu6` had 61% of their
+  notes right for that reason alone: clefs, braces and beams unrecognised. Drawn at 900 dpi and averaged down, as a scanner sees it, the same page and reader give 94% instead of 22% (Scriabin op. 8/11). PDFs straight from
+  MuseScore were never affected (96%). The check stopped the big test before it started. (2c) The lab's copy of "today's reader" lacked patch 16; now built from the server's own patches, and the check asks for it.
   (3) one more wrong moment in the owner's keys (session 5, 4:20, bar 45 taken for its twin 300): corrected, at most 0.02 points. The owner's session figures stand, now checked twice (learned bars, off -> on at three
   tempos: right 80.3 -> 81.3, 79.8 -> 80.6, 79.7 -> 80.5; wrong 8.2 -> 7.9, 8.8 -> 8.7, 8.9 -> 8.6; page 89.7 -> 90.1, 88.7 -> 88.9, 89.3 -> 89.4).
 - **Mistakes of the lab's in how the owner's sessions, the test pages and a comparison were judged (2026-12-22; nothing in the app):**
