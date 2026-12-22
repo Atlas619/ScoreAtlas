@@ -102,7 +102,6 @@ export function readScore(input) {
             const isChord = !!child(el, "chord"), isGrace = !!child(el, "grace");
             const start = isChord ? lastStart : cursor;
             if (!isChord) { lastStart = cursor; lastX = parseFloat(el.attrs["default-x"]); }
-            if (!isChord && !isGrace && lastX > 0 && dur > 0) (m.printed || (m.printed = [])).push({ x: lastX, length: dur / divisions, part: pi }); // notes and rests, as printed
             const pitch = child(el, "pitch");
             if (pitch && !child(el, "rest")) {
               const midi = 12 * (parseInt(textOf(pitch, "octave"), 10) + 1) + STEPS[textOf(pitch, "step")] + (parseFloat(textOf(pitch, "alter")) || 0);
@@ -450,42 +449,15 @@ export function wordTempos(score, defaultTempo = 90) {
 // as they are. Following on the owner's memos: by sound 64.6 -> 67.0, with Basic Pitch's notes 70.1 -> 72.2 (all
 // four memos better), with Transkun's 74.3 -> 73.8. Returns the score (the same object when nothing changes), how
 // many bars were squeezed and the meter of each bar.
-// When the notes of a bar are played whose lengths were misread, so they don't add up to the bar (Map: place in the bar → quarters).
-// Two things tell it: from one place where something is printed to the next, the shortest note or rest still sounding passes (a length may be
-// misread: a missed triplet sign, dot or flag), and time goes on about evenly with the print. The cheapest way through the bar that ends
-// at the bar's end; without one, the print alone.
-const STEPS_READ = [[1, 0], [2 / 3, 1], [1 / 2, 1.5], [3 / 2, 1.5], [2, 1.5], [1 / 3, 2], [3 / 4, 2], [4 / 3, 2]], UNIT = 48;
-export const COL = { w: +(process.env.CW ?? 40), pen: +(process.env.CP ?? 0.3), solved: 0, all: 0, exact: 0 };
+// When the notes of a bar are played, by where they are printed (their lengths misread, so they don't add up): notes printed
+// above each other sound together, and time goes on evenly from the bar's first note to its end. Map: place → quarters
 function printedTimes(m, quarters) {
-  const ev = m.printed || [];
-  const xs = [...new Set([...m.notes.map((n) => n.x), ...ev.filter((e) => e.length < quarters).map((e) => e.x)])].sort((a, b) => a - b);
+  const xs = [...new Set(m.notes.map((n) => n.x))].sort((a, b) => a - b);
   if (xs.length < 2 || xs.some((x) => !(x > 0)) || !(m.width > xs[xs.length - 1])) return null;
-  const cols = [], col = new Map();
-  for (const x of xs) { if (!cols.length || x - cols[cols.length - 1] > 9) cols.push(x); col.set(x, cols.length - 1); }
-  const print = cols.map((x) => (quarters * (x - cols[0])) / (m.width - cols[0])), end = Math.round(quarters * UNIT), n = cols.length;
-  const starts = cols.map(() => []);
-  for (const e of ev) if (col.has(e.x)) starts[col.get(e.x)].push(e.length);
-  COL.all++;
-  // states: time (in 1/UNIT quarters) at each place → {cost, from, sounding: when what sounds there ends}
-  let S = new Map([[0, { cost: 0, times: [0], ends: [] }]]);
-  for (let i = 0; i < n && S.size; i++) {
-    const next = new Map(), goal = i + 1 < n ? print[i + 1] : quarters;
-    for (const [at, s] of S) {
-      const ends = [...s.ends.filter((e) => e > at), ...starts[i].map((l) => at + l * UNIT)];
-      const step = ends.length ? Math.min(...ends) - at : 0;
-      if (!(step > 0)) continue;
-      for (const [k, c] of STEPS_READ) {
-        const to = Math.round(at + step * k);
-        if (to <= at || to > end || (i + 1 === n && to !== end)) continue;
-        const cost = s.cost + c * COL.pen + (COL.w * Math.abs(to / UNIT - goal)) / quarters, old = next.get(to);
-        if (!old || cost < old.cost) next.set(to, { cost, times: [...s.times, to], ends: k === 1 ? ends : ends.map((e) => at + (e - at) * k) });
-      }
-    }
-    S = next;
-  }
-  const best = S.get(end);
-  if (best) COL.solved++;
-  return new Map([...col].map(([x, c]) => [x, best ? best.times[c] / UNIT : print[c]]));
+  const at = new Map();
+  let from = xs[0];
+  for (const x of xs) { if (x - from > 9) from = x; at.set(x, (quarters * (from - xs[0])) / (m.width - xs[0])); }
+  return at;
 }
 
 export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
@@ -523,7 +495,7 @@ export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
 export function keepParts(score, parts) {
   if (!parts || !parts.length) return score;
   const keep = new Set(parts);
-  return { ...score, measures: score.measures.map((m) => ({ ...m, notes: m.notes.filter((n) => keep.has(n.part)), printed: (m.printed || []).filter((e) => keep.has(e.part)) })) };
+  return { ...score, measures: score.measures.map((m) => ({ ...m, notes: m.notes.filter((n) => keep.has(n.part)) })) };
 }
 
 // One hand only: "right" or "left" (anything else keeps both). A part written on two staves: the upper staff is the
