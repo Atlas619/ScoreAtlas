@@ -9,4 +9,4 @@ import json,sys
 L=open(sys.argv[1]+'/f0-b.tmp').read().splitlines(); j=[json.loads(l) for l in L if l.startswith('{"tag')][0]; run=L[0]+'\n' # (the first line says which reading the tempo was learned with)
 for q,d in (('b',0),('p',.01),('m',-.01)): open(f'/tmp/rt-{q}.jsonl','w').write(run+(json.dumps({'tag':j['tag'],'selftempo':{'ratio':round(j['selftempo']['ratio']+d,3)}}) if j.get('selftempo') else '')+'\n')
 P
-export -f g; export O; for q in b p m; do for i in "${!V[@]}"; do for f in f n; do echo "$f$((i+1))-$q BARPUB=1 RATIOFROM=/tmp/rt-$q.jsonl$([ $f = n ] && echo ' NOFLIP=1') $(e ${V[$i]})"; done; done; done | xargs -P 4 -L 1 bash -c 'g "$0" "$@"'
+export -f g; export O; for q in ${SEEDS:-b p m}; do for i in "${!V[@]}"; do for f in f n; do echo "$f$((i+1))-$q BARPUB=1 RATIOFROM=/tmp/rt-$q.jsonl$([ $f = n ] && echo ' NOFLIP=1') $(e ${V[$i]})"; done; done; done | sed 's, *$,,' | xargs -P 4 -L 1 bash -c 'g "$0" "$@"'
