@@ -505,10 +505,11 @@ export function keepHand(score, hand) {
 
 // Which parts the pianist probably plays, and which are tiny bits a reader like Audiveris split off by mistake.
 // mine: the piano parts (named so, or written on two or more staves) if they hold at least half the notes, else null
-// (keep everything); fragments: other parts with only a handful of notes.
+// (keep everything); fragments: other parts with only a handful of notes; split: those of mine that are one staff of a line
+// whose brace was missed.
 export function suggestParts(parts) {
   const piano = parts.map((p, i) => (/piano|pno|klavier|keyboard|accomp|\bpf\b/i.test(p.name || "") || p.staves >= 2 ? i : -1)).filter((i) => i >= 0);
-  if (parts.some((p) => p.notes === undefined)) return { mine: piano.length ? piano : null, fragments: [] }; // no counts kept
+  if (parts.some((p) => p.notes === undefined)) return { mine: piano.length ? piano : null, fragments: [], split: [] }; // no counts kept
   const total = parts.reduce((n, p) => n + p.notes, 0);
   const pianoNotes = piano.reduce((n, i) => n + (parts[i].notes || 0), 0);
   let mine = piano.length && pianoNotes >= 0.5 * total ? piano : null;
@@ -533,9 +534,18 @@ export function suggestParts(parts) {
     const first = mine.filter((i) => !orch(i));
     if (first.length && first.length < mine.length) mine = first;
   }
+  // a line whose brace the reader missed becomes two one-staff parts: still the pianist's, as they play only where the
+  // piano has nothing (not with a second piano in the score: there they may be the orchestra's; and with a singer, who also
+  // sings without the piano, only two parts that play together)
+  if (!solo.length && mine && mine.length === piano.length && parts.every((p) => p.along)) {
+    const main = mine, others = parts.map((p, i) => i).filter((i) => !piano.includes(i) && parts[i].bars > 0);
+    const alone = others.filter((i) => main.reduce((n, j) => n + parts[i].along[j], 0) <= 0.1 * parts[i].bars);
+    const singer = alone.length < others.length;
+    mine = parts.map((p, i) => i).filter((i) => main.includes(i) || (alone.includes(i) && (!singer || alone.some((j) => parts[i].along[j] >= 0.5 * parts[i].bars))));
+  }
   const small = Math.max(12, 0.03 * total);
-  const fragments = parts.map((p, i) => (!piano.includes(i) && (p.notes || 0) < small ? i : -1)).filter((i) => i >= 0);
-  return { mine, fragments };
+  const fragments = parts.map((p, i) => (!piano.includes(i) && !(mine || []).includes(i) && (p.notes || 0) < small ? i : -1)).filter((i) => i >= 0);
+  return { mine, fragments, split: (mine || []).filter((i) => !solo.length && !piano.includes(i)) };
 }
 
 // The bar number a measure carries (repeated or unnumbered measures take the last number seen)

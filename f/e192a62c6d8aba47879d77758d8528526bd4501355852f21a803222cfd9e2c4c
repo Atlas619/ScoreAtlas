@@ -29,7 +29,7 @@ export class SessionTape {
   constructor(context = {}) {
     this.context = context;
     this.id = `${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}-${Math.random().toString(36).slice(2, 8)}`;
-    this.cols = { t: [], page: [], page2: [], bar: [], status: [], unsure: [], pos: [], played: [], onePage: [], oneBar: [] };
+    this.cols = { t: [], page: [], page2: [], bar: [], status: [], unsure: [], pos: [], played: [] };
     this.events = [];
     this.pictures = []; // { t, why, name, bytes }
     this.attached = []; // { name, bytes }: the sheet music it followed
@@ -46,8 +46,7 @@ export class SessionTape {
   }
 
   // one moment: page (first page showing), pages (a second page side by side, or 0), bar (highlighted measure, -1 none),
-  // status (the follower's), unsure, pos (frame in the reference), played (played-order bar); one: what the one follower
-  // in shadow would show, { page, measure } (onePage 0 and oneBar -1 when it isn't running)
+  // status (the follower's), unsure, pos (frame in the reference), played (played-order bar)
   sample(t, s) {
     if (t < this.lastT + TEST_SETTINGS.every * 0.9) return false;
     this.lastT = t;
@@ -60,8 +59,6 @@ export class SessionTape {
     c.unsure.push(s.unsure ? 1 : 0);
     c.pos.push(s.pos == null ? -1 : s.pos);
     c.played.push(s.played == null ? -1 : s.played);
-    c.onePage.push(s.one ? s.one.page | 0 : 0);
-    c.oneBar.push(s.one && s.one.measure != null ? s.one.measure : -1);
     return true;
   }
 
