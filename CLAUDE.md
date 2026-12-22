@@ -23,6 +23,18 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Clefs the reader missed, found from the pianist's playing (2026-12-22; on branch `claude/clef-fix`, NOT live: needs the owner's
+  yes):** roadmap item 2. A clef change missed inside a line, or a line's first clef taken for the other one, puts every note of
+  that hand about 20 semitones off (the owner's Henle: 13 stretches, checked in print on pages 3, 4, 8, 28). `engine/clefs.js`: after
+  each session with Listen for notes, the notes heard in each half-bar of each staff are compared with the notes as read and as they
+  would be in the other clef; a stretch is put right once heard 3+ times, clearly closer to the other clef, with 3+ different written
+  notes, and it holds to the end of its line (`CLEF_SETTINGS`). App: `learnClefs`, evidence `<key>|clefs` (tagged by the reading), fixes in
+  options `clefs`, a toast, Learn from my playing off or Forget what it learned undoes it; nothing is sent anywhere. Right on 121 of 128
+  half-bars it changes in 15 public pieces (5 other pianists' recordings each). Public practice of the misread passages with the app's own
+  corrections, right/wrong bar: no flips 61.9/17.3 -> 67.8/13.0, with flips 63.3/16.9 -> 69.6/11.8 (page 93.1 -> 95.6; 10 pieces up, 2 down);
+  whole-piece practice a tie (few bars are misread). The owner's five sessions, corrections learned from the other four: 77.7/9.0 -> 80.9/8.6,
+  page 88.2 -> 89.3, right bars up in every session. Encourage One Another: nothing changed. Tests: `tests/clefs-unit.js`, `tests/clefs.cjs`. sw.js cache v57.
+  Measured the same day, not shipped: a heard trill counted as one note (one look 49 -> 65% on trill moments, but following a tie).
 - **Second endings, D.S. al Coda, and which time through (2026-12-22; web app and reader live, iPad not
   uploaded):** the owner's tester
   session on Prince of Peace (20261221231529-z0yqi2, 5:50, 3 pages, 41 bars): "It did follow the first ending, but it missed
@@ -1851,7 +1863,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v56`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v57`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1976,6 +1988,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `node tests/oneshadow-unit.js`: the one follower in shadow (tester sessions): the follower unchanged beside it, its page
     and bar, errors switching it off, flips, far copies, the tape's columns.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
+  - `node tests/clefs-unit.js` and `NODE_PATH="$(npm root -g)" node tests/clefs.cjs`: clefs put right from playing.
   - `node tests/pass-unit.js`: which time through a repeated bar (second endings, D.S., coda) after a jump (passStay).
   - `node tests/session8-unit.js`: the session 8 fixes (copyExtend, beliefStartCont, flipFresh).
   - `node tests/calm-unit.js`: calmer following with random playing (strayFit, startFit, pageFit).
