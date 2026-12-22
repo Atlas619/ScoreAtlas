@@ -23,8 +23,8 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
-- **Second endings, D.S. al Coda, and which time through (2026-12-22; tested, on branch `claude/1.2.2-wip`, NOT on main: publish
-  only after the owner's yes):** the owner's tester
+- **Second endings, D.S. al Coda, and which time through (2026-12-22; web app and reader live, iPad not
+  uploaded):** the owner's tester
   session on Prince of Peace (20261221231529-z0yqi2, 5:50, 3 pages, 41 bars): "It did follow the first ending, but it missed
   the 2nd ending and the D.S. el coda so try to fix that." Printed 1-28, 9-27, 29-31, 9-24, 32-41; the app played 1-28, 9-41.
   Three causes. **Reading:** the "2." bracket was read as another "1." and the segno above bar 9 not at all. `playOrder`
