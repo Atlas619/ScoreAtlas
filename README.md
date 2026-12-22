@@ -28,7 +28,7 @@ Sheet music on the iPad that turns its own pages by listening to you play.
   while your own pages stay on screen. When the reader improves, pieces it read are read again by themselves, in the
   background (your page starts, parts and markings kept; the old reading kept if the new one is worse; Settings →
   Reading your music turns it off). Curved pages from bound books are straightened and pencil marks taken out first;
-  Audiveris runs with fifteen fixes of ours (`server/audiveris-patches/`); bars read too long are fitted to the time
+  Audiveris runs with nineteen fixes of ours (`server/audiveris-patches/`); bars read too long are fitted to the time
   signature and misread first and second endings are ignored; and the bar numbers printed on your pages are read to
   match another edition's bars to them.
 - **Sheet music:** or add the piece's MusicXML file (for example from Audiveris, which reads scanned PDFs) and the app

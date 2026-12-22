@@ -1,0 +1,535 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 18-clef-changes): beams that were missed. The beam thickness was sometimes measured
+on something thinner (the beams of small notes, tremolo bars), and half the beams of such a page were lost: a peak of normal
+thickness is preferred. A second look at the spots refused as beams (short steep beams melted into one lump, a head or a
+word touching a beam) fits straight beams directly in the picture. A beam that lost the stem at one end is shortened to its
+next stem instead of removed with all its notes' values. A clef change may touch the beam or stem next to it (patch 18 removed them).
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+index 342d36636..b0493c232 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+@@ -256,7 +256,27 @@ public class ScaleBuilder
+         final List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
+ 
+         if (!peaks.isEmpty()) {
+-            final int peak = peaks.get(0);
++            int peak = peaks.get(0);
++
++            // Beams are about half an interline thick. A thinner peak is often something else (beams of
++            // small notes, bars of a tremolo): prefer a peak of normal thickness, if it is clear enough.
++            final int minNormal = (int) Math.rint(
++                    constants.beamNormalFraction.getValue() * largerInterline);
++
++            if (peak < minNormal) {
++                final double minValue = Math.max(
++                        quorum * constants.beamMinQuorumRatio.getValue(),
++                        histoKeeper.blackFunction.getValue(peak) * constants.beamNormalRatio
++                                .getValue());
++
++                for (int p : peaks) {
++                    if ((p >= minNormal) && (histoKeeper.blackFunction.getValue(p) >= minValue)) {
++                        peak = p;
++                        break;
++                    }
++                }
++            }
++
+             final double quorumRatio = (double) histoKeeper.blackFunction.getValue(peak) / quorum;
+             final double rangeRatio = (double) (peak - minHeight) / (maxHeight - minHeight);
+ 
+@@ -284,7 +304,7 @@ public class ScaleBuilder
+             }
+ 
+             if ((comboPeak2 != null) && (peaks.size() > 1)) {
+-                final int peak2 = peaks.get(1);
++                final int peak2 = peaks.get((peaks.get(1) == peak) ? 0 : 1);
+                 final double qRatio = (double) histoKeeper.blackFunction.getValue(peak2) / quorum;
+ 
+                 if (qRatio >= 1.0) {
+@@ -489,6 +509,14 @@ public class ScaleBuilder
+                 0.275,
+                 "Minimum ratio between beam height and interline");
+ 
++        private final Constant.Ratio beamNormalFraction = new Constant.Ratio(
++                0.46,
++                "Minimum ratio between height of a normal beam and interline");
++
++        private final Constant.Ratio beamNormalRatio = new Constant.Ratio(
++                0.3,
++                "Minimum count of a normal beam peak, as ratio of a thinner but higher peak");
++
+         private final Constant.Ratio beamMaxFraction = new Constant.Ratio(
+                 0.85,
+                 "Maximum ratio between beam height and interline");
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamFitter.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamFitter.java
+new file mode 100644
+index 000000000..413e7e1ed
+--- /dev/null
++++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamFitter.java
+@@ -0,0 +1,249 @@
++//------------------------------------------------------------------------------------------------//
++//                                                                                                //
++//                                       B e a m F i t t e r                                      //
++//                                                                                                //
++//------------------------------------------------------------------------------------------------//
++// <editor-fold defaultstate="collapsed" desc="hdr">
++//
++//  Part of the ScoreAtlas patches to Audiveris, under the same license: GNU Affero General Public
++//  License v3 or later. See <http://www.gnu.org/licenses/>.
++//------------------------------------------------------------------------------------------------//
++// </editor-fold>
++package org.audiveris.omr.sheet.beam;
++
++import ij.process.ByteProcessor;
++
++import java.awt.Rectangle;
++import java.awt.geom.Line2D;
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * Class <code>BeamFitter</code> takes a second look at a spot that was refused as a beam.
++ * <p>
++ * Spots come from a morphological closing: short steep beams of a stack melt into one lump, and
++ * a head, a word or a hairpin that touches a beam makes its border wavy.
++ * Here, straight beams are fitted directly in the image: a line of the beam thickness that is black
++ * all along, and white just above and just below for most of its length.
++ */
++class BeamFitter
++{
++    //~ Static fields/initializers -----------------------------------------------------------------
++
++    /** Minimum share of the beam length that is white, on either border. */
++    private static final double MIN_WHITE = 0.55;
++
++    /** Minimum share of the beam length that is white, mean of the two borders. */
++    private static final double MIN_MEAN_WHITE = 0.7;
++
++    /** Maximum slope difference between beams of the same spot. */
++    private static final double MAX_SLOPE_GAP = 0.07;
++
++    /** Columns that may lack ink within a beam. */
++    private static final int MAX_HOLE = 2;
++
++    //~ Instance fields ----------------------------------------------------------------------------
++
++    private final Rectangle zone; // Spot box, with some margin
++
++    private final int[][] ink; // ink[x][y] = number of black pixels above y, in column x of zone
++
++    private final int height; // Beam thickness
++
++    private final int minWidth;
++
++    private final double maxSlope;
++
++    //~ Constructors -------------------------------------------------------------------------------
++
++    /**
++     * @param image    the image without staff lines
++     * @param box      bounds of the refused spot
++     * @param height   typical beam thickness
++     * @param minWidth minimum beam width
++     * @param maxSlope maximum absolute slope
++     */
++    BeamFitter (ByteProcessor image,
++                Rectangle box,
++                int height,
++                int minWidth,
++                double maxSlope)
++    {
++        this.height = height;
++        this.minWidth = minWidth;
++        this.maxSlope = Math.min(maxSlope, (double) box.height / minWidth);
++
++        final Rectangle grown = new Rectangle(box);
++        grown.grow(2, height + 4);
++        zone = grown.intersection(new Rectangle(0, 0, image.getWidth(), image.getHeight()));
++        ink = new int[zone.width][zone.height + 1];
++
++        for (int x = 0; x < zone.width; x++) {
++            for (int y = 0; y < zone.height; y++) {
++                final boolean black = image.get(zone.x + x, zone.y + y) == 0;
++                ink[x][y + 1] = ink[x][y] + (black ? 1 : 0);
++            }
++        }
++    }
++
++    //~ Methods ------------------------------------------------------------------------------------
++
++    /**
++     * Fit as many beams as possible.
++     *
++     * @return the beams found, best first
++     */
++    List<Fit> fit ()
++    {
++        final List<Fit> all = new ArrayList<>();
++        final double step = Math.max(0.005, Math.min(0.03, 1.5 / zone.width));
++        final int steps = (int) Math.floor(maxSlope / step);
++
++        for (int s = -steps; s <= steps; s++) {
++            for (int y = 0; y < zone.height; y++) {
++                final Fit fit = tryLine(s * step, y);
++
++                if (fit != null) {
++                    all.add(fit);
++                }
++            }
++        }
++
++        all.sort( (a,
++                   b) -> Double.compare(b.score, a.score));
++
++        final List<Fit> kept = new ArrayList<>();
++
++        for (Fit fit : all) {
++            if (kept.stream().allMatch(fit::suits)) {
++                kept.add(fit);
++            }
++        }
++
++        return kept;
++    }
++
++    /** Count the black pixels of column x between two rows, both included (none outside the zone). */
++    private int count (int x,
++                       int yTop,
++                       int yBottom)
++    {
++        final int top = Math.max(0, Math.min(zone.height, yTop));
++        final int bottom = Math.max(0, Math.min(zone.height, yBottom + 1));
++
++        return Math.max(0, ink[x][bottom] - ink[x][top]);
++    }
++
++    /**
++     * Try the line with provided slope that crosses the zone middle column at provided row.
++     *
++     * @return the longest beam on this line, or null
++     */
++    private Fit tryLine (double slope,
++                         int yMid)
++    {
++        final int half = Math.max(2, (height / 2) - 1);
++        final int out = (int) Math.rint(height / 2.0) + 2;
++        final int needed = 2 * half; // One pixel may lack
++        final double xMid = zone.width / 2.0;
++        int bestStart = -1;
++        int bestStop = -1;
++        int start = -1;
++        int last = -1; // Last column with enough ink
++
++        for (int x = 0; x < zone.width; x++) {
++            final int y = (int) Math.rint(yMid + (slope * (x - xMid)));
++
++            if (count(x, y - half, y + half) >= needed) {
++                if ((start == -1) || ((x - last) > (MAX_HOLE + 1))) {
++                    start = x;
++                }
++
++                last = x;
++
++                if ((last - start) > (bestStop - bestStart)) {
++                    bestStart = start;
++                    bestStop = last;
++                }
++            }
++        }
++
++        final int width = (bestStop - bestStart) + 1;
++
++        if ((bestStart == -1) || (width < minWidth)) {
++            return null;
++        }
++
++        int above = 0;
++        int below = 0;
++        int black = 0;
++
++        for (int x = bestStart; x <= bestStop; x++) {
++            final int y = (int) Math.rint(yMid + (slope * (x - xMid)));
++            above += (count(x, y - out - 1, y - out + 1) < 3) ? 1 : 0;
++            below += (count(x, y + out - 1, y + out + 1) < 3) ? 1 : 0;
++            black += count(x, y - half - 1, y + half + 1);
++        }
++
++        final double up = (double) above / width;
++        final double down = (double) below / width;
++
++        if ((Math.min(up, down) < MIN_WHITE) || (((up + down) / 2) < MIN_MEAN_WHITE)) {
++            return null;
++        }
++
++        final double core = (double) black / (width * ((2 * half) + 3));
++        final double y0 = zone.y + yMid + 0.5;
++
++        return new Fit(
++                new Line2D.Double(
++                        zone.x + bestStart,
++                        y0 + (slope * (bestStart - xMid)),
++                        zone.x + bestStop,
++                        y0 + (slope * (bestStop - xMid))),
++                core,
++                (up + down) / 2,
++                width * (up + down) * core,
++                height);
++    }
++
++    //~ Inner Classes ------------------------------------------------------------------------------
++
++    //-----//
++    // Fit //
++    //-----//
++    /**
++     * A beam found.
++     *
++     * @param median the middle line, from left to right
++     * @param core   share of ink inside
++     * @param white  share of white along the borders
++     * @param score  quality
++     * @param height beam thickness
++     */
++    record Fit(Line2D median, double core, double white, double score, int height)
++    {
++        private double slope ()
++        {
++            return (median.getY2() - median.getY1()) / (median.getX2() - median.getX1());
++        }
++
++        /** Can this beam and that one be two beams of a stack? (or be side by side) */
++        private boolean suits (Fit that)
++        {
++            final double left = Math.max(median.getX1(), that.median.getX1());
++            final double right = Math.min(median.getX2(), that.median.getX2());
++
++            if (left > right) {
++                return true;
++            }
++
++            final double x = (left + right) / 2;
++            final double y1 = median.getY1() + (slope() * (x - median.getX1()));
++            final double y2 = that.median.getY1() + (that.slope() * (x - that.median.getX1()));
++
++            return (Math.abs(slope() - that.slope()) <= MAX_SLOPE_GAP) //
++                    && (Math.abs(y2 - y1) >= (1.15 * height));
++        }
++    }
++}
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+index 7db0dd169..8f6c15e1b 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+@@ -294,6 +294,56 @@ public class BeamsBuilder
+         }
+     }
+ 
++    //----------//
++    // fitBeams //
++    //----------//
++    /**
++     * Take a second look at a refused spot, which may contain beams stuck together or touched by
++     * something else.
++     *
++     * @param glyph the refused spot
++     * @return true if at least one beam was found
++     */
++    private boolean fitBeams (Glyph glyph)
++    {
++        final int minWidth = sheet.getScale().toPixels(constants.minFittedWidth);
++
++        if (glyph.getWidth() < minWidth) {
++            return false;
++        }
++
++        boolean found = false;
++        final int height = (int) Math.rint(stdParams.typicalHeight);
++        final BeamFitter fitter = new BeamFitter(
++                pixelFilter,
++                glyph.getBounds(),
++                height,
++                minWidth,
++                params.maxBeamSlope);
++
++        for (BeamFitter.Fit fit : fitter.fit()) {
++            final double width = fit.median().getX2() - fit.median().getX1() + 1;
++            final Impacts impacts = new Impacts(
++                    (width - stdParams.minBeamWidthLow) / (stdParams.minBeamWidthHigh
++                            - stdParams.minBeamWidthLow),
++                    1,
++                    1,
++                    fit.core(),
++                    fit.white(),
++                    fit.white());
++
++            if ((impacts.getGrade() >= BeamInter.getMinGrade()) //
++                    && !overlap(new BeamItem(fit.median(), height))) {
++                final BeamInter beam = new BeamInter(impacts, fit.median(), height);
++                registerBeam(beam);
++                rawSystemBeams.add(beam);
++                found = true;
++            }
++        }
++
++        return found;
++    }
++
+     //------------//
+     // buildHooks //
+     //------------//
+@@ -718,6 +768,8 @@ public class BeamsBuilder
+      */
+     private void createBeams ()
+     {
++        final List<Glyph> refused = new ArrayList<>();
++
+         for (Glyph glyph : sortedBeamSpots) {
+             // First attempt with standard height
+             String failure = checkBeamGlyph(glyph, false, stdParams, null);
+@@ -727,10 +779,23 @@ public class BeamsBuilder
+                 failure = checkBeamGlyph(glyph, false, smallParams, null);
+             }
+ 
++            if (failure != null) {
++                refused.add(glyph);
++            }
++
+             if ((failure != null) && glyph.isVip()) {
+                 logger.info("VIP beam#{} {}", glyph.getId(), failure);
+             }
+         }
++
++        // Last attempt, directly in the image
++        rawSystemBeams = sig.inters(AbstractBeamInter.class);
++
++        for (Glyph glyph : refused) {
++            if (fitBeams(glyph)) {
++                assignedSpots.add(glyph);
++            }
++        }
+     }
+ 
+     //-----------------------//
+@@ -1724,6 +1789,10 @@ public class BeamsBuilder
+                 0.15,
+                 "Vertical belt margin checked around beam");
+ 
++        private final Scale.Fraction minFittedWidth = new Scale.Fraction(
++                1.4,
++                "Minimum width for a beam fitted in a refused spot");
++
+         private final Constant.Double maxBeamSlope = new Constant.Double(
+                 "tangent",
+                 1.0,
+diff --git a/app/src/main/java/org/audiveris/omr/sig/SigReducer.java b/app/src/main/java/org/audiveris/omr/sig/SigReducer.java
+index db2afc080..6126b2fec 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/SigReducer.java
++++ b/app/src/main/java/org/audiveris/omr/sig/SigReducer.java
+@@ -48,6 +48,7 @@ import org.audiveris.omr.sig.inter.BeamHookInter;
+ import org.audiveris.omr.sig.inter.BeamInter;
+ import org.audiveris.omr.sig.inter.EnsembleHelper;
+ import org.audiveris.omr.sig.inter.FretInter;
++import org.audiveris.omr.sig.inter.ClefInter;
+ import org.audiveris.omr.sig.inter.HeadChordInter;
+ import org.audiveris.omr.sig.inter.HeadInter;
+ import org.audiveris.omr.sig.inter.Inter;
+@@ -452,6 +453,22 @@ public class SigReducer
+     {
+         logger.debug("S#{} checkAbnormals", system.getId());
+ 
++        // A beam that lost the stem at one end can keep its other notes
++        for (Inter inter : sig.inters(BeamInter.class)) {
++            final BeamInter beam = (BeamInter) inter;
++
++            if (beam.checkAbnormal()) {
++                for (BeamPortion portion : new BeamPortion[] { BeamPortion.LEFT,
++                        BeamPortion.RIGHT }) {
++                    if (beam.getStemOn(portion) == null) {
++                        beam.shortenToStem(portion);
++                    }
++                }
++
++                beam.checkAbnormal();
++            }
++        }
++
+         final Set<Inter> toRemove = sig.vertexSet().stream() //
+                 .filter(inter -> inter.isAbnormal()) //
+                 .filter(inter -> !inter.canStayAbnormal()) //
+@@ -688,7 +705,7 @@ public class SigReducer
+             final BeamInter beam = (BeamInter) inter;
+ 
+             for (BeamPortion portion : new BeamPortion[] { BeamPortion.LEFT, BeamPortion.RIGHT }) {
+-                if (beam.getStemOn(portion) == null) {
++                if ((beam.getStemOn(portion) == null) && !beam.shortenToStem(portion)) {
+                     if (beam.isVip()) {
+                         logger.info("VIP deleting {} lacking stem on {}", beam, portion);
+                     }
+@@ -2189,6 +2206,13 @@ public class SigReducer
+     {
+         final Class<?> oneClass = left.getClass();
+ 
++        // A clef change may touch the beam or the stem next to it.
++        // (what is really inside a frozen clef has already been removed by ClefFinder)
++        if ((left instanceof ClefInter) && left.isFrozen() //
++                && ((right instanceof AbstractBeamInter) || (right instanceof StemInter))) {
++            return true;
++        }
++
+         if (right instanceof AbstractBeamInter) {
+             for (Class<?> classe : beamCompClasses) {
+                 if (classe.isAssignableFrom(oneClass)) {
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/AbstractBeamInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/AbstractBeamInter.java
+index 0c6044306..4c98d6d3a 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/AbstractBeamInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/AbstractBeamInter.java
+@@ -911,6 +911,49 @@ public abstract class AbstractBeamInter
+         super.remove(extensive);
+     }
+ 
++    //---------------//
++    // shortenToStem //
++    //---------------//
++    /**
++     * Shorten this beam, which has no stem at one end, to its outermost stem on this side.
++     * <p>
++     * Something printed against the end of a beam makes the beam look too long, and one stem may
++     * have been missed: the other notes still have their beam.
++     *
++     * @param portion the side without stem, LEFT or RIGHT
++     * @return true if done, false when there are not two separate stems left
++     */
++    public boolean shortenToStem (BeamPortion portion)
++    {
++        final boolean isLeft = portion == BeamPortion.LEFT;
++        BeamStemRelation outermost = null;
++        double xMin = Double.MAX_VALUE;
++        double xMax = -Double.MAX_VALUE;
++
++        for (Relation rel : sig.getRelations(this, BeamStemRelation.class)) {
++            final double x = sig.getOppositeInter(this, rel).getCenter2D().getX();
++
++            if (isLeft ? (x < xMin) : (x > xMax)) {
++                outermost = (BeamStemRelation) rel;
++            }
++
++            xMin = Math.min(xMin, x);
++            xMax = Math.max(xMax, x);
++        }
++
++        if ((outermost == null) || ((xMax - xMin) < sig.getSystem().getSheet().getScale()
++                .getInterline())) {
++            return false;
++        }
++
++        final Point2D end = LineUtil.intersectionAtX(median, isLeft ? xMin : xMax);
++        median.setLine(isLeft ? end : median.getP1(), isLeft ? median.getP2() : end);
++        computeArea();
++        outermost.setBeamPortion(portion);
++
++        return true;
++    }
++
+     //-------------//
+     // searchLinks //
+     //-------------//
