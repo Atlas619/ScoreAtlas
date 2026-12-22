@@ -43,6 +43,22 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('a file handed over by the app opens', ok === true);
   check('no Testing settings unless the Xcode build turns them on', await page.evaluate(() => document.getElementById('testGroup').hidden && typeof window.scoreAtlasTester === 'function' && !window.pageTurner.tester.on));
   check('the help hides website-only instructions', await page.evaluate(() => getComputedStyle(document.querySelector('#helpPanel details.web-only')).display === 'none' && getComputedStyle(document.querySelector('#helpPanel li.app-only')).display !== 'none'));
+  // ScoreAtlasDev's own updates (DevUpdate in SceneDelegate.swift tells the page; the page says when to start again with one)
+  const uses = () => page.evaluate(() => window.__native.filter((m) => m.dev === 'use').length);
+  const tell = (st) => page.evaluate((st) => window.scoreAtlasDev({ checking: false, running: null, builtIn: 58, problem: null, next: null, failed: 0, ...st }), st);
+  const one = { number: 1, date: 'December 22', notes: ['Badly read bars are learned.', 'Second note'] };
+  check('no updates part unless the app speaks of them', await page.evaluate(() => document.getElementById('devGroup').hidden));
+  await tell({ checking: true });
+  check('it says what runs', /what Xcode built in \(web app 58\)\. Looking for updates/.test(await page.textContent('#devStatus')));
+  await page.mouse.click(600, 780);
+  await tell({ next: one });
+  check('an update that arrives after a touch waits', (await uses()) === 0 && /Update 1 of December 22 is ready/.test(await page.textContent('#devStatus')) && (await page.$$('#devNotes li')).length === 2);
+  await page.evaluate(() => document.getElementById('devUse').click());
+  check('... and is used when asked', (await uses()) === 1);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  check('... or when the app comes back', (await uses()) === 2);
+  await tell({ running: one });
+  check('nothing to use when it runs the newest', (await uses()) === 2 && /runs update 1 of December 22\. It is the newest/.test(await page.textContent('#devStatus')) && await page.evaluate(() => document.getElementById('devUse').hidden));
   // the heavier parts load too
   await page.evaluate(async () => { await import('./pitch.js'); await import('./pages.js'); await import('./vendor/pdf-lib/pdf-lib.esm.min.js'); });
   check('no file is missing', missing.length === 0, missing.join(' | '));

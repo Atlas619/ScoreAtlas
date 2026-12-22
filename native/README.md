@@ -78,6 +78,12 @@ pieces over: **Settings → Save a backup** in one app, then **Library → Add m
 you open a PDF from another app, both apps are offered. Run builds aren't speed-optimized like App Store builds, so
 note listening (Transkun) can be slower in ScoreAtlasDev.
 
+**It brings itself up to date** (ScoreAtlasDev only, from the build that has this on): when you open it or come back to it,
+it looks for a newer version from Claude, downloads what changed and starts with it, unless you have already touched the
+screen; then the next start uses it. A line at the bottom says what changed, and Settings → Testing lists it, with **Check
+for updates** and **Use the update now**. So a test build needs Xcode only when the Swift part of the app changes (Claude says
+so). If an update doesn't start, open the app once more: it then runs what Xcode built in. Pulling and pressing Run still works.
+
 **Test sessions are saved as you play and sent in the background** (ScoreAtlasDev only): every minute of a Follow is
 saved on the iPad, so a session isn't lost if the app closes, the iPad runs out of battery or the app is stopped by
 the system; what was saved is sent the next time the app opens. After Stop, the session is handed to the iPad itself,
@@ -94,6 +100,10 @@ the app away in the app switcher pauses the sending until you open it again; tha
    a few friends try it before you submit it for review.
 
 ## For Claude: updating the app
+
+**ScoreAtlasDev alone:** `cd native && npm run build`, commit, `node tools/dev_release.mjs "what changed, in plain words" ["more"]`
+(branch `dev-build`: `dev.json` and the files by SHA-256; the web app, the website and the App Store app don't look there). Then
+tell the owner what changed. `DevUpdate` in `SceneDelegate.swift` does the rest; its rules are in the comment above it.
 
 The web app is the source; this folder only wraps it. After changing the web app:
 

@@ -1,6 +1,9 @@
 import UIKit
 import WebKit
 import Capacitor
+#if DEBUG
+import CryptoKit
+#endif
 
 // ScoreAtlas's one screen: the web app (in public/) in Capacitor's web view, plus what only the app itself can do:
 // open files sent to ScoreAtlas (Files, AirDrop, Mail), and keep the screen on while the music is up.
@@ -12,6 +15,11 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
         super.capacitorDidLoad()
         // messages from the web app: { ready: true } once it can open files, { keepAwake: Bool }
         bridge?.webView?.configuration.userContentController.add(self, name: "scoreAtlas")
+        #if DEBUG
+        dev?.tell = { [weak self] status in
+            self?.bridge?.webView?.evaluateJavaScript("window.scoreAtlasDev && window.scoreAtlasDev(\(status))", completionHandler: nil)
+        }
+        #endif
         UIApplication.shared.isIdleTimerDisabled = true // the screen stays on (the web app can change this in Settings)
     }
 
@@ -29,10 +37,31 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
             // store's app ID and never does; a Run build still under the store's ID doesn't either.
             if Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true {
                 bridge?.webView?.evaluateJavaScript("window.scoreAtlasTester && window.scoreAtlasTester(true)", completionHandler: nil)
+                dev?.started()
+                dev?.check()
             }
             #endif
         }
+        #if DEBUG
+        if body["dev"] as? String == "check" { dev?.check(asked: true) }
+        if body["dev"] as? String == "use", let folder = dev?.folder() { // the page asks for this only while nothing is being followed
+            pageReady = false
+            setServerBasePath(path: folder.path)
+        }
+        #endif
     }
+
+    #if DEBUG
+    private lazy var dev: DevUpdate? = Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true ? DevUpdate() : nil
+
+    override func instanceDescriptor() -> InstanceDescriptor {
+        let descriptor = super.instanceDescriptor()
+        if let folder = dev?.folder() { descriptor.appLocation = folder }
+        return descriptor
+    }
+
+    func cameBack() { if pageReady { dev?.check() } }
+    #endif
 
     // A file sent to ScoreAtlas: copied where the web view may read it, then handed to the web app
     func open(_ url: URL) {
@@ -56,6 +85,106 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
     }
 }
 
+#if DEBUG
+// ScoreAtlasDev brings its web part (everything but the Swift code) up to date by itself, so a test build needs no Xcode.
+// tools/dev_release.mjs puts a build on the repository's dev-build branch: dev.json (its number, sw.js's cache version, what
+// changed, every file's SHA-256) and the files, each named by its SHA-256. Only what differs is downloaded and every file is
+// checked; the build is used from the next start or when the page asks. A build that never got its page ready is not used
+// again until another one is there or the owner taps "Check for updates": the app then runs what Xcode built in. What Xcode
+// built in is also used once its cache version is higher. Not in the App Store app: this is only in Run builds.
+@MainActor final class DevUpdate {
+    struct Build: Codable { let number: Int, cache: Int; let date: String; let notes: [String]; let files: [String: String] }
+    var tell: (String) -> Void = { _ in }
+    private let feed: URL, builtIn: URL, home: URL, keep: UserDefaults
+    private var running: Build?, busy = false, lastCheck = Date.distantPast
+
+    init(feed: URL = URL(string: "https://raw.githubusercontent.com/GodIsGood-code/ScoreAtlas/dev-build/")!,
+         builtIn: URL = Bundle.main.resourceURL!.appendingPathComponent("public", isDirectory: true),
+         home: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("DevUpdate", isDirectory: true),
+         keep: UserDefaults = .standard) {
+        self.feed = feed; self.builtIn = builtIn; self.home = home; self.keep = keep
+    }
+
+    // The folder to run from now on (nil: what Xcode built in)
+    func folder() -> URL? {
+        running = nil
+        guard let next = kept(), next.cache >= builtInCache, !neverStarted(next) else { return nil }
+        running = next
+        keep.set(next.number, forKey: "devTried")
+        return place(next)
+    }
+
+    func started() { if let running { keep.set(running.number, forKey: "devStarted") } }
+
+    // Looks for a newer build and downloads it. asked: the owner tapped the button (also gives a build that didn't start another try)
+    func check(asked: Bool = false) {
+        if asked { keep.removeObject(forKey: "devTried") }
+        guard !busy, asked || Date().timeIntervalSince(lastCheck) > 600 else { return report() }
+        busy = true; lastCheck = Date(); report()
+        Task {
+            var problem: String?
+            do { try await fetchNewest() } catch { problem = error.localizedDescription }
+            busy = false
+            report(problem)
+        }
+    }
+
+    private func fetchNewest() async throws {
+        let data = try await get("dev.json"), next = try JSONDecoder().decode(Build.self, from: data)
+        guard next.number > (kept()?.number ?? 0), next.cache >= builtInCache else { return }
+        let files = FileManager.default, making = home.appendingPathComponent("making", isDirectory: true)
+        let from = kept().map(place) ?? builtIn
+        try? files.removeItem(at: making)
+        for (path, sum) in next.files {
+            guard !path.hasPrefix("/"), !path.split(separator: "/").contains("..") else { throw Problem(text: "a file name in the update isn't allowed: \(path)") }
+            let to = making.appendingPathComponent(path)
+            try files.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if let old = try? Data(contentsOf: from.appendingPathComponent(path)), Self.sum(old) == sum { try old.write(to: to); continue }
+            let new = try await get("f/\(sum)")
+            guard Self.sum(new) == sum else { throw Problem(text: "\(path) didn't arrive whole") }
+            try new.write(to: to)
+        }
+        guard next.files["index.html"] != nil else { throw Problem(text: "the update has no index.html") }
+        try data.write(to: making.appendingPathComponent("dev.json"))
+        try files.moveItem(at: making, to: place(next))
+        for name in try files.contentsOfDirectory(atPath: home.path) where name != String(next.number) && name != running.map({ String($0.number) }) {
+            try? files.removeItem(at: home.appendingPathComponent(name))
+        }
+    }
+
+    private func place(_ build: Build) -> URL { home.appendingPathComponent(String(build.number), isDirectory: true) }
+    private func neverStarted(_ build: Build) -> Bool { keep.integer(forKey: "devTried") == build.number && keep.integer(forKey: "devStarted") != build.number }
+    private func kept() -> Build? {
+        ((try? FileManager.default.contentsOfDirectory(atPath: home.path)) ?? []).compactMap(Int.init).max().flatMap { number in
+            (try? Data(contentsOf: home.appendingPathComponent("\(number)/dev.json"))).flatMap { try? JSONDecoder().decode(Build.self, from: $0) }
+        }
+    }
+    private lazy var builtInCache: Int = {
+        let data = try? Data(contentsOf: builtIn.appendingPathComponent("build.json"))
+        return data.flatMap { try? JSONDecoder().decode([String: Int].self, from: $0) }?["cache"] ?? 0
+    }()
+
+    private func get(_ path: String) async throws -> Data {
+        var request = URLRequest(url: feed.appendingPathComponent(path))
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let (data, answer) = try await URLSession.shared.data(for: request)
+        guard (answer as? HTTPURLResponse)?.statusCode == 200 else { throw Problem(text: "GitHub didn't give \(path)") }
+        return data
+    }
+    private static func sum(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+    struct Problem: LocalizedError { let text: String; var errorDescription: String? { text } }
+
+    // For the page (Settings → Testing): what runs, what is ready, what went wrong
+    private func report(_ problem: String? = nil) {
+        func about(_ build: Build?) -> Any { build.map { ["number": $0.number, "date": $0.date, "notes": $0.notes] as [String: Any] } ?? NSNull() }
+        let newest = kept(), ready = newest.map { $0.number > (running?.number ?? 0) && $0.cache >= builtInCache } == true
+        let status: [String: Any] = ["checking": busy, "running": about(running), "builtIn": builtInCache, "problem": problem as Any? ?? NSNull(),
+                                     "next": about(ready && !neverStarted(newest!) ? newest : nil), "failed": ready && neverStarted(newest!) ? newest!.number : 0]
+        if let data = try? JSONSerialization.data(withJSONObject: status), let text = String(data: data, encoding: .utf8) { tell(text) }
+    }
+}
+#endif
+
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private let screen = ScoreAtlasViewController()
@@ -71,6 +200,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // opened by tapping a file (ScoreAtlas wasn't running yet)
         for context in connectionOptions.urlContexts where context.url.isFileURL { screen.open(context.url) }
     }
+
+    #if DEBUG
+    func sceneWillEnterForeground(_ scene: UIScene) { screen.cameBack() }
+    #endif
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         for context in URLContexts where context.url.isFileURL { screen.open(context.url) }

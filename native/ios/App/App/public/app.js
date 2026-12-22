@@ -2131,6 +2131,35 @@ window.scoreAtlasTester = (on = true) => {
   showTestSettings();
   sendTestsSoon(3000);
 };
+// ScoreAtlasDev brings its web part up to date by itself (DevUpdate in native/ios/App/App/SceneDelegate.swift, tools/dev_release.mjs):
+// the app downloads a newer build and says so here; the page starts again with it only while nothing is followed or taught and nobody
+// has touched the screen since the app was opened or came back, or when asked in Settings → Testing. Otherwise the next start uses it.
+let dev = null, touched = false;
+window.scoreAtlasDev = (st) => {
+  if (!dev) {
+    window.addEventListener("pointerdown", () => { touched = true; }, true);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { touched = false; useDevUpdate(); } });
+    $("devCheck").addEventListener("click", () => native({ dev: "check" }));
+    $("devUse").addEventListener("click", () => useDevUpdate(true));
+    $("devGroup").hidden = false;
+    let seen = null;
+    try { seen = localStorage.getItem("pt-dev-build"); localStorage.setItem("pt-dev-build", String(st.running ? st.running.number : 0)); } catch {}
+    if (st.running && seen !== String(st.running.number)) toast(`ScoreAtlasDev updated itself (update ${st.running.number}): ${st.running.notes[0]}`, 7000);
+  }
+  dev = st;
+  const name = (b) => `update ${b.number} of ${b.date}`;
+  $("devStatus").textContent = [
+    st.running ? `This copy runs ${name(st.running)}.` : `This copy runs what Xcode built in (web app ${st.builtIn}).`,
+    st.checking ? "Looking for updates…" : st.problem ? `Couldn't look for updates: ${st.problem}.` : st.next ? `${name(st.next)} is ready; the next start uses it.`.replace("u", "U")
+      : st.failed ? `Update ${st.failed} didn't start here, so it isn't used. Tell Claude.` : "It is the newest.",
+  ].join(" ");
+  $("devNotes").replaceChildren(...((st.next || st.running || { notes: [] }).notes).map((n) => { const li = document.createElement("li"); li.textContent = n; return li; }));
+  $("devUse").hidden = !st.next;
+  useDevUpdate();
+};
+function useDevUpdate(asked = false) {
+  if (dev && dev.next && mode === "idle" && !replay && (asked || !touched)) native({ dev: "use" });
+}
 function sendTestsSoon(ms) {
   setTimeout(() => { if (testerOn && tester && settings.testSend !== false && mode === "idle") tester.send(); }, ms);
 }
@@ -2175,7 +2204,7 @@ function startTape() {
   const sec = scoreSectionOf();
   const version = (($("aboutText").textContent || "").match(/version ([\d.]+ \(build \d+\))/) || [])[1] || "";
   tape = new SessionTape({
-    piece: fileName.textContent, key: state.key, pages: state.count, startPage: state.page, version, native: NATIVE,
+    piece: fileName.textContent, key: state.key, pages: state.count, startPage: state.page, version: dev && dev.running ? `${version}, update ${dev.running.number}` : version, native: NATIVE,
     userAgent: navigator.userAgent, screen: { w: innerWidth, h: innerHeight }, settings: { ...settings }, hands,
     view: { twoUp: isTwoUp(), halfTurns: view.halfTurns, crop: view.crop },
     sheetMusic: sec ? { measures: sec.measures, pages: sec.pages, options: sec.options || null, readByApp: !!sec.readByApp, readerVersion: sec.readerVersion ?? null, source: sec.source ?? null, tempoScale: sec.tempoScale || 1, taughtAt: sec.taughtAt || 0, order: sec.order ? Array.from(sec.order) : null } : null,
