@@ -2,7 +2,8 @@
 
 What was built, measured, shipped and dropped, newest first, moved out of `CLAUDE.md` word for word on 2026-12-22. Search
 it before testing an idea ("Look up what you've already tried first"). Nothing here is a current instruction: the rules
-and the current state are in `CLAUDE.md`. Scratchpad paths are the lab's (copies on Drive, folder "Lab (Claude)").
+and the current state are in `CLAUDE.md`. Scratchpad paths are the lab's (in the private repository `scoreatlas-lab`; what older
+entries call Drive's folder "Lab (Claude)" is there too since 2026-12-22, partly in its `archive/`).
 Bar figures of the "one follower" experiments (shadow, TH, THP, HYB, HYBB) from before 2026-12-21 evening are flattered:
 see the correction under the following roadmap.
 
