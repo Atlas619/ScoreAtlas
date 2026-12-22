@@ -505,10 +505,11 @@ export function keepHand(score, hand) {
 
 // Which parts the pianist probably plays, and which are tiny bits a reader like Audiveris split off by mistake.
 // mine: the piano parts (named so, or written on two or more staves) if they hold at least half the notes, else null
-// (keep everything); fragments: other parts with only a handful of notes.
+// (keep everything); fragments: other parts with only a handful of notes; split: those of mine that are one staff of a line
+// whose brace was missed.
 export function suggestParts(parts) {
   const piano = parts.map((p, i) => (/piano|pno|klavier|keyboard|accomp|\bpf\b/i.test(p.name || "") || p.staves >= 2 ? i : -1)).filter((i) => i >= 0);
-  if (parts.some((p) => p.notes === undefined)) return { mine: piano.length ? piano : null, fragments: [] }; // no counts kept
+  if (parts.some((p) => p.notes === undefined)) return { mine: piano.length ? piano : null, fragments: [], split: [] }; // no counts kept
   const total = parts.reduce((n, p) => n + p.notes, 0);
   const pianoNotes = piano.reduce((n, i) => n + (parts[i].notes || 0), 0);
   let mine = piano.length && pianoNotes >= 0.5 * total ? piano : null;
@@ -544,7 +545,7 @@ export function suggestParts(parts) {
   }
   const small = Math.max(12, 0.03 * total);
   const fragments = parts.map((p, i) => (!piano.includes(i) && !(mine || []).includes(i) && (p.notes || 0) < small ? i : -1)).filter((i) => i >= 0);
-  return { mine, fragments };
+  return { mine, fragments, split: (mine || []).filter((i) => !solo.length && !piano.includes(i)) };
 }
 
 // The bar number a measure carries (repeated or unnumbered measures take the last number seen)

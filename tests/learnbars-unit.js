@@ -33,6 +33,7 @@ ok([4, 5, 8].every((i) => set(fixed.measures[i]) === set(T.measures[i])), "with 
 ok([4, 5, 8].every((i) => fixed.measures[i].notes.every((n) => T.measures[i].notes.some((x) => x.midi === n.midi && Math.abs(x.start - n.start) < 0.01))), "at their places in the bar");
 ok(fixed.measures[3] === R.measures[3] && R.measures[4].notes.length === 2, "other bars and the reading itself left alone");
 ok(applyBars(R, []) === R && applyBars(R, null) === R, "nothing learned: the same score");
+ok(applyBars({ ...R, measures: R.measures.map((m, i) => (i === 8 ? { ...m, quarters: 0 } : m)) }, fixes).measures[8].quarters === 4, "a bar read without any length gets one with its notes");
 const rests = new Uint8Array(12); rests[8] = 1;
 ok(!barFixes(R, three, rests).some((f) => f.measure === 8), "a bar printed as a rest is never learned");
 ok(barFixes(T, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k)), T)).length === 0, "bars read right stay as they are, also when the follower lost its place there");
@@ -41,6 +42,11 @@ ok(!barFixes(R, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { stop: 9 }))
   let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const junk = () => (i) => (i === 4 || i === 5 ? Array.from({ length: 9 }, (_, k) => ({ midi: 40 + Math.floor(rnd() * 45), start: (k * 4) / 9 })) : T.measures[i].notes);
   ok(!barFixes(R, learn([0, 1, 2, 3, 4].map((k) => play(1, 10, 100 * k, { notes: junk() })))).some((f) => f.measure === 4 || f.measure === 5), "different notes every time: not learned");
+}
+{ // the right hand practiced alone where the left hand has far more notes: the left hand stays (found by a review, 2026-12-22)
+  const M = { measures: T.measures.map((m, i) => (i === 4 || i === 5 ? { ...m, notes: [...m.notes.filter((n) => n.staff === 1), ...Array.from({ length: 8 }, (_, k) => ({ midi: 30 + ((i * 7 + k * 5) % 26), start: k / 2, length: 0.5, measure: i, part: 0, staff: 2 }))] } : m)) };
+  const alone = [0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { lost: () => false, notes: (i) => M.measures[i].notes.filter((n) => n.staff === 1) }));
+  ok(barFixes(M, learn(alone, M)).length === 0, "one hand practiced alone: the other hand's notes stay");
 }
 { // a skip: bars 5-7 left out by the pianist, straight from bar 4 to bar 8
   const skip = [0, 1, 2, 3].map((k) => { const a = play(1, 3, 100 * k), b = play(7, 7, 100 * k + 6); const c = play(9, 10, 100 * k + 8); return { notes: [...a.notes, ...b.notes, ...c.notes], spans: [...a.spans, ...b.spans, ...c.spans] }; });

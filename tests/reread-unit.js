@@ -1,6 +1,6 @@
 // Reading pieces again with today's reader (1.1): which pieces, the daily budget, and never a worse reading.
 // node tests/reread-unit.js
-import { rereadReason, isCleaner, readingSize, clearlyWorse, mapParts, sameBars, withinBudget, spend, due, REREAD } from "../engine/reread.js";
+import { rereadReason, isCleaner, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars, withinBudget, spend, due, REREAD } from "../engine/reread.js";
 
 let pass = 0, fail = 0;
 const check = (name, ok) => { if (ok) pass++; else { fail++; console.log("FAIL", name); } };
@@ -40,6 +40,15 @@ check("nothing read: worse", clearlyWorse(base, { bars: 0, pages: 0, notes: 0 })
 // the parts the pianist chose, found by name
 const oldList = [{ name: "Voice" }, { name: "Piano" }], newList = [{ name: "Voice" }, { name: "Voice 2" }, { name: "Piano" }];
 check("parts mapped by name", JSON.stringify(mapParts([1], oldList, newList)) === "[2]");
+{ // a piano with one brace missed (parts 1 and 2: a line of its own, played where the piano has nothing) and a singer's few notes
+  const P = [{ name: "Piano", staves: 2, notes: 900, bars: 90, along: [90, 0, 0, 40] }, { name: "", staves: 1, notes: 40, bars: 5, along: [0, 5, 5, 0] }, { name: "", staves: 1, notes: 30, bars: 5, along: [0, 5, 5, 0] }, { name: "Voice", staves: 1, notes: 200, bars: 40, along: [40, 0, 0, 40] }];
+  const c = (p, before = false) => JSON.stringify(choiceOfParts(p, P, before));
+  check("parts: the app's own suggestion, in any order", c([0, 1, 2]) === undefined && c([2, 0, 1]) === undefined);
+  check("parts: what the app suggested before reader 14", c([0], true) === undefined && c([0]) === "[0]");
+  check("parts: every part ticked stays every part", c(null) === "null" && c([0, 1, 2, 3], true) === "null");
+  check("parts: the pianist's own choice", c([0, 3], true) === "[0,3]");
+  check("parts: all of them suggested and kept", choiceOfParts(null, [P[0]], false) === undefined);
+}
 check("parts not found: null", mapParts([1], oldList, [{ name: "Pno." }]) === null);
 check("default choice: null", mapParts(null, oldList, newList) === null);
 

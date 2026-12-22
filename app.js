@@ -33,7 +33,7 @@ import { clefUnits, addClefEvidence, clefFixes, applyClefs, HeardNotes, barSpans
 import { addBarEvidence, barFixes, applyBars, sameBarNotes } from "./engine/learnbars.js";
 import { FeatureExtractor, SETTINGS as FX_SETTINGS } from "./engine/features.js";
 import { Pager } from "./pager.js";
-import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
+import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
 import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
 import { Tester } from "./tester.js";
@@ -1526,8 +1526,10 @@ async function learnClefs(log, heard, sec, key) {
     const hadBars = new Set(((now.options && now.options.bars) || []).map((b) => b.measure)), newBars = bars.filter((b) => !hadBars.has(b.measure));
     const had = new Set(old.map((f) => `${f.measure}|${f.staff}`)), fresh = stretches.filter((s) => { for (let m = s.from; m <= s.to; m++) if (!had.has(`${m}|${s.staff}`)) return true; return false; });
     await addScore(now.scoreFile, now.name, { ...now.options, clefs: fixes.length ? fixes : null, bars: bars.length ? bars : null, quiet: true, keepLearned: true, readByApp: now.readByApp });
-    if (fresh.length) toast(`Found ${plural(fresh.length, "place")} where the reader missed a clef, from the notes you played (bar ${fresh.slice(0, 4).map((s) => (s.from === s.to ? barName(sec, s.from) : `${barName(sec, s.from)}–${barName(sec, s.to)}`)).join(", ")}${fresh.length > 4 ? "…" : ""}). They're read right from now on.`, 6000);
-    else if (newBars.length) toast(`Learned ${plural(newBars.length, "bar")} the reader got wrong, from the notes you played (bar ${newBars.slice(0, 5).map((b) => barName(sec, b.measure)).join(", ")}${newBars.length > 5 ? "…" : ""}). Following uses what you play there.`, 6000);
+    const said = [];
+    if (fresh.length) said.push(`Found ${plural(fresh.length, "place")} where the reader missed a clef, from the notes you played (bar ${fresh.slice(0, 4).map((s) => (s.from === s.to ? barName(sec, s.from) : `${barName(sec, s.from)}–${barName(sec, s.to)}`)).join(", ")}${fresh.length > 4 ? "…" : ""}). They're read right from now on.`);
+    if (newBars.length) said.push(`Learned ${plural(newBars.length, "bar")} the reader got wrong, from the notes you played (bar ${newBars.slice(0, 5).map((b) => barName(sec, b.measure)).join(", ")}${newBars.length > 5 ? "…" : ""}). Following uses what you play there.`);
+    if (said.length) toast(said.join(" "), 6000);
   });
 }
 // The sheet music made again from what was learned (its tempo, its clefs): one at a time, when the look back over the
@@ -1655,7 +1657,7 @@ async function tryOtherTempos(log, sec, key, page, mine, own = null) {
   let score;
   try {
     const o = sec.options || {};
-    score = scoreAsFollowed(sec);
+    score = applyBars(scoreAsFollowed(sec), o.bars);
     score = o.pageStarts && o.pageStarts.length ? withPageStarts(score, o.pageStarts, o.firstPage || 1) : shiftPages(score, o.firstPage || 1);
   } catch { return; }
   // the session's last minutes (copies: the worker gets them for itself)
@@ -2604,12 +2606,13 @@ async function addScore(bytes, name, options = {}) {
     // ticked parts' staves, in score order. From another edition: all of them when the staves match, or the top pair
     // of a four-staff line (a two-piano score puts the soloist on top).
     const keptIdx = options.parts && options.parts.length ? options.parts : full.parts.map((_, i) => i);
-    const keptStaves = keptIdx.reduce((n, i) => n + ((full.parts[i] && full.parts[i].staves) || 1), 0);
+    const { split } = suggestParts(full.parts), pianos = keptIdx.filter((i) => !split.includes(i)); // (a missed brace's two one-staff parts are the same two staves)
+    const keptStaves = (pianos.length ? pianos : keptIdx).reduce((n, i) => n + ((full.parts[i] && full.parts[i].staves) || 1), 0);
     const allStaves = full.parts.reduce((n, p) => n + (p.staves || 1), 0);
     const partNotes = full.parts.map(() => 0);
     for (const m of full.measures) for (const nt of m.notes) if (partNotes[nt.part] !== undefined) partNotes[nt.part]++;
     const noteSum = partNotes.reduce((a, b) => a + b, 0) || 1;
-    const keptOnTop = keptIdx.length === 1 && partNotes.slice(0, keptIdx[0]).every((c) => c < 0.02 * noteSum);
+    const keptOnTop = pianos.length === 1 && partNotes.slice(0, pianos[0]).every((c) => c < 0.02 * noteSum);
     const pianistStaves = (count) => {
       if (!byBars && count === allStaves) {
         const out = [];
@@ -4416,19 +4419,14 @@ async function applyReread(key) {
   let fresh;
   try { fresh = readScore(r.bytes); } catch { await forgetLesson(`${key}|reread`); noteReread(key, { result: "kept", why: "the new reading couldn't be used" }); return; }
   const opts = sec.options || {};
-  // (parts the app had chosen itself are simply chosen again; only a choice the pianist made is kept, or worth a word.
-  // Up to reader 13 the app left out the one-staff parts of a line whose brace was missed)
-  let chosenByApp = true;
-  try {
-    const mine = suggestParts(sec.partList).mine, was = JSON.stringify(opts.parts);
-    chosenByApp = !opts.parts || !sec.partList || JSON.stringify(mine) === was || (sec.readerVersion < 14 && JSON.stringify(mine && mine.filter((i) => sec.partList[i].staves >= 2)) === was);
-  } catch {}
-  const parts = chosenByApp ? null : mapParts(opts.parts, sec.partList, fresh.parts);
-  const partsLost = !!(opts.parts && !parts && !chosenByApp);
+  // (parts the app had chosen itself are simply chosen again; only a choice the pianist made is kept, or worth a word)
+  const chose = choiceOfParts(opts.parts, sec.partList, !(sec.readerVersion >= 14));
+  const parts = chose ? mapParts(chose, sec.partList, fresh.parts) || undefined : chose; // (undefined: chosen by the app again; null: every part)
+  const partsLost = !!(chose && !parts);
   // the bars the new reading would follow, made the way addScore makes them, against the old ones
   let order = null, measures = 0;
   try {
-    let sc = keepParts(fresh, parts || suggestParts(fresh.parts).mine);
+    let sc = keepParts(fresh, parts === undefined ? suggestParts(fresh.parts).mine : parts);
     if (opts.printedCounts && !(opts.pageStarts && opts.pageStarts.length) && (opts.firstPage || 1) === 1) {
       const counts = { ...opts.printedCounts }, ms = sc.measures;
       const q = ms.map((m) => m.quarters).sort((a, b) => a - b), usual = q[q.length >> 1] || 4;
@@ -4445,7 +4443,7 @@ async function applyReread(key) {
   const name = (await loadMeta(key).catch(() => null) || {}).name || r.name;
   const before = sec.taughtAt;
   await addScore(r.bytes, r.name, {
-    ...opts, parts: parts || undefined, fixes: same ? opts.fixes : null, clefs: null, bars: null, tempoScale: same ? sec.tempoScale || 1 : 1,
+    ...opts, parts, fixes: same ? opts.fixes : null, clefs: null, bars: null, tempoScale: same ? sec.tempoScale || 1 : 1,
     keepLearned: same, keepTempo: same, quiet: true, readByApp: true, readerVersion: r.version || null, source: r.other ? "cleaner" : "own",
   });
   const now = scoreSectionOf();

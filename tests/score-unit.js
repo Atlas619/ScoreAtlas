@@ -95,7 +95,7 @@ check("al Fine with the Fine not read: stop at the repeat sign", order([{ marks:
   check("page turns from bar numbers", playOrder(paged).map((i) => paged.measures[i].page), [1, 1, 2, 2]);
 }
 // Which parts the pianist plays: the piano (by name or two staves), and tiny misread bits grouped
-check("piano suggested among choir parts", suggestParts([{ name: "Part I", staves: 1, notes: 97 }, { name: "l ;", staves: 1, notes: 7 }, { name: "Piano", staves: 2, notes: 960 }]), { mine: [2], fragments: [1] });
+check("piano suggested among choir parts", suggestParts([{ name: "Part I", staves: 1, notes: 97 }, { name: "l ;", staves: 1, notes: 7 }, { name: "Piano", staves: 2, notes: 960 }]), { mine: [2], fragments: [1], split: [] });
 check("a two-staff part counts as piano", suggestParts([{ name: "", staves: 2, notes: 300 }, { name: "Orchestra", staves: 1, notes: 200 }]).mine, [0]);
 check("a concerto: only the solo part, not the orchestra or bits of it", suggestParts([{ name: "Voice", staves: 1, notes: 19 }, { name: "(Solo)", staves: 2, notes: 7488 }, { name: "Klavier II", staves: 2, notes: 2153 }, { name: "II", staves: 2, notes: 489 }, { name: "H", staves: 2, notes: 387 }]).mine, [1]);
 check("two pianos without a solo label: Piano II is the orchestra", suggestParts([{ name: "Piano I", staves: 2, notes: 900 }, { name: "Piano II", staves: 2, notes: 800 }]).mine, [0]);
@@ -113,7 +113,7 @@ check("a line whose brace was missed: its two staves are the pianist's too, the 
   { name: "Voice", staves: 1, notes: 60, bars: 9, along: [0, 9, 0, 0] },
   { name: "Piano", staves: 2, notes: 900, bars: 40, along: [9, 0, 0, 0] },
   { name: "Voice", staves: 1, notes: 40, bars: 4, along: [0, 0, 0, 4] },
-  { name: "Voice", staves: 1, notes: 8, bars: 4, along: [0, 0, 4, 0] }]), { mine: [1, 2, 3], fragments: [] });
+  { name: "Voice", staves: 1, notes: 8, bars: 4, along: [0, 0, 4, 0] }]), { mine: [1, 2, 3], fragments: [], split: [2, 3] });
 check("a singer's bars without the piano are not the pianist's", suggestParts([
   { name: "Voice", staves: 1, notes: 120, bars: 30, along: [0, 28, 0] }, { name: "Piano", staves: 2, notes: 900, bars: 40, along: [28, 0, 0] },
   { name: "Voice", staves: 1, notes: 40, bars: 8, along: [0, 0, 0] }]).mine, [1]);

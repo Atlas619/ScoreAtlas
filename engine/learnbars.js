@@ -19,6 +19,7 @@ export const BAR_SETTINGS = {
   bad: 0.55, // ... and the written notes match what was heard less than this on average
   against: 0.5, // never when it was also heard as written about this often (against the times through learned from)
   share: 0.7, // a note belongs to the bar when it was heard in this share of the times through
+  hand: 0.75, // one hand's notes match what was heard this well: practiced alone, as written
   kept: 0.25, // a written note heard in at least this share of them stays (hands are often practiced apart)
   minNotes: 4, // different notes the learned bar must have
   agree: 0.7, // ... which make up at least this share of all that was heard there (the times through agree with each other)
@@ -181,9 +182,10 @@ export function barFixes(score, evidence, rests = null, cfg = BAR_SETTINGS) {
     if (!m || e.n < cfg.minPasses || (rests && rests[k]) || asWritten(k) >= cfg.against * e.n) continue;
     const written = setOf(m);
     // the average match of a time through, from the counts
-    let both = 0, all = 0;
-    for (const p of Object.keys(e.h)) { all += e.h[p][0]; if (written.has(+p)) both += e.h[p][0]; }
-    if (written.size && (2 * both) / (written.size * e.n + all) >= cfg.bad) continue;
+    const all = Object.values(e.h).reduce((s, x) => s + x[0], 0);
+    const fits = (w) => (w.size ? [...w].reduce((s, p) => s + (e.h[p] ? 2 * e.h[p][0] : 0), 0) / (w.size * e.n + all) : 0);
+    const hands = [...new Set(m.notes.map((n) => `${n.part}|${n.staff}`))].map((h) => new Set(m.notes.filter((n) => `${n.part}|${n.staff}` === h).map((n) => n.midi)));
+    if (fits(written) >= cfg.bad || hands.some((w) => fits(w) >= cfg.hand)) continue;
     const q = quarters(m), notes = [];
     for (const p of Object.keys(e.h)) {
       const [times, count, ...places] = e.h[p];
@@ -230,7 +232,7 @@ export function applyBars(score, fixes) {
       const notes = f.notes.map((n) => m.notes.find((w) => w.midi === n.midi && Math.abs(w.start - n.at * q) < 0.01) || { midi: n.midi, start: n.at * q, length: 0, measure: i, part, staff: n.midi >= 60 ? 1 : 2 });
       // (how long a note was held isn't known: until the next one of that hand)
       const until = (n) => Math.min(q, ...notes.filter((x) => x.staff === n.staff && x.start > n.start + 0.01).map((x) => x.start));
-      return { ...m, notes: notes.map((n) => (n.length ? n : { ...n, length: Math.max(0.125, until(n) - n.start) })) };
+      return { ...m, quarters: q, notes: notes.map((n) => (n.length ? n : { ...n, length: Math.max(0.125, until(n) - n.start) })) };
     }),
   };
 }
