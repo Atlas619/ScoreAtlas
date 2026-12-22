@@ -50,7 +50,10 @@ function levels(gray) {
   const hist = new Uint32Array(256);
   for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
   const at = (q) => { let acc = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= q * gray.length) return v; } return 255; };
-  const paper = at(0.5), ink = Math.min(at(0.01), paper - 40);
+  // the darkest 1% of a page is ink, but for a last page with a line or two: there it was the shadow of the binding, made so
+  // dark and grainy that Audiveris refused the page. So never more than the darkest 30% of what is clearly darker than paper.
+  const paper = at(0.5), half = (at(0.001) + paper) / 2, dark = hist.reduce((n, c, v) => (v <= half ? n + c : n), 0) / gray.length;
+  const ink = Math.min(at(Math.min(0.01, 0.3 * dark)), paper - 40);
   if (paper - ink < 40) return gray;
   const lut = new Uint8Array(256);
   for (let v = 0; v < 256; v++) lut[v] = Math.max(0, Math.min(255, Math.round(((v - ink) / (paper - ink)) * 255)));

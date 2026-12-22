@@ -52,6 +52,21 @@ index addad66aa..54fd303c9 100644
          }
  
          // Safer...
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+index 8f6c15e1b..e96e8d123 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+@@ -1790,8 +1790,8 @@ public class BeamsBuilder
+                 "Vertical belt margin checked around beam");
+ 
+         private final Scale.Fraction minFittedWidth = new Scale.Fraction(
+-                1.4,
+-                "Minimum width for a beam fitted in a refused spot");
++                1.6,
++                "Minimum width for a beam fitted in a refused spot (a black head is 1.4)");
+ 
+         private final Constant.Double maxBeamSlope = new Constant.Double(
+                 "tangent",
 diff --git a/app/src/main/java/org/audiveris/omr/sig/SIGraph.java b/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
 index 57e79ac34..590e251c7 100644
 --- a/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
