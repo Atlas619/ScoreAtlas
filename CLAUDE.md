@@ -91,13 +91,14 @@ Encourage One Another, Prince of Peace). All in the lab bundles on Drive.
 ### Following roadmap (rebuilt 2026-12-22 after the second diagnostic; the owner asked for this cycle)
 
 Measured on 36 public pieces in practice with page flips, clefs and learned bars on, right/wrong bar, right page: from the
-scan 84.2/7.9/97.2, from a perfect score 88.7/6.2/99.0. Of the 15.8 points still missing, 5.5 are the first 2 seconds after
-a restart (its limit: the notes have to be heard first), 3.5 are 2 to 8 s after it, 6.8 later (unsure 3.0, a few bars off
-1.6, far off 1.6, a copy 0.4). The reading costs about 4.5. Details at the top of `docs/history.md`.
+scan 84.1/8.0/97.2, from a perfect score 90.5/4.6/99.3 (corrected 2026-12-22: it had run at the scan's tempo). Of the 15.9 points
+missing, 5.5 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.5 are 2 to 8 s after it, 6.9
+later. The reading costs 6.3. Details at the top of `docs/history.md`.
 
-1. **Bars read 50-90% right:** the biggest part of what the reading costs, spread over many pieces.
-2. **Bars missing from the reading:** 43% of the moments there are lost, about 1 point.
-3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 3.5 points.
+1. **Bars read 50-90% right:** 3.1 points, more than half of what the reading costs after the first 2 s. Right notes and right times are
+   needed together (times alone give 0.3, notes alone 1.9, both 4.4). Being tested: such bars put right from playing too.
+2. **Bars missing from the reading:** 44% of the moments there are lost, 0.9 points.
+3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 2.0 points.
 4. **Better test pages:** two of the 38 were engraved wrong by the lab and are left out (`BAD` in the lab tools); add the 12
    that never came out, and real scans.
 
@@ -111,7 +112,7 @@ owner's yes. When this one is done: a new diagnostic and a new roadmap. Last of 
   search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density.
 - **Sound:** a trained comparison model, learned reference sound, sampled piano, sound translation, calibration, bass and
   treble apart, rhythm (onset density), low-trust bars counting less.
-- **Reading:** Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
+- **Reading:** notes placed by where they are printed in the bar (2026-12-22), Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
   lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined.
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note.
 - **Claude Code plug-ins** (tested 2026-12-22): Graphify (a plain search finds more, 49 times faster), OmniRoute (not a plug-in:
