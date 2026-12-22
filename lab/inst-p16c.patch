@@ -1,0 +1,1749 @@
+diff --git a/app/build.gradle b/app/build.gradle
+index 7d7de242f..619b5b132 100644
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -125,7 +125,7 @@ dependencies {
+         [group: 'com.sun.xml.bind', name: 'jaxb-core', version: '2.3.0.1'],
+         [group: 'com.sun.xml.bind', name: 'jaxb-impl', version: '2.3.1'],
+         [group: 'gov.nist.math', name: 'jama', version: '1.0.3'],
+-        [group: 'javax.media', name: 'jai-core', version: '1.1.3'],
++        // [group: 'javax.media', name: 'jai-core', version: '1.1.3'],
+         [group: 'javax.xml.bind', name: 'jaxb-api', version: '2.3.1'],
+         [group: 'net.imagej', name: 'ij', version: '1.53j'],
+         [group: 'net.jcip', name: 'jcip-annotations', version: '1.0'],
+diff --git a/app/src/main/java/org/audiveris/omr/run/RunTable.java b/app/src/main/java/org/audiveris/omr/run/RunTable.java
+index de746d8d2..8eea6c0da 100644
+--- a/app/src/main/java/org/audiveris/omr/run/RunTable.java
++++ b/app/src/main/java/org/audiveris/omr/run/RunTable.java
+@@ -162,7 +162,7 @@ public class RunTable
+         this.orientation = null;
+         this.width = 0;
+         this.height = 0;
+-        this.sequences = null;
++        this.sequences = new RunSequence[0]; // An empty table is saved without any runs: JAXB then leaves this as is
+     }
+ 
+     /**
+diff --git a/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java b/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java
+index d9115c754..a78cba0b8 100644
+--- a/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java
+@@ -1342,15 +1342,18 @@ public class PartwiseBuilder
+                 // Check staffBarline of top staff of top part in current stack
+                 Part part = current.measure.getPart();
+                 Measure topMeasure = current.measure.getStack().getFirstMeasure();
+-                PartBarline topPartBarline = getBarlineOnLeft(topMeasure);
+-
+-                if (topPartBarline != null) {
+-                    StaffBarlineInter topBarline = topPartBarline.getStaffBarline(
+-                            part,
+-                            part.getFirstStaff());
+-
+-                    for (Inter marker : topBarline.getRelatedInters(MarkerBarRelation.class)) {
+-                        processMarker((MarkerInter) marker);
++                // ScoreAtlas patch 16: a segno over a repeat sign that stands inside its measure (at a line's start, after
++                // the clef and key) is linked to that middle barline, not to the barline on the measure's left
++                for (PartBarline topPartBarline : new PartBarline[] {
++                        getBarlineOnLeft(topMeasure),
++                        topMeasure.getMidPartBarline() }) {
++                    final StaffBarlineInter topBarline = (topPartBarline == null) ? null
++                            : topPartBarline.getStaffBarline(part, part.getFirstStaff());
++
++                    if (topBarline != null) {
++                        for (Inter marker : topBarline.getRelatedInters(MarkerBarRelation.class)) {
++                            processMarker((MarkerInter) marker);
++                        }
+                     }
+                 }
+             }
+@@ -3783,6 +3786,12 @@ public class PartwiseBuilder
+                 getPrint().setNewPage(YesNo.YES);
+             }
+ 
++            // Page number: the sheet (image) number, also on the first page
++            if (isFirst.system && isFirst.measure) {
++                getPrint().setPageNumber(
++                        Integer.toString(current.page.getSheet().getStub().getNumber()));
++            }
++
+             // SystemLayout?
+             if (isFirst.measure && !measure.isDummy()) {
+                 SystemLayout systemLayout = factory.createSystemLayout();
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/Book.java b/app/src/main/java/org/audiveris/omr/sheet/Book.java
+index 65a8aa285..b950ac8a1 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/Book.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/Book.java
+@@ -212,6 +212,9 @@ public class Book
+     @XmlElement(name = "sheet")
+     private final List<SheetStub> stubs = new ArrayList<>();
+ 
++    /** Sheets that failed while the others are exported (a gap, not a score break). */
++    private final transient List<SheetStub> failedStubs = new ArrayList<>();
++
+     /**
+      * This is the sequence of logical scores detected in this book.
+      * <p>
+@@ -521,6 +524,11 @@ public class Book
+ 
+         // Group provided sheets pages into scores
+         for (SheetStub stub : stubs) {
++            // A sheet that failed while the others were exported leaves a gap, not a score break
++            if (failedStubs.contains(stub)) {
++                continue;
++            }
++
+             // An invalid or not-selected or not-yet-processed stub triggers a score break
+             if (!validSelectedStubs.contains(stub) || stub.getPageRefs().isEmpty()) {
+                 score = null;
+@@ -590,7 +598,38 @@ public class Book
+     {
+         // Make sure material is ready
+         final boolean swap = (OMR.gui == null) || Main.getCli().isSwap() || swapProcessedSheets();
+-        final boolean ok = transcribe(theStubs, theScores, swap);
++        boolean ok = transcribe(theStubs, theScores, swap);
++
++        if (!ok) {
++            // Export what was read: keep the sheets that went through every step.
++            // Each exported page carries its sheet number (print/@page-number),
++            // so a failed sheet leaves a gap instead of shifting the pages after it.
++            final List<SheetStub> done = new ArrayList<>();
++
++            for (SheetStub stub : theStubs) {
++                if (stub.isValid() && stub.isDone(OmrStep.last())) {
++                    done.add(stub);
++                }
++            }
++
++            if (!done.isEmpty() && (done.size() < theStubs.size())) {
++                logger.warn(
++                        "Transcription failed on some sheets, exporting the {} sheets done: {}",
++                        done.size(),
++                        ids(done));
++                failedStubs.clear();
++                failedStubs.addAll(theStubs);
++                failedStubs.removeAll(done);
++                theStubs = done;
++                theScores.clear();
++
++                try {
++                    ok = transcribe(theStubs, theScores, swap);
++                } finally {
++                    failedStubs.clear();
++                }
++            }
++        }
+ 
+         if (!ok) {
+             logger.info("Could not export since transcription did not complete successfully");
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+index 9d4e6f40b..342d36636 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+@@ -275,7 +275,11 @@ public class ScaleBuilder
+             // Quorum reached or measured value close to guess?
+             final int diff = Math.abs(peak - beamGuess);
+ 
+-            if ((quorumRatio >= 1.0) || (diff <= constants.beamMaxDiff.getValue())) {
++            // A clear local maximum at half the quorum is real beams, not noise:
++            // falling back to the guess there made thick scanned beams look too thick
++            // to be beams, and their notes were read without beams.
++            if ((quorumRatio >= constants.beamMinQuorumRatio.getValue())
++                    || (diff <= constants.beamMaxDiff.getValue())) {
+                 beamKey = peak;
+             }
+ 
+@@ -502,6 +506,10 @@ public class ScaleBuilder
+                 2,
+                 "Maximum difference between beam guess and measurement");
+ 
++        private final Constant.Ratio beamMinQuorumRatio = new Constant.Ratio(
++                0.5,
++                "Minimum ratio of quorum to accept a beam measurement far from the guess");
++
+         private final Constant.Ratio maxWhiteHeightRatio = new Constant.Ratio(
+                 0.25,
+                 "Maximum white length, as ratio of image height");
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
+index f09eeaa91..d047fb28b 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
+@@ -663,6 +663,103 @@ public class ClefBuilder
+             return maxClefOffset;
+         }
+ 
++        //-------------------//
++        // inferMissingClefs //
++        //-------------------//
++        /**
++         * For each staff where no clef sign was recognized, infer one when the context tells:
++         * the other staff of a two-staff part (a piano: treble above, bass below), else the same
++         * staff of the previous system in the page when both systems have the same layout.
++         * Without a clef the staff would be read as treble (Audiveris default), which turns a
++         * whole line of bass notes into wrong pitches (a tenth or so off).
++         */
++        public void inferMissingClefs ()
++        {
++            if (!constants.inferMissing.isSet()) {
++                return;
++            }
++
++            for (Staff staff : system.getStaves()) {
++                if (staff.isTablature() || staff.isOneLineStaff() || (staff.getClefStop() != null)) {
++                    continue;
++                }
++
++                final ClefKind kind = inferKind(staff);
++
++                if (kind == null) {
++                    continue;
++                }
++
++                final int il = staff.getSpecificInterline();
++                final int x = staff.getHeaderStart() + il / 2;
++                final int top = staff.getFirstLine().yAt(x);
++                final int bottom = staff.getLastLine().yAt(x);
++                final java.awt.Rectangle box = new java.awt.Rectangle(x, top, il, Math.max(1, bottom - top));
++                final ClefInter clef = ClefInter.createInferred(staff, kind, box, 0.6);
++                system.getSig().addVertex(clef);
++                logger.info("Staff#{} no recognized header clef, inferred {}", staff.getId(), kind);
++            }
++        }
++
++        private ClefKind inferKind (Staff staff)
++        {
++            final org.audiveris.omr.sheet.Part part = staff.getPart();
++
++            if (part == null) {
++                return null;
++            }
++
++            final int idx = staff.getIndexInPart();
++
++            // Other staff of a two-staff part (a piano: treble above, bass below). Checked first: the previous
++            // system's header clef misses changes within that system (a left hand gone up to treble and back)
++            final List<Staff> staves = part.getStaves();
++
++            if (staves.size() == 2) {
++                final Staff other = staves.get(1 - idx);
++                final ClefInter oc = (other.getClefStop() != null) ? other.getCompetingClefs(
++                        other.getClefStop() + 1).stream().findFirst().orElse(null) : null;
++                final ClefKind k = (oc != null) ? oc.getKind() : null;
++
++                if ((idx == 1) && (k == ClefKind.TREBLE)) {
++                    return ClefKind.BASS;
++                }
++
++                if ((idx == 0) && (k == ClefKind.BASS)) {
++                    return ClefKind.TREBLE;
++                }
++            }
++
++            // Same staff in the previous system of the page, only when both systems have the same layout (same
++            // number of staves, this staff's part as many staves there): when a system's staves were grouped
++            // differently (a brace missed, a system split in two), part ids and indices point at another staff
++            final List<SystemInfo> systems = system.getPage().getSystems();
++            final int si = systems.indexOf(system);
++
++            if (si > 0) {
++                final SystemInfo prev = systems.get(si - 1);
++                final List<Staff> here = system.getStaves();
++                final List<Staff> there = prev.getStaves();
++
++                if (here.size() == there.size()) {
++                    final Staff ps = there.get(here.indexOf(staff));
++                    final org.audiveris.omr.sheet.Part pp = ps.getPart();
++
++                    if ((pp != null) && (pp.getStaves().size() == staves.size())
++                            && (ps.getIndexInPart() == idx)) {
++                        final ClefInter pc = ps.getHeader().clef;
++                        final ClefKind k = (pc != null) ? pc.getKind() : null;
++
++                        if ((k == ClefKind.TREBLE) || (k == ClefKind.BASS)) {
++                            return k;
++                        }
++                    }
++                }
++            }
++
++            return null;
++        }
++
+         //-------------//
+         // selectClefs //
+         //-------------//
+@@ -728,6 +825,10 @@ public class ClefBuilder
+                 1.0,
+                 "Minimum weight for clef glyph");
+ 
++        private final Constant.Boolean inferMissing = new Constant.Boolean(
++                true,
++                "Infer a clef where none is recognized (previous system, two-staff part)");
++
+         private final Constant.Integer maxEvalRank = new Constant.Integer(
+                 "none",
+                 3,
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/curve/ArcRetriever.java b/app/src/main/java/org/audiveris/omr/sheet/curve/ArcRetriever.java
+index 009843e2c..c92315217 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/curve/ArcRetriever.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/curve/ArcRetriever.java
+@@ -283,6 +283,10 @@ public class ArcRetriever
+         Point p0 = points.get(0);
+         Staff staff = sheet.getStaffManager().getClosestStaff(p0);
+ 
++        if (staff == null) {
++            return false; // No staff around (a crash here stopped the whole sheet)
++        }
++
+         if (staff.isTablature()) {
+             // No slur within a tablature area
+             return true;
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/grid/StaffProjector.java b/app/src/main/java/org/audiveris/omr/sheet/grid/StaffProjector.java
+index 3b163c548..d583be03e 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/grid/StaffProjector.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/grid/StaffProjector.java
+@@ -894,6 +894,10 @@ public class StaffProjector
+         final List<StaffPeak> peaksFound = new ArrayList<>();
+         boolean halfMode = ((peakMode == PeakMode.INITIAL_HALF) || (peakMode == PeakMode.HALF));
+ 
++        // Stay within projection range (a multiple-rest serif near the image border went out)
++        xMin = Math.max(xMin, projection.getStart());
++        xMax = Math.min(xMax, projection.getStop());
++
+         int start = -1;
+         int stop = -1;
+ 
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/header/HeaderBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/header/HeaderBuilder.java
+index cf1a0a404..81ef519b6 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/header/HeaderBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/header/HeaderBuilder.java
+@@ -262,6 +262,9 @@ public class HeaderBuilder
+         int clefOffset = clefColumn.retrieveClefs();
+         setSystemClefStop(clefOffset);
+ 
++        // Staves where no clef sign was recognized: clef inferred from context (inferMissing)
++        clefColumn.inferMissingClefs();
++
+         // Retrieve header key-sigs
+         int keyOffset = keyColumn.retrieveKeys(maxHeaderWidth);
+         setSystemKeyStop(keyOffset);
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/key/KeyBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/key/KeyBuilder.java
+index 7b1fce775..4102b3549 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/key/KeyBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/key/KeyBuilder.java
+@@ -705,6 +705,14 @@ public class KeyBuilder
+                 2.5,
+                 "Standard alteration height (flat or sharp)");
+ 
++        private final Scale.Fraction stdFlatWidth = new Scale.Fraction(
++                1.0,
++                "Standard flat width, for the lookup of a missing flat");
++
++        private final Constant.Ratio minNeighborGrade = new Constant.Ratio(
++                0.5,
++                "Minimum grade of a neighbor flat to discard its pixels when looking up a flat");
++
+         private final Scale.Fraction minPeakCumul = new Scale.Fraction(
+                 1.25,
+                 "Minimum cumulated value for a peak");
+@@ -906,6 +914,8 @@ public class KeyBuilder
+ 
+         final int stdGlyphHeight;
+ 
++        final int stdFlatWidth;
++
+         final int minTrailingSpace;
+ 
+         final int maxTrailingCumul;
+@@ -959,6 +969,7 @@ public class KeyBuilder
+                 minSharpTrail = specific.toPixels(constants.minSharpTrail);
+ 
+                 stdGlyphHeight = specific.toPixels(constants.stdGlyphHeight);
++                stdFlatWidth = specific.toPixels(constants.stdFlatWidth);
+                 minTrailingSpace = specific.toPixels(constants.minTrailingSpace);
+                 maxTrailingCumul = specific.toPixels(constants.maxTrailingCumul);
+             }
+@@ -1892,13 +1903,27 @@ public class KeyBuilder
+                 if ((alter == null) || (pitchedGrades[i] < Grades.keyAlterMinGrade1)) {
+                     // Adjust slice rectangle, using theoretical pitch
+                     slice.setPitchRect(clef, keyShape, params.stdGlyphHeight);
+-                    extractor.extractAlter(
+-                            roi,
+-                            peaks,
+-                            slice,
+-                            shapes,
+-                            Grades.keyAlterMinGrade2,
+-                            true);
++
++                    if (keyShape == FLAT) {
++                        // Tightly packed flats: look over a whole flat width
++                        extractor.extractAlter(
++                                roi,
++                                peaks,
++                                slice,
++                                shapes,
++                                Grades.keyAlterMinGrade2,
++                                true,
++                                params.stdFlatWidth,
++                                constants.minNeighborGrade.getValue());
++                    } else {
++                        extractor.extractAlter(
++                                roi,
++                                peaks,
++                                slice,
++                                shapes,
++                                Grades.keyAlterMinGrade2,
++                                true);
++                    }
+                 }
+             }
+         }
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/key/KeyExtractor.java b/app/src/main/java/org/audiveris/omr/sheet/key/KeyExtractor.java
+index 06b880300..45a70f193 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/key/KeyExtractor.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/key/KeyExtractor.java
+@@ -145,8 +145,68 @@ public class KeyExtractor
+                                        double minGrade,
+                                        boolean cropNeighbors)
+     {
+-        Rectangle sliceRect = slice.getRect();
+-        ByteProcessor sliceBuf = roi.getSlicePixels(staffFreeSource, slice, cropNeighbors);
++        return extractAlter(roi, peaks, slice, targetShapes, minGrade, cropNeighbors, 0, 0);
++    }
++
++    /**
++     * In the provided slice, extract the relevant foreground pixels from the NO_STAFF
++     * image and evaluate possible glyph instances.
++     * <p>
++     * With a minWidth larger than the slice, the lookup area is widened to the right, so that a
++     * whole item fits even when key items are tightly packed (the belly of a flat reaching over
++     * the stem of the next one). The stems (peaks) of the following items are then cut out of
++     * the area, and neighbors are discarded only when their alter is good enough.
++     *
++     * @param roi              key roi
++     * @param peaks            relevant peaks
++     * @param slice            the slice to process
++     * @param targetShapes     the set of shapes to try
++     * @param minGrade         minimum acceptable grade
++     * @param cropNeighbors    true for discarding pixels from neighbors
++     * @param minWidth         minimum width of lookup area (0 for slice width)
++     * @param minNeighborGrade minimum grade of a neighbor alter to discard its pixels
++     * @return the Inter created if any
++     */
++    public KeyAlterInter extractAlter (KeyRoi roi,
++                                       List<KeyPeak> peaks,
++                                       KeySlice slice,
++                                       Set<Shape> targetShapes,
++                                       double minGrade,
++                                       boolean cropNeighbors,
++                                       int minWidth,
++                                       double minNeighborGrade)
++    {
++        final Rectangle sliceRect = slice.getRect();
++        final int slotStop = (sliceRect.x + sliceRect.width) - 1;
++
++        if (sliceRect.width < minWidth) {
++            sliceRect.width = minWidth;
++        }
++
++        ByteProcessor sliceBuf = roi.getSlicePixels(
++                staffFreeSource,
++                slice,
++                sliceRect,
++                cropNeighbors,
++                minNeighborGrade);
++
++        if (sliceRect.width > slice.getWidth()) {
++            // Cut out the stems of the following items
++            for (KeyPeak peak : peaks) {
++                if (peak.getCenter() > slotStop) {
++                    for (int x = Math.max(peak.min, slotStop + 1); x <= peak.max; x++) {
++                        final int bx = x - sliceRect.x;
++
++                        if ((bx >= 0) && (bx < sliceBuf.getWidth())) {
++                            for (int by = 0; by < sliceBuf.getHeight(); by++) {
++                                sliceBuf.set(bx, by, 255);
++                            }
++                        }
++                    }
++                }
++            }
++        }
++
+         RunTable runTable = new RunTableFactory(VERTICAL).createTable(sliceBuf);
+         List<Glyph> parts = GlyphFactory.buildGlyphs(runTable, sliceRect.getLocation());
+         purgeParts(parts, (sliceRect.x + sliceRect.width) - 1);
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/key/KeyRoi.java b/app/src/main/java/org/audiveris/omr/sheet/key/KeyRoi.java
+index bcb71cdfa..652c37c03 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/key/KeyRoi.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/key/KeyRoi.java
+@@ -277,7 +277,25 @@ public class KeyRoi
+                                          KeySlice slice,
+                                          boolean cropNeighbors)
+     {
+-        final Rectangle sRect = slice.getRect();
++        return getSlicePixels(source, slice, slice.getRect(), cropNeighbors, 0);
++    }
++
++    /**
++     * Report the pixels buffer for a rectangle around a slice.
++     *
++     * @param source           pixel source (staff free)
++     * @param slice            the current slice
++     * @param sRect            the rectangle to copy (the slice rectangle, or a wider one)
++     * @param cropNeighbors    true for discarding pixels taken by neighboring slices
++     * @param minNeighborGrade minimum grade of a neighbor alter for its pixels to be discarded
++     * @return the buffer of pixels
++     */
++    public ByteProcessor getSlicePixels (ByteProcessor source,
++                                         KeySlice slice,
++                                         Rectangle sRect,
++                                         boolean cropNeighbors,
++                                         double minNeighborGrade)
++    {
+         final BufferedImage sImage = new BufferedImage(
+                 sRect.width,
+                 sRect.height,
+@@ -298,7 +316,7 @@ public class KeyRoi
+                 if (i != null) {
+                     final KeySlice sl = get(i);
+ 
+-                    if (sl.getAlter() != null) {
++                    if ((sl.getAlter() != null) && (sl.getAlter().getGrade() >= minNeighborGrade)) {
+                         final Glyph glyph = sl.getAlter().getGlyph();
+ 
+                         if (glyph.getBounds().intersects(sRect)) {
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/note/NoteHeadsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/note/NoteHeadsBuilder.java
+index 8da115b4d..f3208f4ec 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/note/NoteHeadsBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/note/NoteHeadsBuilder.java
+@@ -1249,6 +1249,10 @@ public class NoteHeadsBuilder
+                 0.2,
+                 "Extension allowed in y when located in space");
+ 
++        private final Scale.Fraction maxLedgerDy = new Scale.Fraction(
++                0.2,
++                "Extension allowed in y when located on ledger");
++
+         private final Constant.Ratio gradeMargin = new Constant.Ratio(
+                 0.1,
+                 "Grade margin to boost seed-based competitors");
+@@ -1413,6 +1417,8 @@ public class NoteHeadsBuilder
+ 
+         final int maxClosedDy;
+ 
++        final int maxLedgerDy;
++
+         final int maxOpenDy;
+ 
+         final int minBeamWidth;
+@@ -1431,6 +1437,7 @@ public class NoteHeadsBuilder
+ 
+             maxTemplateDx = scale.toPixels(constants.maxTemplateDx);
+             maxClosedDy = Math.max(1, scale.toPixels(constants.maxClosedDy));
++            maxLedgerDy = Math.max(1, scale.toPixels(constants.maxLedgerDy));
+             maxOpenDy = Math.max(1, scale.toPixels(constants.maxOpenDy));
+             minBeamWidth = scale.toPixels(constants.minBeamWidth);
+ 
+@@ -1704,7 +1711,13 @@ public class NoteHeadsBuilder
+ 
+                 return offsets;
+             } else { // OnLine
+-                final int[] offsets = new int[1 + params.maxClosedDy];
++                // A ledger is short and its ordinate less precise than a staff line's:
++                // on scans a head on a ledger can sit a pixel or two off the computed ordinate,
++                // which left stem-less heads (whole notes) under the matching threshold.
++                final int maxDy = (line instanceof LedgerAdapter) //
++                        ? Math.max(params.maxClosedDy, params.maxLedgerDy)
++                        : params.maxClosedDy;
++                final int[] offsets = new int[1 + maxDy];
+ 
+                 // 0, -1, +1, -2, +2, ...
+                 for (int i = 0; i < offsets.length; i++) {
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasureRhythm.java b/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasureRhythm.java
+index 4b1b65e82..41815f82f 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasureRhythm.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasureRhythm.java
+@@ -21,6 +21,8 @@
+ // </editor-fold>
+ package org.audiveris.omr.sheet.rhythm;
+ 
++import org.audiveris.omr.constant.Constant;
++import org.audiveris.omr.constant.ConstantSet;
+ import org.audiveris.omr.math.Rational;
+ import static org.audiveris.omr.math.Rational.THREE_OVER_TWO;
+ import static org.audiveris.omr.math.Rational.TWO_OVER_THREE;
+@@ -53,6 +55,7 @@ import org.slf4j.LoggerFactory;
+ import java.util.ArrayList;
+ import java.util.Collection;
+ import java.util.Collections;
++import java.util.Comparator;
+ import java.util.Iterator;
+ import java.util.LinkedHashSet;
+ import java.util.List;
+@@ -87,6 +90,8 @@ import static java.util.stream.Collectors.toList;
+  */
+ public class MeasureRhythm
+ {
++
++    private static final Constants constants = new Constants();
+     //~ Static fields/initializers -----------------------------------------------------------------
+ 
+     private static final Logger logger = LoggerFactory.getLogger(MeasureRhythm.class);
+@@ -608,7 +613,107 @@ public class MeasureRhythm
+             break;
+         }
+ 
+-        return finalCheck();
++        // Chords the mapping could not place in time would be left out of the export: place them by abscissa
++        final boolean rescued = constants.rescueTimes.isSet() && rescueMissingTimes();
++
++        return finalCheck() && !rescued;
++    }
++
++    //--------------------//
++    // rescueMissingTimes //
++    //--------------------//
++    /**
++     * Give a time offset to every standard chord the slot mapping left without one, so that it
++     * is exported rather than dropped.
++     * <p>
++     * Chords are taken from left to right; each one gets the time interpolated by abscissa between
++     * the nearest timed chords on its left and right (snapped to a 32nd of a whole note), or just
++     * after its left neighbor when nothing is timed on its right, or zero when nothing is timed on
++     * its left. The time is then pushed along the chord's voice and beam group.
++     *
++     * @return true if some chord was rescued
++     */
++    private boolean rescueMissingTimes ()
++    {
++        final List<AbstractChordInter> missing = new ArrayList<>();
++
++        for (AbstractChordInter ch : measure.getStandardChords()) {
++            if (ch.getTimeOffset() == null) {
++                missing.add(ch);
++            }
++        }
++
++        if (missing.isEmpty()) {
++            return false;
++        }
++
++        try {
++            final int interline = measure.getStack().getSystem().getSheet().getScale()
++                    .getInterline();
++            final double sameX = 0.5 * interline;
++            missing.sort(Comparator.comparingInt(c -> c.getHeadLocation().x));
++
++            for (AbstractChordInter ch : missing) {
++                if (ch.getTimeOffset() != null) {
++                    continue; // Already set by a push from an earlier rescue
++                }
++
++                if (ch.getVoice() == null) {
++                    measure.addVoice(new Voice(ch, measure));
++                }
++
++                final int x = ch.getHeadLocation().x;
++                AbstractChordInter left = null;
++                AbstractChordInter right = null;
++
++                for (AbstractChordInter other : measure.getStandardChords()) {
++                    if ((other == ch) || (other.getTimeOffset() == null)) {
++                        continue;
++                    }
++
++                    final int ox = other.getHeadLocation().x;
++
++                    if (ox <= x + sameX) {
++                        if ((left == null) || (ox > left.getHeadLocation().x)) {
++                            left = other;
++                        }
++                    } else if ((right == null) || (ox < right.getHeadLocation().x)) {
++                        right = other;
++                    }
++                }
++
++                Rational time = ZERO;
++
++                if (left != null) {
++                    final int lx = left.getHeadLocation().x;
++                    final Rational lt = left.getTimeOffset();
++
++                    if (Math.abs(x - lx) <= sameX) {
++                        time = lt; // Same slot as its left neighbor
++                    } else if (right != null) {
++                        final double rt = right.getTimeOffset().doubleValue();
++                        final int rx = right.getHeadLocation().x;
++                        final double t = lt.doubleValue()
++                                + ((rt - lt.doubleValue()) * (x - lx)) / Math.max(1, rx - lx);
++                        time = new Rational((int) Math.round(t * 32), 32);
++
++                        if (time.compareTo(lt) < 0) {
++                            time = lt;
++                        }
++                    } else {
++                        final Rational dur = left.getDuration();
++                        time = (dur != null) ? lt.plus(dur) : lt;
++                    }
++                }
++
++                logger.info("{} Rescued time {} for {}", measure, time, ch);
++                ch.setAndPushTime(time);
++            }
++        } catch (Exception ex) {
++            logger.warn("{} Error rescuing chord times {}", measure, ex.toString(), ex);
++        }
++
++        return true;
+     }
+ 
+     //-----------------------//
+@@ -812,6 +917,17 @@ public class MeasureRhythm
+ 
+     //~ Inner Classes ------------------------------------------------------------------------------
+ 
++    //-----------//
++    // Constants //
++    //-----------//
++    private static class Constants
++            extends ConstantSet
++    {
++        private final Constant.Boolean rescueTimes = new Constant.Boolean(
++                true,
++                "Should chords left without time offset be placed by abscissa (so they are exported)?");
++    }
++
+     //------------//
+     // SlotMapper //
+     //------------//
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasuresBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasuresBuilder.java
+index 3ab9b3e5c..2db496a94 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasuresBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/rhythm/MeasuresBuilder.java
+@@ -331,7 +331,10 @@ public class MeasuresBuilder
+ 
+         for (Staff staff : system.getStaves()) {
+             Measure measure = lastStack.getMeasureAt(staff);
+-            minX = Math.min(minX, measure.getAbscissa(LEFT, staff));
++
++            if (measure != null) { // ScoreAtlas: staff without a measure in this stack
++                minX = Math.min(minX, measure.getAbscissa(LEFT, staff));
++            }
+         }
+ 
+         // Look for heads in courtesy stack
+@@ -344,7 +347,7 @@ public class MeasuresBuilder
+             Part part = head.getPart();
+             Measure measure = part.getMeasureAt(head.getCenter());
+ 
+-            if (measure.getStack() == lastStack) {
++            if ((measure != null) && (measure.getStack() == lastStack)) { // ScoreAtlas: head outside measures
+                 if (logger.isDebugEnabled() || head.isVip()) {
+                     logger.info("Courtesy {} purging {}", lastStack, head);
+                 }
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/stem/BeamLinker.java b/app/src/main/java/org/audiveris/omr/sheet/stem/BeamLinker.java
+index 06e50130c..4f42e4907 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/stem/BeamLinker.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/stem/BeamLinker.java
+@@ -1626,7 +1626,7 @@ public class BeamLinker
+                         final HeadInter head = cl.getSource();
+                         final Set<StemInter> stems = head.getSideStems().get(hs);
+ 
+-                        if (stems.size() == 1) {
++                        if ((stems != null) && (stems.size() == 1)) { // ScoreAtlas: no stems on that side
+                             stem = stems.iterator().next();
+                             logger.debug("{} reusing {}", this, stem);
+                             break;
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/stem/StemBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/stem/StemBuilder.java
+index 65108d54a..a750400f0 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/stem/StemBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/stem/StemBuilder.java
+@@ -603,7 +603,16 @@ public class StemBuilder
+      */
+     public int getLength (int profile)
+     {
+-        return lengthMap.get(profile);
++        final Integer length = lengthMap.get(profile);
++
++        if (length != null) {
++            return length;
++        }
++
++        // Retrieval may have stopped before reaching this profile: use the closest lower one
++        final Entry<Integer, Integer> lower = lengthMap.floorEntry(profile);
++
++        return (lower != null) ? lower.getValue() : 0;
+     }
+ 
+     //-------------//
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
+new file mode 100644
+index 000000000..dc83764a4
+--- /dev/null
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
+@@ -0,0 +1,334 @@
++//------------------------------------------------------------------------------------------------//
++//                                                                                                //
++//                                    C l e f T e m p l a t e s                                   //
++//                                                                                                //
++//------------------------------------------------------------------------------------------------//
++// ScoreAtlas patch: clef changes recognized by their likeness to the header clefs of the same sheet.
++//------------------------------------------------------------------------------------------------//
++package org.audiveris.omr.sheet.symbol;
++
++import org.audiveris.omr.glyph.Glyph;
++import org.audiveris.omr.glyph.Shape;
++import org.audiveris.omr.sheet.Sheet;
++import org.audiveris.omr.sheet.Staff;
++import org.audiveris.omr.sheet.SystemInfo;
++import org.audiveris.omr.sheet.header.StaffHeader;
++import org.audiveris.omr.sig.inter.ClefInter;
++import org.audiveris.omr.sig.inter.ClefInter.ClefKind;
++
++import java.awt.Point;
++import java.awt.Rectangle;
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.List;
++
++/**
++ * Clef changes inside a staff are printed smaller than the clefs at the start of each line, and
++ * the shape classifier often rejects them (a clean small treble clef of a LilyPond page scores
++ * 0.016 for a 0.15 minimum, while the line-start clefs of the same page score 0.75).
++ * A clef change is the same drawing as the line-start clef, scaled down: so a candidate glyph is
++ * compared, as a mask on a fixed grid, with the line-start (header) clefs already found on this
++ * sheet, which come from the same font and the same printing.
++ */
++public class ClefTemplates
++{
++    private static final int GW = 20;
++
++    private static final int GH = 40;
++
++    /** One header clef used as a model. */
++    private static class Template
++    {
++        final ClefKind kind;
++
++        final int width;
++
++        final int height;
++
++        final double centerPitch;
++
++        final boolean[] mask;
++
++        final double grade;
++
++        Template (ClefKind kind,
++                  int width,
++                  int height,
++                  double centerPitch,
++                  boolean[] mask,
++                  double grade)
++        {
++            this.kind = kind;
++            this.width = width;
++            this.height = height;
++            this.centerPitch = centerPitch;
++            this.mask = mask;
++            this.grade = grade;
++        }
++    }
++
++    /** Result of a match. */
++    public static class Match
++    {
++        public final Shape shape;
++
++        public final double dice;
++
++        Match (Shape shape,
++               double dice)
++        {
++            this.shape = shape;
++            this.dice = dice;
++        }
++    }
++
++    private final List<Template> templates = new ArrayList<>();
++
++    /**
++     * Collect up to 3 header clefs per kind (treble, bass) from the whole sheet.
++     *
++     * @param sheet the sheet
++     */
++    public ClefTemplates (Sheet sheet)
++    {
++        final List<Template> all = new ArrayList<>();
++
++        for (SystemInfo system : sheet.getSystems()) {
++            for (Staff staff : system.getStaves()) {
++                if (staff.isTablature()) {
++                    continue;
++                }
++
++                final StaffHeader header = staff.getHeader();
++
++                if ((header == null) || (header.clef == null) || header.clef.isRemoved()) {
++                    continue;
++                }
++
++                final ClefInter clef = header.clef;
++                final ClefKind kind = clef.getKind();
++
++                if ((kind != ClefKind.TREBLE) && (kind != ClefKind.BASS)) {
++                    continue;
++                }
++
++                final Glyph glyph = clef.getGlyph();
++
++                if ((glyph == null) || (clef.getGrade() < 0.5)) {
++                    continue; // Inferred or weak: not a reliable model
++                }
++
++                // A bass clef's model is its body alone: the dots of a clef change are often a separate glyph
++                final Rectangle b = (kind == ClefKind.BASS) ? largestPart(glyph) : glyph.getBounds();
++                all.add(new Template(kind, b.width, b.height,
++                        staff.pitchPositionOf(new java.awt.geom.Point2D.Double(b.getCenterX(), b.getCenterY())),
++                        maskOf(glyph, b), clef.getGrade()));
++            }
++        }
++
++        all.sort(Comparator.comparingDouble((Template t) -> -t.grade));
++
++        for (ClefKind kind : new ClefKind[] { ClefKind.TREBLE, ClefKind.BASS }) {
++            int n = 0;
++
++            for (Template t : all) {
++                if ((t.kind == kind) && (n < 3)) {
++                    templates.add(t);
++                    n++;
++                }
++            }
++        }
++    }
++
++    /**
++     * Tell whether any model was found.
++     *
++     * @return true if usable
++     */
++    public boolean isEmpty ()
++    {
++        return templates.isEmpty();
++    }
++
++    /**
++     * Compare a candidate glyph with the models.
++     *
++     * @param glyph    candidate glyph
++     * @param staff    the staff the glyph lies in
++     * @param minScale smallest candidate height, as a ratio of the model's
++     * @param maxScale largest candidate height, as a ratio of the model's
++     * @return the best match, or null if no model is of a compatible size and place
++     */
++    public Match match (Glyph glyph,
++                        Staff staff,
++                        double minScale,
++                        double maxScale)
++    {
++        final Rectangle b = glyph.getBounds();
++        boolean[] mask = null;
++        Match best = null;
++
++        for (Template t : templates) {
++            final double r = (double) b.height / t.height;
++
++            if ((r < minScale) || (r > maxScale)) {
++                continue;
++            }
++
++            final double wr = b.width / (t.width * r);
++
++            if ((wr < 0.75) || (wr > 1.33)) {
++                continue;
++            }
++
++            // A clef change is the line-start clef scaled around its own line
++            final double anchor = (t.kind == ClefKind.TREBLE) ? 2.0 : -2.0;
++            final double expected = anchor + ((t.centerPitch - anchor) * r);
++            final double pp = staff.pitchPositionOf(glyph.getCenter2D());
++
++            if (Math.abs(pp - expected) > 1.5) {
++                continue;
++            }
++
++            if (mask == null) {
++                mask = maskOf(glyph, b);
++            }
++
++            int inter = 0;
++            int na = 0;
++            int nb = 0;
++
++            for (int i = 0; i < mask.length; i++) {
++                if (mask[i]) {
++                    na++;
++                }
++
++                if (t.mask[i]) {
++                    nb++;
++                }
++
++                if (mask[i] && t.mask[i]) {
++                    inter++;
++                }
++            }
++
++            final double dice = ((na + nb) == 0) ? 0 : ((2.0 * inter) / (na + nb));
++
++            if ((best == null) || (dice > best.dice)) {
++                best = new Match(
++                        (t.kind == ClefKind.TREBLE) ? Shape.G_CLEF_SMALL : Shape.F_CLEF_SMALL,
++                        dice);
++            }
++        }
++
++        return best;
++    }
++
++    /**
++     * The glyph's pixels on a GW x GH grid stretched over the given box (a cell is set when at
++     * least 4 of its 9 sample points are inked).
++     */
++    private static boolean[] maskOf (Glyph glyph,
++                                     Rectangle b)
++    {
++        final boolean[] m = new boolean[GW * GH];
++        final Point p = new Point();
++
++        for (int j = 0; j < GH; j++) {
++            for (int i = 0; i < GW; i++) {
++                int n = 0;
++
++                for (int sj = 0; sj < 3; sj++) {
++                    for (int si = 0; si < 3; si++) {
++                        p.x = b.x + (int) Math.floor(((i + ((si + 0.5) / 3.0)) * b.width) / GW);
++                        p.y = b.y + (int) Math.floor(((j + ((sj + 0.5) / 3.0)) * b.height) / GH);
++
++                        if (glyph.contains(p)) {
++                            n++;
++                        }
++                    }
++                }
++
++                m[(j * GW) + i] = n >= 4;
++            }
++        }
++
++        return m;
++    }
++
++    /**
++     * The bounds of the glyph's largest 8-connected part (a bass clef without its dots).
++     */
++    private static Rectangle largestPart (Glyph glyph)
++    {
++        final Rectangle b = glyph.getBounds();
++        final int w = b.width;
++        final int h = b.height;
++        final boolean[] ink = new boolean[w * h];
++        final Point p = new Point();
++
++        for (int y = 0; y < h; y++) {
++            for (int x = 0; x < w; x++) {
++                p.x = b.x + x;
++                p.y = b.y + y;
++                ink[(y * w) + x] = glyph.contains(p);
++            }
++        }
++
++        final int[] label = new int[w * h];
++        final int[] stack = new int[w * h];
++        Rectangle best = b;
++        int bestCount = 0;
++        int next = 0;
++
++        for (int start = 0; start < (w * h); start++) {
++            if (!ink[start] || (label[start] != 0)) {
++                continue;
++            }
++
++            next++;
++            int sp = 0;
++            int count = 0;
++            int x0 = w;
++            int y0 = h;
++            int x1 = -1;
++            int y1 = -1;
++            stack[sp++] = start;
++            label[start] = next;
++
++            while (sp > 0) {
++                final int k = stack[--sp];
++                final int x = k % w;
++                final int y = k / w;
++                count++;
++                x0 = Math.min(x0, x);
++                y0 = Math.min(y0, y);
++                x1 = Math.max(x1, x);
++                y1 = Math.max(y1, y);
++
++                for (int dy = -1; dy <= 1; dy++) {
++                    for (int dx = -1; dx <= 1; dx++) {
++                        final int nx = x + dx;
++                        final int ny = y + dy;
++
++                        if ((nx >= 0) && (ny >= 0) && (nx < w) && (ny < h)) {
++                            final int n = (ny * w) + nx;
++
++                            if (ink[n] && (label[n] == 0)) {
++                                label[n] = next;
++                                stack[sp++] = n;
++                            }
++                        }
++                    }
++                }
++            }
++
++            if (count > bestCount) {
++                bestCount = count;
++                best = new Rectangle(b.x + x0, b.y + y0, (x1 - x0) + 1, (y1 - y0) + 1);
++            }
++        }
++
++        return best;
++    }
++}
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java
+index 1ea768916..a1472518b 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java
+@@ -38,9 +38,14 @@ import org.audiveris.omr.sheet.Sheet;
+ import org.audiveris.omr.sheet.Staff;
+ import org.audiveris.omr.sheet.SystemInfo;
+ import org.audiveris.omr.sig.SIGraph;
++import org.audiveris.omr.sig.inter.ClefInter;
++import org.audiveris.omr.sig.inter.HeadInter;
+ import org.audiveris.omr.sig.inter.Inter;
+ import org.audiveris.omr.sig.inter.SmallChordInter;
++import org.audiveris.omr.sig.inter.StemInter;
+ import org.audiveris.omr.sig.relation.Exclusion;
++import org.audiveris.omr.sig.relation.HeadStemRelation;
++import org.audiveris.omr.sig.relation.Relation;
+ import org.audiveris.omr.util.Dumping;
+ import org.audiveris.omr.util.Navigable;
+ import org.audiveris.omr.util.StopWatch;
+@@ -94,6 +99,9 @@ public class SymbolsBuilder
+     /** Areas where fine glyphs may be needed. */
+     private final List<Rectangle> fineBoxes = new ArrayList<>();
+ 
++    /** Line-start clefs of the sheet, as models for clef changes (built when first needed). */
++    private ClefTemplates clefModels;
++
+     /** Scale-dependent global constants. */
+     private final Parameters params;
+ 
+@@ -172,11 +180,91 @@ public class SymbolsBuilder
+         watch.start("processClusters");
+         processClusters(systemGraph);
+ 
++        // A clear clef wins over the weak "heads" (and their stems) its own strokes were read as
++        watch.start("clearHeadsUnderClefs");
++        clearHeadsUnderClefs();
++
+         if (constants.printWatch.isSet()) {
+             watch.print();
+         }
+     }
+ 
++    //----------------------//
++    // clearHeadsUnderClefs //
++    //----------------------//
++    /**
++     * A clef found inside a staff (a clef change) is often first read as weak void heads plus a
++     * stem: its loops look like heads, its spine like a stem. The heads lose to the clef in
++     * reduction, but the stem they vouch for wins over it, and the clef is lost.
++     * So, for every clef candidate of grade &ge; minClefOverHeads, weak heads (grade below
++     * maxHeadUnderClef) lying mostly inside it are removed, and so are stems whose heads all are.
++     */
++    private void clearHeadsUnderClefs ()
++    {
++        final double minClef = constants.minClefOverHeads.getValue();
++
++        if (minClef <= 0) {
++            return;
++        }
++
++        final double maxHead = constants.maxHeadUnderClef.getValue();
++        final SIGraph sig = system.getSig();
++        final Set<Inter> doomed = new LinkedHashSet<>();
++
++        for (Inter clef : sig.inters(ClefInter.class)) {
++            if (clef.isRemoved() || clef.isFrozen() || (clef.getGrade() < minClef)) {
++                continue;
++            }
++
++            final Rectangle cb = clef.getBounds();
++
++            for (Inter head : sig.inters(HeadInter.class)) {
++                if (head.isRemoved() || head.isFrozen() || (head.getGrade() >= maxHead)) {
++                    continue;
++                }
++
++                final Rectangle hb = head.getBounds();
++                final Rectangle in = hb.intersection(cb);
++
++                if (!in.isEmpty() && ((double) in.width * in.height >= 0.8 * hb.width * hb.height)) {
++                    doomed.add(head);
++                }
++            }
++        }
++
++        if (doomed.isEmpty()) {
++            return;
++        }
++
++        for (Inter stem : sig.inters(StemInter.class)) {
++            if (stem.isRemoved() || stem.isFrozen()) {
++                continue;
++            }
++
++            boolean any = false;
++            boolean all = true;
++
++            for (Relation rel : sig.getRelations(stem, HeadStemRelation.class)) {
++                any = true;
++
++                if (!doomed.contains(sig.getOppositeInter(stem, rel))) {
++                    all = false;
++                    break;
++                }
++            }
++
++            if (any && all) {
++                doomed.add(stem);
++            }
++        }
++
++        logger.debug("System#{} clefs clear {}", system.getId(), doomed);
++
++        for (Inter inter : doomed) {
++            inter.remove();
++        }
++    }
++
+     //---------------//
+     // evaluateGlyph //
+     //---------------//
+@@ -231,6 +319,37 @@ public class SymbolsBuilder
+                 logger.warn("Error in glyph evaluation " + ex, ex);
+             }
+         }
++
++        // A clef change the classifier missed, recognized by its likeness to the line-start clefs
++        final double minDice = constants.minClefTemplateDice.getValue();
++
++        if ((minDice > 0) && !closestStaff.isTablature()
++                && (center.getX() > closestStaff.getHeaderStop())
++                && createdInters.stream().noneMatch(i -> i instanceof ClefInter)) {
++            if (clefModels == null) {
++                clefModels = new ClefTemplates(sheet);
++            }
++
++            final ClefTemplates.Match match = clefModels.isEmpty() ? null
++                    : clefModels.match(
++                            glyph,
++                            closestStaff,
++                            constants.minClefTemplateScale.getValue(),
++                            constants.maxClefTemplateScale.getValue());
++
++            if ((match != null) && (match.dice >= minDice)) {
++                final double grade = Math.min(1.0, 0.75 + ((match.dice - minDice) * 2.5));
++                final Inter created = factory.create(new Evaluation(match.shape, grade), glyph, closestStaff);
++
++                if (created != null) {
++                    for (Inter other : createdInters) {
++                        sig.insertExclusion(other, created, Exclusion.ExclusionCause.OVERLAP);
++                    }
++
++                    createdInters.add(created);
++                }
++            }
++        }
+     }
+ 
+     //------------------//
+@@ -389,6 +508,26 @@ public class SymbolsBuilder
+                 false,
+                 "Should we print out the stop watch?");
+ 
++        private final Constant.Ratio minClefOverHeads = new Constant.Ratio(
++                0.7,
++                "Minimum grade for a clef to clear weak heads inside it (0 for none)");
++
++        private final Constant.Ratio maxHeadUnderClef = new Constant.Ratio(
++                0.4,
++                "Heads below this grade inside a clear clef are cleared");
++
++        private final Constant.Ratio minClefTemplateDice = new Constant.Ratio(
++                0.65,
++                "Minimum likeness of a clef change to a line-start clef of the sheet (0: off)");
++
++        private final Constant.Ratio minClefTemplateScale = new Constant.Ratio(
++                0.55,
++                "Smallest clef change height, as a ratio of the line-start clef's");
++
++        private final Constant.Ratio maxClefTemplateScale = new Constant.Ratio(
++                1.05,
++                "Largest clef change height, as a ratio of the line-start clef's");
++
+         private final Constant.Integer maxPartCount = new Constant.Integer(
+                 "Glyphs",
+                 7,
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsFilter.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsFilter.java
+index 4f86e8b39..9f5f6edf9 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsFilter.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsFilter.java
+@@ -47,12 +47,15 @@ import org.audiveris.omr.sheet.ui.PixelBoard;
+ import org.audiveris.omr.sheet.ui.ScrollImageView;
+ import org.audiveris.omr.sig.SIGraph;
+ import org.audiveris.omr.sig.inter.AbstractBeamInter;
++import org.audiveris.omr.sig.inter.HeadChordInter;
+ import org.audiveris.omr.sig.inter.HeadInter;
+ import org.audiveris.omr.sig.inter.Inter;
+ import org.audiveris.omr.sig.inter.LyricItemInter;
+ import org.audiveris.omr.sig.inter.SentenceInter;
+ import org.audiveris.omr.sig.inter.StemInter;
+ import org.audiveris.omr.sig.inter.WordInter;
++import org.audiveris.omr.sig.relation.HeadStemRelation;
++import org.audiveris.omr.sig.relation.Relation;
+ import org.audiveris.omr.ui.BoardsPane;
+ import org.audiveris.omr.util.ByteUtil;
+ 
+@@ -239,6 +242,10 @@ public class SymbolsFilter
+         private final Constant.Ratio minStemContextualGrade = new Constant.Ratio(
+                 0.7,
+                 "Minimum contextual grade to hide a stem");
++
++        private final Constant.Ratio minStrongHeadGrade = new Constant.Ratio(
++                0.4,
++                "Minimum intrinsic grade for a head of a good chord to be hidden (0 for no check)");
+     }
+ 
+     //----------------//
+@@ -297,8 +304,30 @@ public class SymbolsFilter
+         {
+             final double ctxGrade = inter.getBestGrade();
+ 
+-            if (inter instanceof StemInter) {
+-                return ctxGrade >= constants.minStemContextualGrade.getValue();
++            if (inter instanceof StemInter stem) {
++                if (ctxGrade < constants.minStemContextualGrade.getValue()) {
++                    return false;
++                }
++
++                // A stem whose heads are all weak may well be part of a symbol (a clef, say)
++                final double minHead = constants.minStrongHeadGrade.getValue();
++
++                if (minHead > 0) {
++                    final SIGraph sig = stem.getSig();
++                    boolean anyHead = false;
++
++                    for (Relation rel : sig.getRelations(stem, HeadStemRelation.class)) {
++                        anyHead = true;
++
++                        if (sig.getOppositeInter(stem, rel).getGrade() >= minHead) {
++                            return true;
++                        }
++                    }
++
++                    return !anyHead;
++                }
++
++                return true;
+             }
+ 
+             if (inter instanceof HeadInter) {
+@@ -374,7 +403,20 @@ public class SymbolsFilter
+                     }
+ 
+                     if (canHide(inter)) {
+-                        strongs.add(inter);
++                        final double minHead = constants.minStrongHeadGrade.getValue();
++
++                        if ((minHead > 0) && (inter instanceof HeadChordInter chord)) {
++                            // Weakly matched heads of a good chord are kept as optional pixels
++                            for (Inter note : chord.getNotes()) {
++                                if (note.getGrade() >= minHead) {
++                                    strongs.add(note);
++                                } else {
++                                    weaks.add(note);
++                                }
++                            }
++                        } else {
++                            strongs.add(inter);
++                        }
+                     } else {
+                         weaks.add(inter);
+                     }
+@@ -461,7 +503,7 @@ public class SymbolsFilter
+             // Glyphs
+             final List<Glyph> glyphs = GlyphFactory.buildGlyphs(
+                     runTable,
+-                    new Point(0, 0),
++                    box.getLocation(),
+                     GlyphGroup.SYMBOL);
+ 
+             systemWeaks.addAll(glyphs);
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/ClefInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/ClefInter.java
+index 122cfc60e..9ffefc92b 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/ClefInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/ClefInter.java
+@@ -342,6 +342,30 @@ public class ClefInter
+         }
+     }
+ 
++    //----------------//
++    // createInferred //
++    //----------------//
++    /**
++     * Create a clef for a staff where no clef sign was recognized, its kind inferred from
++     * the context (same staff in the previous system, other staff of a two-staff part).
++     * It has no glyph: its bounds stand at the staff header start.
++     *
++     * @param staff  the related staff
++     * @param kind   the inferred clef kind (TREBLE or BASS)
++     * @param bounds bounds to assign
++     * @param grade  interpretation quality
++     * @return the created clef
++     */
++    public static ClefInter createInferred (Staff staff,
++                                            ClefKind kind,
++                                            java.awt.Rectangle bounds,
++                                            double grade)
++    {
++        final ClefInter clef = new ClefInter(null, kind.shape, grade, staff, (double) kind.pitch, kind);
++        clef.setBounds(bounds);
++        return clef;
++    }
++
+     //-------------//
+     // createValid //
+     //-------------//
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/MarkerInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/MarkerInter.java
+index 29efca4e6..6d65b69e1 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/MarkerInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/MarkerInter.java
+@@ -115,6 +115,25 @@ public class MarkerInter
+ 
+         if ((staffBar != null) && (GeoUtil.xOverlap(box, staffBar.getBounds()) > 0)) {
+             link = new Link(staffBar, new MarkerBarRelation(), true);
++        } else if (staffBar != null) {
++            // ScoreAtlas patch 13: a segno or coda printed just beside a barline, or at the start of a measure or of a
++            // line (after the clef and key), was left unlinked and so never exported. Take the closest barline when
++            // it is within 3 interlines, else the barline that starts the measure the sign sits in.
++            final int interline = getStaff().getSpecificInterline();
++            StaffBarlineInter pick = null;
++            if (Math.abs(staffBar.getCenter().x - center.x) <= 3 * interline) {
++                pick = staffBar;
++            } else {
++                for (StaffBarlineInter b : staffBars) {
++                    final int bx = b.getCenter().x;
++                    if ((bx <= center.x) && ((pick == null) || (bx > pick.getCenter().x))) {
++                        pick = b;
++                    }
++                }
++            }
++            if (pick != null) {
++                link = new Link(pick, new MarkerBarRelation(), true);
++            }
+         }
+ 
+         return (link == null) ? Collections.emptyList() : Collections.singleton(link);
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
+index 53c2a2de7..995c12d04 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
+@@ -939,7 +939,7 @@ public class MetronomeInter
+             ctx.noteWord = line.getWords().get(equalIndex);
+             ctx.charIndex = ctx.noteWord.getValue().indexOf(noteStr);
+ 
+-            if (ctx.charIndex == -1) {
++            if (ctx.charIndex == -1 && equalIndex > 0) {
+                 // Note not found, let's look in the word before
+                 ctx.noteWord = line.getWords().get(equalIndex - 1);
+                 ctx.charIndex = ctx.noteWord.getValue().indexOf(noteStr);
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
+index 72679a415..2770f3d8c 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
+@@ -28,6 +28,8 @@ import org.audiveris.omr.math.PointUtil;
+ import org.audiveris.omr.sheet.Part;
+ import org.audiveris.omr.sheet.Scale;
+ import org.audiveris.omr.sheet.Sheet;
++import org.audiveris.omr.sheet.Picture;
++import ij.process.ByteProcessor;
+ import org.audiveris.omr.sheet.Staff;
+ import org.audiveris.omr.sheet.StaffManager;
+ import org.audiveris.omr.sheet.SystemInfo;
+@@ -902,12 +904,129 @@ public class OctaveShiftInter
+         final OctaveShiftInter os = new OctaveShiftInter(glyph, shape, null, grade);
+         final Scale scale = staff.getSystem().getSheet().getScale();
+         final int lineLg = scale.toPixels(DEFAULT_LINE_LENGTH);
+-        os.line = new Line2D.Double(center, new Point(center.x + lineLg, center.y));
++        int endX = center.x + lineLg;
++
++        // ScoreAtlas: follow the dashed (or dotted) line drawn after the value, so the shift covers every chord
++        // under it instead of a fixed short length.
++        try {
++            final Integer traced = traceDashes(glyph, staff);
++
++            if (traced != null) {
++                endX = Math.max(endX, traced);
++            }
++        } catch (Exception ex) {
++            logger.debug("traceDashes failed for {}", glyph, ex);
++        }
++
++        os.line = new Line2D.Double(center, new Point(endX, center.y));
+         os.setStaff(staff);
+ 
+         return os;
+     }
+ 
++    //-------------//
++    // traceDashes //
++    //-------------//
++    /**
++     * Find the abscissa where the dashed line that follows an octave-shift value ends.
++     * The line is looked for at the height of the value glyph: the row holding the most thin horizontal ink just
++     * right of the glyph; then followed to the right while gaps between dashes stay short.
++     *
++     * @return the right end of the line, or null if no line is found
++     */
++    private static Integer traceDashes (Glyph glyph,
++                                        Staff staff)
++    {
++        final Sheet sheet = staff.getSystem().getSheet();
++        final ByteProcessor buf = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
++
++        if (buf == null) {
++            return null;
++        }
++
++        final int il = sheet.getScale().getInterline();
++        final Rectangle gb = glyph.getBounds();
++        final int maxThick = Math.max(2, (int) Math.round(0.4 * il));
++        final int x0 = gb.x + gb.width;
++        final int right = Math.min(buf.getWidth() - 1, staff.getAbscissa(HorizontalSide.RIGHT) + il / 2);
++        final int yLo = Math.max(0, gb.y - il / 4);
++        final int yHi = Math.min(buf.getHeight() - 1, gb.y + gb.height + il / 4);
++
++        // Best row: most thin ink within 6 interlines right of the glyph (after up to 3 for "va")
++        final int probeEnd = Math.min(right, x0 + 6 * il);
++        int bestY = -1, bestCount = 0;
++
++        for (int y = yLo; y <= yHi; y++) {
++            int count = 0;
++
++            for (int x = x0 + 1; x <= probeEnd; x++) {
++                if (thinInk(buf, x, y, maxThick)) {
++                    count++;
++                }
++            }
++
++            if (count > bestCount) {
++                bestCount = count;
++                bestY = y;
++            }
++        }
++
++        if (bestY < 0 || bestCount < Math.max(3, il / 2)) {
++            return null;
++        }
++
++        // Follow the line: stop after a gap longer than 2 interlines (3.5 before the first dash)
++        int lastInk = -1;
++
++        for (int x = x0 + 1; x <= right; x++) {
++            boolean ink = false;
++
++            for (int y = Math.max(0, bestY - 1); y <= Math.min(buf.getHeight() - 1, bestY + 1); y++) {
++                if (thinInk(buf, x, y, maxThick)) {
++                    ink = true;
++                    break;
++                }
++            }
++
++            if (ink) {
++                lastInk = x;
++            } else {
++                final int gap = x - ((lastInk < 0) ? x0 : lastInk);
++
++                if (gap > ((lastInk < 0) ? 3.5 * il : 2.0 * il)) {
++                    break;
++                }
++            }
++        }
++
++        return (lastInk < 0) ? null : lastInk;
++    }
++
++    //---------//
++    // thinInk //
++    //---------//
++    private static boolean thinInk (ByteProcessor buf,
++                                    int x,
++                                    int y,
++                                    int maxThick)
++    {
++        if (buf.get(x, y) != 0) {
++            return false;
++        }
++
++        int run = 1;
++
++        for (int yy = y - 1; yy >= 0 && buf.get(x, yy) == 0 && run <= maxThick; yy--) {
++            run++;
++        }
++
++        for (int yy = y + 1; yy < buf.getHeight() && buf.get(x, yy) == 0 && run <= maxThick; yy++) {
++            run++;
++        }
++
++        return run <= maxThick;
++    }
++
+     //~ Inner Classes ------------------------------------------------------------------------------
+ 
+     //-----------//
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/SentenceInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/SentenceInter.java
+index b35791567..50067b2b8 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/SentenceInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/SentenceInter.java
+@@ -450,11 +450,20 @@ public class SentenceInter
+                             final Rectangle box = new Rectangle(bounds);
+                             box.grow(xGapMax, 0);
+ 
+-                            final AbstractChordInter chord = stack.getEventChord(
++                            AbstractChordInter chord = stack.getEventChord(
+                                     location,
+                                     box,
+                                     true);
+ 
++                            // ScoreAtlas patch 13: a jump instruction ("To Coda", "D.S. al Coda", "Fine") written after
++                            // the last chord of its measure found no chord near and was never exported: link it to
++                            // the closest chord of the measure, whatever the distance.
++                            final String v = getValue();
++                            if ((chord == null) && (v != null) && v.toLowerCase().matches(
++                                    "(?s).*(coda|segno|fine|capo|d\\. ?[cs]\\.|\\.s\\.).*")) {
++                                chord = stack.getEventChord(location, null, true);
++                            }
++
+                             if (chord != null) {
+                                 sig.addEdge(chord, this, new ChordSentenceRelation());
+                             } else {
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/StaffBarlineInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/StaffBarlineInter.java
+index ce94d3707..123f4ffbc 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/StaffBarlineInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/StaffBarlineInter.java
+@@ -604,13 +604,17 @@ public final class StaffBarlineInter
+             }
+         }
+ 
+-        if (bars.isEmpty()) {
+-            for (Relation rel : sig.getRelations(this, relationClass)) {
+-                if (related == null) {
+-                    related = new ArrayList<>();
+-                }
++        // ScoreAtlas patch 13: a segno or coda is linked to the staff barline itself (MarkerInter.searchLinks), so it
++        // was never found when the staff barline has member bars, and no segno or coda was ever exported.
++        for (Relation rel : sig.getRelations(this, relationClass)) {
++            if (related == null) {
++                related = new ArrayList<>();
++            }
++
++            final Inter other = sig.getOppositeInter(this, rel);
+ 
+-                related.add(sig.getOppositeInter(this, rel));
++            if (!related.contains(other)) {
++                related.add(other);
+             }
+         }
+ 
+diff --git a/app/src/main/java/org/audiveris/omr/text/TextBuilder.java b/app/src/main/java/org/audiveris/omr/text/TextBuilder.java
+index 89df1db4c..70c088014 100644
+--- a/app/src/main/java/org/audiveris/omr/text/TextBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/text/TextBuilder.java
+@@ -214,6 +214,10 @@ public class TextBuilder
+ 
+         for (TextLine line : textLines) {
+             final List<WordInter> createdWords = new ArrayList<>();
++            if (line.getRole() == null) {
++                line.setRole(TextRole.UnknownRole); // ScoreAtlas: role guess failed, keep the page
++            }
++
+             final TextRole role = line.getRole();
+             final SentenceInter sentence = switch (role) {
+                 case Lyrics -> LyricLineInter.create(line);
+diff --git a/app/src/main/java/org/audiveris/omr/text/TextRole.java b/app/src/main/java/org/audiveris/omr/text/TextRole.java
+index f7c139b10..d2636a12d 100644
+--- a/app/src/main/java/org/audiveris/omr/text/TextRole.java
++++ b/app/src/main/java/org/audiveris/omr/text/TextRole.java
+@@ -166,6 +166,25 @@ public enum TextRole
+ 
+         // Vertical distance from closest staff
+         Staff staff = system.getClosestStaff(left);
++
++        if (staff == null) {
++            // ScoreAtlas: point outside every staff area (e.g. a bar number in the margin): nearest staff
++            double best = Double.MAX_VALUE;
++
++            for (Staff s : system.getStaves()) {
++                double d = s.distanceTo(left);
++
++                if (d < best) {
++                    best = d;
++                    staff = s;
++                }
++            }
++
++            if (staff == null) {
++                return UnknownRole;
++            }
++        }
++
+         int staffMidX = (staff.getAbscissa(LEFT) + staff.getAbscissa(RIGHT)) / 2;
+         int staffDy = staff.distanceTo(boxCenter);
+         boolean closeToStaff = staffDy <= scale.toPixels(constants.maxStaffDy);
+diff --git a/app/src/main/java/org/audiveris/omr/util/ZipFileSystem.java b/app/src/main/java/org/audiveris/omr/util/ZipFileSystem.java
+index 1bf47cb2c..9ac5fe10f 100644
+--- a/app/src/main/java/org/audiveris/omr/util/ZipFileSystem.java
++++ b/app/src/main/java/org/audiveris/omr/util/ZipFileSystem.java
+@@ -24,6 +24,7 @@ package org.audiveris.omr.util;
+ import java.io.IOException;
+ import java.net.URI;
+ import java.nio.file.FileSystem;
++import java.nio.file.FileSystemAlreadyExistsException;
+ import java.nio.file.FileSystems;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -108,7 +109,15 @@ public abstract class ZipFileSystem
+ 
+         final Map<String, String> env = new HashMap<>(); // Empty map
+         final URI uri = URI.create("jar:" + path.toUri());
+-        final FileSystem fs = FileSystems.newFileSystem(uri, env, null);
++        FileSystem fs;
++
++        try {
++            fs = FileSystems.newFileSystem(uri, env, null);
++        } catch (FileSystemAlreadyExistsException ex) {
++            // Still open: a step that timed out may have left it so (its thread is abandoned, not stopped).
++            // Reuse it rather than fail every later store, sheet reload and the export of the whole book.
++            fs = FileSystems.getFileSystem(uri);
++        }
+ 
+         return fs.getPath(fs.getSeparator());
+     }
