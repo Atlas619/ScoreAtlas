@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ScoreAtlas">
+  <title>ScoreAtlas</title>
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1c20" media="(prefers-color-scheme: dark)">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7h6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-view" viewBox="0 0 24 24"><rect x="3" y="4.5" width="7.5" height="15" rx="1.5"/><rect x="13.5" y="4.5" width="7.5" height="15" rx="1.5"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1A5 5 0 0 1 9 5.5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 0 1-5 5H4"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></symbol>
+    <symbol id="i-piece" viewBox="0 0 24 24"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-metro" viewBox="0 0 24 24"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-8"/><path d="M7.5 15h9"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10v17l-5-4-5 4z"/></symbol>
+    <symbol id="i-practice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" /></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="6"/><path d="M10 12l1.5 1.5L14.5 10.5"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-pages" viewBox="0 0 24 24"><rect x="7" y="3" width="12" height="15" rx="1.5"/><path d="M5 6.5V19.5A1.5 1.5 0 0 0 6.5 21H16"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M6 11H5v9.5h14V11h-1"/></symbol>
+    <symbol id="i-hl" viewBox="0 0 24 24"><path d="M5 20h6"/><path d="M8 16l-2 2 3 1 1.5-1.5"/><path d="M8 16l8.5-11 3 3L10 16.5z"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/></symbol>
+    <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M9.5 3.5h5l-1 7h-3z"/><path d="M5 14a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2H5z"/><path d="M5 19.5h14"/></symbol>
+    <symbol id="i-finger" viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V4a1.5 1.5 0 0 1 3 0v6M15 10V6a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-.5A5.5 5.5 0 0 1 6 17l-2.2-4a1.5 1.5 0 0 1 2.6-1.5L9 14"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M8.5 20H20"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 19l-1 1H8.5l-4-4z"/><path d="M9 11l5.5 5.5"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+    <symbol id="i-turnl" viewBox="0 0 24 24"><path d="M4.5 9.5A8 8 0 1 1 6 16.5"/><path d="M4 4.5v5h5"/></symbol>
+    <symbol id="i-turnr" viewBox="0 0 24 24"><path d="M19.5 9.5A8 8 0 1 0 18 16.5"/><path d="M20 4.5v5h-5"/></symbol>
+    <symbol id="i-level" viewBox="0 0 24 24"><path d="M3 15h18"/><path d="M5 10.5l14-4" stroke-dasharray="2 2.5"/><path d="M12 15v4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5"/><path d="M6.5 6.5l1 13.5h9l1-13.5"/><path d="M10 10v6.5M14 10v6.5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  </svg>
+  <div class="app">
+    <header class="rail">
+      <div class="ident">
+        <button id="libraryBtn" class="piece-btn" type="button" aria-label="Library: your pieces and setlists">
+          <svg class="i"><use href="#i-book"/></svg><span class="piece-text"><span class="mark">ScoreAtlas</span><span class="file" id="fileName">Loading…</span></span>
+        </button>
+        <span class="setlist-chip" id="setlistChip" hidden><span id="setlistText"></span><button id="setlistEnd" class="chip-x" type="button" aria-label="End the setlist"><svg class="i"><use href="#i-x"/></svg></button></span>
+      </div>
+      <input id="fileInput" type="file" accept="application/pdf,.pdf,.mxl,.musicxml,.xml,.scoreatlas,.zip" multiple hidden>
+      <div class="counter" role="group" aria-label="Pages">
+        <button id="prevBtn" class="btn icon flat" type="button" aria-label="Previous page"><svg class="i"><use href="#i-left"/></svg></button>
+        <output id="pageNum" aria-live="polite" role="button" tabindex="0" aria-haspopup="true" title="Go to a page, a bar or a bookmark">– / –</output>
+        <div class="goto-menu" id="gotoMenu" hidden>
+          <p class="menu-title">Go to</p>
+          <form class="goto-row" id="gotoPageForm"><label for="gotoPage">Page</label><input id="gotoPage" type="text" inputmode="numeric" autocomplete="off"><button class="btn small" type="submit">Go</button></form>
+          <form class="goto-row" id="gotoBarForm"><label for="gotoBar">Bar</label><input id="gotoBar" type="text" inputmode="numeric" autocomplete="off"><button class="btn small" type="submit">Go</button></form>
+          <p class="note" id="gotoBarNote">Going to a bar needs the piece's sheet music.</p>
+          <p class="menu-title">Bookmarks</p>
+          <ul class="bookmarks" id="bookmarkList"></ul>
+          <button id="addBookmark" class="btn small wide" type="button"><svg class="i"><use href="#i-bookmark"/></svg><span>Bookmark this page</span></button>
+        </div>
+        <button id="nextBtn" class="btn icon flat" type="button" aria-label="Next page"><svg class="i"><use href="#i-right"/></svg></button>
+      </div>
+      <div class="controls">
+        <button id="markBtn" class="btn tool" type="button" aria-pressed="false" aria-label="Mark the music"><svg class="i"><use href="#i-pen"/></svg><span class="lbl">Mark</span></button>
+        <span class="view-wrap">
+          <button id="practiceBtn" class="btn tool" type="button" aria-expanded="false" aria-controls="practiceMenu"><svg class="i"><use href="#i-practice"/></svg><span class="lbl">Practice</span><span class="tool-dot" id="practiceDot" hidden></span></button>
+          <div class="view-menu practice-menu" id="practiceMenu" hidden>
+            <p class="menu-title">Practice</p>
+            <div class="hands-row">
+              <span class="hands-label">Hands</span>
+              <div class="segmented" role="group" aria-label="Which hands Follow listens for" id="handsChoice">
+                <button type="button" data-hand="both" aria-pressed="true">Both</button><button type="button" data-hand="left" aria-pressed="false">Left</button><button type="button" data-hand="right" aria-pressed="false">Right</button>
+              </div>
+            </div>
+            <p class="note" id="handsNote">Follow listens for the hand you practice; Hear the music plays it.</p>
+            <div class="hands-row" id="partnerRow" hidden>
+              <span class="hands-label">Playing</span>
+              <div class="segmented" role="group" aria-label="Whether someone plays the other part with you" id="partnerChoice">
+                <button type="button" data-partner="auto" aria-pressed="true">Automatic</button><button type="button" data-partner="alone" aria-pressed="false">Alone</button><button type="button" data-partner="partner" aria-pressed="false">With a partner</button>
+              </div>
+            </div>
+            <p class="note" id="partnerNote" hidden></p>
+            <div class="menu-list">
+              <button id="loopBtn" class="menu-item" type="button" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span><b class="lbl">Loop a passage</b><small id="loopHint">Tap Loop, then the first and the last bar</small></span></button>
+              <button id="troubleBtn" class="menu-item" type="button"><svg class="i"><use href="#i-target"/></svg><span><b>Trouble spots</b><small>The bars you stumble on, one at a time</small></span></button>
+              <button id="hearBtn" class="menu-item" type="button"><svg class="i"><use href="#i-speaker"/></svg><span><b>Hear the music</b><small>Played from this page, at any speed</small></span></button>
+              <button id="openMetro" class="menu-item" type="button"><svg class="i"><use href="#i-metro"/></svg><span><b>Metronome</b><small>Any meter; a tempo ladder for loops</small></span></button>
+            </div>
+            <div class="menu-list menu-split">
+              <button id="historyBtn" class="menu-item" type="button"><svg class="i"><use href="#i-book"/></svg><span><b>History</b><small>Your last session, listening back, kept takes and the journal</small></span></button>
+            </div>
+            <p class="note" id="practiceNote">Tools that need sheet music (loops, trouble spots, hearing the music, hands) wake up once the piece has it.</p>
+          </div>
+        </span>
+        <span class="view-wrap">
+          <button id="viewBtn" class="btn tool" type="button" aria-expanded="false" aria-controls="viewMenu"><svg class="i"><use href="#i-view"/></svg><span class="lbl">View</span></button>
+          <div class="view-menu" id="viewMenu" hidden>
+            <p class="menu-title">Display</p>
+            <label class="switch"><input id="twoUpToggle" type="checkbox"><span><b>Two pages side by side</b><small>When the iPad is sideways</small></span></label>
+            <label class="switch"><input id="halfToggle" type="checkbox"><span><b>Half-page turns</b><small>The next page's top half shows while you play the bottom of this one</small></span></label>
+            <label class="switch"><input id="cropToggle" type="checkbox"><span><b>Trim margins</b><small>Bigger music: the empty edges of each page are left out</small></span></label>
+            <label class="switch"><input id="darkPagesToggle" type="checkbox"><span><b>Dark pages</b><small>Light notes on dark paper, for dim stages</small></span></label>
+            <button id="lockBtn" class="btn wide" type="button"><svg class="i"><use href="#i-lock"/></svg><span>Lock for performing</span></button>
+            <p class="note">Locked, only the pedal turns pages; taps and the Pencil do nothing.</p>
+            <div class="menu-links"><button id="openSettings" class="btn small" type="button">Settings</button><button id="openHelp" class="btn small" type="button">Help</button></div>
+          </div>
+        </span>
+        <button id="followBtn" class="btn follow" type="button" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span class="lbl">Follow</span></button>
+        <button id="helpBtn" class="btn tool" type="button" aria-label="This piece: sheet music, teaching, practice, microphone" aria-expanded="true" aria-controls="card"><svg class="i"><use href="#i-piece"/></svg><span class="lbl">Piece</span></button>
+      </div>
+    </header>
+
+    <main class="stand" id="stand" tabindex="-1" aria-label="Sheet music. Tap the right side for the next page and the left side for the previous page.">
+      <div class="progress" id="progress" hidden><i id="progressFill"></i></div>
+      <div class="modebar" id="modebar" hidden aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="modeText"></span><button id="teachDone" class="btn small primary" type="button" hidden>Done</button><button id="micAgain" class="btn small primary" type="button" hidden>Listen again</button></div>
+      <div class="replaybar floatbar" id="replayBar" hidden role="group" aria-label="Replay">
+        <span class="rp-title" id="rpTitle">Last session</span>
+        <button id="rpBack" class="btn small" type="button" aria-label="Back 5 seconds">−5 s</button>
+        <button id="rpPlay" class="btn small" type="button" aria-pressed="true">Pause</button>
+        <button id="rpFwd" class="btn small" type="button" aria-label="Forward 5 seconds">+5 s</button>
+        <input id="rpSeek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the recording">
+        <span id="rpTime" class="rp-time">0:00 / 0:00</span>
+        <button id="rpKeep" class="btn small" type="button" hidden>Keep this take</button>
+        <button id="rpClose" class="btn small primary" type="button">Done</button>
+      </div>
+      <div class="markbar floatbar" id="markBar" hidden role="toolbar" aria-label="Markings">
+        <button class="mark-grip" id="markGrip" type="button" aria-label="Move the toolbar: top, bottom, left or right" title="Drag to move the toolbar, or tap to move it to the next side"><span aria-hidden="true"></span></button>
+        <div class="mark-row">
+          <span class="tool-group tools" role="group" aria-label="Tool">
+            <button class="btn small tool-btn" type="button" data-tool="move" aria-label="Select markings: move, turn, resize or recolor them"><svg class="i"><use href="#i-move"/></svg><span class="tl">Select</span></button>
+            <button class="btn small tool-btn" type="button" data-tool="pen" aria-label="Pen"><svg class="i"><use href="#i-pen"/></svg><span class="tl">Pen</span></button>
+            <button class="btn small tool-btn" type="button" data-tool="highlight" aria-label="Highlighter"><svg class="i"><use href="#i-hl"/></svg><span class="tl">Highlight</span></button>
+            <button class="btn small tool-btn" type="button" data-tool="text" aria-label="Text"><svg class="i"><use href="#i-text"/></svg><span class="tl">Text</span></button>
+            <button class="btn small tool-btn" type="button" data-tool="stamp" aria-label="Stamps"><svg class="i"><use href="#i-stamp"/></svg><span class="tl">Stamps</span></button>
+            <button class="btn small tool-btn" type="button" data-tool="finger" aria-label="Fingering"><svg class="i"><use href="#i-finger"/></svg><span class="tl">1–5</span></button>
+            <button class="btn small tool-btn" type="button" data-tool="erase" aria-label="Eraser"><svg class="i"><use href="#i-eraser"/></svg><span class="tl">Eraser</span></button>
+          </span>
+          <span class="tool-group">
+            <button id="markUndo" class="btn small icon" type="button" aria-label="Undo"><svg class="i"><use href="#i-undo"/></svg></button>
+            <button id="markClear" class="btn small" type="button">Clear page</button>
+            <button id="markDone" class="btn small primary" type="button">Done</button>
+          </span>
+        </div>
+        <div class="mark-row options">
+          <span class="tool-group colors" id="inkRow" role="group" aria-label="Color">
+            <button class="swatch" type="button" data-color="#1a1d21" aria-label="Black"><i style="background:#1a1d21"></i></button>
+            <button class="swatch" type="button" data-color="#c62828" aria-label="Red"><i style="background:#c62828"></i></button>
+            <button class="swatch" type="button" data-color="#1f5fc4" aria-label="Blue"><i style="background:#1f5fc4"></i></button>
+            <label class="swatch wheel"><input id="inkPicker" type="color" value="#2e7d32" aria-label="Any color"><i id="inkCustom"></i></label>
+          </span>
+          <span class="tool-group colors" id="hlRow" role="group" aria-label="Highlighter color" hidden>
+            <button class="swatch" type="button" data-hl="#ffd200" aria-label="Yellow"><i style="background:#ffd200"></i></button>
+            <button class="swatch" type="button" data-hl="#7ed957" aria-label="Green"><i style="background:#7ed957"></i></button>
+            <button class="swatch" type="button" data-hl="#ff7eb6" aria-label="Pink"><i style="background:#ff7eb6"></i></button>
+            <button class="swatch" type="button" data-hl="#6ec6ff" aria-label="Light blue"><i style="background:#6ec6ff"></i></button>
+            <label class="swatch wheel"><input id="hlPicker" type="color" value="#ffa94d" aria-label="Any highlighter color"><i id="hlCustom"></i></label>
+          </span>
+          <span class="tool-group digits" id="digitRow" role="group" aria-label="Finger" hidden><button class="btn small" type="button" aria-pressed="true">1</button><button class="btn small" type="button">2</button><button class="btn small" type="button">3</button><button class="btn small" type="button">4</button><button class="btn small" type="button">5</button></span>
+          <span class="tool-group stamps" id="stampRow" role="group" aria-label="Stamp" hidden></span>
+          <label class="tool-group size-wrap" id="sizeWrap"><span class="size-dot" id="sizeDot" aria-hidden="true"></span><input id="sizeSlider" type="range" min="0.3" max="3" step="0.05" value="1" aria-label="Size"></label>
+          <span class="note mark-hint" id="markHint" hidden>Touch a marking to remove it.</span>
+        </div>
+      </div>
+      <div class="note-input" id="noteInput" hidden>
+        <textarea id="noteText" rows="2" placeholder="Type a note" aria-label="Text of the note"></textarea>
+        <div class="actions"><button id="noteDelete" class="btn small note-delete" type="button" hidden>Delete</button><button id="noteCancel" class="btn small" type="button">Cancel</button><button id="noteOk" class="btn small primary" type="button">Add</button></div>
+      </div>
+      <div class="mark-edit" id="markEdit" hidden role="toolbar" aria-label="Change the picked marking">
+        <div class="me-row">
+          <span class="tool-group colors" id="meColors" role="group" aria-label="Color of the marking"></span>
+          <label class="me-size"><span class="size-dot" aria-hidden="true"></span><input id="meSize" type="range" min="0.3" max="4" step="0.05" value="1" aria-label="Size of the marking"></label>
+        </div>
+        <div class="me-row">
+          <button id="meLeft" class="btn small icon" type="button" aria-label="Turn left a quarter turn" title="Turn left 90°"><svg class="i"><use href="#i-turnl"/></svg></button>
+          <button id="meRight" class="btn small icon" type="button" aria-label="Turn right a quarter turn" title="Turn right 90°"><svg class="i"><use href="#i-turnr"/></svg></button>
+          <button id="meStraight" class="btn small" type="button" title="Turn it onto the nearest right angle"><svg class="i"><use href="#i-level"/></svg><span>Straighten</span></button>
+          <span class="me-angle" id="meAngle" aria-live="polite"></span>
+          <button id="meWords" class="btn small" type="button" hidden>Edit words</button>
+          <button id="meDelete" class="btn small icon me-delete" type="button" aria-label="Delete the marking" title="Delete"><svg class="i"><use href="#i-trash"/></svg></button>
+        </div>
+      </div>
+      <div class="metrobar floatbar" id="metroBar" hidden role="group" aria-label="Metronome">
+        <div class="metro-top">
+          <div class="beats" id="beatRow" aria-hidden="true"></div>
+          <button id="metroClose" class="btn small icon flat" type="button" aria-label="Close the metronome"><svg class="i"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="metro-main">
+          <button id="metroSlower" class="btn icon" type="button" aria-label="Slower">−</button>
+          <label class="metro-bpm"><span class="metro-unit" id="metroUnit">♩ =</span><input id="metroTempo" type="text" inputmode="numeric" value="80" aria-label="Beats a minute" autocomplete="off"></label>
+          <button id="metroFaster" class="btn icon" type="button" aria-label="Faster">+</button>
+          <button id="metroStart" class="btn primary metro-go" type="button">Start</button>
+        </div>
+        <input id="metroSlider" class="metro-slider" type="range" min="20" max="300" step="1" value="80" aria-label="Tempo">
+        <div class="metro-name" id="metroName">Andante</div>
+        <div class="metro-opts">
+          <label class="metro-field">Time
+            <span class="meter"><select id="metroBeats" aria-label="Beats in a bar"></select><span>/</span><select id="metroUnitSel" aria-label="Note that gets the beat"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option></select></span>
+          </label>
+          <div class="metro-field">Clicks per beat
+            <div class="segmented" id="subdivChoice" role="group" aria-label="Clicks per beat">
+              <button type="button" data-sub="1" aria-pressed="true" aria-label="One">1</button><button type="button" data-sub="2" aria-pressed="false" aria-label="Two (eighths)">2</button><button type="button" data-sub="3" aria-pressed="false" aria-label="Three (triplets)">3</button><button type="button" data-sub="4" aria-pressed="false" aria-label="Four (sixteenths)">4</button>
+            </div>
+          </div>
+          <button id="metroTap" class="btn small" type="button">Tap tempo</button>
+          <label class="mini-check"><input id="metroSound" type="checkbox"> Click sound</label>
+        </div>
+        <div class="metro-ladder" id="ladderWrap" hidden>
+          <label class="mini-check"><input id="ladderOn" type="checkbox"> Tempo ladder for the loop</label>
+          <span class="ladder-opts" id="ladderOpts" hidden>up by <input id="ladderStep" type="text" inputmode="numeric" value="4" aria-label="Step up by"> after each clean time, to <input id="ladderGoal" type="text" inputmode="numeric" value="120" aria-label="Goal tempo"></span>
+        </div>
+      </div>
+      <div class="replaybar floatbar hearbar" id="hearBar" hidden role="group" aria-label="Hear the music">
+        <button id="hearPlay" class="btn small icon" type="button" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button>
+        <span class="hear-what" id="hearWhat">Both hands</span>
+        <label class="hear-speed">Speed <input id="hearSpeed" type="range" min="0.4" max="1.5" step="0.05" value="1" aria-label="Speed"> <output id="hearSpeedText">100%</output></label>
+        <span id="hearTime" class="rp-time">bar 1</span>
+        <button id="hearClose" class="btn small primary" type="button">Done</button>
+      </div>
+      <div class="pager" id="pager" role="slider" tabindex="0" aria-label="Pages: drag along the line to move through the piece" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" hidden>
+        <div class="pager-peek" aria-hidden="true"><div class="peek-pic"></div><div class="peek-words"><b class="peek-title"></b><small class="peek-text"></small></div></div>
+        <div class="pager-track"><div class="pager-dots"></div><div class="pager-fill"></div><div class="pager-knob"></div></div>
+      </div>
+      <div class="zoom-chip" id="zoomChip" hidden><span id="zoomText">100%</span><button id="zoomReset" class="btn small" type="button" aria-label="Back to the whole page">Whole page</button></div>
+      <button id="unlockBtn" class="unlock" type="button" hidden aria-label="Hold to unlock"><svg class="i"><use href="#i-lock"/></svg><span>Hold to unlock</span></button>
+      <div class="sheet" id="sheet"></div>
+      <div class="status" id="status" hidden><span id="statusText"></span></div>
+      <div class="toast" id="toast" hidden></div>
+    </main>
+
+    <div class="scrim" id="scrim" hidden></div>
+    <aside class="panel library" id="library" aria-label="Library" hidden>
+      <div class="panel-head lib-head">
+        <h2>Library</h2>
+        <span class="lib-buttons">
+          <button class="btn small primary lib-add" type="button"><svg class="i"><use href="#i-plus"/></svg><span>Add music</span></button>
+          <button class="btn icon flat lib-close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+        </span>
+      </div>
+      <div class="lib-tabs segmented" role="group" aria-label="Show">
+        <button class="lib-tab" type="button" data-tab="pieces" aria-pressed="true">Pieces</button>
+        <button class="lib-tab" type="button" data-tab="setlists" aria-pressed="false">Setlists</button>
+      </div>
+      <input class="lib-search" type="search" placeholder="Find a piece" aria-label="Find a piece" autocomplete="off">
+      <div class="lib-body"></div>
+    </aside>
+
+    <aside class="panel side report" id="report" aria-label="Practice history" hidden>
+      <div class="panel-head report-head">
+        <div><p class="eyebrow" id="historyPiece">This piece</p><h2>Practice history</h2></div>
+        <span class="report-buttons">
+          <button id="replayBtn" class="btn small" type="button" hidden><svg class="i"><use href="#i-play"/></svg><span>Listen back</span></button>
+          <button id="reportClose" class="btn icon flat" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+        </span>
+      </div>
+      <div class="segmented history-tabs" id="historyTabs" role="group" aria-label="Show">
+        <button type="button" data-tab="session" aria-pressed="true">Last session</button><button type="button" data-tab="takes" aria-pressed="false">Kept takes</button><button type="button" data-tab="journal" aria-pressed="false">Journal</button>
+      </div>
+      <div class="history-tab" data-tab="session">
+        <div id="reportBody"></div>
+        <label class="heat-toggle" id="heatWrap"><input id="heatToggle" type="checkbox" checked> Tint the bars on the page by how often you played them</label>
+      </div>
+      <div class="history-tab" data-tab="takes" hidden><div id="takesBody"></div></div>
+      <div class="history-tab" data-tab="journal" hidden><div id="journalBody"></div></div>
+    </aside>
+
+
+    <aside class="panel side" id="troublePanel" aria-label="Trouble spots" hidden>
+      <div class="panel-head">
+        <div><p class="eyebrow">Practice</p><h2>Trouble spots</h2></div>
+        <button class="btn icon flat panel-close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="note">The passages where you hesitated, missed notes or slowed down in recent sessions, worst first. Tap one to loop it with the metronome a little slower; each clean time steps the tempo up.</p>
+      <div id="troubleBody"></div>
+    </aside>
+
+
+    <aside class="panel library pages-panel" id="pagesPanel" aria-label="Edit pages" hidden>
+      <div class="panel-head lib-head">
+        <div><p class="eyebrow">This piece</p><h2>Edit pages</h2></div>
+        <span class="lib-buttons"><button class="btn icon flat pe-close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></span>
+      </div>
+      <div class="lib-row">
+        <button class="btn small pe-add" type="button"><svg class="i"><use href="#i-plus"/></svg><span>Add pages from a PDF</span></button>
+        <button class="btn small pe-blank" type="button">Take out blank pages</button>
+        <span class="note pe-info"></span>
+        <input class="pe-file" type="file" accept="application/pdf,.pdf" multiple hidden>
+      </div>
+      <div class="caveat pe-locked" hidden><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div><p><b>This PDF is locked against changes</b> by whoever made it, so its pages can't be saved as they are. ScoreAtlas can make an editable copy: each page becomes a picture that looks the same. Your markings, sheet music and practice history stay with the piece.</p><button class="btn small primary pe-unlock" type="button">Make an editable copy</button></div></div>
+      <div class="pe-grid"></div>
+      <p class="note">Markings move with their pages. Sheet music is matched to the new pages again; a taught playthrough would need teaching again.</p>
+      <div class="actions pe-actions">
+        <button class="btn small pe-cancel" type="button">Cancel</button>
+        <button class="btn small pe-copy" type="button">Save as a copy</button>
+        <button class="btn small primary pe-save" type="button">Save</button>
+      </div>
+    </aside>
+
+    <aside class="panel side" id="settingsPanel" aria-label="Settings" hidden>
+      <div class="panel-head">
+        <h2>Settings</h2>
+        <button class="btn icon flat panel-close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <section class="group first">
+        <h3>Page turns</h3>
+        <label class="field" for="turnShift">Turn pages <b id="turnShiftText">as now</b></label>
+        <div class="range-row"><span>Later</span><input id="turnShift" type="range" min="-1" max="1" step="0.25" value="0"><span>Earlier</span></div>
+        <p class="note">If pages turn a little too late for your eyes, move this toward Earlier.</p>
+        <label class="switch"><input id="setTap" type="checkbox"><span><b>Tap or swipe the page to turn</b><small>Turn off if you'd rather only use the pedal and the arrows</small></span></label>
+      </section>
+      <section class="group">
+        <h3>While following</h3>
+        <label class="switch"><input id="setHighlight" type="checkbox"><span><b>Highlight the bar being played</b><small>With sheet music added</small></span></label>
+        <label class="switch"><input id="setLearn" type="checkbox"><span><b>Learn from my playing</b><small>After each session the app looks back over it, keeps the passages it is sure of and learns your tempo, so following keeps up with you and listens for your own piano and touch there</small></span></label>
+        <label class="switch"><input id="setNotes" type="checkbox"><span><b>Listen for notes <span class="beta">Beta</span></b><small>On unless you turn it off. With sheet music, follow by the notes you play as well as the sound. Uses more of the iPad's power (in the iPad app it uses the iPad's AI chip); it listens more often when it has lost you</small></span></label>
+        <p class="note" id="notesStatus" role="status" hidden></p>
+        <label class="switch"><input id="setAwake" type="checkbox"><span><b>Keep the screen on</b><small>So the iPad doesn't dim while you play</small></span></label>
+      </section>
+      <section class="group">
+        <h3>Reading your music</h3>
+        <label class="switch"><input id="setReread" type="checkbox"><span><b>Read my pieces again when the reader improves</b><small>Pieces ScoreAtlas read for you are sent once more, one at a time, when you're online, and read with the newer reader. Your page starts, chosen parts and markings stay; a reading that comes out worse is thrown away. Never pieces you taught or sheet music files you added yourself</small></span></label>
+        <p class="note" id="rereadStatus" role="status" hidden></p>
+      </section>
+      <section class="group" id="testGroup" hidden>
+        <h3>Testing</h3>
+        <p class="note">This copy of the app was built from Xcode for testing. The App Store app never has this.</p>
+        <label class="switch"><input id="setTestSend" type="checkbox"><span><b>Send my sessions to Claude</b><small>After each Follow of 20 seconds or more: the sound, what the app showed and pictures of the page, sent to the private test box when the app is idle</small></span></label>
+        <label class="field" for="testKey">Test password</label>
+        <div class="keyrow"><input id="testKey" class="text" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="At least 12 characters"><button id="testShow" class="btn small" type="button" aria-pressed="false" aria-controls="testKey">Show</button></div>
+        <div class="actions"><button id="testSendNow" class="btn small" type="button">Send waiting sessions</button></div>
+        <p class="note" id="testStatus" role="status"></p>
+        <div id="devGroup" hidden>
+          <p class="note" id="devStatus" role="status"></p>
+          <ul class="note" id="devNotes"></ul>
+          <div class="actions"><button id="devCheck" class="btn small" type="button">Check for updates</button><button id="devUse" class="btn small" type="button" hidden>Use the update now</button></div>
+        </div>
+      </section>
+      <section class="group">
+        <h3>Appearance</h3>
+        <div class="segmented" role="group" aria-label="Appearance" id="themeChoice">
+          <button type="button" data-theme="auto">Automatic</button><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button>
+        </div>
+      </section>
+      <section class="group">
+        <h3>Backup</h3>
+        <p class="note">Save everything (your library, markings, what pieces learned, practice history, setlists and settings) as one file, to Files, iCloud Drive or another device. Restoring adds it back.</p>
+        <div class="actions">
+          <button id="backupSave" class="btn small" type="button">Save a backup</button>
+          <button id="backupRestore" class="btn small" type="button">Restore from a backup</button>
+          <input id="restoreInput" type="file" accept=".scoreatlas,.zip,application/zip" hidden>
+        </div>
+      </section>
+      <section class="group">
+        <h3>About</h3>
+        <p class="note" id="aboutText">ScoreAtlas version 1.1 (build 37) · free · your music stays on this iPad (only PDFs you ask it to read, sent once more when its reader improves unless you turn that off, and pictures of where bar numbers are printed, go to its reader, and are deleted right after).</p>
+        <div class="actions">
+          <button id="wnAgain" class="btn small" type="button">What's new</button>
+          <button id="tourAgain" class="btn small" type="button">Show the welcome tour</button>
+          <a class="btn small" href="https://atlas619.com/privacy.html" target="_blank" rel="noopener">Privacy</a>
+          <a class="btn small" href="https://atlas619.com/support.html" target="_blank" rel="noopener">Support</a>
+          <a class="btn small" href="https://atlas619.com/terms.html" target="_blank" rel="noopener">Terms</a>
+          <a class="btn small web-only" href="https://apps.apple.com/us/app/scoreatlas/id6844851225" target="_blank" rel="noopener">Get the iPad app</a>
+          <a class="btn small app-only" href="https://apps.apple.com/app/id6844851225?action=write-review" target="_blank" rel="noopener">Rate ScoreAtlas</a>
+        </div>
+        <details class="licenses">
+          <summary>Open-source software</summary>
+          <p class="note">ScoreAtlas is built with these, and thanks their authors. Each license allows use in free and paid apps.</p>
+          <ul>
+            <li><b>PDF.js</b> (Mozilla) · Apache License 2.0 · shows the PDFs</li>
+            <li><b>pdf-lib</b> (Andrew Dillon) · MIT License · Edit pages</li>
+            <li><b>TensorFlow.js</b> (Google) · Apache License 2.0 · runs the note listener</li>
+            <li><b>Basic Pitch</b> (Spotify) · Apache License 2.0 · the note listener for Check my notes (and Listen for notes in Safari)</li>
+            <li class="app-only"><b>Transkun</b> (Yujia Yan) · MIT License · hears the notes for Listen for notes, on the iPad's AI chip</li>
+            <li><b>fflate</b> (Arjun Barrett) · MIT License · opens .mxl and backup files</li>
+            <li class="app-only"><b>Capacitor</b> (Ionic) · MIT License · makes ScoreAtlas an iPad app</li>
+            <li><b>Atkinson Hyperlegible</b> (Braille Institute), <b>Fraunces</b> (Undercase Type) and <b>IBM Plex Mono</b> (IBM) · SIL Open Font License 1.1 · the typefaces</li>
+          </ul>
+          <p class="note">The full license texts: <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/vendor" target="_blank" rel="noopener">github.com/GodIsGood-code/ScoreAtlas/tree/main/vendor</a>.</p>
+        </details>
+      </section>
+    </aside>
+
+    <aside class="panel side help" id="helpPanel" aria-label="Help" hidden>
+      <div class="panel-head">
+        <h2>Help</h2>
+        <button class="btn icon flat panel-close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <details open><summary>Getting started</summary>
+        <ol>
+          <li>Tap the piece's name at the top left to open your <b>Library</b>, then <b>Add music</b>: a PDF (scans and photos of music work).</li>
+          <li>Tap <b>Read the music</b> when ScoreAtlas offers. In a minute or two the piece is ready to follow (you can keep using the app meanwhile). Or tap <b>Piece</b> to add a sheet music file you already have, or to <b>Teach</b> it.</li>
+          <li>Tap <b>Follow</b> and play. The first time, allow the microphone.</li>
+          <li>To try it straight away: the sample piece, <b>Warm-ups</b>, already has its sheet music. Open it from the Library, tap Follow and play from any page.</li>
+        </ol>
+      </details>
+      <details><summary>Sheet music: reading the music</summary>
+        <p>With the piece's sheet music, ScoreAtlas follows it straight away, with no teaching, and highlights the bar you're playing.</p>
+        <ul>
+          <li><b>Read the music for me</b> (offered when you add a PDF, and under <b>Piece</b>): the PDF goes to ScoreAtlas's reader, which finds the notes and bars and sends back the sheet music, usually in a minute or two (about 10 to 15 seconds a page). You can keep playing, or close the app: it's added when the piece is open. The PDF is deleted from the reader as soon as it's read. Needs an internet connection.</li>
+          <li><b>Read again when the reader improves</b>: pieces it read for you with an older reader are read again by themselves, in the background, one at a time, when you're online (a piece read from a cleaner copy, from the cleaner copy). Your page starts, the parts you chose and your markings stay; the old sheet music stays until the new reading is in, and stays for good if the new one is worse. Sheet music you added yourself and taught pieces are never sent. Turn it off in <b>Settings → Reading your music</b>.</li>
+          <li>Clear, straight scans read best. If a reading fails or Follow gets lost in places, try a cleaner scan, sheet music from elsewhere, or <b>Teach</b>.</li>
+          <li><b>Already have the sheet music?</b> MusicXML (.mxl, .musicxml) from MuseScore.com, Audiveris, Sibelius, Finale or Dorico: <b>Library → Add music</b>, pick the PDF and its file together (several pieces at once is fine), or, for the open piece, <b>Piece → Add sheet music</b>.</li>
+          <li><b>Sheet music options</b>: tick only the parts you play (a choir or orchestra part is left out), type the page the music starts on (one movement of a longer PDF), or the first bar of each page if the file came from a different edition (<b>Read them from my pages</b> fills those in from the bar numbers printed on your pages).</li>
+        </ul>
+      </details>
+      <details id="readHelp"><summary>When the music can't be read</summary>
+        <p>Reading isn't perfect yet: even when it works, the reader can misread some notes or bars, and following can slip in those places. We're working on making it better. When a reading fails, the Piece panel says why. What each reason means, and what helps:</p>
+        <dl class="help-reasons">
+          <dt>"No staff lines found on page …"</dt>
+          <dd>That page has no music the reader can see: a cover, a title page, a page of words or a photo, or a scan so faint the lines vanish. Take non-music pages out (Piece → <b>Edit pages</b>), then tap Try again. For a faint scan, scan it again darker.</dd>
+          <dt>"The staff lines are too small or blurry"</dt>
+          <dd>The scan has too few dots for the reader to see the lines apart: a phone photo from far away, or a scan made at low resolution. Scan at 300 dpi (in a scanning app, choose the highest quality), fill the page with the music, and keep it flat and straight.</dd>
+          <dt>"The reader got stuck on page …"</dt>
+          <dd>Something on that page confused it: often handwriting, stamps or stickers over the music, an unusual symbol, or a crooked or curled page. A cleaner copy usually works. If it's one odd page, take it out with Edit pages and read the rest.</dd>
+          <dt>"Reading took too long"</dt>
+          <dd>Very long or very dense scores (an orchestral score, a whole sonata in one PDF) can take longer than the reader allows. Read one movement at a time: Edit pages → Save as a copy with just those pages.</dd>
+          <dt>"The PDF is too big" or "too many pages"</dt>
+          <dd>The reader takes up to 60 pages and 40 MB. Split the PDF (Edit pages) or export it at a lower size.</dd>
+          <dt>No reason, or "Can't reach the reader"</dt>
+          <dd>Check the internet connection and tap Try again. If it keeps failing, try a cleaner copy, or tell us (Help → Support).</dd>
+        </dl>
+        <p><b>A cleaner copy</b> is often the quickest fix: under Piece, tap <b>Try a cleaner copy</b> (or "Have a cleaner copy of this piece?") and pick a sharper scan or a clean edition of the same music (IMSLP has free public-domain editions of most classical pieces). Your own pages, with your markings, stay on screen: only the notes come from the cleaner copy. If its pages are laid out differently, the app reads the bar numbers printed on your pages to match the bars to them, and shows each page's corner so you can check.</p>
+        <p><b>Still not readable?</b> Add a MusicXML file from elsewhere (MuseScore.com, or a notation program), or <b>Teach</b> the piece: play it once while turning the pages yourself.</p>
+      </details>
+      <details><summary>Teaching a piece</summary>
+        <p><b>Piece → Teach</b>, then play the piece (or any section) while turning pages yourself with the pedal or a tap. Tap <b>Done</b> at the top when finished. Teach more sections any time; they add up. <b>Forget</b> clears what a piece learned.</p>
+      </details>
+      <details><summary>Following and practicing</summary>
+        <ul>
+          <li>Start anywhere, stop, repeat, go back or skip ahead: ScoreAtlas finds you again. After skipping, turn to that page yourself and it finds you within a second. When the same music is written in more than one place, it stays with the copy on the page showing.</li>
+          <li><b>I'm here</b>: press and hold a bar for half a second (with sheet music) and following goes on from that bar at once. When ScoreAtlas isn't listening yet, holding a bar starts Follow from there. Next time you open the piece on the page where you stopped, it expects you to pick up there.</li>
+          <li><b>Learn from my playing</b> (Settings, on by default): after each session with sheet music, the app looks back over the whole session, knowing what came after each moment, and keeps the passages it is sure of (up to 20 minutes per piece, newest first). While following, your own playing of those bars counts beside the sheet music, so it gets better where you practice. It never adds places that aren't in the sheet music. Not with one hand only. <b>Piece → Forget what it learned</b> clears it.</li>
+          <li><b>Your tempo</b> (with Learn from my playing): sheet music without a tempo mark is first followed at a moderate tempo. After a session, ScoreAtlas measures how fast you really play the piece and makes its sheet music again at your tempo, so it keeps up better; the Piece panel says so. When a session doesn't show your tempo clearly, it quietly tries a few tempos over that session in the background. <b>Forget what it learned</b> resets it too.</li>
+          <li><b>Listen for notes</b> (beta, on unless you turn it off in Settings): with sheet music, ScoreAtlas also hears which notes you play and looks for the bars that have them, so it finds you faster and gets lost less. It listens about once a second, more often when it has lost you, and less often if the iPad gets busy. In the iPad app it uses the iPad's AI chip (the first time takes a few seconds to get ready). If the iPad (or computer) can't keep up, it follows by sound as before, Settings says so, and it doesn't try again for two weeks unless you turn Listen for notes off and on. Settings also says how often it listened last time: those numbers help us tune it.</li>
+          <li>Talking is ignored: ScoreAtlas hears when someone speaks and doesn't move the page for it.</li>
+          <li><b>Run-throughs</b>: after half a minute of playing straight through, ScoreAtlas expects you to keep going at your tempo, so a smudged passage doesn't make it jump, and a page still turns on time. Stopping or turning a page yourself ends that.</li>
+          <li><b>Misread notes corrected</b>: on a fast iPad, ScoreAtlas checks the notes after your sessions. When a note in the sheet music is played differently every single time, in at least three run-throughs on at least two days, it trusts your playing and corrects the note (and says so).</li>
+
+          <li>Everything for practicing is in the <b>Practice</b> menu at the top.</li>
+          <li><b>Loop a passage</b>: then tap the first and the last bar. Each repetition is counted with its tempo.</li>
+          <li><b>Trouble spots</b>: the passages where you hesitated, slowed down or missed notes lately. Tap one: it loops with the metronome a little slower, and each clean time steps the tempo up.</li>
+          <li><b>Hands</b>: Left or Right, and Follow listens for that hand only (and Hear the music plays it).</li>
+          <li><b>Playing</b>: for sheet music with parts you don't play (the other piano, the accompaniment). Automatic, the usual choice, listens for your part, and for your partner's part too once it hears them play (in passages where your part rests; it needs Listen for notes). With a partner and Alone choose for yourself, also while following, if it guessed wrong. With a partner listening, their playing doesn't pull Follow to the wrong place, and nothing is learned from that session. Kept for each piece.</li>
+          <li><b>Hear the music</b>: plays the sheet music from the page on screen with the bar highlighted; drag Speed to slow it down.</li>
+          <li><b>Keep this take</b> (in the practice report, or while listening back) saves the session's recording with the piece; <b>Kept takes</b> plays them back with the highlight, or shares them as sound files.</li>
+          <li><b>Metronome</b>: tap the number to type a tempo, or Tap tempo; pick any time signature and 1–4 clicks a beat. With a loop, the tempo ladder speeds up after each clean time.</li>
+          <li>Tap <b>Stop</b> for the <b>practice report</b>: bars you practiced most, where you hesitated, your tempo bar by bar. <b>Listen back</b> plays your session with the pages following.</li>
+          <li><b>Check my notes</b> (in the report, with sheet music): listens to the session for missed and wrong notes and marks those bars in red. It takes a little while and works without Wi-Fi. <b>Not in my music</b> stops a note from being checked (for notes the sheet music reader added by mistake). The <b>Practice journal</b> shows your notes over time.</li>
+        </ul>
+      </details>
+      <details><summary>Library and setlists</summary>
+        <p>Every PDF you open is kept in the Library. In <b>Setlists</b>, make a list, add pieces in order and tap <b>Play</b>: at the end of a piece, the forward pedal opens the next one, and Follow carries on. <b>Share</b> sends a setlist with its music as one file; on the other iPad, <b>Library → Add music</b> opens it.</p>
+        <p><b>Piece → Edit pages</b>: take out blank pages, change the order, turn sideways scans, or add pages from another PDF. Markings move with their pages.</p>
+      </details>
+      <details><summary>Apple Pencil</summary>
+        <p>Tap <b>Mark</b> first (so nothing is marked by accident), then write with the Pencil or a finger. Tools: <b>Pen</b> (black, red, blue, or any color from the wheel), <b>Highlight</b>, <b>Text</b> (tap where the note goes, then type), <b>Stamps</b> (dynamics, hairpins, accents, fermata, breath and pedal marks; slide the row for more), fingering <b>1–5</b> and the <b>Eraser</b>. The slider sets the size. With <b>Select</b>, touch any marking (pen lines and highlights too) to pick it: drag it to a new place (it lines up with another marking's middle when it comes close, with a blue line to show it), turn it by its round knob (it lands on 0°, 90°, 180° or 270° when it comes near one), or resize it by its square corner. The panel beside it changes its color and size, turns it a quarter turn either way, <b>Straighten</b>s it onto the nearest right angle, changes a text note's words, or deletes it; Undo takes back each change. Two fingers on a picked marking (or on any text note, stamp or finger number) pinch it bigger or smaller and turn it as they twist. Tap a text note with <b>Text</b> to change its words. Pinch elsewhere to zoom in for small notes; with Select, one finger moves around the zoomed page. If the toolbar is in the way, drag its handle (the short bar on top) to the top, bottom, left or right of the music, or tap the handle to move it to the next side; it stays there next time, and it slides aside by itself while you write near it. Tap <b>Done</b> when finished. Markings stay with the piece. While following, the page stays put as you mark (your pedal still turns it); after Done, following goes on from the page showing.</p>
+      </details>
+      <details><summary>View, pedal and performing</summary>
+        <ul>
+          <li><b>View</b>: two pages side by side when the iPad is sideways; half-page turns; <b>Lock for performing</b> (only the pedal turns pages; hold the lock button to unlock).</li>
+          <li>A Bluetooth page-turn pedal works as forward and back. Tap the right side of the page to go forward, the left side to go back, or swipe.</li>
+          <li><b>Long pieces</b>: the faint line under the music is a scroll bar. Touch it and slide along: a small picture of each page shows with its bars and bookmarks; let go to go there. (A single tap only opens it, so a stray touch never jumps.) Or tap the page number at the top to go to a page, a bar or a bookmark.</li>
+          <li><b>Pinch to zoom</b> with two fingers; while zoomed in, one finger moves the page around (taps still turn pages). <b>Whole page</b> at the bottom right goes back.</li>
+        </ul>
+      </details>
+      <details class="web-only"><summary>Offline and the Home Screen</summary>
+        <p>After loading once with Wi-Fi, ScoreAtlas works without it. For an app icon: <b>Share → Add to Home Screen</b>. ScoreAtlas is also a free iPad app on the <a href="https://apps.apple.com/us/app/scoreatlas/id6844851225" target="_blank" rel="noopener">App Store</a>.</p>
+      </details>
+      <details><summary>Something isn't working</summary>
+        <ul>
+          <li><b>No pages turn:</b> the piece needs sheet music or one taught playthrough (see Piece).</li>
+          <li class="web-only"><b>The microphone is off:</b> in Safari, tap <b>aA → Website Settings → Microphone → Allow</b>, then reload. <b>Check the microphone and the pedal</b> (below) shows the notes it hears.</li>
+          <li class="app-only"><b>The microphone is off:</b> open the iPad's <b>Settings → ScoreAtlas</b> and turn on <b>Microphone</b>. <b>Check the microphone and the pedal</b> (below) shows the notes it hears.</li>
+          <li><b>Turns feel late or early:</b> <b>Settings → Turn pages</b>.</li>
+          <li><b>It loses you in a passage:</b> turn to the page you're playing (it then stays there), or teach just that passage (<b>Piece → Teach</b>); taught sections are used where they fit better.</li>
+          <li><b>Check my notes flags a note you played:</b> very soft notes can go unheard, and the sheet music reader sometimes misreads a note. If the same note is flagged every time, the reading is probably wrong there.</li>
+        </ul>
+      </details>
+      <details id="micCheck"><summary>Check the microphone and the pedal</summary>
+        <p>Tap <b>Check microphone</b> and play: the note names light up as ScoreAtlas hears them. Press your pedal: its keys appear below.</p>
+      <div class="ear" aria-label="Notes the app hears">
+        <div class="ear-head">
+          <b>Microphone</b>
+          <button id="micBtn" class="btn small" type="button" aria-pressed="false">Check microphone</button>
+        </div>
+        <p class="heard"><span class="label">Hearing:</span> <b id="earHeard"></b></p>
+        <div class="keys" id="earKeys"></div>
+        <div class="level" aria-hidden="true"><i id="earLevel"></i></div>
+        <p class="note" id="earNote" hidden></p>
+        <p class="seen">Pedal keys received: <span id="keysSeen">none yet</span></p>
+      </div>
+      <div class="speed-test">
+        <p><b>Note listening speed.</b> A test for a coming feature (following by the notes it hears, not only their sound): how fast this iPad recognizes notes. It takes about half a minute; nothing is recorded.</p>
+        <button id="noteSpeedBtn" class="btn small" type="button">Test note listening speed</button>
+        <p class="note" id="noteSpeedText" role="status"></p>
+      </div>
+      </details>
+      <div class="actions"><button id="helpTour" class="btn small" type="button">Show the welcome tour</button><button id="helpNew" class="btn small" type="button">What's new</button></div>
+    </aside>
+
+    <div class="tour" id="readAsk" hidden role="dialog" aria-modal="true" aria-labelledby="readAskTitle">
+      <div class="tour-card read-ask">
+        <h2 id="readAskTitle">Read the music?</h2>
+        <p id="readAskText"></p>
+        <div class="caveat"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p><b>Reading isn't perfect yet.</b> The reader can misread notes or bars, especially on older or blurry scans, and following can slip where it does. We're working on making it better. If a piece follows poorly, a cleaner copy or Teach is the way around it.</p></div>
+        <p class="note">The PDF goes to ScoreAtlas's own reader (Audiveris, on atlas619.com) over a secure connection. It's used only to read the notes, deleted as soon as they're read, and never shared. No account, no name.</p>
+        <label class="check"><input type="checkbox" id="readAlways"> Always read PDFs I add without sheet music</label>
+        <div class="actions"><button id="readNo" class="btn" type="button">Not now</button><button id="readYes" class="btn primary" type="button">Read the music</button></div>
+      </div>
+    </div>
+    <div class="tour" id="barsAsk" hidden role="dialog" aria-modal="true" aria-labelledby="barsAskTitle">
+      <div class="tour-card bars-ask">
+        <h2 id="barsAskTitle">Match the bars to your pages</h2>
+        <p id="barsAskText"></p>
+        <p class="note bars-read" id="barsReadNote" role="status" hidden></p>
+        <div class="bars-grid" id="barsGrid"></div>
+        <div class="actions"><button id="barsLater" class="btn" type="button">Later</button><button id="barsOk" class="btn primary" type="button">Follow with these</button></div>
+      </div>
+    </div>
+    <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-label="Welcome to ScoreAtlas">
+      <div class="tour-card">
+        <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-book"/></svg></span><h2>Welcome to ScoreAtlas</h2><p>Your sheet music on iPad, with pages that turn by themselves while you play.</p></div>
+        <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-plus"/></svg></span><h2>Bring your music</h2><p>Tap the piece's name at the top left to open your Library, then <b>Add music</b>. Scans and photos of music work; add the sheet music file with it if you have one.</p></div>
+        <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-piece"/></svg></span><h2>It reads the music for you</h2><p>Add a PDF and tap <b>Read the music</b>: in a minute or two ScoreAtlas knows every bar and can follow you. Or, under <b>Piece</b>, <b>Teach</b> it by playing it once while turning the pages yourself.</p></div>
+        <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-mic"/></svg></span><h2>Tap Follow and play</h2><p>The bar you're playing lights up, and the page turns just before you need it. Stop, repeat, skip around: it keeps up, and it gets better as it learns your playing and your tempo. Try it now on the sample piece, Warm-ups: its sheet music is ready.</p></div>
+        <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-loop"/></svg></span><h2>Practice with purpose</h2><p>The <b>Practice</b> menu: loop a passage, work on your trouble spots, practice hands separately, hear the music, use the metronome. Write fingerings and markings with Apple Pencil (tap <b>Mark</b> first).</p></div>
+        <div class="tour-step"><span class="tour-icon"><svg class="i"><use href="#i-lock"/></svg></span><h2>Ready for the stage</h2><p>Setlists, two pages side by side, half-page turns and a lock for performing. Your music stays on your iPad and works offline (reading a PDF needs the internet once).</p><p class="note">When you first tap Follow, allow the microphone.</p></div>
+        <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
+        <div class="tour-nav">
+          <button id="tourSkip" class="btn small flat" type="button">Skip</button>
+          <span class="tour-move"><button id="tourBack" class="btn small" type="button">Back</button><button id="tourNext" class="btn small primary" type="button">Next</button></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="whatsnew" id="whatsNew" hidden role="dialog" aria-modal="true" aria-labelledby="wnTitle">
+      <div class="wn-card">
+        <header class="wn-head">
+          <span class="wn-mark" aria-hidden="true"><svg class="i"><use href="#i-book"/></svg></span>
+          <p class="wn-eyebrow" id="wnVersion">Version 1.1</p>
+          <h2 id="wnTitle">What's new in ScoreAtlas</h2>
+          <p class="wn-lede">Everything we've added since the first release.</p>
+        </header>
+        <div class="wn-body" id="wnBody" tabindex="0" aria-label="What's new">
+          <section class="wn-group">
+            <h3><span class="wn-icon" aria-hidden="true"><svg class="i"><use href="#i-mic"/></svg></span>Following</h3>
+            <ul class="wn-list">
+              <li><b>Listen for notes</b> <span class="beta">Beta</span> ScoreAtlas also hears the notes you play<span class="app-only">, on the iPad's own AI chip,</span> and finds the bars they belong to, so it finds you faster and gets lost less in busy music. It's now on by default; you can turn it off in Settings.</li>
+              <li><b>It learns your tempo.</b> After a session, the sheet music is made again at the pace you really play, so following keeps up with you.</li>
+              <li><b>Learn from my playing.</b> After each session, ScoreAtlas looks back and learns how you play the passages it's sure of, so it gets better where you practice.</li>
+              <li><b>Finds you faster</b> when you start again from the top, and follows D.S. al Coda.</li>
+              <li><b>Steadier</b> when you play straight through. When the same music is written in more than one place, it stays with the copy on the page you're playing from, and a theme that comes back is recognized even when it was read a little differently.</li>
+              <li>A page turn is no longer missed after a quick jump near the end of a page.</li>
+            </ul>
+          </section>
+          <section class="wn-group">
+            <h3><span class="wn-icon" aria-hidden="true"><svg class="i"><use href="#i-piece"/></svg></span>Reading your music</h3>
+            <ul class="wn-list">
+              <li><b>Scans are read better:</b> fifteen fixes to Audiveris, the open-source reader ScoreAtlas uses (clefs, key signatures, notes on ledger lines, chords, segno and coda signs, and pages that used to fail).</li>
+              <li>Bar lengths are checked against the time signature, and misread first and second endings no longer skip passages.</li>
+              <li><b>Your pieces are read again, by themselves.</b> Pieces ScoreAtlas read for you are sent once more, one at a time, when you're online, and read with the new reader. Your page starts, chosen parts and markings stay, and if a new reading comes out worse, the old one stays.</li>
+            </ul>
+            <label class="switch wn-switch"><input id="wnReread" type="checkbox"><span><b>Read my pieces again with the new reader</b><small>Only PDFs you already asked it to read. You can change this any time in Settings.</small></span></label>
+          </section>
+          <section class="wn-group">
+            <h3><span class="wn-icon" aria-hidden="true"><svg class="i"><use href="#i-plus"/></svg></span>Also</h3>
+            <ul class="wn-list">
+              <li><b>A scroll bar for long pieces:</b> slide along the line under the music to see each page and jump there.</li>
+              <li>Adding several files quickly keeps each piece in its own place in the library.</li>
+              <li>This page, any time, from Settings → About or Help.</li>
+            </ul>
+          </section>
+        </div>
+        <div class="wn-foot"><button id="wnDone" class="btn primary" type="button">Start playing</button></div>
+      </div>
+    </div>
+
+    <aside class="panel side" id="card" aria-label="This piece">
+      <div class="panel-head card-head">
+        <div><p class="eyebrow">This piece</p><h2 id="pieceTitle">ScoreAtlas</h2></div>
+        <button id="cardClose" class="btn icon flat" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+
+      <section class="group">
+        <h3>Page turning</h3>
+        <div class="lesson-row">
+          <span class="ready-chip" id="readyChip" hidden></span>
+          <p class="lesson" id="lessonInfo"></p>
+        </div>
+        <div class="reading failed" id="readStatus" hidden>
+          <p id="readText" role="status"></p>
+          <div class="actions">
+            <button id="readClean" class="btn small" type="button">Try a cleaner copy</button>
+            <button id="readWhy" class="btn small" type="button">What can I do?</button>
+            <button id="readCancel" class="btn small quiet" type="button">Dismiss</button>
+          </div>
+        </div>
+        <div class="reading match" id="matchStatus" hidden>
+          <p>The notes from the cleaner copy are ready. Its pages differ from yours: match the bars to your pages to follow.</p>
+          <div class="actions"><button id="matchOpen" class="btn small primary" type="button">Match the bars</button></div>
+        </div>
+        <div class="actions">
+          <button id="readBtn" class="btn small primary read-btn" type="button"><span class="read-fill" aria-hidden="true"></span><span class="read-label" id="readLabel" aria-live="polite">Read the music for me</span></button>
+          <button id="readStop" class="btn small quiet" type="button" hidden>Cancel</button>
+        </div>
+        <button id="cleanBtn" class="link-btn" type="button">Have a cleaner copy of this piece? Read the notes from it</button>
+        <div class="actions other-ways">
+          <span class="other-label" id="otherLabel">Or</span>
+          <button id="scoreBtn" class="btn small" type="button">Add a sheet music file</button>
+          <button id="teachBtn" class="btn small" type="button" aria-pressed="false">Teach</button>
+          <button id="forgetBtn" class="btn small quiet" type="button" hidden>Forget</button>
+          <button id="forgetLearnedBtn" class="btn small quiet" type="button" hidden>Forget what it learned</button>
+          <input id="scoreInput" type="file" accept=".mxl,.musicxml,.xml,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden>
+          <input id="cleanInput" type="file" accept="application/pdf,.pdf" hidden>
+        </div>
+        <div class="caveat" id="readCaveat" hidden><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p>These notes were read from a PDF by ScoreAtlas. <b>Reading isn't perfect yet</b>, so following can slip where a note or bar was misread. We're working on it. Following poorly? Try a cleaner copy, or Teach.</p></div>
+        <p class="note" id="turnNote">Reading takes about a minute for a few pages (a 30-page concerto about ten), and the PDF is deleted from the reader right after. A cleaner copy (a sharper scan, or a clean edition such as one from IMSLP) can be read in its place: you keep your own pages on screen. Have a MusicXML file? Add it. Or Teach: play the piece once, turning pages yourself.</p>
+        <details class="score-opts" id="scoreOpts" hidden>
+          <summary>Sheet music options</summary>
+          <fieldset id="partsBox" hidden>
+            <legend>Parts I play</legend>
+            <div class="parts" id="partsList"></div>
+            <p class="note">The piano part is ticked for you. Tick any other part you play too (Audiveris sometimes splits a piano into two parts).</p>
+          </fieldset>
+          <label class="field" for="startPageInput">The music starts on page</label>
+          <input id="startPageInput" type="text" inputmode="numeric" autocomplete="off" value="1">
+          <p class="note">For a piece with several movements in one PDF: add one movement's sheet music and type the page it starts on.</p>
+          <label class="field" for="barsInput">First bar on each following page</label>
+          <input id="barsInput" type="text" inputmode="numeric" autocomplete="off" placeholder="for example 12, 27, 41">
+          <p class="note">Only needed when the sheet music came from somewhere else or its pages don't match your PDF. <button id="barsReadBtn" class="link-btn inline" type="button">Read them from my pages</button></p>
+          <div class="actions"><button id="applyBtn" class="btn small primary" type="button">Apply</button></div>
+          <p class="note">Not read well? <button id="readAgain" class="link-btn inline" type="button">Read this PDF again</button> (the reader keeps improving) or <button id="cleanAgain" class="link-btn inline" type="button">read the notes from a cleaner copy</button>.</p>
+        </details>
+      </section>
+
+      <section class="group">
+        <h3>Pages</h3>
+        <div class="actions">
+          <button id="editPagesBtn" class="btn small" type="button"><svg class="i"><use href="#i-pages"/></svg><span>Edit pages</span></button>
+        </div>
+        <p class="note">Take out blank pages, change the order, turn sideways scans, or add pages from another PDF.</p>
+      </section>
+
+      <section class="group">
+        <h3>Share</h3>
+        <div class="actions">
+          <button id="shareMarked" class="btn small" type="button">PDF with my markings</button>
+          <button id="shareRecording" class="btn small" type="button" hidden>Recording of the last session</button>
+        </div>
+      </section>
+
+
+      <div class="actions footer-links">
+        <button id="cardSettings" class="btn small" type="button">Settings</button>
+        <button id="cardHelp" class="btn small" type="button">Help</button>
+      </div>
+      <p class="offline-note web-only" id="offlineNote" hidden>✓ Saved on this iPad: works without Wi-Fi. For an app icon: Share, then Add to Home Screen.</p>
+    </aside>
+  </div>
+</body>
+</html>
