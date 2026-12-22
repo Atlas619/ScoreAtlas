@@ -4,6 +4,7 @@
 import { spawn } from "node:child_process";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 const dir = path.dirname(new URL(import.meta.url).pathname), args = process.argv.slice(2);
 const jobs = args.includes("--jobs") ? +args[args.indexOf("--jobs") + 1] : 3;
@@ -14,11 +15,11 @@ const units = files.filter((f) => /-unit\.js$|^(reader|testbox)-server\.mjs$/.te
 const browser = args.includes("--units") ? [] : files.filter((f) => f.endsWith(".cjs") && !["serve.cjs", "speed.cjs"].includes(f));
 const NODE_PATH = execSync("npm root -g").toString().trim();
 const run = (f, port) => new Promise((done) => {
-  const t = Date.now(); let out = "";
-  const p = spawn("node", [path.join(dir, f)], { env: { ...process.env, NODE_PATH, PORT: String(port), ...(f.endsWith(".cjs") && { ORIGINS: `http://localhost:${port},capacitor://localhost` }) }, cwd: path.join(dir, "..") });
+  const t = Date.now(), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pt-test-")); let out = ""; // (its own temp folder, gone afterwards: 14 GB of browser profiles had piled up)
+  const p = spawn("node", [path.join(dir, f)], { env: { ...process.env, TMPDIR: tmp, NODE_PATH, PORT: String(port), ...(f.endsWith(".cjs") && { ORIGINS: `http://localhost:${port},capacitor://localhost` }) }, cwd: path.join(dir, "..") });
   const kill = setTimeout(() => p.kill("SIGKILL"), 15 * 60e3);
   p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
-  p.on("close", (code) => { clearTimeout(kill); done({ f, ok: code === 0, s: Math.round((Date.now() - t) / 1000), out }); });
+  p.on("close", (code) => { clearTimeout(kill); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); done({ f, ok: code === 0, s: Math.round((Date.now() - t) / 1000), out }); });
 });
 async function pool(list, n, port) {
   const left = [...list], res = [];
