@@ -2,6 +2,7 @@
 // older reader, are sent again in the background, one at a time, and the new reading replaces the old one only when
 // it isn't clearly worse. This file holds the rules (no browser APIs, so the tests run them in Node); app.js does the
 // sending, keeping and replacing.
+import { suggestParts } from "./score.js";
 import { sectionsOf } from "./follower.js";
 
 export const REREAD = {
@@ -57,6 +58,15 @@ export function clearlyWorse(oldSize, newSize) {
   if (newSize.bars < REREAD.minBars * oldSize.bars) return { worse: true, why: `${count(newSize.bars, "bar")} read instead of ${oldSize.bars}` };
   if (newSize.notes < REREAD.minNotes * oldSize.notes) return { worse: true, why: `${count(newSize.notes, "note")} read instead of ${oldSize.notes}` };
   return { worse: false, why: "" };
+}
+
+// What the pianist chose of a reading's parts: a list, null for every part, undefined when it is what the app suggested itself
+// (before: the reading is from before reader 14, when the app left out the one-staff parts of a line whose brace was missed)
+export function choiceOfParts(parts, list, before) {
+  if (!list) return undefined;
+  const { mine, split } = suggestParts(list), which = (p) => (!p || !p.length || p.length === list.length ? "all" : [...p].sort((x, y) => x - y).join());
+  if (which(parts) === which(mine) || (before && mine && which(parts) === which(mine.filter((i) => !split.includes(i))))) return undefined;
+  return which(parts) === "all" ? null : parts;
 }
 
 // The parts the pianist chose in the old reading (indices into its parts), found by name in the new one: indices, or

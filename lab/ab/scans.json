@@ -1,0 +1,274 @@
+{
+ "Bach_Fugue_bwv_846": {
+  "book": "TheWellTemperedClavierBook1",
+  "file": "TheWellTemperedClavierBook1.pdf",
+  "pages": [
+   17,
+   18
+  ],
+  "sha1": "3f5d89e0dbf6c6ebfde589ed4b910f6cf19213ea"
+ },
+ "Bach_Fugue_bwv_875": {
+  "book": "TheWellTemperedClavierBook2",
+  "file": "TheWellTemperedClavierBook2.pdf",
+  "pages": [
+   41,
+   42
+  ],
+  "sha1": "24ad1336095f0d6f1e4275d47168227d11a766b9"
+ },
+ "Bach_Fugue_bwv_884": {
+  "book": "TheWellTemperedClavierBook2",
+  "file": "TheWellTemperedClavierBook2.pdf",
+  "pages": [
+   91,
+   92
+  ],
+  "sha1": "24ad1336095f0d6f1e4275d47168227d11a766b9"
+ },
+ "Bach_Prelude_bwv_862": {
+  "book": "TheWellTemperedClavierBook1",
+  "file": "TheWellTemperedClavierBook1.pdf",
+  "pages": [
+   93,
+   94
+  ],
+  "sha1": "3f5d89e0dbf6c6ebfde589ed4b910f6cf19213ea"
+ },
+ "Bach_Prelude_bwv_868": {
+  "book": "TheWellTemperedClavierBook1",
+  "file": "TheWellTemperedClavierBook1.pdf",
+  "pages": [
+   133,
+   134
+  ],
+  "sha1": "3f5d89e0dbf6c6ebfde589ed4b910f6cf19213ea"
+ },
+ "Bach_Prelude_bwv_893": {
+  "book": "TheWellTemperedClavierBook2",
+  "file": "TheWellTemperedClavierBook2.pdf",
+  "pages": [
+   141,
+   142
+  ],
+  "sha1": "24ad1336095f0d6f1e4275d47168227d11a766b9"
+ },
+ "Beethoven_Piano_Sonatas_11-1": {
+  "book": "libraryofmusical00unse_0",
+  "file": "libraryofmusical00unse_0.pdf",
+  "pages": [
+   202,
+   210
+  ],
+  "sha1": "3efc1033053c6fcb93a5fde28d8f3a1649a4703f"
+ },
+ "Beethoven_Piano_Sonatas_17-2": {
+  "book": "libraryofmusical00unse_0",
+  "file": "libraryofmusical00unse_0.pdf",
+  "keep": 0.362,
+  "pages": [
+   339,
+   343
+  ],
+  "sha1": "3efc1033053c6fcb93a5fde28d8f3a1649a4703f"
+ },
+ "Beethoven_Piano_Sonatas_21-2": {
+  "book": "ludwigvanbeethov0002drha",
+  "file": "ludwigvanbeethov0002drha.pdf",
+  "keep": 0.348,
+  "pages": [
+   72,
+   73
+  ],
+  "sha1": "2c6de61ed7305df5cb888dfaaa1b0f8a29a586a1"
+ },
+ "Beethoven_Piano_Sonatas_3-1": {
+  "book": "libraryofmusical00unse_0",
+  "file": "libraryofmusical00unse_0.pdf",
+  "pages": [
+   52,
+   61
+  ],
+  "sha1": "3efc1033053c6fcb93a5fde28d8f3a1649a4703f"
+ },
+ "Beethoven_Piano_Sonatas_31-1": {
+  "book": "ludwigvanbeethov0002drha",
+  "file": "ludwigvanbeethov0002drha.pdf",
+  "pages": [
+   305,
+   312
+  ],
+  "sha1": "2c6de61ed7305df5cb888dfaaa1b0f8a29a586a1"
+ },
+ "Beethoven_Piano_Sonatas_8-1": {
+  "book": "libraryofmusical00unse_0",
+  "file": "libraryofmusical00unse_0.pdf",
+  "pages": [
+   150,
+   159
+  ],
+  "sha1": "3efc1033053c6fcb93a5fde28d8f3a1649a4703f"
+ },
+ "Beethoven_Piano_Sonatas_9-1": {
+  "book": "libraryofmusical00unse_0",
+  "file": "libraryofmusical00unse_0.pdf",
+  "pages": [
+   172,
+   177
+  ],
+  "sha1": "3efc1033053c6fcb93a5fde28d8f3a1649a4703f"
+ },
+ "Chopin_Ballades_1": {
+  "book": "31761108753419",
+  "file": "31761108753419.pdf",
+  "pages": [
+   7,
+   20
+  ],
+  "sha1": "1589a10d3f8e14a2d4a3a3e4fa9b0183f23edabe"
+ },
+ "Chopin_Ballades_3": {
+  "book": "31761108753419",
+  "file": "31761108753419.pdf",
+  "pages": [
+   30,
+   40
+  ],
+  "sha1": "1589a10d3f8e14a2d4a3a3e4fa9b0183f23edabe"
+ },
+ "Chopin_Etudes_op_10_1": {
+  "book": "chopinetudesforp00unse",
+  "file": "chopinetudesforp00unse.pdf",
+  "pages": [
+   27,
+   31
+  ],
+  "sha1": "082f5b2b7a67fad521357aa7c8d540ae38c67f1d"
+ },
+ "Chopin_Etudes_op_10_5": {
+  "book": "chopinetudesforp00unse",
+  "file": "chopinetudesforp00unse.pdf",
+  "pages": [
+   46,
+   49
+  ],
+  "sha1": "082f5b2b7a67fad521357aa7c8d540ae38c67f1d"
+ },
+ "Chopin_Etudes_op_10_8": {
+  "book": "chopinetudesforp00unse",
+  "file": "chopinetudesforp00unse.pdf",
+  "pages": [
+   58,
+   63
+  ],
+  "sha1": "082f5b2b7a67fad521357aa7c8d540ae38c67f1d"
+ },
+ "Chopin_Etudes_op_25_11": {
+  "book": "chopinetudesforp00unse",
+  "file": "chopinetudesforp00unse.pdf",
+  "pages": [
+   126,
+   133
+  ],
+  "sha1": "082f5b2b7a67fad521357aa7c8d540ae38c67f1d"
+ },
+ "Chopin_Etudes_op_25_5": {
+  "book": "chopinetudesforp00unse",
+  "file": "chopinetudesforp00unse.pdf",
+  "pages": [
+   98,
+   103
+  ],
+  "sha1": "082f5b2b7a67fad521357aa7c8d540ae38c67f1d"
+ },
+ "Chopin_Sonata_2_4th": {
+  "book": "imslp-sonata-no2-op35-chopin-frdric",
+  "file": "PMLP02363-FChopin_Piano_Sonata_No.2,_Op.35_BH8.pdf",
+  "pages": [
+   14,
+   16
+  ],
+  "sha1": "5cd47b61af8236aa85d9b6e49817b19519c2b94d"
+ },
+ "Haydn_Keyboard_Sonatas_48-2": {
+  "book": "imslp-sonata-no58-hobxvi48-c-major-haydn-joseph",
+  "file": "PMLP01728-Haydn-Piano_Sonate_No58-XVI48-Roitzsch.pdf",
+  "pages": [
+   6,
+   11
+  ],
+  "sha1": "4284489464895d75c52098f6b6a2c37d0ba2cf58"
+ },
+ "Liszt_Concert_Etude_S145_1": {
+  "book": "imslp-konzertetden-s145-liszt-franz",
+  "file": "SIBLEY1802.954.26bf-MT241LisztWaldesrauschenSchirmer1909.pdf",
+  "pages": [
+   2,
+   9
+  ],
+  "sha1": "75c88c0076973b6ad07be578845c56a1349f41ac"
+ },
+ "Mozart_Piano_Sonatas_12-1": {
+  "book": "imslp-sonata-no12-in-f-major-k332300k-mozart-wolfgang-amadeus",
+  "file": "Mozart - Piano Sonata, K 332.pdf",
+  "pages": [
+   1,
+   6
+  ],
+  "sha1": "69321076a35c3c404244c17ee5fa63332a115457"
+ },
+ "Mozart_Piano_Sonatas_12-3": {
+  "book": "imslp-sonata-no12-in-f-major-k332300k-mozart-wolfgang-amadeus",
+  "file": "Mozart - Piano Sonata, K 332.pdf",
+  "pages": [
+   10,
+   18
+  ],
+  "sha1": "69321076a35c3c404244c17ee5fa63332a115457"
+ },
+ "Schubert_Impromptu_op.90_D.899_3": {
+  "book": "impromptusforpia00schu",
+  "file": "impromptusforpia00schu.pdf",
+  "pages": [
+   29,
+   36
+  ],
+  "sha1": "135d32703f90d15efae8c24b03ff748193021a9f"
+ },
+ "Schubert_Moment_Musical_no_1": {
+  "book": "momentsmusicauxf00schu",
+  "file": "momentsmusicauxf00schu.pdf",
+  "pages": [
+   9,
+   12
+  ],
+  "sha1": "9d65c4bb08b99b020938483b47f8c7a83bebacd8"
+ },
+ "Schubert_Moment_musical_no_3": {
+  "book": "momentsmusicauxf00schu",
+  "file": "momentsmusicauxf00schu.pdf",
+  "pages": [
+   17,
+   18
+  ],
+  "sha1": "9d65c4bb08b99b020938483b47f8c7a83bebacd8"
+ },
+ "Schumann_Arabeske": {
+  "book": "CSM_001810",
+  "file": "CSM_001810.pdf",
+  "pages": [
+   5,
+   12
+  ],
+  "sha1": "15a723f3c823a7bd3fdc5db173cfc809482b2c3a"
+ },
+ "Schumann_Toccata": {
+  "book": "robschumannswerk03schu",
+  "file": "robschumannswerk03schu.pdf",
+  "pages": [
+   170,
+   181
+  ],
+  "sha1": "2c057ff9ae61ad2e47b1a8a72d4190c352abb031"
+ }
+}

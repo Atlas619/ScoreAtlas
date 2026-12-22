@@ -479,6 +479,15 @@ export class Follower {
     }
     return best;
   }
+  // Started in the last bars of the page shown and played on over its end before being heard there: counted back by
+  // the time played since, the place we follow began on that page, so the next page is where they are (2 s or more before
+  // its end: a slower start in a copy at the top of the next page counts back to just over the page's end too)
+  playedOver() {
+    const a = this.anchor, now = this.clock || 0;
+    if (!a || a.seen || now >= a.until || this.pageAt[this.position] !== a.page + 1) return false;
+    const start = Math.round(this.position - (now - (a.until - this.frames.anchor)) * this.pace());
+    return start >= 0 && this.pageAt[start + 2 * FRAME_RATE] === a.page;
+  }
   // a move to `pick` that leaves the pianist's page: allowed only when strong and well ahead of the best there
   leavesAnchor(pick, row, background) {
     // Before anything has been heard on the page the pianist started from (or turned to), the page next to it is
@@ -781,7 +790,7 @@ export class Follower {
     this.page = page;
     // playing on over a page turn keeps the pianist's page choice in force, on the new page
     const now = this.clock || 0;
-    if (why === "turn" && this.anchor && now < this.anchor.until) this.anchor = { page, until: now + this.frames.anchor, seen: true };
+    if (why === "turn" && this.anchor && now < this.anchor.until) this.anchor = { page, until: now + this.frames.anchor, seen: true, from: this.position };
     // found elsewhere after playing on the anchor's page: the pianist has moved on (the anchor only guards the page
     // they meant to start from, or turned to, until the music has been heard there)
     if (why === "jump" && this.anchor && this.anchor.seen && Math.abs(page - this.anchor.page) > 1) this.anchor = null;
@@ -1153,8 +1162,12 @@ export class Follower {
     if (!pick) { this.vote = null; return; }
     // Back to the pianist's page: we're following a copy of this music elsewhere while the same music on the page
     // they turned to (or started from) fits about as well
+    if (this.playedOver()) this.anchor = { page: this.pageAt[this.position], until: (this.clock || 0) + F.anchor, seen: true };
     const a = this.anchor;
-    const away = a ? Math.abs(this.pageAt[this.position] - a.page) : 0;
+    // (a page turned by the app a beat early: until the music gets there, the page before is where they are. A D.S. from
+    // page 3 to page 1 was taken for a copy, and following went on in the first time through, tester session of 2026-12-22)
+    const early = a && this.position >= a.from && this.position - a.from < 3 * FRAME_RATE && this.pageAt[this.position] === this.pageAt[a.from];
+    const away = a && !early ? Math.abs(this.pageAt[this.position] - a.page) : 0;
     if (a && (this.clock || 0) < a.until && (away > 1 || (away === 1 && !a.seen))) {
       const best = this.anchorBest(row, away > 1 ? 1 : 0);
       if (best && best.cost <= this.limits(best.frame).goodRatio * background && best.cost <= cfg.pageAmbiguity * Math.min(here, candidates[0].cost)) {
