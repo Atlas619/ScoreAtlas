@@ -31,7 +31,8 @@ Team into it, and their local copy then conflicts with our changes when they pul
   notes, and it holds to the end of its line (`CLEF_SETTINGS`). App: `learnClefs`, evidence `<key>|clefs` (tagged by the reading), fixes in
   options `clefs`, a toast, Learn from my playing off or Forget what it learned undoes it; nothing is sent anywhere. Right on 121 of 128
   half-bars it changes in 15 public pieces (5 other pianists' recordings each). Public practice of the misread passages with the app's own
-  corrections, right/wrong bar: no flips 61.9/17.3 -> 67.8/13.0, with flips 63.3/16.9 -> 69.6/11.8 (page 93.1 -> 95.6; 10 pieces up, 2 down);
+  corrections, right/wrong bar: no flips 61.9/17.3 -> 67.8/13.0, with flips 63.3/16.9 -> 69.6/11.8 (page 93.1 -> 95.6; 10 pieces up, 2 down); the other two tempo seeds, no flips: 62.2/19.2 -> 66.7/13.9 and
+  60.8/19.4 -> 67.1/13.6;
   whole-piece practice a tie (few bars are misread). The owner's five sessions, corrections learned from the other four: 77.7/9.0 -> 80.9/8.6,
   page 88.2 -> 89.3, right bars up in every session. Encourage One Another: nothing changed. Tests: `tests/clefs-unit.js`, `tests/clefs.cjs`. sw.js cache v57.
   Measured the same day, not shipped: a heard trill counted as one note (one look 49 -> 65% on trill moments, but following a tie).
