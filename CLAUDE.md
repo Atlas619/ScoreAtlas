@@ -23,8 +23,7 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
-- **Clefs the reader missed, found from the pianist's playing (2026-12-22; on branch `claude/clef-fix`, NOT live: needs the owner's
-  yes):** roadmap item 2. A clef change missed inside a line, or a line's first clef taken for the other one, puts every note of
+- **Clefs the reader missed, found from the pianist's playing (2026-12-22; web app live, iPad not uploaded):** roadmap item 2. A clef change missed inside a line, or a line's first clef taken for the other one, puts every note of
   that hand about 20 semitones off (the owner's Henle: 13 stretches, checked in print on pages 3, 4, 8, 28). `engine/clefs.js`: after
   each session with Listen for notes, the notes heard in each half-bar of each staff are compared with the notes as read and as they
   would be in the other clef; a stretch is put right once heard 3+ times, clearly closer to the other clef, with 3+ different written
@@ -1652,6 +1651,12 @@ Progress (calmer following with random playing shipped 2026-12-21 alongside, not
   follower's sure bars, no answer key). All the owner's Henle sessions share one reading: 312 of 548 bars clearly heard 3+
   times, 137 pitches missed by the scan (heard in 60%+ of passes), 467 written pitches never heard. Checked on the page: bars
   34 and 35 (missed B flat, F sharps) right. The app's own correction (`autocorrect.js`) has never fixed a note for the owner.
+- **Item 2, first part shipped, 2026-12-22: clefs the reader missed** (see Status). Learned missed notes in bars already mostly read right:
+  too little to ship (public a tie). Trills as one note: a tie, closed. With the clefs right, the owner's Henle after 8 s of playing shows a wrong
+  bar in 0.7% of moments; what is left is the first 4 s after a restart (unsure 7.4%, wrong 6.4%).
+- **Item 3 started, 2026-12-22:** public practice, after 4 s: a far wrong place in 3% of moments where the bar was read well (85%+ of its notes)
+  and 24% where it was read under half right (an eighth of the moments, 43% of these mistakes). Testing: badly read bars learned from what is
+  played between two well-read ones (lab nadd2/badbars.mjs).
 - **Rule for judging (2026-12-21): always report wrong bars shown next to right bars** (or make both sides always
   guess). "Right bar" alone rewards showing a guess all the time. Older one-follower numbers in the Status (shadow, TH, THP,
   HYB, HYBB against "today") carry this bias in their bar figures; their page figures don't (a page is always shown).
