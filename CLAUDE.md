@@ -107,7 +107,7 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ### Following roadmap (rebuilt 2026-12-22 after the third diagnostic, on the MuseScore pages with reader 14)
 
 Practice, clefs and learned bars on, right/wrong bar and right page, 35 public pieces: live today 82.2/9.9/95.8 with page flips and 76.2/15.2/85.3 without; with what waits on `claude/next` 87.1/6.8/97.8 and 81.1/12.3/87.8.
-The owner's five Schumann sessions: 77.0/8.4/88.4 -> 83.6/7.3/91.7. Of the 13.0 points still missing with flips (all 36 pieces), 5.3 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.1 are 2 to 8 s
+The owner's six Schumann sessions: 78.1/7.8/88.9 -> 84.7/6.9/92.1. Of the 13.0 points still missing with flips (all 36 pieces), 5.3 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.1 are 2 to 8 s
 after it, 4.6 later. A perfect score still misses 9.6 (5.1, 2.3, 2.2): the reading costs 3.4.
 
 1. **`claude/next`** (reader 14, page ends, missed braces, a D.S. back over two pages): waits for the owner's yes.
