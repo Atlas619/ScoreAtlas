@@ -65,6 +65,13 @@ ok(!barFixes(R, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { stop: 9 }))
   const f = barFixes(half, learn(list, half)).find((x) => x.measure === 4);
   ok(f && T.measures[4].notes.every((n) => f.notes.some((x) => x.midi === n.midi)), "hands practiced apart: right hand notes read well stay, the left hand is learned");
 }
+{ // a bar learned wrongly goes back to the reading once it is heard as written
+  const wrong = [0, 1, 2].map((k) => play(1, 10, 100 * k, { notes: (i) => (i === 6 ? [50, 53, 57, 61].map((midi, n) => ({ midi, start: n })) : T.measures[i].notes), lost: (i) => [4, 5, 6, 8].includes(i) }));
+  const ev = learn(wrong), had = barFixes(R, ev).some((f) => f.measure === 6);
+  const after = [0, 1].reduce((e, k) => { const p = play(1, 10, 2000 + 100 * k); return addBarEvidence(e, R, p.spans, p.notes); }, ev);
+  const f = barFixes(R, after).map((x) => x.measure);
+  ok(had && !f.includes(6) && f.includes(4), "a bar learned wrongly goes back to the reading once it is heard as written");
+}
 const more = barFixes(R, addBarEvidence(three, R, play(1, 10, 900, { spb: 0.62 }).spans, play(1, 10, 900, { spb: 0.62 }).notes));
 ok(sameBarNotes(fixes, more) && !sameBarNotes(fixes, more.slice(1)) && !sameBarNotes(fixes, []), "another time through at another tempo: the same bars with the same notes");
 { let ev = {}; for (let k = 0; k < 60; k++) { const p = play(1, 10, 100 * k); ev = addBarEvidence(ev, R, p.spans, p.notes); } ok(JSON.stringify(ev).length < 20000 && ev[4].n === 60 && Object.values(ev[4].h).every((x) => x.length <= 2 + BAR_SETTINGS.keep), `the evidence stays small (${JSON.stringify(ev).length} characters after 60 times)`); }

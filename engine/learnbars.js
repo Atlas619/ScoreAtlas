@@ -15,6 +15,7 @@ export const BAR_SETTINGS = {
   nearby: 0.8, inside: 0.75, // written notes heard within a bar of here but less of them here: the wrong place
   minPasses: 3, // times through before anything is learned
   bad: 0.55, // ... and the written notes match what was heard less than this on average
+  against: 0.5, // never when it was also heard as written about this often (against the times through learned from)
   share: 0.7, // a note belongs to the bar when it was heard in this share of the times through
   kept: 0.25, // a written note heard in at least this share of them stays (hands are often practiced apart)
   minNotes: 4, // different notes the learned bar must have
@@ -69,7 +70,7 @@ function placeOf(m, notes, guess, len, cfg) {
   return best;
 }
 
-// Adds a session. evidence: { measure: { n (times through), h: { midi: [times heard, notes heard, places…] } } }; spans: when the
+// Adds a session. evidence: { measure: { n (times through), c (times heard as written), h: { midi: [times heard, notes heard, places…] } } }; spans: when the
 // follower was in each bar ([{ measure, a, b }] in the order played, see clefs.js barSpans)
 export function addBarEvidence(evidence, score, spans, notes, cfg = BAR_SETTINGS) {
   const ms = score.measures, W = ms.map(setOf), out = { ...evidence };
@@ -97,6 +98,8 @@ export function addBarEvidence(evidence, score, spans, notes, cfg = BAR_SETTINGS
     const p = placeOf(m, N, s.a, len, cfg);
     if (p.fit >= cfg.placed && match(W[s.measure], heardIn(N, p.t - 0.05 * len, p.t + 0.95 * len)) >= cfg.anchor) if (!good.some((g) => g.measure === s.measure && Math.abs(g.t - p.t) < 0.5 * len)) good.push({ measure: s.measure, t: p.t, u, len });
   });
+  // (a bar heard as written, in the follower's own place, speaks against having been misread: c)
+  for (const s of sp) if (s.asWritten) out[s.measure] = { ...(out[s.measure] || { n: 0, h: {} }), c: ((out[s.measure] && out[s.measure].c) || 0) + 1 };
   good.sort((x, y) => x.t - y.t || x.measure - y.measure);
   for (let i = 0; i < good.length; i++) {
     const g = good[i], from = g.measure;
@@ -117,7 +120,7 @@ export function addBarEvidence(evidence, score, spans, notes, cfg = BAR_SETTINGS
     const { a, b, q, to } = found;
     let t = a;
     for (let r = from + 1; r < to; r++) {
-      const e = t + ((b - a) * quarters(ms[r])) / q, lead = 0.05 * (e - t), old = out[r], rec = { n: (old ? old.n : 0) + 1, h: old ? { ...old.h } : {} };
+      const e = t + ((b - a) * quarters(ms[r])) / q, lead = 0.05 * (e - t), old = out[r], rec = { ...old, n: (old ? old.n : 0) + 1, h: old ? { ...old.h } : {} };
       const here = heardIn(N, t - lead, e - lead), about = heardIn(N, t - (e - t), e + (e - t));
       let inside = 0, near = 0;
       for (const p of W[r]) { if (here.has(p)) inside++; if (about.has(p)) near++; }
@@ -141,7 +144,7 @@ export function barFixes(score, evidence, rests = null, cfg = BAR_SETTINGS) {
   const out = [];
   for (const k of Object.keys(evidence).map(Number).sort((a, b) => a - b)) {
     const e = evidence[k], m = score.measures[k];
-    if (!m || e.n < cfg.minPasses || (rests && rests[k])) continue;
+    if (!m || e.n < cfg.minPasses || (rests && rests[k]) || (e.c || 0) >= cfg.against * e.n) continue;
     const written = setOf(m);
     // the average match of a time through, from the counts
     let both = 0, all = 0;
