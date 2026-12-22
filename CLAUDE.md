@@ -104,19 +104,19 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 - **To check on the next tester session:** clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
-### Following roadmap (rebuilt 2026-12-22 after the second diagnostic; the owner asked for this cycle)
+### Following roadmap (rebuilt 2026-12-22 after the third diagnostic, on the MuseScore pages with reader 14)
 
-Measured on 35 public pieces on the MuseScore pages, in practice, clefs and learned bars on, right/wrong bar and right page: live today 80.2/11.8/94.3 with page flips and 74.2/17.1/83.8 without; with
-what waits on `claude/next` 84.1/9.7/94.9 and 78.0/15.3/84.7. The owner's five sessions: 77.0/8.4/88.4 -> 83.6/7.3/91.7.
+Practice, clefs and learned bars on, right/wrong bar and right page, 35 public pieces: live today 82.2/9.9/95.8 with page flips and 76.2/15.2/85.3 without; with what waits on `claude/next` 87.1/6.8/97.8 and 81.1/12.3/87.8.
+The owner's five Schumann sessions: 77.0/8.4/88.4 -> 83.6/7.3/91.7. Of the 13.0 points still missing with flips (all 36 pieces), 5.3 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.1 are 2 to 8 s
+after it, 4.6 later. A perfect score still misses 9.6 (5.1, 2.3, 2.2): the reading costs 3.4.
 
-1. **Reader 14, page ends, missed braces** (`claude/next`): finished and tested, waits for the owner's yes. Details at the top of `docs/history.md`.
-2. **What the reading still costs, and what a perfect score still misses,** measured again on these pages with reader 14 (the older figures came from the faulty LilyPond pages): a new diagnostic, then this list is rebuilt from it.
-   Known so far: 23% of bars come out too long; the first 2 seconds after a restart are a limit (the notes have to be heard first).
-3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 2.0 points on the old pages, in 63 short stretches; no big lever found.
-4. **Real scans** as test pages.
+1. **`claude/next`** (reader 14, page ends, missed braces, a D.S. back over two pages): waits for the owner's yes.
+2. **Bars read with wrong times (22.6% come out too long):** 2.0 of the reading's 3.4 points, 1.3 of them in bars whose notes are 90% right.
+3. **Without page flips: copies and far places,** 4.1 and 6.1 points with the reading, 4.6 and 5.0 even with a perfect score.
+4. **Far pages that flash up while playing steadily:** 2 to 6 times in 10 minutes in the owner's long sessions, mostly for 1 to 3 seconds. Showing a far page later costs right pages as fast as it removes flashes (tried 2026-12-22).
+5. **Real scans** as test pages.
 
-The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars are
-live. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
+The first two roadmaps (2026-12-21 and 22) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
 ### Tried and dropped (numbers in `docs/history.md`; don't test again without a new reason)
 
@@ -129,9 +129,8 @@ live. When this one is done: a new diagnostic and a new roadmap. Last of all, so
   lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined.
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
   right put right too (2026-12-22).
-- **Claude Code plug-ins** (tested 2026-12-22): Graphify (a plain search finds more, 49 times faster), OmniRoute (not a plug-in:
-  sends our code and conversations through other companies' AI). In use: Ponytail 5.4.0 (`.claude/settings.json`), the smallest change
-  that does the job: a small test on three past bugs of ours, all three right (without it one was wrong all three times), 40-70% less code.
+- **Claude Code plug-ins** (over 30 tested or read 2026-12-22, `docs/history.md`). In use: **Ponytail** (the smallest change that does the job: same fixes, a third of the code) and the built-in `code-review`, two independent rounds before a
+  release. Off for this project in `.claude/settings.json`: Superpowers and data. Left out: Graphify, OmniRoute, Free Claude Code (send our code to other companies' AI or other models), Caveman, Headroom, Claude-Mem, gstack, ECC, GSD, BMAD.
 
 ## Versions
 

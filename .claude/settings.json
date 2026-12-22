@@ -9,6 +9,8 @@
     }
   },
   "enabledPlugins": {
-    "ponytail@ponytail": true
+    "ponytail@ponytail": true,
+    "superpowers@synced": false,
+    "data@synced": false
   }
 }

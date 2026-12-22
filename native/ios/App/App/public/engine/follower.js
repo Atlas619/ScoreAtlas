@@ -790,7 +790,7 @@ export class Follower {
     this.page = page;
     // playing on over a page turn keeps the pianist's page choice in force, on the new page
     const now = this.clock || 0;
-    if (why === "turn" && this.anchor && now < this.anchor.until) this.anchor = { page, until: now + this.frames.anchor, seen: true };
+    if (why === "turn" && this.anchor && now < this.anchor.until) this.anchor = { page, until: now + this.frames.anchor, seen: true, from: this.position };
     // found elsewhere after playing on the anchor's page: the pianist has moved on (the anchor only guards the page
     // they meant to start from, or turned to, until the music has been heard there)
     if (why === "jump" && this.anchor && this.anchor.seen && Math.abs(page - this.anchor.page) > 1) this.anchor = null;
@@ -1164,7 +1164,10 @@ export class Follower {
     // they turned to (or started from) fits about as well
     if (this.playedOver()) this.anchor = { page: this.pageAt[this.position], until: (this.clock || 0) + F.anchor, seen: true };
     const a = this.anchor;
-    const away = a ? Math.abs(this.pageAt[this.position] - a.page) : 0;
+    // (a page turned by the app a beat early: until the music gets there, the page before is where they are. A D.S. from
+    // page 3 to page 1 was taken for a copy, and following went on in the first time through: Prince of Peace, 2026-12-22)
+    const early = a && this.position >= a.from && this.position - a.from < 3 * FRAME_RATE && this.pageAt[this.position] === this.pageAt[a.from];
+    const away = a && !early ? Math.abs(this.pageAt[this.position] - a.page) : 0;
     if (a && (this.clock || 0) < a.until && (away > 1 || (away === 1 && !a.seen))) {
       const best = this.anchorBest(row, away > 1 ? 1 : 0);
       if (best && best.cost <= this.limits(best.frame).goodRatio * background && best.cost <= cfg.pageAmbiguity * Math.min(here, candidates[0].cost)) {

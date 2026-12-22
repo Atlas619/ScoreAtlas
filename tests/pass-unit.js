@@ -54,5 +54,17 @@ try {
 
 const plain = { version: 2, sections: [scoreSection({ ...score, measures: M.map(({ forward, segno, tocoda, ending, backward, dalsegno, coda, ...m }) => m) }, { ...SCORE_SETTINGS })] };
 ok(new Follower(plain, { page: 1 }).passes() === null, "a piece without repeats: nothing to count");
+// the D.S. leads from page 3 back to page 1, turned a beat early: a check in that beat doesn't take the page before for a copy
+{ const f = new Follower({ version: 2, sections: [scoreSection({ ...score, pages: 3, measures: M.map((m, i) => ({ ...m, page: 1 + (i > 3) + (i > 7) })) }, { ...SCORE_SETTINGS })] }, { page: 3, settings: FOLLOW_SETTINGS });
+  const check = (p, back = 0) => {
+    f.status = "following"; f.position = f.lesson.played.indexOf(p + 1) - 45 - back; f.clock = 1000; f.recent = new Array(125).fill({ sounding: true });
+    const se = f.searcher, row = new Float64Array(se.endFrame.length).fill(1); row[se.coarseIndex(f.lesson.played.indexOf(1))] = row[se.coarseIndex(f.position)] = 0.05;
+    f.searchRecent = () => ({ candidates: [{ frame: f.position, cost: 0.05 }], row, background: 1 });
+    let moved = null; f.moveTo = (j, why) => { moved = why; }; f.checkForJump(); return moved;
+  };
+  f.clock = 1000; f.page = 3; f.position = f.lesson.played.indexOf(13) - 50; f.anchor = { page: 3, until: 3000, seen: true }; f.show(1, "turn");
+  ok(f.anchor.page === 1 && check(12) === null, "the page turned early for the D.S.: still on the page before");
+  ok(check(12, 60) === "check-anchor", "... but somewhere else on that page is a copy as before"); }
+
 console.log(bad ? `${bad} failed` : "all pass");
 process.exit(bad ? 1 : 0);
