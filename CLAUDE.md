@@ -133,9 +133,8 @@ live. When this one is done: a new diagnostic and a new roadmap. Last of all, so
   lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined.
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
   right put right too (2026-12-22).
-- **Claude Code plug-ins** (tested 2026-12-22): Graphify (a plain search finds more, 49 times faster), OmniRoute (not a plug-in:
-  sends our code and conversations through other companies' AI). In use: Ponytail 5.4.0 (`.claude/settings.json`), the smallest change
-  that does the job: a small test on three past bugs of ours, all three right (without it one was wrong all three times), 40-70% less code.
+- **Claude Code plug-ins** (over 30 tested or read 2026-12-22, `docs/history.md`). In use: **Ponytail** (the smallest change that does the job: same fixes, a third of the code) and the built-in `code-review`, two independent rounds before a
+  release. Off for this project in `.claude/settings.json`: Superpowers and data. Left out: Graphify, OmniRoute, Free Claude Code (send our code to other companies' AI or other models), Caveman, Headroom, Claude-Mem, gstack, ECC, GSD, BMAD.
 
 ## Versions
 

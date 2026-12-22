@@ -32,10 +32,11 @@ see the correction under the following roadmap.
   way from being learned; and what waited for the look back was put in although Forget was tapped or page starts were typed meanwhile, or came back at the next note
   check. The owner's sessions learn exactly the same bars with these; two public pieces learn four more (`ab/q-bar3.sh`). Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`.
   **What decided** (owner, 2026-12-22: "If the learned bars don't bring some kind of improvement, either to the public set or to my own recordings, with the other at least being the same if not better as well, then don't
-  publish it."): off -> on, right/wrong bar and right page, three tempo seeds each, every number worked out twice. *Public set*, new pages (`mu6`), today's reader, 35 pieces, with page flips: 79.83/11.88/94.31 -> 80.20/11.78/94.31
-  (right +0.37, 95% 0.02 to 0.81; wrong and page: no difference beyond luck; 4 pieces up, 1 down); without page flips 73.94/17.15/84.06 -> 74.20/17.13/83.83 (all three within luck; the page falls in Liszt's S145/1 only, lost for one stretch in
+  publish it."): off -> on, right/wrong bar and right page, three tempo seeds each, every number worked out twice. *Public set*, new pages (`mu6`), today's reader, 35 pieces, with page flips: 81.81/10.03/95.82 -> 82.17/9.94/95.82
+  (right +0.37, 95% 0.02 to 0.80; wrong and page: no difference beyond luck; 4 pieces up, 1 down); without page flips 75.90/15.22/85.55 -> 76.16/15.20/85.33 (all three within luck; the page falls in Liszt's S145/1 only, lost for one stretch in
   two of three seeds). With reader 14's readings, 36 pieces: 83.04/10.37/94.11 -> 83.25/10.21/94.19 and without flips 76.98/15.95/83.75 -> 77.20/15.76/83.79. *The owner's five sessions*, bars learned from the other four: at pace 1.50
-  79.78/8.77/88.66 -> 80.64/8.66/88.94, 1.55 80.31/8.15/89.68 -> 81.26/7.93/90.10, 1.60 79.74/8.93/89.28 -> 80.45/8.55/89.37. Better on both. A small gain over whole pieces, because few bars are read that badly; large where they are. On
+  79.78/8.77/88.66 -> 80.64/8.66/88.94, 1.55 80.31/8.15/89.68 -> 81.26/7.93/90.10, 1.60 79.74/8.93/89.28 -> 80.45/8.55/89.37. Better on both. (Corrected the same day: these absolute figures were about 2 points lower at first, because GitHub's computers had cut the wrong
+  stretch of the recording for Chopin's Ballade 3; the gains are the same, and `gh/top/setup.sh` now stops at a wrong sound. The reader-14 figures of this paragraph still have it.) A small gain over whole pieces, because few bars are read that badly; large where they are. On
   GitHub's computers (runs 51127119694, 51127180182). Chopin's Etude 10/5 is not in the first: today's reader lost its last page.
 - **ScoreAtlasDev brings itself up to date (2026-12-22; only in Run builds, web app cache v58):** the owner: "ScoreAtlasDev can update itself. Just make sure to tell me what you changed so that I know."
   `DevUpdate` (`SceneDelegate.swift`, `#if DEBUG` and an app ID ending in `.dev`) looks at the branch `dev-build` when the app opens or comes back (at most every 10 minutes): `dev.json` (number, sw.js's cache version,
@@ -103,13 +104,20 @@ see the correction under the following roadmap.
   guess is right in 149 of 313, so showing it would add more wrong bars than right ones.
   Moments right with the perfect score and wrong with the scan (`nadd2/readloss.mjs`): 15% where the bars were read 75-90% right, 23% at 50-75%, 43% under half,
   43% where a bar is missing, 4% where they were read well (about the noise).
+- **The skills of three Instagram reels tested (2026-12-22, the owner's request; nothing in the app):** "only implement ones that will improve our efficiency and quality." over 30 repos and skills looked at, the ones for our kind of work run in fresh sessions.
+  *Fixing six past bugs of ours,* judged by the real fixes' own tests (passed / app lines added / cost): plain Claude Code 4 of 5, 131 lines, $3.91; Superpowers + Ponytail (what we had) 3 of 5, 58 lines, $3.74; Ponytail alone 4 of 4 so far, 34 lines where plain
+  needed 100, $2.12 against $2.51. *Finding faults* in the learned bars before their reviews (15 known): built-in `/code-review` 5 ($0.91), plain request 5, Ponytail's review 6, Agent Skills 4, Matt Pocock's 3 ($1.88), Superpowers 4 ($1.60). Two built-in reviews of
+  the same change find different faults (4 and 5 of 5 on another change), so: two independent rounds before a release. A checklist of our own past mistakes added nothing. **Kept: Ponytail and the built-in review. Off for this project** (`.claude/settings.json`):
+  **Superpowers** (no better fixes, 2,200 tokens in every session and 8,800 after every summary) and the unused **data** plug-in. *Left out:* Caveman (replies are 5-9% of the cost: under 0.5% to win), Headroom (9% smaller, but only 29% of the numbers and names in what it
+  shortened survived), ECC (63,500 tokens a session), gstack, GSD, BMAD, pstack (processes for teams; gstack sends code to another AI by default), Claude-Mem and "LLM Wiki" (our lab notes do this), Understand Anything (Graphify's kind), Impeccable (taste only); the rest
+  is for other work. **Free Claude Code** (the third reel): runs Claude Code on other companies' free models (Gemini, NVIDIA, DeepSeek ...) instead of Claude; weaker models, our code and conversations sent to them, and its "90% fewer tokens" is Headroom and RTK.
 - **Claude Code plug-ins tested (2026-12-22; nothing in the app):** the owner asked for Ponytail, OmniRoute and Graphify, "genuinely helpful"
   ones only. **Graphify** (a map of the code): on 40 random functions it missed 14 of 83 uses in other files and took 49 times as long as a plain
   search; removed. **OmniRoute** isn't a plug-in but a gateway that sends the code and the conversations through other AI companies; not installed. **Ponytail** 5.4.0
   ("the smallest change that does the job"; read through first: local, no network unless a webhook is set): three past bugs of ours given to fresh sessions with and
   without it, judged by the real fix's own tests. Typing in the password box: right 2 of 2 and 3 of 3. Note listening's pace: 3 of 3 and 0 of 3 (without it, quick uneven
   listens were slowed). Two PDFs added quickly: 2 of 2 and 2 of 2. Lines added to the app 3, 4, 94 against 9, 7, 152; cost about the same. A small test, but no
-  harm and less code: kept, in `.claude/settings.json`. Also looked at and left out: typescript-lsp, context7, serena, chrome-devtools, security-guidance,
+  harm and less code: kept, in `.claude/settings.json`. (Both sides also had Superpowers, which the owner's claude.ai account adds: measured again without it above.) Also looked at and left out: typescript-lsp, context7, serena, chrome-devtools, security-guidance,
   memory plug-ins, RTK/Caveman (nothing our tools lack, or mixed evidence). Apple's Xcode plug-in needs Claude Code on the owner's Mac.
 - **Clefs the reader missed, found from the pianist's playing (2026-12-22; web app live, iPad not uploaded):** roadmap item 2. A clef change missed inside a line, or a line's first clef taken for the other one, puts every note of
   that hand about 20 semitones off (the owner's Henle: 13 stretches, checked in print on pages 3, 4, 8, 28). `engine/clefs.js`: after
