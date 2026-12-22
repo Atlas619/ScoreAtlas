@@ -40,5 +40,10 @@ check("found in a copy on the next page they can't have reached from this one: b
 const c = run(0, 16, 3);
 check("... also a few seconds after the start", c.moved === "check-anchor", c.moved);
 
+for (const late of [0, 0.8, 1.5]) { // started at the top of page 1, a little slower than the follower thought
+  const d = run(0, 12, late);
+  check(`put in page 2's copy of the first bars ${late} s after the start: back to their page`, d.moved === "check-anchor", d.moved);
+}
+
 console.log(fails ? `${fails} FAILED` : "all pass");
 process.exit(fails ? 1 : 0);

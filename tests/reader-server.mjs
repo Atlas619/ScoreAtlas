@@ -157,6 +157,11 @@ check("server/layout.js is the same as engine/layout.js", fs.readFileSync(path.j
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) gray[y * w + x] = x < 60 ? 170 : y >= 60 && y < 100 && y % 10 < 1 ? 20 : 222;
   const c = cleanPage({ w, h, gray, dpi: 300 }, { straight: false, pencil: false }), at = (x, y) => c.gray[y * w + x];
   check("on a nearly empty page the binding's shadow isn't taken for ink", at(30, 500) > 150 && at(300, 80) < 30 && at(300, 500) === 255, `${at(30, 500)} ${at(300, 80)} ${at(300, 500)}`);
+  for (const ink of [130, 185]) { // faint print and a thin black edge: the print still comes out dark
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) gray[y * w + x] = x < 2 ? 0 : x >= 60 && x < 540 && y >= 60 && y % 10 < 1 ? ink : 230;
+    const f = cleanPage({ w, h, gray: gray.slice(), dpi: 300 }, { straight: false, pencil: false }).gray;
+    check(`faint print (${ink} on 230) comes out dark, black edge or not`, f[80 * w + 300] < 30, String(f[80 * w + 300]));
+  }
 }
 
 console.log(results.join("\n"));

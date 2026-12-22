@@ -534,10 +534,13 @@ export function suggestParts(parts) {
     if (first.length && first.length < mine.length) mine = first;
   }
   // a line whose brace the reader missed becomes two one-staff parts: still the pianist's, as they play only where the
-  // piano has nothing (not with a second piano in the score: there they may be the orchestra's)
+  // piano has nothing (not with a second piano in the score: there they may be the orchestra's; and with a singer, who also
+  // sings without the piano, only two parts that play together)
   if (!solo.length && mine && mine.length === piano.length && parts.every((p) => p.along)) {
-    const main = mine;
-    mine = parts.map((p, i) => i).filter((i) => main.includes(i) || (!piano.includes(i) && parts[i].bars > 0 && main.reduce((n, j) => n + parts[i].along[j], 0) <= 0.1 * parts[i].bars));
+    const main = mine, others = parts.map((p, i) => i).filter((i) => !piano.includes(i) && parts[i].bars > 0);
+    const alone = others.filter((i) => main.reduce((n, j) => n + parts[i].along[j], 0) <= 0.1 * parts[i].bars);
+    const singer = alone.length < others.length;
+    mine = parts.map((p, i) => i).filter((i) => main.includes(i) || (alone.includes(i) && (!singer || alone.some((j) => parts[i].along[j] >= 0.5 * parts[i].bars))));
   }
   const small = Math.max(12, 0.03 * total);
   const fragments = parts.map((p, i) => (!piano.includes(i) && !(mine || []).includes(i) && (p.notes || 0) < small ? i : -1)).filter((i) => i >= 0);

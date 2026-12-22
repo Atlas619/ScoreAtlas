@@ -114,6 +114,9 @@ check("a line whose brace was missed: its two staves are the pianist's too, the 
   { name: "Piano", staves: 2, notes: 900, bars: 40, along: [9, 0, 0, 0] },
   { name: "Voice", staves: 1, notes: 40, bars: 4, along: [0, 0, 0, 4] },
   { name: "Voice", staves: 1, notes: 8, bars: 4, along: [0, 0, 4, 0] }]), { mine: [1, 2, 3], fragments: [] });
+check("a singer's bars without the piano are not the pianist's", suggestParts([
+  { name: "Voice", staves: 1, notes: 120, bars: 30, along: [0, 28, 0] }, { name: "Piano", staves: 2, notes: 900, bars: 40, along: [28, 0, 0] },
+  { name: "Voice", staves: 1, notes: 40, bars: 8, along: [0, 0, 0] }]).mine, [1]);
 check("two pianos of similar size side by side: both", suggestParts([
   { name: "Piano A", staves: 2, notes: 900, bars: 40, along: [0, 40] },
   { name: "Piano B", staves: 2, notes: 800, bars: 40, along: [40, 0] }]).mine, [0, 1]);
