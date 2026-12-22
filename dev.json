@@ -1,16 +1,16 @@
 {
- "number": 1,
- "cache": 58,
+ "number": 2,
+ "cache": 59,
  "date": "December 22",
  "notes": [
-  "ScoreAtlasDev now brings itself up to date: new versions arrive when you open it, without Xcode.",
-  "This first one is only a trial of that. Nothing else has changed."
+  "Bars that were badly misread are learned from your playing: after you've played a passage at least three times with Listen for notes on, following uses the notes you really play there. Forget what it learned (in the piece's Sheet music options) undoes it.",
+  "Fixed: tapping Apply in Sheet music options without changing anything no longer throws away the learned clefs."
  ],
- "from": "55331f330e34a087bcd1bc3c63cb060908430bc1",
+ "from": "669059ed308b2ce31d700a203acf278dc177b2ee",
  "files": {
-  "app.js": "60203e25ef919d9df3dd44998ed2fc9f2b20e27321aa2aeee3db6095fc23e620",
+  "app.js": "3542db31eea2807a4da02c4bd4671981a93a6c799f919d99a5ac27aec62c9fcc",
   "audio/capture-worklet.js": "816645b854fb91e068e84cb7ebde8582997d3387cdd4d14bfc73646256114b77",
-  "build.json": "8e91330bbc400bc1ebac055dbc802e3249e646000cf8aaee81dc05320836880b",
+  "build.json": "6afd729568a5a1647b212960ace7c52a5ba05804e58e1f8563e3026563129951",
   "cordova.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "cordova_plugins.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "doc.css": "d02af19bd89ba14f193e96cf6c2527dd97ff8b0115b93c0e002d6247db3ee237",
@@ -25,6 +25,7 @@
   "engine/hindsight.js": "442e428566c989bb538db385896472a5f3d7d8313028d7365b02ad9799117545",
   "engine/layout.js": "6b37d834015b1e494bcc682adea4db13b47b0492c0797f4380ba00bb2d85668e",
   "engine/learn.js": "dde3514ea564d59333f09b08ad8503bb6efa1db687fac99332fd78bd512676cd",
+  "engine/learnbars.js": "11c0e876b2679decc8a667501a2391a61e7d9a50036b2292ee0f9e45a78757c6",
   "engine/lref.js": "4f05e1007cc2cab214c43d37a74eb5278586be27288683ed1f5e820e13c080ab",
   "engine/marker.js": "0254bafe4a0d13043abde0e4abb0d54953e1592c131e0bbd406bac31480a4199",
   "engine/notebelief.js": "16edbee3400ba5103c0029b43461d2384ab775273d4ee5e18e495dd39c7f4838",
@@ -52,7 +53,7 @@
   "icons/icon-192.png": "6e9fc2fbbd83ce7c3951a8b52927be98f82285bcaf21ed4e24781af59763a337",
   "icons/icon-512.png": "b4f21791515c4caf7fe5ce93e7c0d23aaead99ff6565fb26cc836edc5da83594",
   "importer.js": "c7e9b5cab2bbfc0622eae65daf3fface47acc9cbed4a305ee560df499811e7e3",
-  "index.html": "f9df6350c887d37e51094453d9661afadc892db750b9d7fe1bcefc8e604d607e",
+  "index.html": "d14ff993924f460cd9e64ab6b203d6aa45dc83d4c83f2ab3f3b13dd36a20c167",
   "journal.js": "a19b087f5bf53b5e91c9fc8ac291b881a70d8949d7cdc2b839e0e70659569433",
   "library.js": "63ec1f4eed0724bba95a8a9ef7459ef15fca1cd5929b8e8edb16c5390c426950",
   "listen.js": "4f056969605074a80ed49ab0b2292cee4d46e741de74645054ec865b1a8d2911",
