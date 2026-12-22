@@ -44,7 +44,7 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
         }
         #if DEBUG
         if body["dev"] as? String == "check" { dev?.check(asked: true) }
-        if body["dev"] as? String == "use", let folder = dev?.folder() { // the page asks for this only while nothing is being followed
+        if body["dev"] as? String == "use", pageReady, let folder = dev?.folder() { // asked for only while nothing is followed; once
             pageReady = false
             setServerBasePath(path: folder.path)
         }

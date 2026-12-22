@@ -2132,15 +2132,14 @@ window.scoreAtlasTester = (on = true) => {
   sendTestsSoon(3000);
 };
 // ScoreAtlasDev brings its web part up to date by itself (DevUpdate in native/ios/App/App/SceneDelegate.swift, tools/dev_release.mjs):
-// the app downloads a newer build and says so here; the page starts again with it only while nothing is followed or taught and nobody
-// has touched the screen since the app was opened or came back, or when asked in Settings → Testing. Otherwise the next start uses it.
-let dev = null, touched = false;
+// the app downloads a newer build and says so here. The page starts again with it by itself only if nothing has been touched, typed,
+// pedaled or opened since it started, so nothing can be lost; otherwise the next start uses it, or the button in Settings → Testing.
+let dev = null, touched = false, devTold = 0;
 window.scoreAtlasDev = (st) => {
   if (!dev) {
-    window.addEventListener("pointerdown", () => { touched = true; }, true);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) { touched = false; useDevUpdate(); } });
+    for (const e of ["pointerdown", "keydown"]) window.addEventListener(e, () => { touched = true; }, true);
     $("devCheck").addEventListener("click", () => native({ dev: "check" }));
-    $("devUse").addEventListener("click", () => useDevUpdate(true));
+    $("devUse").addEventListener("click", useDevUpdate);
     $("devGroup").hidden = false;
     let seen = null;
     try { seen = localStorage.getItem("pt-dev-build"); localStorage.setItem("pt-dev-build", String(st.running ? st.running.number : 0)); } catch {}
@@ -2155,10 +2154,12 @@ window.scoreAtlasDev = (st) => {
   ].join(" ");
   $("devNotes").replaceChildren(...((st.next || st.running || { notes: [] }).notes).map((n) => { const li = document.createElement("li"); li.textContent = n; return li; }));
   $("devUse").hidden = !st.next;
-  useDevUpdate();
+  if (!st.next || mode !== "idle") return;
+  if (!touched) useDevUpdate();
+  else if (devTold !== st.next.number) { devTold = st.next.number; toast("An update for ScoreAtlasDev is ready. Close the app and open it again to use it.", 5000); }
 };
-function useDevUpdate(asked = false) {
-  if (dev && dev.next && mode === "idle" && !replay && (asked || !touched)) native({ dev: "use" });
+function useDevUpdate() {
+  if (dev.next && mode === "idle" && !replay) native({ dev: "use" });
 }
 function sendTestsSoon(ms) {
   setTimeout(() => { if (testerOn && tester && settings.testSend !== false && mode === "idle") tester.send(); }, ms);
@@ -3981,6 +3982,7 @@ async function addFilesNow(files) {
 
 // The App Store app: a file opened with ScoreAtlas from Files, AirDrop or Mail (the app hands over where it is)
 window.scoreAtlasOpen = async (url, name) => {
+  touched = true;
   try {
     const res = await fetch(window.Capacitor.convertFileSrc(url));
     const bytes = new Uint8Array(await res.arrayBuffer());

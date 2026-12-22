@@ -79,8 +79,8 @@ you open a PDF from another app, both apps are offered. Run builds aren't speed-
 note listening (Transkun) can be slower in ScoreAtlasDev.
 
 **It brings itself up to date** (ScoreAtlasDev only, from the build that has this on): when you open it or come back to it,
-it looks for a newer version from Claude, downloads what changed and starts with it, unless you have already touched the
-screen; then the next start uses it. A line at the bottom says what changed, and Settings → Testing lists it, with **Check
+it looks for a newer version from Claude and downloads what changed. If you haven't touched anything yet it starts with it at
+once; otherwise it says so, and the next start uses it (close the app and open it again). A line at the bottom says what changed, and Settings → Testing lists it, with **Check
 for updates** and **Use the update now**. So a test build needs Xcode only when the Swift part of the app changes (Claude says
 so). If an update doesn't start, open the app once more: it then runs what Xcode built in. Pulling and pressing Run still works.
 
