@@ -72,7 +72,7 @@ lean toward the reading they were made from, so compare readings with a neutral 
 exposition and recapitulation) need twin-strict or twin-lenient keys.
 
 **Test material:** 36 public pieces (ASAP/MAESTRO: true scores, other pianists' recordings; pages engraved by the lab with
-LilyPond and made to look scanned; `ab/printcheck.py` and a look at the page say whether a print is right), in practice with restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto,
+MuseScore 3 since 2026-12-22, the LilyPond ones were faulty, and made to look scanned; `ab/printcheck.py` and a look at the page say whether a print is right), in practice with restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto,
 Encourage One Another, Prince of Peace). All in the lab bundles on Drive.
 
 ## Where things stand (2026-12-22; keep this current)
@@ -93,14 +93,15 @@ Encourage One Another, Prince of Peace). All in the lab bundles on Drive.
 Measured on 36 public pieces in practice with page flips, clefs and learned bars on, right/wrong bar, right page: from the
 scan 84.1/8.0/97.2, from a perfect score 90.5/4.6/99.3 (corrected 2026-12-22: it had run at the scan's tempo). Of the 15.9 points
 missing, 5.5 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.5 are 2 to 8 s after it, 6.9
-later. The reading costs 6.3. Details at the top of `docs/history.md`.
+later. The reading costs 6.3. Details at the top of `docs/history.md`. (Measured on the old, partly faulty LilyPond pages: to be measured again on the MuseScore ones.)
 
 1. **Bars read 50-90% right:** 3.1 points, more than half of what the reading costs after the first 2 s. Right notes and right times are
-   needed together (times alone give 0.3, notes alone 1.9, both 4.4). Being tested: such bars put right from playing too.
-2. **Bars missing from the reading:** 44% of the moments there are lost, 0.9 points.
-3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 2.0 points.
-4. **Better test pages:** two of the 38 were engraved wrong by the lab and are left out (`BAD` in the lab tools); add the 12
-   that never came out, and real scans.
+   needed together (times alone give 0.3, notes alone 1.9, both 4.4). Being tested: **reader 14** (branch `claude/reader-print`): the page
+   cleaning keeps thin print, octave lines and clef changes read right.
+2. ~~Bars missing from the reading~~: a fault of the lab's pages, not the reader's (9 of 5655 bars on good pages). Instead: the **page-end fix**
+   (branch `claude/page-end`), tested, waits for the usual tests and the owner's yes.
+3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 2.0 points, in 63 short stretches; no big lever found.
+4. **Better test pages:** done with MuseScore for all 50 pieces; the base numbers and the diagnostic are to be made again on them. Then real scans.
 
 The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars wait for the
 owner's yes. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
@@ -114,7 +115,8 @@ owner's yes. When this one is done: a new diagnostic and a new roadmap. Last of 
   treble apart, rhythm (onset density), low-trust bars counting less.
 - **Reading:** notes placed by where they are printed in the bar (2026-12-22), Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
   lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined.
-- **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note.
+- **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
+  right put right too (2026-12-22).
 - **Claude Code plug-ins** (tested 2026-12-22): Graphify (a plain search finds more, 49 times faster), OmniRoute (not a plug-in:
   sends our code and conversations through other companies' AI). In use: Ponytail 5.4.0 (`.claude/settings.json`), the smallest change
   that does the job: a small test on three past bugs of ours, all three right (without it one was wrong all three times), 40-70% less code.

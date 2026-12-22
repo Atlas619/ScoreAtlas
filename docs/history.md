@@ -8,6 +8,19 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Faulty test pages replaced, "missing bars" withdrawn, and what the reader really does wrong (2026-12-22; nothing in the app yet):** *The mistake:* the lab's LilyPond pages were
+  wrong in more places than the two pieces left out: lines ran off the paper (Schumann's Toccata, Chopin's Etude 10/8, Beethoven 17-2, 8-1, 3-1), octave signs and triplet numbers were left out. MuseScore 3 now
+  engraves all 50 pieces (12 of them for the first time; `ab/murender.py`, `ab/mu3`). On those pages **9 of 5655 bars are missing, not 181**: "bars missing from the reading" (roadmap item 2, 0.9 points) was the
+  lab's fault, not the reader's, and is off the roadmap. Every figure from the LilyPond pages that rests on the reading is to be measured again.
+  *What the reader does wrong on good pages* (36 pieces: notes right 89.8%, right and at their time 73.8%, bars 90% and more right 73.7%):
+  (1) our own page cleaning takes thin print for pencil: the dashes of octave lines, triplet numbers, ledger lines, slurs; without its dashes an 8va shifts nothing and the notes come out an octave low (a third of the notes E6-B6, 59% from C7 up);
+  (2) octave lines go to the wrong staff, or lose to the word "8" the text step reads (38 "8vb" read, one of them real);
+  (3) clef changes: 87 of 440 missed, 42 false. Fixes for all three are on `claude/reader-print` (reader 14), being tested.
+  *The page-end fix* (`claude/page-end`): started in a page's last bars and played on over the turn, a check could take the follower back to a look-alike on the first page. 38 pieces with flips, three tempo seeds: right +0.20 (could be luck),
+  wrong -0.03, page +0.34 (95%: 0.04 to 0.70); perfect score right +0.21, wrong -0.20, page +0.20 (could be luck; one piece up, none down); the owner's five sessions identical (81.5/8.5/89.4).
+  *Dropped:* bars read mostly right put right from playing too ("retouching"): in the simulation notes and times right 51 -> 72% (bars 50-75% right), but following on 15 public pieces +0.21/+0.07/+0.12 (luck), two variants +0.18 and -0.67;
+  the owner's sessions 81.5/8.5/89.4 -> 82.3/8.9/89.6, one session up 4.1, one down 4.4. The learned bars that wait for the owner's yes are not this: they stay as tested.
+  *Steady playing with a perfect score* (2.0 points): 63 short stretches, a third of them twins, the rest 1 to 3 s long: no big lever. Tempo marks aren't the perfect score's lead (without them 90.5/4.8/99.0).
 - **Notes placed by where they are printed: dropped; and a mistake in the perfect-score runs (2026-12-22; nothing in the app):** *The mistake:* every "perfect score" run so far used the
   tempo learned from the *scan*, whose bars often have other lengths: more than 10% off in 28 of 50 recordings, up to three times too fast. At the tempo learned for itself the perfect score gives (36 pieces, right/wrong
   bar, right page) 90.5/4.6/99.3 with page flips (not 88.7/6.2/99.0) and 84.9/9.6/90.3 without. So **the reading costs 6.3 points with flips and about 5.5 without** (not 4 to 4.5), and steady playing (8 s and more) with a
