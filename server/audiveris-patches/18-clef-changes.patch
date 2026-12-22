@@ -3,7 +3,8 @@ in the staff-free picture: the sheet's own line-start clefs are moved along ever
 such a clef can have, and what parts of the clef were taken for (heads, stems, beams, slurs) is removed. The ball of a
 small treble clef was often read as a half note and erased, and the rest was too little to be recognized. Line-start
 clefs the classifier doesn't know are told by their size and place instead of guessed from the staff's position. What the
-classifier takes for a clef change must look like the line-start clefs too (it took a sixteenth rest for a bass clef).
+classifier takes for a clef change must look like the line-start clefs too (it took a sixteenth rest for a bass clef), a bass
+clef's with its dots or without them.
 Replaces the likeness step of patch 14.
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
@@ -451,7 +452,7 @@ index 000000000..f3a73be33
 +    }
 +}
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
-index dc83764a4..b39ef4358 100644
+index dc83764a4..b23a9d1e1 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
 @@ -12,10 +12,13 @@ import org.audiveris.omr.glyph.Shape;
@@ -481,7 +482,7 @@ index dc83764a4..b39ef4358 100644
   */
  public class ClefTemplates
  {
-@@ -37,13 +40,14 @@ public class ClefTemplates
+@@ -37,25 +40,29 @@ public class ClefTemplates
      private static final int GH = 40;
  
      /** One header clef used as a model. */
@@ -499,7 +500,10 @@ index dc83764a4..b39ef4358 100644
  
          final double centerPitch;
  
-@@ -52,8 +56,8 @@ public class ClefTemplates
+         final boolean[] mask;
+ 
++        final boolean[] body; // Without the dots of a bass clef
++
          final double grade;
  
          Template (ClefKind kind,
@@ -509,9 +513,15 @@ index dc83764a4..b39ef4358 100644
 +                  double height,
                    double centerPitch,
                    boolean[] mask,
++                  boolean[] body,
                    double grade)
-@@ -65,27 +69,96 @@ public class ClefTemplates
+         {
+             this.kind = kind;
+@@ -63,29 +70,105 @@ public class ClefTemplates
+             this.height = height;
+             this.centerPitch = centerPitch;
              this.mask = mask;
++            this.body = body;
              this.grade = grade;
          }
 -    }
@@ -524,26 +534,30 @@ index dc83764a4..b39ef4358 100644
 +        double pitchAt (double scale)
 +        {
 +            final double anchor = (kind == ClefKind.TREBLE) ? 2.0 : -2.0;
- 
--        public final double dice;
++
 +            return anchor + ((centerPitch - anchor) * scale);
 +        }
- 
--        Match (Shape shape,
--               double dice)
++
 +        Shape getShape ()
-         {
--            this.shape = shape;
--            this.dice = dice;
++        {
 +            return (kind == ClefKind.TREBLE) ? Shape.G_CLEF_SMALL : Shape.F_CLEF_SMALL;
 +        }
 +
-+        /** Likeness (Dice) of this model and a mask. */
++        /** Likeness (Dice) of this model, with its dots or without (they may be another glyph), and a mask. */
 +        double dice (boolean[] other)
++        {
++            return Math.max(dice(mask, other), dice(body, other));
++        }
+ 
+-        public final double dice;
++        private static double dice (boolean[] mask,
++                                    boolean[] other)
 +        {
 +            int inter = 0;
 +            int sum = 0;
-+
+ 
+-        Match (Shape shape,
+-               double dice)
 +            for (int i = 0; i < mask.length; i++) {
 +                inter += (mask[i] && other[i]) ? 1 : 0;
 +                sum += (mask[i] ? 1 : 0) + (other[i] ? 1 : 0);
@@ -563,7 +577,9 @@ index dc83764a4..b39ef4358 100644
 +                     int w,
 +                     int h,
 +                     boolean quick)
-+        {
+         {
+-            this.shape = shape;
+-            this.dice = dice;
 +            final int step = quick ? 2 : 1;
 +            final int samples = quick ? 1 : 3;
 +            final int enough = quick ? 1 : 4;
@@ -618,7 +634,7 @@ index dc83764a4..b39ef4358 100644
       *
       * @param sheet the sheet
       */
-@@ -114,15 +187,15 @@ public class ClefTemplates
+@@ -114,15 +197,15 @@ public class ClefTemplates
  
                  final Glyph glyph = clef.getGlyph();
  
@@ -636,11 +652,11 @@ index dc83764a4..b39ef4358 100644
 +                final Rectangle b = glyph.getBounds();
 +                final double il = staff.getSpecificInterline();
 +                all.add(new Template(kind, b.width / il, b.height / il,
-+                        staff.pitchPositionOf(glyph.getCenter2D()), maskOf(glyph, b), clef.getGrade()));
++                        staff.pitchPositionOf(glyph.getCenter2D()), maskOf(glyph, b), maskOf(glyph, withoutDots(glyph)), clef.getGrade()));
              }
          }
  
-@@ -141,87 +214,39 @@ public class ClefTemplates
+@@ -141,87 +224,59 @@ public class ClefTemplates
      }
  
      /**
@@ -703,36 +719,6 @@ index dc83764a4..b39ef4358 100644
 -            if (Math.abs(pp - expected) > 1.5) {
 -                continue;
 -            }
--
--            if (mask == null) {
--                mask = maskOf(glyph, b);
--            }
--
--            int inter = 0;
--            int na = 0;
--            int nb = 0;
--
--            for (int i = 0; i < mask.length; i++) {
--                if (mask[i]) {
--                    na++;
--                }
--
--                if (t.mask[i]) {
--                    nb++;
--                }
--
--                if (mask[i] && t.mask[i]) {
--                    inter++;
--                }
--            }
--
--            final double dice = ((na + nb) == 0) ? 0 : ((2.0 * inter) / (na + nb));
--
--            if ((best == null) || (dice > best.dice)) {
--                best = new Match(
--                        (t.kind == ClefKind.TREBLE) ? Shape.G_CLEF_SMALL : Shape.F_CLEF_SMALL,
--                        dice);
--            }
 +        final ClefKind kind = switch (shape) {
 +            case G_CLEF, G_CLEF_SMALL -> ClefKind.TREBLE;
 +            case F_CLEF, F_CLEF_SMALL -> ClefKind.BASS;
@@ -742,16 +728,58 @@ index dc83764a4..b39ef4358 100644
 +
 +        if (models.isEmpty()) {
 +            return false;
++        }
+ 
+-            if (mask == null) {
+-                mask = maskOf(glyph, b);
+-            }
++        final boolean[] mask = maskOf(glyph, glyph.getBounds());
+ 
+-            int inter = 0;
+-            int na = 0;
+-            int nb = 0;
++        return models.stream().noneMatch(t -> t.dice(mask) >= minDice);
++    }
+ 
+-            for (int i = 0; i < mask.length; i++) {
+-                if (mask[i]) {
+-                    na++;
+-                }
++    /** The box of a clef up to the first gap in its right half: a bass clef without its dots. */
++    private static Rectangle withoutDots (Glyph glyph)
++    {
++        final Rectangle b = glyph.getBounds();
+ 
+-                if (t.mask[i]) {
+-                    nb++;
+-                }
++        for (int x = b.width / 2; x < b.width; x++) {
++            boolean empty = true;
+ 
+-                if (mask[i] && t.mask[i]) {
+-                    inter++;
+-                }
++            for (int y = 0; empty && (y < b.height); y++) {
++                empty = !glyph.contains(new Point(b.x + x, b.y + y));
+             }
+ 
+-            final double dice = ((na + nb) == 0) ? 0 : ((2.0 * inter) / (na + nb));
+-
+-            if ((best == null) || (dice > best.dice)) {
+-                best = new Match(
+-                        (t.kind == ClefKind.TREBLE) ? Shape.G_CLEF_SMALL : Shape.F_CLEF_SMALL,
+-                        dice);
++            if (empty) {
++                return new Rectangle(b.x, b.y, x, b.height);
+             }
          }
  
 -        return best;
-+        final boolean[] mask = maskOf(glyph, glyph.getBounds());
-+
-+        return models.stream().noneMatch(t -> t.dice(mask) >= minDice);
++        return b;
      }
  
      /**
-@@ -255,80 +280,4 @@ public class ClefTemplates
+@@ -255,80 +310,4 @@ public class ClefTemplates
  
          return m;
      }

@@ -1,7 +1,7 @@
 ScoreAtlas fix for Audiveris 5.9.0 (on top of 18-clef-changes): beams that were missed. The beam thickness was sometimes measured
 on something thinner (the beams of small notes, tremolo bars), and half the beams of such a page were lost: a peak of normal
 thickness is preferred. A second look at the spots refused as beams (short steep beams melted into one lump, a head or a
-word touching a beam) fits straight beams directly in the picture (from 1.6 staff spaces: a head on a ledger line is 1.4). A beam that lost the stem at one end is shortened to its
+word touching a beam) fits straight beams directly in the picture (from 1.6 staff spaces: a head on a ledger line is 1.4; a short one may be a hook as well). A beam that lost the stem at one end is shortened to its
 next stem instead of removed with all its notes' values. A clef change may touch the beam or stem next to it (patch 18 removed them).
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
@@ -317,10 +317,10 @@ index 000000000..413e7e1ed
 +    }
 +}
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
-index 7db0dd169..8f6c15e1b 100644
+index 7db0dd169..9a22dec31 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
-@@ -294,6 +294,56 @@ public class BeamsBuilder
+@@ -294,6 +294,64 @@ public class BeamsBuilder
          }
      }
  
@@ -367,6 +367,14 @@ index 7db0dd169..8f6c15e1b 100644
 +                final BeamInter beam = new BeamInter(impacts, fit.median(), height);
 +                registerBeam(beam);
 +                rawSystemBeams.add(beam);
++
++                // Short: may be a hook as well (as in createBeamInters)
++                if (width <= stdParams.maxHookWidth) {
++                    final BeamHookInter hook = new BeamHookInter(impacts, fit.median(), height);
++                    registerBeam(hook);
++                    sig.insertExclusion(hook, beam, Exclusion.ExclusionCause.OVERLAP);
++                }
++
 +                found = true;
 +            }
 +        }
@@ -377,7 +385,7 @@ index 7db0dd169..8f6c15e1b 100644
      //------------//
      // buildHooks //
      //------------//
-@@ -718,6 +768,8 @@ public class BeamsBuilder
+@@ -718,6 +776,8 @@ public class BeamsBuilder
       */
      private void createBeams ()
      {
@@ -386,7 +394,7 @@ index 7db0dd169..8f6c15e1b 100644
          for (Glyph glyph : sortedBeamSpots) {
              // First attempt with standard height
              String failure = checkBeamGlyph(glyph, false, stdParams, null);
-@@ -727,10 +779,23 @@ public class BeamsBuilder
+@@ -727,10 +787,23 @@ public class BeamsBuilder
                  failure = checkBeamGlyph(glyph, false, smallParams, null);
              }
  
@@ -410,7 +418,7 @@ index 7db0dd169..8f6c15e1b 100644
      }
  
      //-----------------------//
-@@ -1724,6 +1789,10 @@ public class BeamsBuilder
+@@ -1724,6 +1797,10 @@ public class BeamsBuilder
                  0.15,
                  "Vertical belt margin checked around beam");
  

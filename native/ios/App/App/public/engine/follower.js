@@ -480,12 +480,13 @@ export class Follower {
     return best;
   }
   // Started in the last bars of the page shown and played on over its end before being heard there: counted back by
-  // the time played since, the place we follow began on that page, so the next page is where they are
+  // the time played since, the place we follow began on that page, so the next page is where they are (2 s or more before
+  // its end: a slower start in a copy at the top of the next page counts back to just over the page's end too)
   playedOver() {
     const a = this.anchor, now = this.clock || 0;
     if (!a || a.seen || now >= a.until || this.pageAt[this.position] !== a.page + 1) return false;
     const start = Math.round(this.position - (now - (a.until - this.frames.anchor)) * this.pace());
-    return start >= 0 && this.pageAt[start] === a.page;
+    return start >= 0 && this.pageAt[start + 2 * FRAME_RATE] === a.page;
   }
   // a move to `pick` that leaves the pianist's page: allowed only when strong and well ahead of the best there
   leavesAnchor(pick, row, background) {

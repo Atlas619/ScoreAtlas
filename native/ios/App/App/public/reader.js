@@ -141,6 +141,8 @@ export class Reader {
 // The bar numbers printed where lines of music start on the pianist's pages: small pictures of those corners go to
 // the reader, which sends back the digits it reads in each (nothing is kept on the server)
 export async function readNumbers(crops, url = READER_URL) {
+  // (the reader takes 6 MB at a time, and a line's picture from a gray scan is about 30 KB)
+  if (crops.length > 100) return [...await readNumbers(crops.slice(0, 100), url), ...await readNumbers(crops.slice(100), url)];
   const res = await fetch(`${url}/v1/numbers`, {
     method: "POST", body: JSON.stringify({ crops }), headers: { "Content-Type": "application/json", "X-ScoreAtlas-Device": deviceId() },
   });
