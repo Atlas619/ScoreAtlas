@@ -263,6 +263,7 @@ the last bar).</li>
 taken for notes; clefs at the start of a line are told by their size and place when they aren't recognized.</li>
 <li>Beams that stick together, touch something else or lost a stem at one end are found, and their thickness isn't measured on
 the thinner beams of small notes.</li>
+<li>An empty picture saved with a page no longer loses the whole piece at the end.</li>
 </ol>
 <p>The source of our build is Audiveris 5.9.0 plus those files, under the same license. Before Audiveris reads a PDF,
 ScoreAtlas's own code straightens curved pages, evens out their contrast, takes out pencil marks, and draws pages with

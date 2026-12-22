@@ -1,0 +1,17 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 19-beams): a whole piece lost at the end of its reading. The sheets of a longer
+piece are saved to disk and read back for the export; an empty table of runs (a glyph without height or width) is saved without
+any runs and came back as null, which broke the reading of its sheet and then the export.
+
+diff --git a/app/src/main/java/org/audiveris/omr/run/RunTable.java b/app/src/main/java/org/audiveris/omr/run/RunTable.java
+index de746d8d2..8eea6c0da 100644
+--- a/app/src/main/java/org/audiveris/omr/run/RunTable.java
++++ b/app/src/main/java/org/audiveris/omr/run/RunTable.java
+@@ -162,7 +162,7 @@ public class RunTable
+         this.orientation = null;
+         this.width = 0;
+         this.height = 0;
+-        this.sequences = null;
++        this.sequences = new RunSequence[0]; // An empty table is saved without any runs: JAXB then leaves this as is
+     }
+ 
+     /**
