@@ -562,10 +562,10 @@ index 000000000..413e7e1ed
 +    }
 +}
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
-index 7db0dd169..9a22dec31 100644
+index 7db0dd169..c3eea433f 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
-@@ -294,6 +294,64 @@ public class BeamsBuilder
+@@ -294,6 +294,69 @@ public class BeamsBuilder
          }
      }
  
@@ -610,13 +610,18 @@ index 7db0dd169..9a22dec31 100644
 +            if ((impacts.getGrade() >= BeamInter.getMinGrade()) //
 +                    && !overlap(new BeamItem(fit.median(), height))) {
 +                final BeamInter beam = new BeamInter(impacts, fit.median(), height);
++                BeamHookInter hook = null;
++
++                // Short: may be a hook as well (registered first, as in createBeamInters: the stems step counts on it)
++                if (width <= stdParams.maxHookWidth) {
++                    hook = new BeamHookInter(impacts, fit.median(), height);
++                    registerBeam(hook);
++                }
++
 +                registerBeam(beam);
 +                rawSystemBeams.add(beam);
 +
-+                // Short: may be a hook as well (as in createBeamInters)
-+                if (width <= stdParams.maxHookWidth) {
-+                    final BeamHookInter hook = new BeamHookInter(impacts, fit.median(), height);
-+                    registerBeam(hook);
++                if (hook != null) {
 +                    sig.insertExclusion(hook, beam, Exclusion.ExclusionCause.OVERLAP);
 +                }
 +
@@ -630,7 +635,7 @@ index 7db0dd169..9a22dec31 100644
      //------------//
      // buildHooks //
      //------------//
-@@ -718,6 +776,8 @@ public class BeamsBuilder
+@@ -718,6 +781,8 @@ public class BeamsBuilder
       */
      private void createBeams ()
      {
@@ -639,7 +644,7 @@ index 7db0dd169..9a22dec31 100644
          for (Glyph glyph : sortedBeamSpots) {
              // First attempt with standard height
              String failure = checkBeamGlyph(glyph, false, stdParams, null);
-@@ -727,10 +787,23 @@ public class BeamsBuilder
+@@ -727,10 +792,23 @@ public class BeamsBuilder
                  failure = checkBeamGlyph(glyph, false, smallParams, null);
              }
  
@@ -663,7 +668,7 @@ index 7db0dd169..9a22dec31 100644
      }
  
      //-----------------------//
-@@ -1724,6 +1797,10 @@ public class BeamsBuilder
+@@ -1724,6 +1802,10 @@ public class BeamsBuilder
                  0.15,
                  "Vertical belt margin checked around beam");
  
