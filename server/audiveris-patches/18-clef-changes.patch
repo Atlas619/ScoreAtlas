@@ -2,8 +2,9 @@ ScoreAtlas fix for Audiveris 5.9.0 (on top of 14-clef-changes): clefs. Clef chan
 in the staff-free picture: the sheet's own line-start clefs are moved along every staff, scaled down, at the only height
 such a clef can have, and what parts of the clef were taken for (heads, stems, beams, slurs) is removed. The ball of a
 small treble clef was often read as a half note and erased, and the rest was too little to be recognized. Line-start
-clefs the classifier doesn't know are told by their size and place instead of guessed from the staff's position, and no
-clef change is taller than the line-start clefs. Replaces the likeness step of patch 14.
+clefs the classifier doesn't know are told by their size and place instead of guessed from the staff's position. Where the
+sheet has a model of a clef, the classifier sets none of that kind any more (it took a sixteenth rest for a bass clef).
+Replaces the likeness step of patch 14.
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
 index d047fb28b..e3937054c 100644
@@ -133,10 +134,10 @@ index d047fb28b..e3937054c 100644
                  3,
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
 new file mode 100644
-index 000000000..4933bf2bf
+index 000000000..f3a73be33
 --- /dev/null
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
-@@ -0,0 +1,309 @@
+@@ -0,0 +1,310 @@
 +//------------------------------------------------------------------------------------------------//
 +//                                                                                                //
 +//                                      C l e f F i n d e r                                       //
@@ -379,11 +380,12 @@ index 000000000..4933bf2bf
 +        final List<Found> all = new ArrayList<>();
 +        final int xMin = staff.getHeaderStop();
 +        final int xMax = staff.getAbscissa(HorizontalSide.RIGHT);
++        final int il = staff.getSpecificInterline();
 +
 +        for (ClefTemplates.Template t : models.getTemplates()) {
 +            for (double r = minScale; r <= (maxScale + 0.001); r += 0.05) {
-+                final int w = (int) Math.rint(t.width * r);
-+                final int h = (int) Math.rint(t.height * r);
++                final int w = (int) Math.rint(t.width * il * r);
++                final int h = (int) Math.rint(t.height * il * r);
 +                final double pitch = t.pitchAt(r);
 +
 +                for (int x = xMin; (x + w) <= xMax; x += 2) {
@@ -447,7 +449,7 @@ index 000000000..4933bf2bf
 +    }
 +}
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
-index dc83764a4..785616b42 100644
+index dc83764a4..e2fd9c7d5 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
 @@ -12,10 +12,13 @@ import org.audiveris.omr.glyph.Shape;
@@ -477,7 +479,7 @@ index dc83764a4..785616b42 100644
   */
  public class ClefTemplates
  {
-@@ -37,7 +40,7 @@ public class ClefTemplates
+@@ -37,13 +40,14 @@ public class ClefTemplates
      private static final int GH = 40;
  
      /** One header clef used as a model. */
@@ -486,7 +488,27 @@ index dc83764a4..785616b42 100644
      {
          final ClefKind kind;
  
-@@ -65,27 +68,82 @@ public class ClefTemplates
+-        final int width;
++        /** Width and height in interlines, for the staves of a sheet may differ in size. */
++        final double width;
+ 
+-        final int height;
++        final double height;
+ 
+         final double centerPitch;
+ 
+@@ -52,8 +56,8 @@ public class ClefTemplates
+         final double grade;
+ 
+         Template (ClefKind kind,
+-                  int width,
+-                  int height,
++                  double width,
++                  double height,
+                   double centerPitch,
+                   boolean[] mask,
+                   double grade)
+@@ -65,27 +69,82 @@ public class ClefTemplates
              this.mask = mask;
              this.grade = grade;
          }
@@ -580,7 +602,7 @@ index dc83764a4..785616b42 100644
       *
       * @param sheet the sheet
       */
-@@ -114,15 +172,14 @@ public class ClefTemplates
+@@ -114,15 +173,15 @@ public class ClefTemplates
  
                  final Glyph glyph = clef.getGlyph();
  
@@ -592,15 +614,17 @@ index dc83764a4..785616b42 100644
  
 -                // A bass clef's model is its body alone: the dots of a clef change are often a separate glyph
 -                final Rectangle b = (kind == ClefKind.BASS) ? largestPart(glyph) : glyph.getBounds();
-+                final Rectangle b = glyph.getBounds();
-                 all.add(new Template(kind, b.width, b.height,
+-                all.add(new Template(kind, b.width, b.height,
 -                        staff.pitchPositionOf(new java.awt.geom.Point2D.Double(b.getCenterX(), b.getCenterY())),
 -                        maskOf(glyph, b), clef.getGrade()));
++                final Rectangle b = glyph.getBounds();
++                final double il = staff.getSpecificInterline();
++                all.add(new Template(kind, b.width / il, b.height / il,
 +                        staff.pitchPositionOf(glyph.getCenter2D()), maskOf(glyph, b), clef.getGrade()));
              }
          }
  
-@@ -141,87 +198,35 @@ public class ClefTemplates
+@@ -141,87 +200,26 @@ public class ClefTemplates
      }
  
      /**
@@ -618,25 +642,21 @@ index dc83764a4..785616b42 100644
  
      /**
 -     * Compare a candidate glyph with the models.
-+     * Tell whether a glyph is too tall for a clef change of the given shape: none is taller than the
-+     * line-start clefs of the sheet.
++     * Tell whether there is a model of this clef.
       *
-      * @param glyph    candidate glyph
+-     * @param glyph    candidate glyph
 -     * @param staff    the staff the glyph lies in
 -     * @param minScale smallest candidate height, as a ratio of the model's
 -     * @param maxScale largest candidate height, as a ratio of the model's
 -     * @return the best match, or null if no model is of a compatible size and place
-+     * @param shape    the clef shape it was taken for
-+     * @param maxScale largest height, as a ratio of the tallest model's
-+     * @return true if too tall
++     * @param shape any shape
++     * @return true for a clef with a model
       */
 -    public Match match (Glyph glyph,
 -                        Staff staff,
 -                        double minScale,
 -                        double maxScale)
-+    public boolean isTooTall (Glyph glyph,
-+                              Shape shape,
-+                              double maxScale)
++    public boolean know (Shape shape)
      {
 -        final Rectangle b = glyph.getBounds();
 -        boolean[] mask = null;
@@ -696,19 +716,15 @@ index dc83764a4..785616b42 100644
 -        }
 -
 -        return best;
-+        final ClefKind kind = switch (shape) {
-+            case G_CLEF, G_CLEF_SMALL -> ClefKind.TREBLE;
-+            case F_CLEF, F_CLEF_SMALL -> ClefKind.BASS;
-+            default -> null;
-+        };
-+        final int tallest = templates.stream().filter(t -> t.kind == kind).mapToInt(t -> t.height).max()
-+                .orElse(0);
-+
-+        return (tallest > 0) && (glyph.getBounds().height > (maxScale * tallest));
++        return templates.stream().anyMatch(t -> switch (shape) {
++            case G_CLEF, G_CLEF_SMALL -> t.kind == ClefKind.TREBLE;
++            case F_CLEF, F_CLEF_SMALL -> t.kind == ClefKind.BASS;
++            default -> false;
++        });
      }
  
      /**
-@@ -255,80 +260,4 @@ public class ClefTemplates
+@@ -255,80 +253,4 @@ public class ClefTemplates
  
          return m;
      }
@@ -790,10 +806,10 @@ index dc83764a4..785616b42 100644
 -    }
  }
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java
-index a1472518b..c6aad4643 100644
+index a1472518b..3a6d7fa5c 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java
-@@ -299,11 +299,26 @@ public class SymbolsBuilder
+@@ -299,11 +299,23 @@ public class SymbolsBuilder
                  Grades.symbolMinGrade,
                  EnumSet.of(Classifier.Condition.CHECKED));
  
@@ -810,17 +826,14 @@ index a1472518b..c6aad4643 100644
          final List<Inter> createdInters = new ArrayList<>();
  
          for (Evaluation eval : evals) {
-+            if (pastHeader && clefModels.isTooTall(
-+                    glyph,
-+                    eval.shape,
-+                    constants.maxClefTemplateScale.getValue())) {
-+                continue;
++            if (pastHeader && clefModels.know(eval.shape)) {
++                continue; // The ClefFinder has set all clefs of this kind, a rest or a chord may look like another
 +            }
 +
              try {
                  final Inter created = factory.create(eval, glyph, closestStaff);
  
-@@ -319,37 +334,6 @@ public class SymbolsBuilder
+@@ -319,37 +331,6 @@ public class SymbolsBuilder
                  logger.warn("Error in glyph evaluation " + ex, ex);
              }
          }
@@ -858,7 +871,7 @@ index a1472518b..c6aad4643 100644
      }
  
      //------------------//
-@@ -516,14 +500,6 @@ public class SymbolsBuilder
+@@ -516,18 +497,6 @@ public class SymbolsBuilder
                  0.4,
                  "Heads below this grade inside a clear clef are cleared");
  
@@ -870,9 +883,13 @@ index a1472518b..c6aad4643 100644
 -                0.55,
 -                "Smallest clef change height, as a ratio of the line-start clef's");
 -
-         private final Constant.Ratio maxClefTemplateScale = new Constant.Ratio(
-                 1.05,
-                 "Largest clef change height, as a ratio of the line-start clef's");
+-        private final Constant.Ratio maxClefTemplateScale = new Constant.Ratio(
+-                1.05,
+-                "Largest clef change height, as a ratio of the line-start clef's");
+-
+         private final Constant.Integer maxPartCount = new Constant.Integer(
+                 "Glyphs",
+                 7,
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
 index 2c7126a4b..8de0c6d46 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
