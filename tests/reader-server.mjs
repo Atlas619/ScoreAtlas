@@ -31,6 +31,7 @@ const until = async (id, ms) => {
 
 const h = await (await fetch(`${B}/v1/health`)).json();
 check("health", h.ok === true);
+{ const fs = await import("node:fs"); check("health says how many Audiveris patches it was built with", h.patches === fs.readdirSync(new URL("../server/audiveris-patches/", import.meta.url)).filter((f) => f.endsWith(".patch")).length, String(h.patches)); }
 const pre = await fetch(`${B}/v1/read`, { method: "OPTIONS", headers: { Origin: "capacitor://localhost", "Access-Control-Request-Method": "POST" } });
 check("the iPad app may call it (CORS)", pre.status === 204 && pre.headers.get("access-control-allow-origin") === "capacitor://localhost");
 const other = await fetch(`${B}/v1/health`, { headers: { Origin: "https://evil.example" } });

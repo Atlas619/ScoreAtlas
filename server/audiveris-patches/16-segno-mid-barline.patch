@@ -1,0 +1,37 @@
+ScoreAtlas fix for Audiveris 5.9.0: a segno printed over a start-repeat sign that stands inside its measure (at a line's
+start, after the clef and key) was recognized and linked to that middle barline, but the export only looked at the
+barline on the measure's left, so the D.S. had nowhere to go (Prince of Peace, 2026-12-21). Now both are looked at. Ten
+other books exported before and after: identical.
+
+diff --git a/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java b/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java
+index d0905162a..a78cba0b8 100644
+--- a/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java
+@@ -1342,15 +1342,18 @@ public class PartwiseBuilder
+                 // Check staffBarline of top staff of top part in current stack
+                 Part part = current.measure.getPart();
+                 Measure topMeasure = current.measure.getStack().getFirstMeasure();
+-                PartBarline topPartBarline = getBarlineOnLeft(topMeasure);
+-
+-                if (topPartBarline != null) {
+-                    StaffBarlineInter topBarline = topPartBarline.getStaffBarline(
+-                            part,
+-                            part.getFirstStaff());
+-
+-                    for (Inter marker : topBarline.getRelatedInters(MarkerBarRelation.class)) {
+-                        processMarker((MarkerInter) marker);
++                // ScoreAtlas patch 16: a segno over a repeat sign that stands inside its measure (at a line's start, after
++                // the clef and key) is linked to that middle barline, not to the barline on the measure's left
++                for (PartBarline topPartBarline : new PartBarline[] {
++                        getBarlineOnLeft(topMeasure),
++                        topMeasure.getMidPartBarline() }) {
++                    final StaffBarlineInter topBarline = (topPartBarline == null) ? null
++                            : topPartBarline.getStaffBarline(part, part.getFirstStaff());
++
++                    if (topBarline != null) {
++                        for (Inter marker : topBarline.getRelatedInters(MarkerBarRelation.class)) {
++                            processMarker((MarkerInter) marker);
++                        }
+                     }
+                 }
+             }

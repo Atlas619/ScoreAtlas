@@ -37,8 +37,17 @@ check("first ending without a second bracket", order([{ marks: fwd }, {}, { mark
 // the real endings still work (1.2.5.2)
 check("a stray bracket before real endings is ignored", order([{ marks: fwd }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, {}, {}]), [1, 2, 3, 1, 2, 4, 5, 6]);
 // two first-ending brackets in a row around a repeat sign (Count on Me's reading) aren't a first and second ending: the
-// repeat is played and nothing is skipped (1.2.5.2)
-check("two first-ending brackets in a row skip nothing", order([{}, { marks: ending("1", "start") }, { end: ending("1", "stop", "right") + back() }, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}, {}]), [1, 2, 3, 1, 2, 3, 4, 5, 6]);
+// repeat is played and nothing is skipped (1.2.5.2; the first bracket there is never closed)
+check("two first-ending brackets in a row skip nothing", order([{}, { marks: ending("1", "start") }, { end: back() }, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}, {}]), [1, 2, 3, 1, 2, 3, 4, 5, 6]);
+// Prince of Peace as read (2026-12-21): the "2." read as another "1.", the segno not read; printed 1-4, 2-3 5, 2, 6-7
+check("a second ending read as another 1.", order([{ marks: fwd }, {}, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, { marks: ending("1", "start") }, {}, {}]), [1, 2, 3, 1, 2, 4, 5, 6]);
+{
+  const read = (extra = {}) => order([{}, { marks: fwd }, { raw: sound('tocoda="c"') }, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, { marks: ending("1", "start") }, { raw: sound('dalsegno="s"') }, { ...extra }, {}]);
+  check("endings, then D.S. al Coda with the segno not read: back to the only start-repeat sign", read(), [1, 2, 3, 4, 2, 3, 5, 6, 2, 3, 7, 8]);
+}
+check("a D.S. with no segno and no start-repeat sign goes nowhere", order([{}, {}, { raw: sound('dalsegno="s"') }, {}]), [1, 2, 3, 4]);
+check("a D.S. with no segno and two start-repeat signs goes nowhere", order([{ marks: fwd }, { end: back() }, { marks: fwd }, { end: back() }, { raw: sound('dalsegno="s"') }, {}]), [1, 2, 1, 2, 3, 4, 3, 4, 5, 6]);
+check("a segno that was read is used, not the start-repeat sign", order([{ marks: fwd }, { end: back() }, { marks: dir("<segno/>") + sound('segno="s"') }, { raw: sound('dalsegno="s"') }, {}]), [1, 2, 1, 2, 3, 4, 3, 4, 5]);
 check("first ending ending with D.C.", order([{}, { marks: ending("1", "start"), end: ending("1", "stop", "right"), raw: sound('dacapo="yes"') }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, {}]), [1, 2, 1, 3, 4]);
 check("D.C. al Fine (sound marks)", order([{}, { raw: sound('fine="yes"') }, {}, { raw: sound('dacapo="yes"') }]), [1, 2, 3, 4, 1, 2]);
 check("D.C. al Fine (words only)", order([{}, { marks: dir("<words>Fine</words>") }, {}, { marks: dir("<words>D.C. al Fine</words>") }]), [1, 2, 3, 4, 1, 2]);
