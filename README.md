@@ -8,4 +8,5 @@ It isn't the app: that is on `main`. Nothing here comes from the app's users.
   others), both CC BY-NC-SA 4.0; so are these files, changed as said here. The recordings are fetched from MAESTRO by the jobs, not kept here.
 - `lab/inst-*` is [Audiveris](https://github.com/Audiveris/audiveris) 5.9.0 (AGPL 3) with the patches in `server/audiveris-patches` of `main`; versions being tried have their
   difference as `lab/inst-*.patch`.
+- `testsound` is made-up playing of made-up pieces (synthesized by the tools in `tools/` of `main`), for the app's own tests.
 - The rest is ScoreAtlas's own code.
