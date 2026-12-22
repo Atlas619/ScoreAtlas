@@ -269,6 +269,7 @@ export const FOLLOW_SETTINGS = {
   // pianist was last followed well in for this many seconds, or played on into through a repeat sign (or, if it doesn't come there, the next time it comes);
   // the same bar sounds the same every time, so only the count tells which ending or coda comes next (0: off).
   // More than passBack bars back from there is starting over or practicing: left as it was found.
+  homeHold: 10, homeAfter: 8,
   passStay: 8,
   passBack: 8,
   // ... and when the page showing hasn't been tracked well that long (a wrong move just took the follower elsewhere),
@@ -685,6 +686,11 @@ export class Follower {
     // A run of good tracking right after a pause shows the pianist went on from where they were
     this.goodRun = this.trackingWell() ? (this.goodRun || 0) + 1 : 0;
     // Frames of good tracking on the page showing since it was last shown (beliefNearFirst)
+    // the page followed well for `homeAfter` seconds holds like one the pianist turned to, for `homeHold` seconds of playing
+    if (this.cfg.homeHold > 0 && this.goodRun >= this.cfg.homeAfter * FRAME_RATE) {
+      const now = this.clock || 0, until = now + this.cfg.homeHold * FRAME_RATE, page = this.pageAt[this.position];
+      if (!this.anchor || now >= this.anchor.until || (page === this.anchor.page && until > this.anchor.until)) this.anchor = { page, until, seen: true };
+    }
     if (this.cfg.passStay > 0 && this.goodRun > 0) {
       const T = this.passes(), p = T ? this.lesson.played[this.position] : -1, b = p >= 0 ? T.bars[p] : null;
       if (b) {
