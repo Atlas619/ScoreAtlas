@@ -15,7 +15,7 @@ const browser = args.includes("--units") ? [] : files.filter((f) => f.endsWith("
 const NODE_PATH = execSync("npm root -g").toString().trim();
 const run = (f, port) => new Promise((done) => {
   const t = Date.now(); let out = "";
-  const p = spawn("node", [path.join(dir, f)], { env: { ...process.env, NODE_PATH, PORT: String(port) }, cwd: path.join(dir, "..") });
+  const p = spawn("node", [path.join(dir, f)], { env: { ...process.env, NODE_PATH, PORT: String(port), ...(f.endsWith(".cjs") && { ORIGINS: `http://localhost:${port},capacitor://localhost` }) }, cwd: path.join(dir, "..") });
   const kill = setTimeout(() => p.kill("SIGKILL"), 15 * 60e3);
   p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
   p.on("close", (code) => { clearTimeout(kill); done({ f, ok: code === 0, s: Math.round((Date.now() - t) / 1000), out }); });
