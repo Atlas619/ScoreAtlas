@@ -151,6 +151,13 @@ check("server/layout.js is the same as engine/layout.js", fs.readFileSync(path.j
   check("thin print stays: ledger line, small number, 8va line with its hook", at(30, 22) === 140 && at(85, 28) === 120 && at(102, 61) === 130 && at(378, 75) === 130, `${at(30, 22)} ${at(85, 28)} ${at(102, 61)} ${at(378, 75)}`);
   check("notes stay", at(25, 95) === 10);
 }
+{ // a last page with one line of music (under 1% ink) and the shadow of the binding: the shadow isn't taken for ink
+  const { cleanPage } = await import("../server/clean.mjs");
+  const w = 600, h = 900, gray = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) gray[y * w + x] = x < 60 ? 170 : y >= 60 && y < 100 && y % 10 < 1 ? 20 : 222;
+  const c = cleanPage({ w, h, gray, dpi: 300 }, { straight: false, pencil: false }), at = (x, y) => c.gray[y * w + x];
+  check("on a nearly empty page the binding's shadow isn't taken for ink", at(30, 500) > 150 && at(300, 80) < 30 && at(300, 500) === 255, `${at(30, 500)} ${at(300, 80)} ${at(300, 500)}`);
+}
 
 console.log(results.join("\n"));
 server.close();

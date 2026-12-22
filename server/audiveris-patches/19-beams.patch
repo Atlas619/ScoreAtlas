@@ -1,7 +1,7 @@
 ScoreAtlas fix for Audiveris 5.9.0 (on top of 18-clef-changes): beams that were missed. The beam thickness was sometimes measured
 on something thinner (the beams of small notes, tremolo bars), and half the beams of such a page were lost: a peak of normal
 thickness is preferred. A second look at the spots refused as beams (short steep beams melted into one lump, a head or a
-word touching a beam) fits straight beams directly in the picture. A beam that lost the stem at one end is shortened to its
+word touching a beam) fits straight beams directly in the picture (from 1.6 staff spaces: a head on a ledger line is 1.4). A beam that lost the stem at one end is shortened to its
 next stem instead of removed with all its notes' values. A clef change may touch the beam or stem next to it (patch 18 removed them).
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
@@ -415,8 +415,8 @@ index 7db0dd169..8f6c15e1b 100644
                  "Vertical belt margin checked around beam");
  
 +        private final Scale.Fraction minFittedWidth = new Scale.Fraction(
-+                1.4,
-+                "Minimum width for a beam fitted in a refused spot");
++                1.6,
++                "Minimum width for a beam fitted in a refused spot (a black head is 1.4)");
 +
          private final Constant.Double maxBeamSlope = new Constant.Double(
                  "tangent",
