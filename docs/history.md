@@ -35,6 +35,14 @@ see the correction under the following roadmap.
 - **A couple of bars off (roadmap item 5), closed 2026-12-22:** 264 of 3268 logged moments were 2-4 bars off with the notes right in 103 of
   them. The best rules for letting the notes move the follower a short way put 108 moments right and 70 wrong (+0.9 points at the very
   best, before any side effect); none was both sure and frequent.
+- **Claude Code plug-ins tested (2026-12-22; nothing in the app):** the owner asked for Ponytail, OmniRoute and Graphify, "genuinely helpful"
+  ones only. **Graphify** (a map of the code): on 40 random functions it missed 14 of 83 uses in other files and took 49 times as long as a plain
+  search; removed. **OmniRoute** isn't a plug-in but a gateway that sends the code and the conversations through other AI companies; not installed. **Ponytail** 5.4.0
+  ("the smallest change that does the job"; read through first: local, no network unless a webhook is set): three past bugs of ours given to fresh sessions with and
+  without it, judged by the real fix's own tests. Typing in the password box: right 2 of 2 and 3 of 3. Note listening's pace: 3 of 3 and 0 of 3 (without it, quick uneven
+  listens were slowed). Two PDFs added quickly: 2 of 2 and 2 of 2. Lines added to the app 3, 4, 94 against 9, 7, 152; cost about the same. A small test, but no
+  harm and less code: kept, in `.claude/settings.json`. Also looked at and left out: typescript-lsp, context7, serena, chrome-devtools, security-guidance,
+  memory plug-ins, RTK/Caveman (nothing our tools lack, or mixed evidence). Apple's Xcode plug-in needs Claude Code on the owner's Mac.
 - **Clefs the reader missed, found from the pianist's playing (2026-12-22; web app live, iPad not uploaded):** roadmap item 2. A clef change missed inside a line, or a line's first clef taken for the other one, puts every note of
   that hand about 20 semitones off (the owner's Henle: 13 stretches, checked in print on pages 3, 4, 8, 28). `engine/clefs.js`: after
   each session with Listen for notes, the notes heard in each half-bar of each staff are compared with the notes as read and as they

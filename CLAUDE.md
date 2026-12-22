@@ -112,8 +112,9 @@ Then: a new diagnostic and a new roadmap. Last of all, some day: accompaniment t
 - **Reading:** Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
   lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined.
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note.
-- **Claude Code plug-ins** (tested 2026-12-22): Graphify (a plain search finds more, 49 times faster), OmniRoute (not a plug-in: sends
-  our code and conversations through other companies' AI). Ponytail: being tried on our own past tasks.
+- **Claude Code plug-ins** (tested 2026-12-22): Graphify (a plain search finds more, 49 times faster), OmniRoute (not a plug-in:
+  sends our code and conversations through other companies' AI). In use: Ponytail 5.4.0 (`.claude/settings.json`), the smallest change
+  that does the job: a small test on three past bugs of ours, all three right (without it one was wrong all three times), 40-70% less code.
 
 ## Versions
 
