@@ -1165,7 +1165,7 @@ export class Follower {
     if (this.playedOver()) this.anchor = { page: this.pageAt[this.position], until: (this.clock || 0) + F.anchor, seen: true };
     const a = this.anchor;
     // (a page turned by the app a beat early: until the music gets there, the page before is where they are. A D.S. from
-    // page 3 to page 1 was taken for a copy, and following went on in the first time through: Prince of Peace, 2026-12-22)
+    // page 3 to page 1 was taken for a copy, and following went on in the first time through, tester session of 2026-12-22)
     const early = a && this.position >= a.from && this.position - a.from < 3 * FRAME_RATE && this.pageAt[this.position] === this.pageAt[a.from];
     const away = a && !early ? Math.abs(this.pageAt[this.position] - a.page) : 0;
     if (a && (this.clock || 0) < a.until && (away > 1 || (away === 1 && !a.seen))) {
