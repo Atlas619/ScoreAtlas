@@ -1,3 +1,0 @@
-#!/bin/bash
-# patches 1-18 of reader 14 and the beam patch (aud17 beam19, logs taken out)
-exec /tmp/claude-0/s/336006528899/scratchpad/inst-p26/app/bin/Audiveris "$@"
