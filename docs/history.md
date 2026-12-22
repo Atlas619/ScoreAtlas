@@ -9,7 +9,7 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
-- **Reader 14, bars and page ends (finished 2026-12-22, branch `claude/next`; not live, waits for the owner's yes; web app cache v60, reader VERSION 14, patches 21):** roadmap items 1, 2 and 4.
+- **Reader 14, bars and page ends (finished and live 2026-12-22, owner's yes; web app cache v60, reader VERSION 14, patches 21):** roadmap items 1, 2 and 4.
   *The reader:* the page cleaning keeps thin and faint print (ledger lines, triplet numbers, 8va dashes) and a last page with one line of music; octave lines read right (patch 17); clefs looked for by likeness
   to the ones at the line starts (18); missed beams found again (19); an empty picture no longer loses the piece (20); pages and bars lost to four small faults (21: flags counted twice, an edge removed twice, "Comparison method violates its general
   contract", a bar whose export fails took its page along). **The live reader loses whole pages in 3 of 36 public pieces** (Schumann Toccata, Chopin Ballade 3 and Etude 10/5): found by the new check, which had first called such readings right itself.
@@ -19,7 +19,9 @@ see the correction under the following roadmap.
   *Following*, right/wrong bar and right page, three tempo seeds, 35 pieces, every number worked out twice: with page flips 82.17/9.94/95.82 -> 87.08/6.84/97.76 (right +4.91, 95% 2.56 to 7.45; wrong -3.10, -5.22 to -1.29; page +1.95, 0.54 to 4.17; 19
   pieces up, 3 down, lowest Chopin's Etude 25/5 -2.7), of which the page ends and braces +0.22/-0.20 (36 pieces, 4 up, none down); without flips 76.16/15.20/85.33 -> 81.06/12.26/87.77 (right +4.91, 2.59 to 7.58; wrong -2.94; page +2.44; 20 up, 1 down).
   *The owner's five sessions* (the Schumann read again): pace 1.50 75.28/10.75/85.22 -> 83.21/7.22/91.23, 1.55 77.02/8.42/88.40 -> 83.60/7.27/91.65, 1.60 76.62/8.99/88.14 -> 82.84/7.62/90.74; *with the sixth (2026-12-22, 58:47, the whole movement once and then practice), 3958 moments:* 77.21/9.47/86.71 -> 84.41/6.85/91.86,
-  78.12/7.83/88.91 -> 84.69/6.92/92.09, 77.97/8.19/88.83 -> 84.18/7.20/91.46; in that session alone wrong page changes over two pages or more 22 -> 9. Runs 51150389644 and
+  78.12/7.83/88.91 -> 84.69/6.92/92.09, 77.97/8.19/88.83 -> 84.18/7.20/91.46; in that session alone wrong page changes over two pages or more 22 -> 9.
+  *Corrected 2026-12-22:* these figures count a moment as "nothing shown" while the follower is unsure, but the highlight stays on its bar for 1.5 s. What is on the screen, right/wrong/nothing, worked out twice: pace 1.50 83.2/15.0/1.8 -> 87.8/11.1/1.0,
+  1.55 85.5/12.8/1.7 -> 88.5/10.6/1.0, 1.60 85.0/13.3/1.7 -> 88.2/10.9/0.9: more right, and more wrong, than the figures above say; the gain is 3 to 5 points right and 2 to 4 fewer wrong. Runs 51150389644 and
   51127119694 on GitHub's computers, app tests 51156538275 (all passed).
   *A D.S. back over two pages* (the owner's Prince of Peace session, 2026-12-22): the app turned from page 3 to page 1 a beat early for the D.S., and a check 0.3 s later took the page it was still playing on for a copy, went to the first time
   through, and the coda never came. The page before now counts as the pianist's until the music gets to the turn (`checkForJump`, `early`; two checks in `tests/pass-unit.js`). It only acts when the app itself turns two pages or more. Replayed six times each: the wrong jump 6 of 6 -> 0 of 6, the coda's page 3 s after it was needed -> just before.

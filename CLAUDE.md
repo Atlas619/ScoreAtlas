@@ -84,7 +84,8 @@ private. The owner's recordings, sheet music, sessions, keys and readings never 
 
 Fair scoring: judge whole recordings, never one half; a page turned early in a page's last two bars is right; answer keys
 lean toward the reading they were made from, so compare readings with a neutral key; twin passages (the Schumann's
-exposition and recapitulation) need twin-strict or twin-lenient keys.
+exposition and recapitulation) need twin-strict or twin-lenient keys. The owner's sessions: also what is on the screen (`ab/again.py screen`), where the highlight
+stays on its bar for 1.5 s while the follower is unsure; the older figures count those moments as nothing shown (wrong bars look fewer than they are). Pieces with exact copies: `nadd2/copies.py`.
 
 **Test material:** 36 public pieces (ASAP/MAESTRO: true scores, other pianists' recordings; pages engraved by the lab with
 MuseScore 3 and made to look scanned: `ab/mu6`, since 2026-12-22 17:15; the LilyPond, `mu3` and `mu5` pages before were faulty), in practice with
@@ -94,27 +95,26 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ## Where things stand (2026-12-22; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v59**, everything on `main`; **waiting for the owner's yes: `claude/next`** (cache v60, reader 14, patches 21). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
-  publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 13, patches 16.**
+- **Web app: cache v60**, everything on `main` (published 2026-12-22, owner's yes). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+  publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 14, patches 21.**
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
-  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing.
+  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages.
 - **To check on the next tester session:** clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
 ### Following roadmap (rebuilt 2026-12-22 after the third diagnostic, on the MuseScore pages with reader 14)
 
-Practice, clefs and learned bars on, right/wrong bar and right page, 35 public pieces: live today 82.2/9.9/95.8 with page flips and 76.2/15.2/85.3 without; with what waits on `claude/next` 87.1/6.8/97.8 and 81.1/12.3/87.8.
-The owner's six Schumann sessions: 78.1/7.8/88.9 -> 84.7/6.9/92.1. Of the 13.0 points still missing with flips (all 36 pieces), 5.3 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.1 are 2 to 8 s
+Practice, clefs and learned bars on, right/wrong bar and right page, 35 public pieces: before reader 14 82.2/9.9/95.8 with page flips and 76.2/15.2/85.3 without; now 87.1/6.8/97.8 and 81.1/12.3/87.8.
+The owner's six Schumann sessions: 78.1/7.8/88.9 -> 84.7/6.9/92.1; on the screen right/wrong 85.5/12.8 -> 88.5/10.6. Of the 13.0 points still missing with flips (all 36 pieces), 5.3 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.1 are 2 to 8 s
 after it, 4.6 later. A perfect score still misses 9.6 (5.1, 2.3, 2.2): the reading costs 3.4.
 
-1. **`claude/next`** (reader 14, page ends, missed braces, a D.S. back over two pages): waits for the owner's yes.
-2. **Bars read with wrong times (22.6% come out too long):** 2.0 of the reading's 3.4 points, 1.3 of them in bars whose notes are 90% right.
+1. **Real scans as test pages:** 30 of the 36 pieces found in editions printed before 1929 (Internet Archive, `scans/`), to be read by both readers; the owner's own scan has far more bars read too long (64%) than the lab's pages (24%).
+2. **Bars read with wrong times or notes:** with every note and time right, 2.5 points more right and 1.5 fewer wrong (corrected 2026-12-22: right times alone give 0.6 with flips, 1.1 without). Being tested: notes of bars read too long placed by where they are printed.
 3. **Without page flips: copies and far places,** 4.1 and 6.1 points with the reading, 4.6 and 5.0 even with a perfect score.
 4. **Far pages that flash up while playing steadily:** 2 to 6 times in 10 minutes in the owner's long sessions, mostly for 1 to 3 seconds. Showing a far page later costs right pages as fast as it removes flashes (tried 2026-12-22).
-5. **Real scans** as test pages.
 
 The first two roadmaps (2026-12-21 and 22) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
