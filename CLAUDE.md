@@ -67,6 +67,9 @@ conflict, quality wins."
 **Lab speed** (2026-12-22): lab runs keep a recording's frames and a sheet music's reference on disk (`ab/cache.mjs`) and run the
 follower's hot loops in C (`fast/`), bit for bit the same results, about 2.5 times faster; `ab/verdict.mjs` says whether a gain is
 real or luck, and refuses two runs that differ in more than what is tested (every run writes down what it ran with, `ab/prov.mjs`). If those loops change in the engine, `fast/fast.c` has to change with them (it refuses to run otherwise).
+**GitHub's free computers** (the owner's yes, 2026-12-22: "run the public tests on GitHub's free computers"): 20 at once with 4 cores each, for readings and following of the
+public pieces and for the app's own tests; same results as in the lab. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
+private. The owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`.
 
 Fair scoring: judge whole recordings, never one half; a page turned early in a page's last two bars is right; answer keys
 lean toward the reading they were made from, so compare readings with a neutral key; twin passages (the Schumann's
@@ -163,6 +166,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
    ```bash
    AXE=/path/to/axe.min.js node tests/all.mjs
    ```
+   Or on GitHub's computers, away from the lab's own work (`docs/testing.md`, "On GitHub's computers").
    For a follower change also the synthetic suites, unchanged from their baselines: engine 24/24, practice 43/45 and 31/32
    with 1 stray, sections 14/14, rondo 42/42, score 34/34 (`docs/testing.md` says how).
 2. **`node tests/release-unit.js`** passes: it checks the points that went wrong before. So: new files go in `sw.js`'s list and
