@@ -21,7 +21,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('pt-reader-url', 'http://localhost:8795'));
-  await page.goto('http://localhost:8765/');
+  await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
   await page.waitForTimeout(1200);
   await page.setInputFiles('#fileInput', [path.join(ROOT, 'samples/warm-ups.pdf')]);
   await page.waitForFunction(() => /\/ 4/.test(document.querySelector('#pageNum').value), null, { timeout: 30000 });

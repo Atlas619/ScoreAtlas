@@ -7,7 +7,7 @@ const path = require('path');
 const { serve } = require('./serve.cjs');
 
 const WWW = path.resolve(__dirname, '../native/www');
-const ORIGIN = 'http://localhost:8765';
+const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 
 (async () => {
   const server = await serve(WWW);

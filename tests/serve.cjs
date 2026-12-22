@@ -5,7 +5,7 @@ const path = require('path');
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.pdf': 'application/pdf', '.json': 'application/json' };
 
-function serve(root, port = 8765) {
+function serve(root, port = +process.env.PORT || 8765) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       let p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

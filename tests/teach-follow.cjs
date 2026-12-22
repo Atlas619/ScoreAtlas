@@ -14,7 +14,7 @@ const { serve } = require('./serve.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const DATA = path.join(__dirname, 'output/short');
-const ORIGIN = 'http://localhost:8765';
+const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 
 const truth = (name) => {
   const d = JSON.parse(fs.readFileSync(path.join(DATA, name + '.json'), 'utf8'));

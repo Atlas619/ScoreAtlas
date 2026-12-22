@@ -13,7 +13,7 @@ const { spawn, execSync } = require('child_process');
 const { serve } = require('./serve.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const ORIGIN = 'http://localhost:8765';
+const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 const READER = 'http://localhost:8794';
 const OLD = '2ff6fc9';
 const W = 'Sample: Warm-ups'; // the sample's name in the library // ScoreAtlas 1.0 (build 18), the App Store version

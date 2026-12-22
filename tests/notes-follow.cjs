@@ -52,7 +52,7 @@ async function open(extra, init) {
   const page = ctx.pages()[0] || (await ctx.newPage());
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('http://localhost:8765/');
+  await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
   await page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);

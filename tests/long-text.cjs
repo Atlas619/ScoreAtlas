@@ -109,7 +109,7 @@ const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#help
   const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-long-prof-')), { viewport: { width: 810, height: 1080 } });
   const page = ctx.pages()[0] || (await ctx.newPage());
   page.on('pageerror', (e) => console.log('page error:', e.message));
-  await page.goto('http://localhost:8765/');
+  await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
   await page.waitForTimeout(1500);
   // pieces with long names (one without spaces), the long one with sheet music; handed over inside the page because
   // Playwright's setInputFiles drops accented names
