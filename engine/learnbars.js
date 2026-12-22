@@ -8,10 +8,15 @@
 export const BAR_SETTINGS = {
   gap: 6, // anchors at most this many bars apart (bars between them)
   anchor: 0.6, // a bar heard as written: at least this match between its notes and those heard (F1 on different pitches)
-  slow: 1.8, fast: 0.55, // time between the anchors against the usual time of so much music (else a stop, a skip, a restart)
+  early: 1.75, after: 0.5, // how far from the follower's own clock an anchor may really begin (bars before, bars after)
+  off: 0.25, // a written note counts as heard at its place up to this far off (in bars; nearer counts more)
+  placed: 0.35, // ... and this much of the bar must be heard at its place
+  slow: 1.4, fast: 0.7, // time between the anchors against the usual time of so much music (else a stop, a skip, a restart)
+  nearby: 0.8, inside: 0.75, // written notes heard within a bar of here but less of them here: the wrong place
   minPasses: 3, // times through before anything is learned
   bad: 0.55, // ... and the written notes match what was heard less than this on average
-  share: 0.6, // a note belongs to the bar when it was heard in this share of the times through
+  share: 0.7, // a note belongs to the bar when it was heard in this share of the times through
+  kept: 0.25, // a written note heard in at least this share of them stays (hands are often practiced apart)
   minNotes: 4, // different notes the learned bar must have
   agree: 0.7, // ... which make up at least this share of all that was heard there (the times through agree with each other)
   keep: 24, // places kept for each note
@@ -39,31 +44,87 @@ function match(written, at) {
   return (2 * both) / (written.size + at.size);
 }
 
+// Where a well-read bar really began: the follower's own clock is often late by part of a bar (or a whole short one). Its written
+// notes, laid out over the usual time, moved to where most of them were heard: { t, fit (0..1) }
+function placeOf(m, notes, guess, len, cfg) {
+  const q = quarters(m), W = new Map();
+  for (const n of m.notes) W.set(`${n.midi}|${n.start}`, n);
+  const at = new Map();
+  let lo = 0, hi = notes.length;
+  const from = guess - (cfg.early + 0.3) * len, to = guess + (cfg.after + 1.3) * len;
+  while (lo < hi) { const x = (lo + hi) >> 1; if (notes[x].t < from) lo = x + 1; else hi = x; }
+  for (let j = lo; j < notes.length && notes[j].t < to; j++) { const n = notes[j]; if (!at.has(n.midi)) at.set(n.midi, []); at.get(n.midi).push(n.t); }
+  let best = { t: guess, fit: 0 };
+  for (let k = -Math.round(cfg.early * 16); k <= Math.round(cfg.after * 16); k++) {
+    const t = guess + (k * len) / 16;
+    let sum = 0;
+    for (const n of W.values()) {
+      let d = Infinity;
+      for (const x of at.get(n.midi) || []) d = Math.min(d, Math.abs(x - t - (n.start / q) * len));
+      sum += Math.max(0, 1 - d / (cfg.off * len)) ;
+    }
+    const fit = sum / W.size - 0.01 * Math.abs(k) / 16;
+    if (fit > best.fit) best = { t, fit };
+  }
+  return best;
+}
+
 // Adds a session. evidence: { measure: { n (times through), h: { midi: [times heard, notes heard, places…] } } }; spans: when the
 // follower was in each bar ([{ measure, a, b }] in the order played, see clefs.js barSpans)
 export function addBarEvidence(evidence, score, spans, notes, cfg = BAR_SETTINGS) {
   const ms = score.measures, W = ms.map(setOf), out = { ...evidence };
-  const sp = spans.filter((s) => ms[s.measure] && s.b - s.a > 0.3), N = [...notes].sort((x, y) => x.t - y.t);
-  const good = sp.map((s) => match(W[s.measure], heardIn(N, s.a, s.b)) >= cfg.anchor);
-  for (let i = 0; i < sp.length; i++) {
-    if (!good[i]) continue;
-    let j = i + 1;
-    while (j < sp.length && !good[j] && j - i <= cfg.gap + 1) j++;
-    if (j >= sp.length || !good[j]) continue;
-    const from = sp[i].measure, to = sp[j].measure, between = to - from - 1;
-    if (between < 1 || between > cfg.gap) continue;
-    const a = sp[i].b, b = sp[j].a;
-    let q = 0;
-    for (let r = from + 1; r < to; r++) q += quarters(ms[r]);
+  const N = [...notes].sort((x, y) => x.t - y.t), sp = [];
+  for (const s of spans) {
+    const l = sp[sp.length - 1];
+    if (!ms[s.measure]) continue;
+    if (l && l.measure === s.measure && s.a - l.b <= 1) l.b = s.b; // (a flicker inside a bar)
+    else sp.push({ ...s });
+  }
+  // the usual time of a quarter around span i: from one bar to the next
+  const step = sp.map((s, i) => { const n = sp[i + 1]; return n && n.measure === s.measure + 1 && n.a - s.a > 0.2 ? (n.a - s.a) / quarters(ms[s.measure]) : 0; });
+  const usualAt = (i) => {
     const near = [];
-    for (let d = 0; d < 4; d++) for (const k of [i - d, j + d]) if (sp[k] && good[k]) near.push((sp[k].b - sp[k].a) / quarters(ms[sp[k].measure]));
+    for (let k = Math.max(0, i - 6); k <= Math.min(sp.length - 1, i + 6); k++) if (step[k]) near.push(step[k]);
     near.sort((x, y) => x - y);
-    const pace = (b - a) / q / near[near.length >> 1];
-    if (!(b - a > 0.4 * between) || pace > cfg.slow || pace < cfg.fast) continue;
+    return near.length >= 3 ? near[near.length >> 1] : 0;
+  };
+  // the bars heard as written, with where they really began
+  const good = [];
+  sp.forEach((s, i) => {
+    const m = ms[s.measure], u = usualAt(i), len = u * quarters(m);
+    s.asWritten = match(W[s.measure], heardIn(N, s.a, s.b)) >= cfg.anchor;
+    if (!u || W[s.measure].size < 3) return;
+    const p = placeOf(m, N, s.a, len, cfg);
+    if (p.fit >= cfg.placed && match(W[s.measure], heardIn(N, p.t - 0.05 * len, p.t + 0.95 * len)) >= cfg.anchor) if (!good.some((g) => g.measure === s.measure && Math.abs(g.t - p.t) < 0.5 * len)) good.push({ measure: s.measure, t: p.t, u, len });
+  });
+  good.sort((x, y) => x.t - y.t || x.measure - y.measure);
+  for (let i = 0; i < good.length; i++) {
+    const g = good[i], from = g.measure;
+    // the anchor the playing goes on to. Lost in badly read bars, the follower often jumps to a look-alike place for a few
+    // seconds: anchors that don't go on from here in the usual time are looked past
+    let found = null;
+    for (let j = i + 1; j < good.length && !found; j++) {
+      const h = good[j], between = h.measure - from - 1;
+      if (h.t - g.t > cfg.slow * g.u * 8 * (cfg.gap + 2)) break;
+      if (between === 0 && h.t - g.t < 2 * g.len) break; // on to the next bar: nothing between
+      if (between < 1 || between > cfg.gap) continue;
+      let q = 0;
+      for (let r = from; r < h.measure; r++) q += quarters(ms[r]);
+      const pace = (h.t - g.t) / q / Math.sqrt(g.u * h.u);
+      if (pace <= cfg.slow && pace >= cfg.fast) found = { a: g.t + ((h.t - g.t) * quarters(ms[from])) / q, b: h.t, q: q - quarters(ms[from]), to: h.measure };
+    }
+    if (!found) continue;
+    const { a, b, q, to } = found;
     let t = a;
     for (let r = from + 1; r < to; r++) {
-      const e = t + ((b - a) * quarters(ms[r])) / q, old = out[r], rec = { n: (old ? old.n : 0) + 1, h: old ? { ...old.h } : {} };
-      for (const [p, places] of heardIn(N, t, e)) {
+      const e = t + ((b - a) * quarters(ms[r])) / q, lead = 0.05 * (e - t), old = out[r], rec = { n: (old ? old.n : 0) + 1, h: old ? { ...old.h } : {} };
+      const here = heardIn(N, t - lead, e - lead), about = heardIn(N, t - (e - t), e + (e - t));
+      let inside = 0, near = 0;
+      for (const p of W[r]) { if (here.has(p)) inside++; if (about.has(p)) near++; }
+      // what is written was played, only not here: the bars are cut in the wrong place, nothing to learn from;
+      // and a bar the follower heard as written in its place is no misread one
+      if (sp.some((s) => s.asWritten && s.measure === r && s.a < e && s.b > t) || (W[r].size >= 3 && near >= cfg.nearby * W[r].size && inside < cfg.inside * near)) { t = e; continue; }
+      for (const [p, places] of here) {
         const x = rec.h[p] || [0, 0];
         rec.h[p] = [x[0] + 1, x[1] + places.length, ...[...x.slice(2), ...places.map((y) => Math.round(y * 1000) / 1000)].slice(-cfg.keep)];
       }
@@ -100,6 +161,7 @@ export function barFixes(score, evidence, rests = null, cfg = BAR_SETTINGS) {
     }
     const learned = new Set(notes.map((n) => n.midi));
     if (learned.size < cfg.minNotes) continue;
+    for (const n of m.notes) if (!learned.has(n.midi) && e.h[n.midi] && e.h[n.midi][0] >= Math.max(2, cfg.kept * e.n)) notes.push({ midi: n.midi, at: Math.min(n.start, q - 0.125) / q });
     let same = 0;
     for (const p of learned) same += e.h[p][0];
     if (same < cfg.agree * all) continue;

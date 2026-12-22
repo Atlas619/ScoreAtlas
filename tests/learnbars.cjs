@@ -92,6 +92,7 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   await a.page.waitForFunction(() => window.pageTurner.clefs.last, null, { timeout: 60000 }).catch(() => {});
   let c = await clefs(a.page);
   check('the notes heard are kept with the session', c.heard >= 50 && c.last && c.last.heard >= 50, `${c.heard} notes`);
+  if (process.env.DUMP) { require('fs').writeFileSync(process.env.DUMP, JSON.stringify(await a.page.evaluate(() => ({ spans: window.pageTurner.clefs.last.spans, heard: window.pageTurner.clefHeard })))); process.exit(0); }
   check('once through changes nothing', c.bars.length === 0 && c.fixes.length === 0);
   const store = await a.page.evaluate(async () => { const s = await import('./store.js'); const k = window.pageTurner.clefs.key, x = await s.loadLesson(`${k}|clefs`); return x && { n: Object.keys(x.evidence).length, line: Object.entries(x.evidence).filter(([k]) => k.split('|')[0] >= 3 && k.split('|')[0] <= 8 && k.includes('|0.1|')) }; });
   if (process.env.VERBOSE) console.log(JSON.stringify(store));
