@@ -265,6 +265,12 @@ export const FOLLOW_SETTINGS = {
   // owner's Schumann memos, twins judged strictly, by notes new 83.0 -> 86.7, p1 79.5 -> 79.9, p2 the same; the public set
   // never meets it (identical); Encourage One Another a point worse by sound in one memo; shipped at the owner's word)
   copyCont: 8,
+  // Which time through (repeats, D.S.): a jump to a bar that is played more than once goes to the time through the
+  // pianist was last followed well in for this many seconds, or played on into through a repeat sign (or, if it doesn't come there, the next time it comes);
+  // the same bar sounds the same every time, so only the count tells which ending or coda comes next (0: off).
+  // More than passBack bars back from there is starting over or practicing: left as it was found.
+  passStay: 8,
+  passBack: 8,
   // ... and when the page showing hasn't been tracked well that long (a wrong move just took the follower elsewhere),
   // the copy on the page the follower was last sure of, for this many seconds after (0: only the page showing); only for
   // a move that itself leaves the page showing, and forgotten when the pianist turns the page or says where they are
@@ -670,6 +676,21 @@ export class Follower {
     // A run of good tracking right after a pause shows the pianist went on from where they were
     this.goodRun = this.trackingWell() ? (this.goodRun || 0) + 1 : 0;
     // Frames of good tracking on the page showing since it was last shown (beliefNearFirst)
+    if (this.cfg.passStay > 0 && this.goodRun > 0) {
+      const T = this.passes(), p = T ? this.lesson.played[this.position] : -1, b = p >= 0 ? T.bars[p] : null;
+      if (b) {
+        if (this.passRun !== b.run) {
+          // played straight on through the repeat sign (or into the ending, the coda) from where they were followed: the
+          // next time through has begun
+          const on = this.passAt !== undefined && T.bars[this.passAt].run === b.run - 1 && this.passRun === b.run - 1 && this.passMoves === (this.moves || 0);
+          this.passRun = b.run;
+          this.passMoves = this.moves || 0;
+          this.passGood = on ? this.cfg.passStay * FRAME_RATE : 0;
+        }
+        if (this.passMoves !== (this.moves || 0)) { this.passMoves = this.moves || 0; if (T.bars[this.passAt]?.run !== b.run) this.passGood = 0; }
+        if (++this.passGood >= this.cfg.passStay * FRAME_RATE) this.passAt = p;
+      }
+    }
     if (this.pageGoodPage !== this.page) { this.pageGoodPage = this.page; this.pageGood = 0; }
     if (this.goodRun > 0 && this.pageAt[this.position] === this.page) this.pageGood++;
     // (the page the follower was last sure of, see copyMemory)
@@ -1522,9 +1543,49 @@ export class Follower {
     return "normal";
   }
 
+  // The played order cut where it jumps (a repeat, an ending, a D.S., the coda): for each played bar, its measure, its
+  // first lesson frame and the stretch it belongs to; at: each measure's played bars. null when no bar is played twice.
+  passes() {
+    const L = this.lesson;
+    if (this.passTable?.lesson === L) return this.passTable.t;
+    let t = null;
+    if (L.played && L.measure) {
+      const bars = [], at = new Map();
+      for (let f = 0; f < L.length; f++) {
+        const p = L.played[f];
+        if (p < 0 || bars[p] || !L.fromScore[f]) continue;
+        const m = L.measure[f];
+        if (m < 0) continue;
+        bars[p] = { m, f, run: 0 };
+        if (!at.has(m)) at.set(m, []);
+        at.get(m).push(p);
+      }
+      let run = 0, last = null;
+      for (const b of bars) { if (!b) continue; if (last && b.m !== last.m + 1) run++; b.run = run; last = b; }
+      if ([...at.values()].some((x) => x.length > 1)) t = { bars, at };
+    }
+    this.passTable = { lesson: L, t };
+    return t;
+  }
+
+  // Frame j's bar in the time through the pianist is on (see passStay), at the same place in the bar
+  samePass(j) {
+    const T = this.passes(), L = this.lesson, q = this.passAt;
+    if (!T || q === undefined || !L.fromScore[j]) return j;
+    const p = L.played[j], b = p >= 0 ? T.bars[p] : null, here = T.bars[q];
+    if (!b || !here || b.run === here.run) return j;
+    const all = T.at.get(b.m);
+    if (all.length < 2) return j;
+    const to = all.find((x) => T.bars[x].run === here.run) ?? all.find((x) => x > q) ?? all[all.length - 1];
+    if (to === p || q - to > this.cfg.passBack) return j;
+    const f = T.bars[to].f + (j - b.f);
+    return f < L.length && L.played[f] === to ? f : T.bars[to].f;
+  }
+
   // Start tracking from lesson frame j (after a lookup), and show the page that goes with it
   // why: what moved it (kept in lastMove for test sessions: lookup…, belief…, check…, notes…, here)
   moveTo(j, why = "") {
+    if (this.cfg.passStay > 0 && why !== "here") j = this.samePass(j);
     this.lastMove = { from: this.position, to: j, why, clock: this.clock || 0 };
     this.lastRestart = this.clock || 0;
     this.steady = 0;

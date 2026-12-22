@@ -23,6 +23,34 @@ Team into it, and their local copy then conflicts with our changes when they pul
 
 ## Status
 
+- **Second endings, D.S. al Coda, and which time through (2026-12-22; tested, on branch `claude/1.2.2-wip`, NOT on main: publish
+  only after the owner's yes):** the owner's tester
+  session on Prince of Peace (20261221231529-z0yqi2, 5:50, 3 pages, 41 bars): "It did follow the first ending, but it missed
+  the 2nd ending and the D.S. el coda so try to fix that." Printed 1-28, 9-27, 29-31, 9-24, 32-41; the app played 1-28, 9-41.
+  Three causes. **Reading:** the "2." bracket was read as another "1." and the segno above bar 9 not at all. `playOrder`
+  (score.js, `PLAY_ORDER` 4, pieces remade once on opening): a bracket right after an ending *closed at its repeat sign* and read
+  with the same number is the next ending (Count on Me's stray brackets are never closed: unchanged); a D.S. whose segno wasn't
+  read goes to the only start-repeat sign before it (OpenScore Lieder: the segno stands there in 7 of 8 songs with one), with
+  none or several it still goes nowhere. Of 4,177 readings at hand only this piece's order changes. **Following:** the right road
+  map alone changed nothing (the second ending's page still never turned): after a long hold in the second time through, a
+  look-alike in the introduction and then a check put the follower back in the *first* time through (the same bar sounds the same
+  every time). Now `passStay` 8 / `passBack` 8 (follower `passes()`, `samePass`, `passAt`): a jump to a bar played more than once
+  goes to the time through the pianist was last followed well in for 8 s, or played on into through a repeat sign; more than 8 bars
+  back is starting over and left as found; "I'm here" is taken at its word. The session replayed without the three page turns
+  the owner made by hand, at ten listening paces (the key is a line-up with the printed road map): page 90.9 -> 95.3%, all three
+  turns by themselves in 10 of 10 (second ending 1.1 s early, D.S., coda; before: never in time for the second ending, 2.5-3.4 s
+  late for the coda), right/wrong bar 63.1/19.5 -> 61.0/18.7: after the D.S. a check hops from bar 9 to bar 17 on half a second of
+  a bare F after a 5 s silence (the silence was the pages being turned back by hand). Public:
+  only 3 of 40 readings repeat bars: practice identical at three tempo seeds, run-throughs 1-2 moments of 913 either way.
+  Pieces without repeats (the Henle): nothing to count, identical. Tests: `tests/pass-unit.js` (15), score-unit (+5), endings.cjs. sw.js
+  cache v56. **Reader patch 16** (`16-segno-mid-barline.patch`; the owner put the PDF on Drive, "Sheet music"): Audiveris had found
+  the segno (grade 0.78) and linked it to the start-repeat barline, which at a line's start stands inside the measure (after clef
+  and key); the export only looked at the barline on the measure's left. Read again: only the segno is added; ten other saved
+  books exported before and after are identical. Reader VERSION stays 13 on purpose (raising it makes every app read its older
+  pieces again), `/v1/health` now also gives `patches` (16). The "2." is still read as "1." (a bracket whose number isn't recognized
+  at a page's start counts as a first one); the app handles it. **Joy to the World** (20261221232501-dwhwbt, 3:02): a
+  one-line lead sheet played with full chords: most of what was heard isn't written; one page, so no turn depended on it.
+  Idea, not tried: the printed chord names as part of what is expected.
 - **Calmer following with random playing (2026-12-21; web app live, iPad not uploaded):** the owner: "I feel like the
   follower is a little bit too sensitive. Playing random stuff makes the follower go to random places ... the app is a bit
   trigger happy"; shipped with their yes the same day. Measured in the lab (`ab/q-nz.sh`: 8 s of another piece's notes
@@ -1823,7 +1851,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
 - `store.js`: IndexedDB on the device: lessons keyed by PDF fingerprint plus page count (also `<key>|marks`,
   `<key>|practice`), the last opened PDF, the library and setlists.
 - `library.js`: the library panel (pieces and setlists; Share). `marks.js`: Pencil markings (stamps, text notes).
-  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v55`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
+  `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline (cache `page-turner-v56`; its file list is also what the iPad app copies). `pages.js`: Edit pages. `importer.js`: pairing added files.
   `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
@@ -1948,6 +1976,7 @@ Henle copy directly, no cleaner copy needed. Not realistic: retraining Audiveris
   - `node tests/oneshadow-unit.js`: the one follower in shadow (tester sessions): the follower unchanged beside it, its page
     and bar, errors switching it off, flips, far copies, the tape's columns.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
+  - `node tests/pass-unit.js`: which time through a repeated bar (second endings, D.S., coda) after a jump (passStay).
   - `node tests/session8-unit.js`: the session 8 fixes (copyExtend, beliefStartCont, flipFresh).
   - `node tests/calm-unit.js`: calmer following with random playing (strayFit, startFit, pageFit).
   - `NODE_PATH="$(npm root -g)" node tests/mark-transform.cjs`: Select a marking (stamp, number, note, pen line,

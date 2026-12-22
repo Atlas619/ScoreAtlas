@@ -44,7 +44,8 @@ export const CONFIG = {
   origins: env("ORIGINS", "https://atlas619.com,https://www.atlas619.com,https://godisgood-code.github.io,capacitor://localhost,http://localhost:8765").split(",").map((s) => s.trim()),
   trustProxy: env("TRUST_PROXY", "1") === "1",
 };
-const VERSION = "13"; // raise when the reader changes: /v1/health shows it, so a deploy can be checked from outside
+const VERSION = "13"; // raise when the reader changes for most pieces: every app then reads its older pieces again
+const PATCHES = 16; // audiveris-patches/ applied (/v1/health shows both, so a deploy can be checked from outside)
 
 const jobs = new Map(); // id -> job
 const queue = []; // ids waiting
@@ -344,7 +345,7 @@ export async function handle(req, res) {
   const parts = url.pathname.split("/").filter(Boolean);
   try {
     if (req.method === "GET" && url.pathname === "/v1/health") {
-      return json(res, 200, { ok: true, version: VERSION, queued: queue.length, reading: running });
+      return json(res, 200, { ok: true, version: VERSION, patches: PATCHES, queued: queue.length, reading: running });
     }
     if (req.method === "POST" && url.pathname === "/v1/read") return await handleRead(req, res, url);
     if (req.method === "POST" && url.pathname === "/v1/numbers") return await handleNumbers(req, res);

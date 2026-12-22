@@ -235,12 +235,19 @@ export function playOrder(score) {
       if (!back(spans[s].b)) continue;
       const chain = [spans[s]];
       let prev = spans[s];
-      for (let t = s + 1; t < spans.length && spans[t].a === prev.b + 1 && top(spans[t].nums) > top(prev.nums); t++) {
-        chain.push(spans[t]);
-        prev = spans[t];
+      for (let t = s + 1; t < spans.length && spans[t].a === prev.b + 1; t++) {
+        // a bracket right after an ending with its repeat sign is the next ending, also when its "2." was read as the
+        // same number again ("1." :| "1."); only when the first bracket is closed at its repeat sign (stray ones aren't)
+        const next = top(spans[t].nums) === top(prev.nums) && M[prev.b].backward && M[prev.b].ending?.stop ? { ...spans[t], nums: [top(prev.nums) + 1], read: spans[t] } : spans[t];
+        if (top(next.nums) <= top(prev.nums)) break;
+        chain.push(next);
+        prev = next;
         if (!back(spans[t].b)) break;
       }
-      if (chain.length > 1) for (const c of chain) keep.add(c);
+      if (chain.length > 1) for (const c of chain) {
+        keep.add(c.read || c);
+        if (c.read) for (let k = c.a; k <= c.b; k++) endingOf[k] = c.nums;
+      }
       else if (!(spans[s].b + 1 < n && endingOf[spans[s].b + 1]) && !(spans[s].a > 0 && endingOf[spans[s].a - 1])) keep.add(spans[s]);
     }
     for (const sp of spans) if (!keep.has(sp)) for (let k = sp.a; k <= sp.b; k++) endingOf[k] = null;
@@ -257,7 +264,14 @@ export function playOrder(score) {
     for (let k = a; k <= b; k++) max = Math.max(max, ...endingOf[k]);
     lastEnding[i] = max;
   }
-  const segnoAt = M.findIndex((m) => m.segno && !m.dalsegno);
+  let segnoAt = M.findIndex((m) => m.segno && !m.dalsegno);
+  if (segnoAt < 0) {
+    // the segno wasn't read: it nearly always stands at the start of the repeated part (7 of the 8 OpenScore songs with
+    // a D.S. and one start-repeat sign), so with exactly one start-repeat sign before the D.S. it is taken to be there
+    const ds = M.findIndex((m) => m.dalsegno), starts = [];
+    for (let k = 0; k < ds; k++) if (M[k].forward) starts.push(k);
+    if (starts.length === 1) segnoAt = starts[0];
+  }
   // the coda sign is usually written twice (at "To Coda" and where the coda starts): jump to the last one
   let codaAt = -1;
   for (let k = n - 1; k >= 0; k--) if (M[k].coda) { codaAt = k; break; }
@@ -293,7 +307,7 @@ export function playOrder(score) {
       const to = codaAt > jumpedFrom ? codaAt : jumpedFrom + 1;
       if (to > i && to < n) { i = to; continue; }
     }
-    // a D.S. whose segno wasn't read isn't taken (not to the start: that would turn back to page 1 while the pianist
+    // a D.S. whose segno wasn't read (and has no place to stand, see segnoAt) isn't taken (not to the start: that would turn back to page 1 while the pianist
     // goes back to the segno; until 1.2.3.1 no reading had a segno at all, see audiveris-patches/13)
     if ((m.dacapo || (m.dalsegno && segnoAt >= 0)) && !jumped) {
       jumped = true;

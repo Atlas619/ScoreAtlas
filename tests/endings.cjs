@@ -54,7 +54,7 @@ const ORIGIN = 'http://localhost:8765';
   await page.waitForFunction(() => /Sheet music: 16 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 30000 }).catch(() => {});
   const a = await page.evaluate(() => window.pageTurner.played);
   check('the reading has the brackets', marked === 3, `${marked} bars with an ending`);
-  check('the app plays every bar', a && a.endings === 3 && a.length === want, a && `${a.length} of ${want}`);
+  check('the app plays every bar', a && a.endings === 4 && a.length === want, a && `${a.length} of ${want}`);
 
   // as if added before 1.2.3.1: the order of the old play order (bars 7, then 5-6 skipped) and no endings mark
   const key = await page.evaluate(() => window.pageTurner.key);
@@ -75,7 +75,7 @@ const ORIGIN = 'http://localhost:8765';
   await page.reload();
   await page.waitForFunction((t) => window.pageTurner.played && window.pageTurner.played.taughtAt !== t, a.taughtAt, { timeout: 30000 }).catch(() => {});
   const b = await page.evaluate(() => window.pageTurner.played);
-  check('sheet music added before is made again with every bar', b && b.endings === 3 && b.length === want && b.taughtAt !== a.taughtAt, b && `${b.length} of ${want}, made ${b.taughtAt !== a.taughtAt ? 'again' : 'not again'}`);
+  check('sheet music added before is made again with every bar', b && b.endings === 4 && b.length === want && b.taughtAt !== a.taughtAt, b && `${b.length} of ${want}, made ${b.taughtAt !== a.taughtAt ? 'again' : 'not again'}`);
   // opening it again changes nothing more
   await page.reload();
   await page.waitForFunction(() => window.pageTurner.played, null, { timeout: 30000 });
@@ -97,7 +97,7 @@ const ORIGIN = 'http://localhost:8765';
   await page.waitForFunction(() => window.pageTurner.played, null, { timeout: 30000 });
   await page.waitForTimeout(2500);
   const d = await page.evaluate(() => window.pageTurner.played);
-  check('sheet music with the same order is not made again', d && d.taughtAt === b.taughtAt && d.endings === 3, d && `${d.endings}`);
+  check('sheet music with the same order is not made again', d && d.taughtAt === b.taughtAt && d.endings === 4, d && `${d.endings}`);
   check('no page errors', errors.length === 0, errors.join(' | '));
 
   await ctx.close();
