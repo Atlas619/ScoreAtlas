@@ -8,6 +8,20 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **ScoreAtlasDev brings itself up to date (2026-12-22; only in Run builds, web app cache v58):** the owner: "ScoreAtlasDev can update itself. Just make sure to tell me what you changed so that I know."
+  `DevUpdate` (`SceneDelegate.swift`, `#if DEBUG` and an app ID ending in `.dev`) looks at the branch `dev-build` when the app opens or comes back (at most every 10 minutes): `dev.json` (number, sw.js's cache version,
+  notes, every file's SHA-256) and the files named by SHA-256. It downloads only what differs, checks every file, and Capacitor serves the new folder from the next start, or at once if nothing has been touched, typed, pedaled or
+  opened since the app started. A build that never gets its page ready isn't used again (what Xcode built in runs instead); a newer Xcode build wins. Settings → Testing says what runs and what changed.
+  `tools/dev_release.mjs "what changed"` publishes. The Swift logic was compiled and run on Linux against a small server (21 checks), the file type-checked with stand-ins for UIKit and Capacitor; the owner's first Run is the test on
+  the iPad. The code review found four faults, all in when the page restarts itself (a second request marked a good update as failed; the pedal didn't count as playing; a file being opened or a recording not kept yet could be lost).
+- **Mistakes of the lab's in how the owner's sessions, the test pages and a comparison were judged (2026-12-22; nothing in the app):**
+  (1) *Answer keys:* in the Schumann, whose bars 3-39 come back as 258-294, some passages had been put in the wrong copy (session 9, 11:42 to 12:10; session 5, 10:52 to 11:22), and right playing
+  was counted wrong. The new keys (`nadd2/keys7`) take the side from the notes that differ between the copies (bar 40 F natural, bar 295 F sharp).
+  (2) *Page turns:* the replays repeated turns the pianist had made only to answer a mistake of the app of that day (8 of 78). Those are left out now; in session 8 they had cost about four minutes counted wrong.
+  (3) *Pages:* MuseScore printed the pedal signs over notes and beams in 15 of the 50 pieces; engraved again (`ab/murender5.py`, `ab/mu5`).
+  (4) *A wrong comparison given to the owner:* the learned bars "change nothing in your sessions" (78.58/10.22/87.29 -> 78.55/10.39/87.24) came from the replay of an early learner. The final one, same keys and page turns:
+  78.58/10.22/87.29 -> 79.48/10.03/87.63. Every lab run now writes down what it ran with (`ab/prov.mjs`), and `ab/verdict.mjs` refuses a pair that differs in more than what is tested.
+  The five sessions with fair keys and turns, no learned clefs or bars: today's reader 77.0/8.3/88.9, reader 14 83.5/7.2/91.3.
 - **Faulty test pages replaced, "missing bars" withdrawn, and what the reader really does wrong (2026-12-22; nothing in the app yet):** *The mistake:* the lab's LilyPond pages were
   wrong in more places than the two pieces left out: lines ran off the paper (Schumann's Toccata, Chopin's Etude 10/8, Beethoven 17-2, 8-1, 3-1), octave signs and triplet numbers were left out. MuseScore 3 now
   engraves all 50 pieces (12 of them for the first time; `ab/murender.py`, `ab/mu3`). On those pages **9 of 5655 bars are missing, not 181**: "bars missing from the reading" (roadmap item 2, 0.9 points) was the

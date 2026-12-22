@@ -7,12 +7,12 @@ This file holds the rules and the current state. Everything else is one step awa
 - `docs/history.md`: every release, experiment and number, newest first. **Search it before testing an idea.**
 - `docs/code.md`: the code, file by file. `docs/testing.md`: every test, what it needs, what it gives today; building Audiveris here.
 - `server/README.md`, `native/README.md`, `release/README.md`: the server, the iPad build, the App Store checklist.
-- `maintenance-log.md`: the daily maintenance task's log. The lab notes and private files are on Drive (below).
+- `maintenance-log.md`: the daily maintenance task's log. The lab (notes, tools, keys, readings) is in the private repository `scoreatlas-lab`; recordings and sheet music are on Drive (below).
 
 ## Rules that never bend
 
 - **The repository is public.** Never commit the owner's sheet music, recordings, transcriptions, readings, answer keys,
-  tester sessions or pictures of them. They live in the scratchpad and on Drive only.
+  tester sessions or pictures of them. They live in the scratchpad, the private repository `scoreatlas-lab` (no recordings or sheet music there) and on Drive only.
 - **Never edit `native/ios/App/App.xcodeproj/project.pbxproj`**: Xcode keeps the owner's Team and dev-app settings there, and
   their next pull would conflict.
 - **Ask before anything changes what users see.** The web app, website and reading server go live from `main` by
@@ -42,8 +42,9 @@ This file holds the rules and the current state. Everything else is one step awa
   diagnostic to find out what exactly is missing from making our score following perfect, then remake the roadmap to
   reflect that. Iterate through this continuously until I tell you otherwise." The hourly auto-continue task carries it.
 - **A new tester session comes first** once the current step is at a checkpoint.
-- **Saving** ("lose as little as possible, keep as much context as possible, and keep the work fast and good"): lab notes
-  and new tools go to Drive about hourly and after every important result or decision; tested code goes to a work branch
+- **Saving** ("lose as little as possible, keep as much context as possible, and keep the work fast and good"): the lab
+  goes to the private repository `scoreatlas-lab` about hourly and after every important result or decision (`python3 save.py "what"` there), and once a day
+  from there to Drive (the daily maintenance task, `daily.py`; owner, 2026-12-22); tested code goes to a work branch
   as soon as it passes; lasting decisions go into this file; results and what didn't work go into the lab notes and
   `docs/history.md`. Anything that can't be made again goes to Drive (at most 7.5 MB a file; the owner's readings and the
   public ones in separate bundles; say so if a single file is too big to split). Big outputs go to files, not the chat.
@@ -65,7 +66,7 @@ conflict, quality wins."
 
 **Lab speed** (2026-12-22): lab runs keep a recording's frames and a sheet music's reference on disk (`ab/cache.mjs`) and run the
 follower's hot loops in C (`fast/`), bit for bit the same results, about 2.5 times faster; `ab/verdict.mjs` says whether a gain is
-real or luck. If those loops change in the engine, `fast/fast.c` has to change with them (it refuses to run otherwise).
+real or luck, and refuses two runs that differ in more than what is tested (every run writes down what it ran with, `ab/prov.mjs`). If those loops change in the engine, `fast/fast.c` has to change with them (it refuses to run otherwise).
 
 Fair scoring: judge whole recordings, never one half; a page turned early in a page's last two bars is right; answer keys
 lean toward the reading they were made from, so compare readings with a neutral key; twin passages (the Schumann's
@@ -73,18 +74,20 @@ exposition and recapitulation) need twin-strict or twin-lenient keys.
 
 **Test material:** 36 public pieces (ASAP/MAESTRO: true scores, other pianists' recordings; pages engraved by the lab with
 MuseScore 3 since 2026-12-22, the LilyPond ones were faulty, and made to look scanned; `ab/printcheck.py` and a look at the page say whether a print is right), in practice with restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto,
-Encourage One Another, Prince of Peace). All in the lab bundles on Drive.
+Encourage One Another, Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Drive.
 
 ## Where things stand (2026-12-22; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v57**, everything on `main`. **Reader: version 13, patches 16.**
+- **Web app: cache v58**, everything on `main`. **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+  publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 13, patches 16.**
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
   following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing.
-- **Waiting for the owner's yes:** badly read bars learned from playing (branch `claude/bar-learn`).
+- **On hold:** badly read bars learned from playing (branch `claude/bar-learn`). The owner said yes, then (2026-12-22): "If the learned bars don't bring some kind of
+  improvement, either to the public set or to my own recordings, with the other at least being the same if not better as well, then don't publish it." Being tested again with fair keys, page turns and pages.
 - **To check on the next tester session:** clefs corrected; second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
@@ -103,8 +106,8 @@ later. The reading costs 6.3. Details at the top of `docs/history.md`. (Measured
 3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 2.0 points, in 63 short stretches; no big lever found.
 4. **Better test pages:** done with MuseScore for all 50 pieces; the base numbers and the diagnostic are to be made again on them. Then real scans.
 
-The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars wait for the
-owner's yes. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
+The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars are
+on hold (above). When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
 ### Tried and dropped (numbers in `docs/history.md`; don't test again without a new reason)
 
@@ -182,7 +185,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
   (`….app.dev`, Settings → Testing), Archive builds ScoreAtlas.
 - **Tester sessions:** ScoreAtlasDev sends each Follow to a private test box on the reader; `tools/tester_fetch.mjs
   list | get | drive | delete` (the password is this environment's network secret). Copy a session to Drive, then delete it there.
-- **Drive, folder "ScoreAtlas":** `Recordings` (with `Tester sessions`), `Sheet music`, `Lab (Claude)` (lab notes, tools,
-  answer keys, readings, models). After a lost container, the newest lab notes there say what was running and how to restart it.
-- **Scheduled tasks:** auto-continue (hourly, this roadmap), tester review (23:00 Pacific), daily maintenance (09:47 UTC).
+- **Drive, folder "ScoreAtlas":** `Recordings` (with `Tester sessions`), `Sheet music`, `Lab (Claude)` (models, older bundles,
+  `Daily copies of the lab`). **Lab:** https://github.com/GodIsGood-Code/scoreatlas-lab (private). After a lost container: `add_repo` it, `restore.sh`; `lab/onef/STAGE2.md` says what was running.
+- **Scheduled tasks:** auto-continue (hourly, this roadmap), tester review (23:00 Pacific), daily maintenance (09:47 UTC, with the lab's copy to Drive).
 - **The owner's setup:** iPad, Bluetooth page-turn pedal, a Mac with Xcode; mostly scans and PDFs.
