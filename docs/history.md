@@ -8,7 +8,7 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
-- **Bars the reader got badly wrong, learned from the pianist's playing (LIVE_PLACEHOLDER):** roadmap item 3. Where a bar was read under half right, a far wrong place shows in 24% of moments after 4 s, against 3%
+- **Bars the reader got badly wrong, learned from the pianist's playing (live 2026-12-22, sw.js cache v59; owner's yes 2026-12-22 on the condition below):** roadmap item 3. Where a bar was read under half right, a far wrong place shows in 24% of moments after 4 s, against 3%
   where it was read well. `engine/learnbars.js`: after each session with Listen for notes, the bars heard as written are anchors
   (placed by their own notes: the follower's clock is up to a bar late), and what was played between two of them, in about the usual
   time, belongs to the bars between, in played order; after 3+ times through, a bar whose written notes are rarely heard there takes
@@ -16,7 +16,7 @@ see the correction under the following roadmap.
   written in its place is never replaced and undoes one learned wrongly; a passage printed twice and read alike is learned at both places. App: `learnClefs`,
   evidence in `<key>|clefs` (`bars`), options `bars`, only in the follower's reference (Check my notes, Hear the music and one hand
   keep the reading), a toast; Learn from my playing off or Forget what it learned undoes it.
-  Learned on 14 public pieces from the follower's own logs: 43 bars, 37 better, 3 worse, notes right 41 -> 77%. Practice in the passages with learned bars, right/wrong
+  On the lab's old LilyPond pages (partly faulty; the numbers that decided are the last ones below): learned on 14 public pieces from the follower's own logs: 43 bars, 37 better, 3 worse, notes right 41 -> 77%. Practice in the passages with learned bars, right/wrong
   bar and right page: no flips, three tempo seeds together +7.7 right (95% sure of +3.9 to +12.3), -5.0 wrong, +5.2 page (seed b 66.6/16.8/84.3 -> 75.4/11.4/89.2), 10
   pieces up, none down; with page flips 69.4/15.2/92.8 -> 77.3/10.1/95.6, 9 up, 1 down (Chopin's Ballade 1, -1.3).
   The owner's five sessions, bars learned from the other four: right/wrong bar 80.9/8.6 -> 81.8/8.3, page 89.3 -> 89.8, right bars up in
@@ -29,8 +29,13 @@ see the correction under the following roadmap.
   next session. **A second review found seven more**, each now with a test that fails without its fix: a jump to a look-alike place threw away the true time through; a bar
   read as one or two notes counted as heard when passed for a moment, or was skipped because the bar before had the note; a right bar kept a different bar misread the same
   way from being learned; and what waited for the look back was put in although Forget was tapped or page starts were typed meanwhile, or came back at the next note
-  check. The owner's sessions learn exactly the same bars with these; two public pieces learn four more (`ab/q-bar3.sh`). Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`. sw.js cache v58.
-  RETEST_PLACEHOLDER
+  check. The owner's sessions learn exactly the same bars with these; two public pieces learn four more (`ab/q-bar3.sh`). Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`.
+  **What decided** (owner, 2026-12-22: "If the learned bars don't bring some kind of improvement, either to the public set or to my own recordings, with the other at least being the same if not better as well, then don't
+  publish it."): off -> on, right/wrong bar and right page, three tempo seeds each, every number worked out twice. *Public set*, new pages (`mu6`), today's reader, 35 pieces, with page flips: 79.83/11.88/94.31 -> 80.20/11.78/94.31
+  (right +0.37, 95% 0.02 to 0.81; wrong and page: no difference beyond luck; 4 pieces up, 1 down); without page flips 73.94/17.15/84.06 -> 74.20/17.13/83.83 (all three within luck; the page falls in Liszt's S145/1 only, lost for one stretch in
+  two of three seeds). With reader 14's readings, 36 pieces: 83.04/10.37/94.11 -> 83.25/10.21/94.19 and without flips 76.98/15.95/83.75 -> 77.20/15.76/83.79. *The owner's five sessions*, bars learned from the other four: at pace 1.50
+  79.78/8.77/88.66 -> 80.64/8.66/88.94, 1.55 80.31/8.15/89.68 -> 81.26/7.93/90.10, 1.60 79.74/8.93/89.28 -> 80.45/8.55/89.37. Better on both. A small gain over whole pieces, because few bars are read that badly; large where they are. On
+  GitHub's computers (runs 51127119694, 51127180182). Chopin's Etude 10/5 is not in the first: today's reader lost its last page.
 - **ScoreAtlasDev brings itself up to date (2026-12-22; only in Run builds, web app cache v58):** the owner: "ScoreAtlasDev can update itself. Just make sure to tell me what you changed so that I know."
   `DevUpdate` (`SceneDelegate.swift`, `#if DEBUG` and an app ID ending in `.dev`) looks at the branch `dev-build` when the app opens or comes back (at most every 10 minutes): `dev.json` (number, sw.js's cache version,
   notes, every file's SHA-256) and the files named by SHA-256. It downloads only what differs, checks every file, and Capacitor serves the new folder from the next start, or at once if nothing has been touched, typed, pedaled or

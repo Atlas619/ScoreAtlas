@@ -91,16 +91,14 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ## Where things stand (2026-12-22; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v58**, everything on `main`. **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v59**, everything on `main`. **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 13, patches 16.**
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
-  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing.
-- **On hold:** badly read bars learned from playing (branch `claude/bar-learn`). The owner said yes, then (2026-12-22): "If the learned bars don't bring some kind of
-  improvement, either to the public set or to my own recordings, with the other at least being the same if not better as well, then don't publish it." Being tested again with fair keys, page turns and pages.
-- **To check on the next tester session:** clefs corrected; second endings and D.S. on Prince of Peace; stray moves while
+  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing.
+- **To check on the next tester session:** clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
 ### Following roadmap (rebuilt 2026-12-22 after the second diagnostic; the owner asked for this cycle)
@@ -119,7 +117,7 @@ later. The reading costs 6.3. Details at the top of `docs/history.md`. (Measured
 4. **Better test pages:** `ab/mu6`, all 50 pieces, checked note by note; the readings, the base numbers and the diagnostic are being made again on them. Then real scans.
 
 The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars are
-on hold (above). When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
+live. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
 ### Tried and dropped (numbers in `docs/history.md`; don't test again without a new reason)
 
