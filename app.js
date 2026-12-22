@@ -4441,10 +4441,14 @@ async function applyReread(key) {
   let fresh;
   try { fresh = readScore(r.bytes); } catch { await forgetLesson(`${key}|reread`); noteReread(key, { result: "kept", why: "the new reading couldn't be used" }); return; }
   const opts = sec.options || {};
-  const parts = opts.parts ? mapParts(opts.parts, sec.partList, fresh.parts) : null;
-  // (parts the app had chosen itself are simply chosen again; only a choice the pianist made is worth a word)
+  // (parts the app had chosen itself are simply chosen again; only a choice the pianist made is kept, or worth a word.
+  // Before 2026-12-23 the app left out the one-staff parts of a line whose brace was missed)
   let chosenByApp = true;
-  try { chosenByApp = !opts.parts || !sec.partList || JSON.stringify(suggestParts(sec.partList).mine) === JSON.stringify(opts.parts); } catch {}
+  try {
+    const mine = suggestParts(sec.partList).mine, was = JSON.stringify(opts.parts);
+    chosenByApp = !opts.parts || !sec.partList || JSON.stringify(mine) === was || JSON.stringify(mine && mine.filter((i) => sec.partList[i].staves >= 2)) === was;
+  } catch {}
+  const parts = chosenByApp ? null : mapParts(opts.parts, sec.partList, fresh.parts);
   const partsLost = !!(opts.parts && !parts && !chosenByApp);
   // the bars the new reading would follow, made the way addScore makes them, against the old ones
   let order = null, measures = 0;

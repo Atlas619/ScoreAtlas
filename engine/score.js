@@ -533,8 +533,14 @@ export function suggestParts(parts) {
     const first = mine.filter((i) => !orch(i));
     if (first.length && first.length < mine.length) mine = first;
   }
+  // a line whose brace the reader missed becomes two one-staff parts: still the pianist's, as they play only where the
+  // piano has nothing (not with a second piano in the score: there they may be the orchestra's)
+  if (!solo.length && mine && mine.length === piano.length && parts.every((p) => p.along)) {
+    const main = mine;
+    mine = parts.map((p, i) => i).filter((i) => main.includes(i) || (!piano.includes(i) && parts[i].bars > 0 && main.reduce((n, j) => n + parts[i].along[j], 0) <= 0.1 * parts[i].bars));
+  }
   const small = Math.max(12, 0.03 * total);
-  const fragments = parts.map((p, i) => (!piano.includes(i) && (p.notes || 0) < small ? i : -1)).filter((i) => i >= 0);
+  const fragments = parts.map((p, i) => (!piano.includes(i) && !(mine || []).includes(i) && (p.notes || 0) < small ? i : -1)).filter((i) => i >= 0);
   return { mine, fragments };
 }
 
