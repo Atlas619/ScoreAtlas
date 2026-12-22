@@ -63,6 +63,7 @@ export const CLEF_SETTINGS = {
   weight: 1.2,
   carry: true, // bars of the same line not heard enough to say keep the clef found before them
   minEvidence: 4, // a stretch is put right with at least this much evidence (summed over its half-bars) ...
+  minPitches: 3, // ... with at least this many different written notes (one repeated bass note fits either clef)
   minPasses: 3, // ... and some half-bar of it heard at least this often
   minGain: 0.35, // ... and on average this much more of it heard in the other clef than as read
   maxRead: 0.6, // ... and at most this much of it heard as read
@@ -180,6 +181,7 @@ export function clefFixes(units, evidence, cfg = CLEF_SETTINGS) {
     // (averages over the stretch, each half-bar by its notes)
     let w = 0, as = 0, other = 0;
     for (const u of s.units) { const e = evidence[u.key]; w += u.n; as += (u.n * e[1]) / e[0]; other += (u.n * e[s.d + 1]) / e[0]; }
+    if (new Set(s.units.flatMap((u) => [...u.midi])).size < cfg.minPitches) continue;
     if (g < cfg.minEvidence || p < cfg.minPasses || (other - as) / w < cfg.minGain || as / w > cfg.maxRead) continue;
     kept.push({ staff: s.staff, steps: D[s.d], from: s.units[0].measure, to: s.last, evidence: Math.round(g * 10) / 10, passes: p });
     for (const u of [...s.units, ...s.carried].sort((a, b) => a.measure - b.measure || a.half - b.half)) fixes.push({ measure: u.measure, staff: u.staff, half: u.half, steps: D[s.d] });

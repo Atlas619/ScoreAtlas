@@ -1,5 +1,5 @@
 // Clefs put right from the pianist's playing (engine/clefs.js): node tests/clefs-unit.js
-import { clefUnits, addClefEvidence, clefFixes, applyClefs, stepShifter, guessKey, HeardNotes, barSpans, readingTag } from "../engine/clefs.js";
+import { CLEF_SETTINGS, clefUnits, addClefEvidence, clefFixes, applyClefs, stepShifter, guessKey, HeardNotes, barSpans, readingTag } from "../engine/clefs.js";
 let bad = 0;
 const ok = (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); if (!c) bad++; };
 
@@ -60,6 +60,11 @@ ok(clefFixes(U, e3).fixes.length === 0, "other music played there proves nothing
 const read2 = { ...true_, measures: true_.measures.map((m, i) => ({ ...m, notes: m.notes.map((n) => (n.staff === 2 && i >= 9 ? { ...n, midi: C(n.midi, 12) } : n)) })) }, U2 = clefUnits(read2);
 let e4 = {}; for (let k = 0; k < 4; k++) { const p = play(8, 11, 100 * k); e4 = addClefEvidence(e4, U2, p.spans, p.notes); }
 const r4 = clefFixes(U2, e4); ok(r4.stretches.length === 1 && r4.stretches[0].staff === "0.2" && r4.stretches[0].steps === -12 && r4.stretches[0].from === 9, "a missed bass clef in the left hand");
+
+// one bass note repeated says nothing about its clef, however often something a twelfth and a half higher is heard
+{ const r6 = { ...true_, measures: true_.measures.map((m, i) => ({ ...m, notes: i < 4 || i > 5 ? m.notes : [...m.notes.filter((n) => n.staff === 1), { midi: 42, start: 0, length: 2, measure: i, part: 0, staff: 2 }, { midi: 42, start: 2, length: 2, measure: i, part: 0, staff: 2 }] })) }, U6 = clefUnits(r6);
+  let e = {}; for (let k = 0; k < 8; k++) { const p = play(3, 6, 100 * k, 0.5, (i, n) => i >= 4 && i <= 5 && n.staff === 2); for (const s of p.spans) if (s.measure === 4 || s.measure === 5) p.notes.push({ t: s.a + 0.05, midi: 62 }, { t: s.a + 1.05, midi: 62 }, { t: s.a + 0.05, midi: 63 }, { t: s.a + 1.05, midi: 63 }); p.notes.sort((x, y) => x.t - y.t); e = addClefEvidence(e, U6, p.spans, p.notes); }
+  ok(clefFixes(U6, e, { ...CLEF_SETTINGS, minPitches: 1 }).fixes.length > 0 && clefFixes(U6, e).fixes.length === 0, "one repeated bass note: its clef is left alone"); }
 
 // Notes from listens that overlap: each note once, the newest listen's word for the last seconds
 const H = new HeardNotes(3.5);
