@@ -109,6 +109,7 @@ const bars = (c) => [...new Set(c.fixes.map((f) => f.measure + 1))];
   await a.page.keyboard.press('Escape');
   await session(a.page, 12);
   await a.page.waitForFunction(() => window.pageTurner.clefs.fixes.length > 0, null, { timeout: 240000 }).catch(() => {});
+  if (process.env.VERBOSE) console.log(JSON.stringify(await a.page.evaluate(async () => { const s = await import('./store.js'); const x = await s.loadLesson(`${window.pageTurner.clefs.key}|clefs`); return { last: window.pageTurner.clefs.last, heard: window.pageTurner.clefs.heard, tag: x && x.tag, line: x && Object.entries(x.evidence).filter(([k]) => +k.split('|')[0] >= 3 && +k.split('|')[0] <= 8 && k.includes('|0.1|')) }; })));
   c = await clefs(a.page);
   check('the misread line is put right, and only it', bars(c).length >= 3 && bars(c).every((b) => b >= FROM && b <= TO) && c.fixes.every((f) => f.staff === '0.1' && f.steps === 12), `bars ${bars(c).join(', ')}`);
   const said = await a.page.evaluate(() => [...document.querySelectorAll('#toast, .toast')].map((e) => e.textContent).join(' '));

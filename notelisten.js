@@ -137,7 +137,7 @@ export class NoteListener {
       const t0 = performance.now();
       await this.rec.hear(this.rec.incremental ? new Float32Array(0) : new Float32Array(this.rate * this.cfg.window));
       await this.wait(this.test.slow);
-      const took = (performance.now() - t0) / 1000;
+      const took = Math.max(0.001, (performance.now() - t0) / 1000); // (0 would read as "speed unknown": seen with a test's instant recognizer)
       this.pace = this.test.anySpeed ? new NotePace(0.1, { ...PACE, slowRun: Infinity, backoff: 1, slowest: 0 }) : new NotePace(took);
       this.took = took;
     } catch (err) {
