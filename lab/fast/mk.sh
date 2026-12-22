@@ -1,0 +1,1 @@
+cd "$(dirname "$0")" && gcc -O3 -march=native -mprefer-vector-width=512 -ffp-contract=off -fno-math-errno -fno-trapping-math -shared -fPIC -I/opt/node22/include/node fast.c -o fast.node && node mkfast.mjs "${1:-/home/user/scoreatlas/engine}" "${2:-eng}"

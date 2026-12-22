@@ -1,0 +1,13 @@
+#!/bin/bash
+# setup.sh: the lab's folders where its tools expect them, and what this job needs (NEED: read, sound, learn; TAG: the piece)
+set -e; W=$PWD; S=/tmp/claude-0/s/336006528899/scratchpad
+sudo mkdir -p ${S%/*} /home/user /opt/node22/include; sudo ln -sfn $W/lab $S; sudo ln -sfn $W/app /home/user/scoreatlas; sudo ln -sfn $(dirname $(dirname $(which node)))/include/node /opt/node22/include/node
+mkdir -p out lab/asap lab/ab/audio lab/nadd2/tmpw; F=$(jq -r --arg t $TAG '.[] | select((.folder | gsub("/"; "_")) == $t) | .folder' lab/ab/perfs.json)
+P=""; [[ $NEED = *read* ]] && P="openjdk-25-jre-headless poppler-utils fontconfig fonts-dejavu-core fonts-dejavu-mono fonts-freefont-ttf fonts-liberation fonts-liberation2 tesseract-ocr"; [[ $NEED = *learn* ]] && P="$P fluidsynth fluid-soundfont-gm"; [[ $NEED = *sound*  || $NEED = *learn* ]] && P="$P ffmpeg"
+sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends $P > /dev/null
+pip install -q "setuptools<81" numpy==2.5.3 pillow==13.0.0.post1 opencv-python-headless==5.1.0.95 scipy==1.18.1 pretty_midi==0.2.11.post0 mido==1.3.3 remotezip==0.12.6
+git clone -q --filter=blob:none --no-checkout https://github.com/fosfrancesco/asap-dataset lab/asap; git -C lab/asap sparse-checkout set --no-cone "/$F/"; git -C lab/asap checkout -q afc815c75c42e83a79c03feb6da8a35e77d4c6b8
+if [[ $NEED = *read* ]]; then mkdir -p lab/tessdata; for l in eng ita; do curl -fsSL -o lab/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata/4.1.0/$l.traineddata; done; (cd lab; sha1sum -c tessdata.sha1); fi
+if [[ $NEED = *sound* ]]; then (cd lab/ab; [ -f audio/$TAG.wav ] || python3 fetch.py $TAG; grep " audio/$TAG.wav" audio.sha1 | sha1sum -c) || echo "::warning::$TAG: not the lab's own copy of the sound, bit for bit"; fi
+bash lab/fast/mk.sh /home/user/scoreatlas/engine /tmp/eng-check > /dev/null
+{ grep -m1 "model name" /proc/cpuinfo; nproc; ffmpeg -version 2>/dev/null | head -1; java -version 2>&1 | head -1; } > out/machine.txt; cat out/machine.txt

@@ -1,0 +1,33 @@
+# The lab's tests on public pieces, one job per piece (run.json says which). Runs only on this branch.
+name: lab
+on: { push: { branches: [lab-runs] } }
+permissions: { contents: read }
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs: { jobs: "${{ steps.p.outputs.jobs }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        run: echo "jobs=$(jq -c .jobs run.json)" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    name: ${{ matrix.job.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy: { fail-fast: false, matrix: { job: "${{ fromJSON(needs.plan.outputs.jobs) }}" } }
+    env: { TAG: "${{ matrix.job.tag }}", NEED: "${{ matrix.job.need }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22.23.5 }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/cache@v6
+        if: contains(matrix.job.need, 'sound')
+        with: { path: lab/ab/audio, key: "sound-${{ matrix.job.tag }}" }
+      - run: bash setup.sh
+      - run: ${{ matrix.job.cmd }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "${{ matrix.job.name }}", path: out, retention-days: 5 }

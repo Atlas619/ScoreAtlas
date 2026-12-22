@@ -1,0 +1,16 @@
+{
+ "jobs": [
+  {
+   "name": "try-follow",
+   "tag": "Bach_Prelude_bwv_868",
+   "need": "sound",
+   "cmd": "cd lab/ab && env OWNDIR=../nadd2/pubown LBMOD=../nadd2/lb3/engine/learnbars.js CLEFPUB=1 NOTEMPO=1 TTRY=1 TAGREE=1 BARPUB=1 node follow.one.mjs omr/mu3 --tags Bach_Prelude_bwv_868 --mode practice --selftempo --notes notes/midin --lat 0.6 > ../../out/one.tmp && sha1sum audio/Bach_Prelude_bwv_868.wav >> ../../out/machine.txt"
+  },
+  {
+   "name": "try-read",
+   "tag": "Chopin_Ballades_1",
+   "need": "read learn",
+   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server && bash jobs/spans.sh out"
+  }
+ ]
+}

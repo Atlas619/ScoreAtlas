@@ -1,0 +1,8 @@
+// notes of a bar's staff moved as if read in the other clef: 12 staff steps up (bass read, treble printed) or down; accidentals by the bar's key
+const dia = [0, 2, 4, 5, 7, 9, 11], SH = [3, 0, 4, 1, 5, 2, 6]; // F C G D A E B (order of sharps)
+const keyAlt = (f) => { const a = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < Math.abs(f); i++) { const s = f > 0 ? SH[i] : SH[6 - i]; a[s] = f > 0 ? 1 : -1; } return a; };
+export function shifter(fifths = 0) { const K = keyAlt(fifths), memo = new Map(); // spell a midi in the key: prefer the key's own notes, then the nearest accidental
+  const spell = (m) => { const o = Math.floor(m / 12), pc = m % 12; let best = null; for (let st = 0; st < 7; st++) for (const al of [-1, 0, 1]) { if (((dia[st] + al + 12) % 12) !== pc) continue; const c = al === K[st] ? 0 : al === 0 ? 1 : Math.sign(al) === (Math.sign(fifths) || 1) ? 2 : 3; if (!best || c < best.c) best = { st, al, c, o: o + (dia[st] + al < 0 ? 1 : dia[st] + al > 11 ? -1 : 0) }; } return best; };
+  return (m, d) => { const k = m * 100 + d; if (memo.has(k)) return memo.get(k); const s = spell(m), i = s.o * 7 + s.st + d, st = ((i % 7) + 7) % 7, v = Math.floor(i / 7) * 12 + dia[st] + (s.al === K[s.st] ? K[st] : s.al); memo.set(k, v); return v; }; }
+// the key (fifths) that explains a set of pitches best: fewest notes outside the scale
+export function guessKey(pcs) { let b = 0, bc = Infinity; for (let f = -6; f <= 6; f++) { const K = keyAlt(f), S = new Set(dia.map((d, i) => (d + K[i] + 12) % 12)); let c = 0; for (const [p, n] of pcs) if (!S.has(p)) c += n; c += Math.abs(f) * 0.01; if (c < bc) { bc = c; b = f; } } return b; }
