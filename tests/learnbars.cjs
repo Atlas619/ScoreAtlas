@@ -64,7 +64,7 @@ async function open(dir, extra = {}) {
   await ctx.addInitScript(...standIn(false));
   const page = ctx.pages()[0] || (await ctx.newPage()), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('http://localhost:8765/');
+  await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
   await page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
@@ -126,11 +126,35 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   a = await open(dir);
   c = await clefs(a.page);
   check('kept after closing the app', bars(c).length === 2);
+  // Edit pages gives the piece a new key: what the learned bars rest on goes along, or the next session would take them back
+  const oldKey = c.key, learned = c.bars;
+  for (let i = 0; i < 8 && (await a.page.isHidden('#pagesPanel')); i++) {
+    if (await a.page.isHidden('#card')) await a.page.click('#helpBtn');
+    await a.page.click('#editPagesBtn');
+    await a.page.waitForTimeout(700);
+  }
+  await a.page.waitForFunction(() => document.querySelectorAll('.pe-page img').length === 4, null, { timeout: 15000 }).catch(() => {});
+  await a.page.click('.pe-page:nth-child(4) [aria-label="Move earlier"]');
+  await a.page.click('.pe-save');
+  const saved = await a.page.waitForFunction(() => /Saved: 4 pages/.test(document.querySelector('#toast').textContent), null, { timeout: 60000 }).then(() => true, () => false);
+  const moved = await a.page.evaluate(async () => { const s = await import('./store.js'), c = window.pageTurner.clefs, x = await s.loadLesson(`${c.key}|clefs`); return { key: c.key, bars: c.bars.length, kept: x && x.bars ? Object.keys(x.bars).map((b) => +b + 1) : [] }; });
+  check('Edit pages keeps the learned bars and what they rest on', saved && moved.key !== oldKey && moved.bars === 2 && moved.kept.includes(6) && moved.kept.includes(7), JSON.stringify(moved).slice(0, 160));
+  await a.page.evaluate(async () => { const s = await import('./store.js'), k = window.pageTurner.clefs.key, l = await s.loadLesson(k), sec = l.sections.find((x) => x.fromScore); sec.options = { ...sec.options, printedCounts: {} }; await s.saveLesson(k, l); });
+  await a.page.reload();
+  await a.page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
+  const apply = async (starts) => { const at = await a.page.evaluate(() => window.pageTurner.tempo.taughtAt); await a.page.evaluate((v) => { document.querySelector('#barsInput').value = v; document.querySelector('#applyBtn').click(); }, starts); await a.page.waitForFunction((t) => window.pageTurner.tempo.taughtAt !== t, at, { timeout: 60000 }).catch(() => {}); return (await clefs(a.page)).bars.length; };
+  const same = await apply('');
+  check('Apply with nothing changed keeps the learned bars', same === 2, `${same}`);
   await a.page.evaluate(() => document.querySelector('#forgetLearnedBtn').click());
   await a.page.waitForFunction(() => window.pageTurner.clefs.bars.length === 0, null, { timeout: 120000 }).catch(() => {});
   c = await clefs(a.page);
   const left = await a.page.evaluate(async () => { const s = await import('./store.js'); return !!(await s.loadLesson(`${window.pageTurner.clefs.key}|clefs`)); });
   check('Forget what it learned undoes it', c.bars.length === 0 && !left);
+  await a.page.evaluate(async (bars) => { const s = await import('./store.js'), k = window.pageTurner.clefs.key, l = await s.loadLesson(k), sec = l.sections.find((x) => x.fromScore); sec.options = { ...sec.options, printedCounts: {}, bars }; await s.saveLesson(k, l); }, learned);
+  await a.page.reload();
+  await a.page.waitForFunction(() => window.pageTurner.clefs.bars.length === 2, null, { timeout: 60000 });
+  const other = await apply('17, 33, 49');
+  check('page starts typed, so bars counted another way: the learned bars go', other === 0, `${other}`);
   errors.push(...a.errors);
   await a.ctx.close();
 

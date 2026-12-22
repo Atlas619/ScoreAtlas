@@ -1219,7 +1219,11 @@ applyBtn.addEventListener("click", () => {
   const parts = chosen.length && chosen.length < all.length ? chosen : null;
   const pageStarts = parsePageStarts(barsInput.value);
   const firstPage = Math.max(1, parseInt($("startPageInput").value, 10) || 1);
-  addScore(section.scoreFile, section.name, { parts, pageStarts, firstPage, printedCounts: (section.options && section.options.printedCounts) || null, fixes: (section.options && section.options.fixes) || null, clefs: samePartsAs(section, parts) ? (section.options && section.options.clefs) || null : null, bars: samePartsAs(section, parts) ? (section.options && section.options.bars) || null : null });
+  // (what was learned is kept by bar: it goes when the bars are counted another way, e.g. page starts typed in place of the
+  // printed numbers)
+  const old = section.options || {}, now = { parts, pageStarts, firstPage, printedCounts: old.printedCounts || null };
+  const sameCount = mendsBars(old) === mendsBars(now), learned = sameCount && samePartsAs(section, parts);
+  addScore(section.scoreFile, section.name, { ...now, fixes: (sameCount && old.fixes) || null, clefs: (learned && old.clefs) || null, bars: (learned && old.bars) || null });
   backToMusic();
 });
 
@@ -1524,7 +1528,10 @@ function finishPractice() {
 // the place there. Each session with Listen for notes adds what was heard in each bar; a stretch is put right once it was
 // played a few times and clearly fits the other clef. The bars stay as they are, so what was learned is kept.
 let sessionNotes = null; // the notes heard this session (HeardNotes)
-const samePartsAs = (sec, parts) => JSON.stringify((sec.options && sec.options.parts) || null) === JSON.stringify(parts || null);
+const samePartsAs = (sec, parts) => {
+  const all = (sec.partList || []).length, which = (p) => (!p || !p.length || p.length === all ? "all" : [...p].sort((x, y) => x - y).join()); // (every part ticked is kept as a list or as none)
+  return which(sec.options && sec.options.parts) === which(parts);
+};
 async function learnClefs(log, heard, sec, key) {
   if (!settings.learn || !sec || !sec.scoreFile || !sec.order || sessionHands !== "both" || sessionPartner || heard.length < 50 || !log || !log.lesson || !log.lesson.played) return;
   const read = scoreAsFollowed(sec, false, true), tag = readingTag(read), units = clefUnits(read);
@@ -2579,7 +2586,7 @@ async function addScore(bytes, name, options = {}) {
     const byBars = !!(options.pageStarts && options.pageStarts.length);
     // sheet music read from this very PDF: bars split or joined by the reader are mended to the counts printed on the
     // pages (a pickup bar on page 1 isn't counted by the printed numbers)
-    if (options.printedCounts && !byBars && (options.firstPage || 1) === 1) {
+    if (mendsBars(options)) {
       const counts = { ...options.printedCounts }, ms = score.measures;
       const q = ms.map((m) => m.quarters).sort((a, b) => a - b), usual = q[q.length >> 1] || 4;
       if (counts[1] && ms.length && ms[0].quarters < 0.75 * usual) counts[1]++;
@@ -3869,7 +3876,7 @@ const pageEditor = new PageEditor($("pagesPanel"), {
     const oldKey = state.key, oldName = fileName.textContent;
     const oldMeta = await loadMeta(oldKey);
     const name = asCopy ? `${oldName} (edited)` : oldName;
-    const [lesson, marked, practiced, booked] = await Promise.all([loadLesson(oldKey), loadLesson(`${oldKey}|marks`), loadLesson(`${oldKey}|practice`), loadLesson(`${oldKey}|bookmarks`)]);
+    const [lesson, marked, practiced, booked, heard, evidence] = await Promise.all(["", "|marks", "|practice", "|bookmarks", "|clefs", "|evidence"].map((x) => loadLesson(oldKey + x)));
     const copy = bytes.slice();
     if (!(await openPdf(bytes, `${name}.pdf`))) throw new Error("the new PDF didn't open");
     const key = state.key;
@@ -3899,7 +3906,12 @@ const pageEditor = new PageEditor($("pagesPanel"), {
     // the sheet music is matched to the new pages again; a taught playthrough can't be (its pages changed)
     const sec = sectionsOf(lesson).find((x) => x.fromScore);
     const taught = sectionsOf(lesson).some((x) => !x.fromScore);
-    if (sec && sec.scoreFile) await addScore(sec.scoreFile, sec.name || name, { ...sec.options });
+    if (sec && sec.scoreFile) {
+      await addScore(sec.scoreFile, sec.name || name, { ...sec.options });
+      // (what its corrections rest on goes along: without it the next session would take them back)
+      if (heard) await saveLesson(`${key}|clefs`, heard);
+      if (evidence) await saveLesson(`${key}|evidence`, evidence);
+    }
     toast(`Saved: ${plural(state.count, "page")}.${taught ? " Teach it again, if you had taught it (its pages changed)." : ""}`, 4000);
   },
 });
@@ -4592,10 +4604,12 @@ async function checkMyNotes(quiet = false) {
 
 // The sheet music as it is followed: the ticked parts, bars mended to the printed counts, corrections made (the same
 // measure numbers as the follower's lesson)
+// whether bars split or joined by the reader are mended to the counts printed on the pages
+const mendsBars = (o) => !!o.printedCounts && !(o.pageStarts && o.pageStarts.length) && (o.firstPage || 1) === 1;
 function scoreAsFollowed(sec, all = false, asRead = false) {
   const o = asRead ? { ...sec.options, fixes: null, clefs: null } : sec.options || {};
   let score = keepParts(readScore(sec.scoreFile), all ? null : o.parts);
-  if (o.printedCounts && !(o.pageStarts && o.pageStarts.length) && (o.firstPage || 1) === 1) {
+  if (mendsBars(o)) {
     const counts = { ...o.printedCounts }, ms = score.measures;
     const q = ms.map((m) => m.quarters).sort((a, b) => a - b), usual = q[q.length >> 1] || 4;
     if (counts[1] && ms.length && ms[0].quarters < 0.75 * usual) counts[1]++;

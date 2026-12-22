@@ -1,5 +1,6 @@
 // Badly read bars learned from the pianist's playing (engine/learnbars.js): node tests/learnbars-unit.js
 import { BAR_SETTINGS, addBarEvidence, barFixes, applyBars, sameBarNotes } from "../engine/learnbars.js";
+import { sameBars } from "../engine/score.js";
 let bad = 0;
 const ok = (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); if (!c) bad++; };
 
@@ -29,7 +30,7 @@ const fixes = barFixes(R, three);
 ok(fixes.map((f) => f.measure).join() === "4,5,8", `three times: bars 5, 6 and 9 learned (${fixes.map((f) => f.measure + 1)})`);
 const fixed = applyBars(R, fixes);
 ok([4, 5, 8].every((i) => set(fixed.measures[i]) === set(T.measures[i])), "with the notes that are played there");
-ok([4, 5, 8].every((i) => fixed.measures[i].notes.every((n) => T.measures[i].notes.some((x) => x.midi === n.midi && Math.abs(x.start - n.start) <= 0.26))), "at their places in the bar");
+ok([4, 5, 8].every((i) => fixed.measures[i].notes.every((n) => T.measures[i].notes.some((x) => x.midi === n.midi && Math.abs(x.start - n.start) < 0.01))), "at their places in the bar");
 ok(fixed.measures[3] === R.measures[3] && R.measures[4].notes.length === 2, "other bars and the reading itself left alone");
 ok(applyBars(R, []) === R && applyBars(R, null) === R, "nothing learned: the same score");
 const rests = new Uint8Array(12); rests[8] = 1;
@@ -71,6 +72,46 @@ ok(!barFixes(R, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { stop: 9 }))
   const after = [0, 1].reduce((e, k) => { const p = play(1, 10, 2000 + 100 * k); return addBarEvidence(e, R, p.spans, p.notes); }, ev);
   const f = barFixes(R, after).map((x) => x.measure);
   ok(had && !f.includes(6) && f.includes(4), "a bar learned wrongly goes back to the reading once it is heard as written");
+}
+// ---- found by a fresh look at the change (2026-12-22)
+{ // the pianist goes back two bars before the misread ones: still one time through
+  const a = play(0, 3, 0), b = play(2, 11, 8), ev = addBarEvidence({}, R, [...a.spans, ...b.spans], [...a.notes, ...b.notes]);
+  ok(ev[4].n === 1 && ev[5].n === 1, `backing up before the misread bars counts once (${ev[4].n}, ${ev[5].n})`);
+}
+{ // long notes are held: a learned bar takes as long as it did
+  const chord = (i) => [48, 55, 60, 64].map((midi) => ({ midi: midi + (i % 3), start: 0, length: 4, measure: i, part: 0, staff: midi < 60 ? 2 : 1 }));
+  const S = { measures: Array.from({ length: 4 }, (_, i) => ({ quarters: 4, notes: chord(i) })) };
+  const L = applyBars(S, [{ measure: 1, n: 3, notes: chord(1).map((n) => ({ midi: n.midi, at: 0 })) }]).measures[1].notes;
+  ok(L.every((n) => n.length === 4), `whole notes are held for the whole bar (${L.map((n) => n.length)})`);
+  const Q = applyBars(R, fixes).measures[4].notes.filter((n) => n.staff === 1);
+  ok(Q.every((n) => Math.abs(n.length - 1) < 0.01), `quarters last until the next note of that hand (${Q.map((n) => n.length)})`);
+  const K = applyBars(S, [{ measure: 1, n: 3, notes: [{ midi: S.measures[1].notes[0].midi, at: 0 }, { midi: 50, at: 0.25 }, { midi: 52, at: 0.5 }] }]).measures[1].notes.find((n) => n.start === 0);
+  ok(K.length === 4, "a written note that stays keeps its length");
+}
+{ // first and second endings: 1-8, then 1-7 and 9-12. The second time through, bar 8 isn't there
+  const E = (m, i) => ({ ...m, ...(i === 7 ? { ending: { numbers: [1], start: true, stop: true }, backward: true, times: 2 } : i === 8 ? { ending: { numbers: [2], start: true, stop: true } } : {}), ...(i === 0 ? { forward: true } : {}) });
+  const nonsense = (i) => [{ midi: 90 + (i % 3), start: 0, length: 2, measure: i, part: 0, staff: 1 }, { midi: 94 + (i % 3), start: 2, length: 2, measure: i, part: 0, staff: 1 }];
+  const V = { measures: T.measures.map(E) }, B = { measures: V.measures.map((m, i) => (i === 6 || i === 8 ? { ...m, notes: nonsense(i) } : m)) };
+  const second = [0, 1, 2, 3].map((k) => { const a = play(0, 6, 100 * k, { lost: (i) => i === 6 }), b = play(8, 11, 100 * k + 14, { lost: (i) => i === 8 }); return { notes: [...a.notes, ...b.notes], spans: [...a.spans, ...b.spans] }; });
+  const f = barFixes(B, learn(second, B)), got = applyBars(B, f);
+  ok(f.map((x) => x.measure).join() === "6,8" && [6, 8].every((i) => set(got.measures[i]) === set(T.measures[i])), `a first ending left out the second time: bars 7 and 9 learned, bar 8 left alone (${f.map((x) => x.measure + 1)})`);
+}
+{ // a bar of one long note, held longer than the even split says, between two busy bars: read right, stays
+  const one = { ...T, measures: T.measures.map((m, i) => (i === 5 ? { ...m, notes: [{ midi: 71, start: 0, length: 4, measure: i, part: 0, staff: 1 }] } : m)) };
+  const eight = [55, 58, 62, 65, 68, 72, 75, 79].map((midi, k) => ({ midi, start: k / 2, length: 0.5, measure: 6, part: 0, staff: 1 }));
+  one.measures[6] = { ...one.measures[6], notes: eight };
+  // (the bar before and the long note a little short, the bar after broad: the long note falls outside its even share)
+  const LEN = { 4: 1, 5: 1, 6: 4 }, held = [0, 1, 2, 3].map((k) => { const N = [], spans = []; let t = 100 * k; for (let i = 1; i <= 10; i++) { const d = LEN[i] || 2; for (const n of one.measures[i].notes) N.push({ t: t + (n.start * d) / 4 + 0.01, midi: n.midi }); if (!LEN[i]) spans.push({ measure: i, a: t, b: t + d }); t += d; } return { notes: N, spans }; });
+  const f = barFixes(one, learn(held, one));
+  ok(!f.some((x) => x.measure === 5), `a bar of one long note read right stays (${f.map((x) => x.measure + 1)})`);
+  const ev = addBarEvidence({}, one, play(1, 10, 0, { notes: (i) => one.measures[i].notes, lost: () => false }).spans, play(1, 10, 0, { notes: (i) => one.measures[i].notes }).notes);
+  ok(ev[5] && ev[5].c === 1, "... and counts as heard as written");
+}
+{ // the same bars printed twice and misread the same way: what is learned at one place holds at the other
+  const twice = { ...R, measures: [...R.measures, ...R.measures.map((m, i) => ({ ...m, notes: m.notes.map((n) => ({ ...n, measure: 12 + i })) }))] };
+  const got = applyBars(twice, barFixes(twice, learn([0, 1, 2].map((k) => play(1, 10, 100 * k)), twice))), same = sameBars(got);
+  ok(set(got.measures[16]) === set(T.measures[4]) && same[16] === 4 && same[17] === 5, "a written-out repeat misread the same way is put right too, and stays a copy");
+  ok(got.measures[20].notes.length === 0, "... but an empty bar says nothing about another empty bar");
 }
 const more = barFixes(R, addBarEvidence(three, R, play(1, 10, 900, { spb: 0.62 }).spans, play(1, 10, 900, { spb: 0.62 }).notes));
 ok(sameBarNotes(fixes, more) && !sameBarNotes(fixes, more.slice(1)) && !sameBarNotes(fixes, []), "another time through at another tempo: the same bars with the same notes");
