@@ -25,4 +25,5 @@ for (const f of [...list, ...extra]) {
   n++;
   bytes += fs.statSync(from).size;
 }
+fs.writeFileSync(path.join(www, "build.json"), JSON.stringify({ cache: +sw.match(/page-turner-v(\d+)/)[1] }) + "\n"); // which web app this is (ScoreAtlasDev's updates)
 console.log(`copied ${n} files (${(bytes / 1e6).toFixed(1)} MB) into www/`);
