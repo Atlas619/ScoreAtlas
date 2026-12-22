@@ -35,6 +35,18 @@ see the correction under the following roadmap.
 - **A couple of bars off (roadmap item 5), closed 2026-12-22:** 264 of 3268 logged moments were 2-4 bars off with the notes right in 103 of
   them. The best rules for letting the notes move the follower a short way put 108 moments right and 70 wrong (+0.9 points at the very
   best, before any side effect); none was both sure and frequent.
+- **Second diagnostic, and a mistake in the test pages (2026-12-22; nothing in the app):** the first roadmap done, the big test was run again with
+  clefs and learned bars on (`ab/q-diag2.sh`, `nadd2/diag3.mjs`). Nearly half of the far-off places after 4 s (187 of 400) came from two of the 38 pieces, Chopin's
+  Polonaise op. 53 and Beethoven's Sonata 22, first movement. The *pages* are wrong there, not the reader: the lab's engraving (musicxml2ly and LilyPond) had scrambled the notes and keys and
+  run the music off the paper. The rule to leave such pieces out was written down on 2026-12-13 and not kept for these two. Without them, the figures of
+  2026-12-21 (practice, no flips, right bar) are: perfect score and notes 83.1 (was 81.7), scan and perfect notes 79.2 (75.6), scan and sound 70.0 (66.8), so **the
+  reading costs about 4 points, not 6 to 7**. The clef and learned-bars results didn't use either piece. The other 36 were compared with their true scores: 31 match nearly note for
+  note when played back; seven differ in timing between the hands, among them the two broken ones; the other five read well against the true score or look right.
+  With page flips (36 pieces, right/wrong bar, right page): scan 84.2/7.9/97.2, perfect score 88.7/6.2/99.0; without flips 79.5/12.3/88.4.
+  What is missing with flips, in points: first 2 s after a restart 5.5, 2-4 s 1.6, 4-8 s 2.0, later 6.8 (unsure 3.0, 2-4 bars off 1.6, far 1.6, a copy 0.4; with a perfect score 3.5). Later unsure moments: the hidden
+  guess is right in 149 of 313, so showing it would add more wrong bars than right ones.
+  Moments right with the perfect score and wrong with the scan (`nadd2/readloss.mjs`): 15% where the bars were read 75-90% right, 23% at 50-75%, 43% under half,
+  43% where a bar is missing, 4% where they were read well (about the noise).
 - **Claude Code plug-ins tested (2026-12-22; nothing in the app):** the owner asked for Ponytail, OmniRoute and Graphify, "genuinely helpful"
   ones only. **Graphify** (a map of the code): on 40 random functions it missed 14 of 83 uses in other files and took 49 times as long as a plain
   search; removed. **OmniRoute** isn't a plug-in but a gateway that sends the code and the conversations through other AI companies; not installed. **Ponytail** 5.4.0

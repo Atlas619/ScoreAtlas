@@ -71,8 +71,8 @@ Fair scoring: judge whole recordings, never one half; a page turned early in a p
 lean toward the reading they were made from, so compare readings with a neutral key; twin passages (the Schumann's
 exposition and recapitulation) need twin-strict or twin-lenient keys.
 
-**Test material:** 38 public scans with true scores and other pianists' recordings (ASAP/MAESTRO), in practice with
-restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto,
+**Test material:** 36 public pieces (ASAP/MAESTRO: true scores, other pianists' recordings; pages engraved by the lab with
+LilyPond and made to look scanned; `ab/printcheck.py` and a look at the page say whether a print is right), in practice with restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto,
 Encourage One Another, Prince of Peace). All in the lab bundles on Drive.
 
 ## Where things stand (2026-12-22; keep this current)
@@ -88,19 +88,21 @@ Encourage One Another, Prince of Peace). All in the lab bundles on Drive.
 - **To check on the next tester session:** clefs corrected; second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
-### Following roadmap (owner, 2026-12-21: "This is the order we'll go through over time")
+### Following roadmap (rebuilt 2026-12-22 after the second diagnostic; the owner asked for this cycle)
 
-Measured on the public set in practice without flips, right bar: perfect score and notes 81.7%, scan and perfect notes
-75.6%, scan and sound only 66.8%. So the following logic costs about 18 points, the reading 6 to 7, hearing almost
-nothing. Report on Drive (`following-roadmap-2026-12-21.md`); details in `docs/history.md`.
+Measured on 36 public pieces in practice with page flips, clefs and learned bars on, right/wrong bar, right page: from the
+scan 84.2/7.9/97.2, from a perfect score 88.7/6.2/99.0. Of the 15.8 points still missing, 5.5 are the first 2 seconds after
+a restart (its limit: the notes have to be heard first), 3.5 are 2 to 8 s after it, 6.8 later (unsure 3.0, a few bars off
+1.6, far off 1.6, a copy 0.4). The reading costs about 4.5. Details at the top of `docs/history.md`.
 
-1. **First 4 seconds after a restart** (8 points): closed, near its limit; what's left is the notes' own delay.
-2. **Score reading** (6 to 7): clefs from playing shipped 2026-12-22. Missed single notes: too little to gain.
-3. **A far wrong place later on** (6): mostly badly read bars. Learned bars built, waiting for the owner's yes.
-4. **Identical copies elsewhere** (5): closed. Once the page is right, 1.6% of moments are left.
-5. **A couple of bars off** (2): being worked on.
+1. **Bars read 50-90% right:** the biggest part of what the reading costs, spread over many pieces.
+2. **Bars missing from the reading:** 43% of the moments there are lost, about 1 point.
+3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 3.5 points.
+4. **Better test pages:** two of the 38 were engraved wrong by the lab and are left out (`BAD` in the lab tools); add the 12
+   that never came out, and real scans.
 
-Then: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
+The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars wait for the
+owner's yes. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
 ### Tried and dropped (numbers in `docs/history.md`; don't test again without a new reason)
 
