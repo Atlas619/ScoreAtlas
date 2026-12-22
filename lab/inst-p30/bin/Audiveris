@@ -1,3 +1,0 @@
-#!/bin/bash
-# reader 14: patches 1-20 (aud17 beam19)
-exec /tmp/claude-0/s/336006528899/scratchpad/inst-p29/app/bin/Audiveris "$@"
