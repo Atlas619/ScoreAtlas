@@ -4144,7 +4144,8 @@ async function pageBarNumbers(key, onProgress) {
   barsReading = { key, promise };
   try { return await promise; } finally { if (barsReading && barsReading.promise === promise) barsReading = null; }
 }
-// the corner above where a line of music starts, enlarged and in black and white, as a PNG for the reader
+// the corner above where a line of music starts, enlarged and with more contrast, as a PNG for the reader (black and
+// white broke thin digits on scans: 35% of the numbers read right against 71%)
 function numberCorner(img, sys) {
   const sp = sys.space, S = 3;
   const x0 = Math.max(0, Math.round(sys.left - 4 * sp)), x1 = Math.min(img.w, Math.round(sys.left + 9 * sp));
@@ -4168,7 +4169,7 @@ function numberCorner(img, sys) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(src, pad, pad, w * S, h * S);
   const px = ctx.getImageData(0, 0, big.width, big.height);
-  for (let i = 0; i < px.data.length; i += 4) { const v = px.data[i] < 150 ? 0 : 255; px.data[i] = px.data[i + 1] = px.data[i + 2] = v; }
+  for (let i = 0; i < px.data.length; i += 4) { const v = Math.max(0, Math.min(255, (px.data[i] - 60) * 1.6)); px.data[i] = px.data[i + 1] = px.data[i + 2] = v; }
   ctx.putImageData(px, 0, 0);
   const url = big.toDataURL("image/png");
   src.width = src.height = big.width = big.height = 0;
