@@ -53,6 +53,7 @@ const WAV = path.join(__dirname, 'output/scores/warmups_play.wav');
   const kept = await page.evaluate(() => window.pageTurner.lastPlace);
   // (the recording was really at bar 3 or so: after the hold the music brought following back there, as it should)
   check('stopping keeps where following was', kept && kept.page === 1 && Math.abs(kept.played - at) <= 1, JSON.stringify(kept) + ` (bar index ${at})`);
+  await page.waitForFunction(async (k) => (await import('/store.js')).loadLesson(`${k}|last`).then((l) => !!l), kept && kept.key); // (written before the browser closes: a slow computer hadn't)
   await ctx.close();
   ctx = await launch();
   page = ctx.pages()[0] || (await ctx.newPage());

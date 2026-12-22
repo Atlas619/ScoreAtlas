@@ -13,6 +13,7 @@ const { spawn, execSync } = require('child_process');
 const { serve } = require('./serve.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
+const VERSION = /VERSION = "(\d+)"/.exec(fs.readFileSync(path.join(ROOT, 'server/reader.mjs'), 'utf8'))[1]; // the reader's number today
 const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 const READER = 'http://localhost:8794';
 const OLD = '2ff6fc9';
@@ -146,7 +147,7 @@ const errors = [];
   // keep the second reader-made piece out of the way until later, then close What's new: the first reading starts
   const state = (k) => page.evaluate((key) => (window.pageTurner.reread.pieces || {})[key] || null, k);
   const setRecord = (k, rec) => page.evaluate(([key, r]) => { const st = JSON.parse(localStorage.getItem('pt-reread') || '{}'); st.pieces = st.pieces || {}; st.pieces[key] = r; localStorage.setItem('pt-reread', JSON.stringify(st)); }, [k, rec]);
-  await setRecord(keys['scan-test'], { v: '13', result: 'skip', at: Date.now() });
+  await setRecord(keys['scan-test'], { v: VERSION, result: 'skip', at: Date.now() });
   await page.click('#wnDone');
   check("What's new closes and is marked as seen", await page.isHidden('#whatsNew') && (await page.evaluate(() => window.pageTurner.whatsNew.seen)));
   const waitResult = (k, re, ms = 60000) => page.waitForFunction(([key, r]) => { const p = (window.pageTurner.reread.pieces || {})[key]; return p && new RegExp(r).test(p.result); }, [k, re], { timeout: ms }).then(() => true, () => false);
@@ -158,7 +159,7 @@ const errors = [];
   // a clearly worse reading (6 bars on one page instead of 16 on two): the old one stays
   fs.writeFileSync(failFile, '');
   fs.writeFileSync(mxlFile, fixture('aba_dc_short.mxl'));
-  await setRecord(keys['aba_dc'], { v: '13', result: 'failed', tries: 1, at: 0 });
+  await setRecord(keys['aba_dc'], { v: VERSION, result: 'failed', tries: 1, at: 0 });
   await page.evaluate(() => window.pageTurner.rereadNow());
   const kept = await waitResult(keys['aba_dc'], '^kept$');
   const rk = await state(keys['aba_dc']);
@@ -170,7 +171,7 @@ const errors = [];
   await page.waitForSelector('#library:not([hidden]) .lib-piece', { timeout: 5000 }).catch(() => {});
   await page.click('.lib-piece[data-piece="Sample: Warm-ups"] .lib-name');
   await page.waitForFunction(() => document.querySelector('#fileName').textContent === 'Sample: Warm-ups', null, { timeout: 10000 }).catch(() => {});
-  await setRecord(keys['aba_dc'], { v: '13', result: 'failed', tries: 1, at: 0 });
+  await setRecord(keys['aba_dc'], { v: VERSION, result: 'failed', tries: 1, at: 0 });
   await ctx.setOffline(true);
   await page.evaluate(() => window.pageTurner.rereadNow());
   await page.waitForTimeout(2500);
@@ -188,7 +189,7 @@ const errors = [];
   await page.click('.lib-piece[data-piece="aba_dc"] .lib-name');
   const updated = await waitResult(keys['aba_dc'], '^updated$', 60000);
   const r2 = await page.evaluate(() => window.pageTurner.reading);
-  check('after a reload, opening the piece puts the new reading in place', updated && r2.readerVersion === '13' && r2.source === 'own' && r2.taughtAt !== scoreFiles['aba_dc'].taughtAt, JSON.stringify(r2));
+  check('after a reload, opening the piece puts the new reading in place', updated && r2.readerVersion === VERSION && r2.source === 'own' && r2.taughtAt !== scoreFiles['aba_dc'].taughtAt, JSON.stringify(r2));
   const toast = await page.textContent('#toast');
   check('... with a notice', /read again with the new reader/.test(toast), toast);
   const learned = await page.evaluate(async ([k, tag]) => { const st = await import('/store.js'); const [own, tempo, marks] = await Promise.all([st.loadLesson(`${k}|own`), st.loadLesson(`${k}|tempo`), st.loadLesson(`${k}|marks`)]); return { own: own && own.scoreTag === tag && own.takes.length, tempo: tempo && tempo.scoreTag === tag && tempo.history.length, marks: marks && marks.pages[1].length }; }, [keys['aba_dc'], r2.taughtAt]);
