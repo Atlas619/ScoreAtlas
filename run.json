@@ -1,16 +1,22 @@
 {
  "jobs": [
   {
-   "name": "Liszt_Concert_Etude_S145_1",
-   "tag": "Liszt_Concert_Etude_S145_1",
+   "name": "Haydn_Keyboard_Sonatas_50-1_no_repeat",
+   "tag": "Haydn_Keyboard_Sonatas_50-1_no_repeat",
+   "need": "learn",
+   "cmd": "cp lab/ab/omr/mu3/Haydn_Keyboard_Sonatas_50-1_no_repeat.mxl out/ && bash jobs/spans.sh out"
+  },
+  {
+   "name": "Schubert_Impromptu_op.90_D.899_3",
+   "tag": "Schubert_Impromptu_op.90_D.899_3",
    "need": "read learn",
    "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false && bash jobs/spans.sh out"
   },
   {
-   "name": "Liszt_Concert_Etude_S145_2",
-   "tag": "Liszt_Concert_Etude_S145_2",
-   "need": "read learn",
-   "cmd": "bash jobs/read.sh inst-p15 /home/user/scoreatlas/server -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false && bash jobs/spans.sh out"
+   "name": "Schumann_Toccata",
+   "tag": "Schumann_Toccata",
+   "need": "learn",
+   "cmd": "cp lab/ab/omr/mu3/Schumann_Toccata.mxl out/ && bash jobs/spans.sh out"
   }
  ]
 }
