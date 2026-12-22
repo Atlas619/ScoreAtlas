@@ -32,7 +32,7 @@ async function run(rate) {
   }, NOTES);
   const out = {};
   let t0 = Date.now();
-  await page.goto('http://localhost:8765/');
+  await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
   await page.waitForFunction(() => /\d+ \/ \d+/.test(document.querySelector('#pageNum').value) && document.querySelector('#sheet .page canvas'), null, { timeout: 120000 });
   out.firstPage = Date.now() - t0;
   await page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 300000 });

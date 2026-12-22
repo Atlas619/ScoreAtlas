@@ -9,7 +9,7 @@ const path = require('path');
 const { serve } = require('./serve.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const ORIGIN = 'http://localhost:8765';
+const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 const PERF = path.join(__dirname, 'output/perf');
 
 (async () => {

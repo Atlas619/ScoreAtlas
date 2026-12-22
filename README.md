@@ -67,7 +67,7 @@ Following keeps getting better with every release; later, an accompaniment that 
 ## Running it on a computer
 
 Serve the folder with any static web server, for example `python3 -m http.server`, then open http://localhost:8000.
-See `CLAUDE.md` for the tests.
+See `docs/testing.md` for the tests.
 
 PDF rendering uses [PDF.js](https://mozilla.github.io/pdf.js/) (Apache-2.0), included in `vendor/pdfjs/`. Notes are
 heard with Spotify's [Basic Pitch](https://github.com/spotify/basic-pitch-ts) (Apache-2.0) and

@@ -9,7 +9,7 @@ const path = require('path');
 const { serve } = require('./serve.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(__dirname, 'output');
-const ORIGIN = 'http://localhost:8765';
+const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 
 // A C major chord (C4 E4 G4) with piano-like overtones and decay, struck once a second.
 function writeChordWav(file) {

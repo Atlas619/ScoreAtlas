@@ -10,7 +10,7 @@ const { execFileSync } = require('child_process');
 const { serve } = require('./serve.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const ORIGIN = 'http://localhost:8765';
+const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 const WAV = path.join(__dirname, 'output/scores/warmups_play.wav');
 
 // aba_dc with a second piano part ("Piano II"): the same music a sixth lower, so it holds as many notes as the solo

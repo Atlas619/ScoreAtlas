@@ -1,0 +1,48 @@
+// What has gone wrong at releases before, checked in a second: files the app needs but doesn't keep offline (the iPad app
+// then doesn't start), iPad files or the server's copy left behind, a cache version not raised, versions that disagree, and
+// private files on their way into this public repository.   node tests/release-unit.js
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+const root = path.join(path.dirname(new URL(import.meta.url).pathname), ".."), at = (f) => path.join(root, f), read = (f) => fs.readFileSync(at(f), "utf8");
+let fails = 0;
+const check = (name, bad) => { const list = [].concat(bad || []).filter(Boolean); console.log(`${list.length ? "FAIL" : "ok  "} ${name}${list.length ? ": " + list.slice(0, 8).join(", ") : ""}`); if (list.length) fails++; };
+const git = (...a) => { try { return execFileSync("git", a, { cwd: root, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 28 }); } catch { return null; } };
+
+const filesOf = (sw) => JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]")).filter((f) => f !== "./");
+const sw = read("sw.js"), files = filesOf(sw);
+check("every file in sw.js's list exists", files.filter((f) => !fs.existsSync(at(f))));
+
+// everything app.js reaches: imports, workers, audio worklets
+const seen = new Set(), todo = ["app.js"];
+while (todo.length) {
+  const f = todo.pop();
+  if (seen.has(f) || !fs.existsSync(at(f))) continue;
+  seen.add(f);
+  const s = read(f).replace(/^\s*\/\/.*$/gm, "");
+  for (const m of s.matchAll(/(?:from\s*|import\s*\(\s*|import\s+|new Worker\(\s*(?:new URL\(\s*)?|addModule\(\s*(?:new URL\(\s*)?)["'](\.{1,2}\/[^"']+\.m?js)["']/g)) todo.push(path.normalize(path.join(path.dirname(f), m[1])));
+}
+const optional = ["engine/lrefmodel.js"]; // the learned sound's model, only loaded when that sound is switched on
+check(`all ${seen.size} files the app loads are kept offline (sw.js)`, [...seen].filter((f) => !files.includes(f) && !optional.includes(f)));
+
+const pub = "native/ios/App/App/public/";
+check("the iPad app has today's files (cd native && npm run build)", files.filter((f) => !f.endsWith("sw.js") && fs.existsSync(at(f)) && !(fs.existsSync(at(pub + f)) && fs.readFileSync(at(f)).equals(fs.readFileSync(at(pub + f))))));
+check("server/layout.js is the app's layout.js", read("engine/layout.js") === read("server/layout.js") ? "" : "copy engine/layout.js to server/");
+
+const plist = read("native/ios/App/App/Info.plist"), of = (k) => plist.match(new RegExp(`<key>${k}</key>\\s*<string>([^<]*)`))[1];
+const about = `version ${of("CFBundleShortVersionString")} (build ${of("CFBundleVersion")})`;
+check(`Settings says ${about}, as the iPad app does`, read("index.html").includes(about) ? "" : "index.html #aboutText differs");
+
+const live = git("show", "origin/main:sw.js");
+if (live) {
+  const cache = (s) => +String(s).match(/page-turner-v(\d+)/)[1], changed = files.filter((f) => { const o = git("show", `origin/main:${f}`); return !o || !o.equals(fs.readFileSync(at(f))); });
+  check(`the cache version is raised when the web app changes (${changed.length} files differ from what is live)`, changed.length && cache(sw) <= cache(live) ? `still v${cache(sw)}` : "");
+}
+
+// recordings and sheet music only where our own samples and test pieces are
+const own = /^(samples|tests\/fixtures|native\/ios\/App\/App\/public\/samples)\//;
+const tracked = String(git("ls-files", "--cached", "--others", "--exclude-standard") || "").split("\n");
+check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && f !== "mac/ScoreAtlas-Reader.zip"));
+check("CLAUDE.md stays short (history goes to docs/history.md)", fs.statSync(at("CLAUDE.md")).size > 24000 ? `${fs.statSync(at("CLAUDE.md")).size} bytes` : "");
+console.log(fails ? `${fails} FAILED` : "all passed");
+process.exitCode = fails ? 1 : 0;

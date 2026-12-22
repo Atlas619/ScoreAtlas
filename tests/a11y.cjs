@@ -12,7 +12,7 @@ const AXE = fs.readFileSync(process.env.AXE, 'utf8');
   const server = await serve(ROOT);
   const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-a11y-')), { viewport: { width: 820, height: 1180 } });
   const page = ctx.pages()[0] || (await ctx.newPage());
-  await page.goto('http://localhost:8765/');
+  await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
   await page.waitForFunction(() => /\d+ \/ \d+/.test(document.querySelector('#pageNum').value));
   await page.setInputFiles('#fileInput', [path.join(__dirname, 'fixtures/aba_dc.pdf'), path.join(__dirname, 'fixtures/aba_dc.mxl')]);
   await page.waitForFunction(() => /Sheet music: 16 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 30000 });
