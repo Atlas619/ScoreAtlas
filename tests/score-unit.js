@@ -109,6 +109,11 @@ check("garbled two-piano labels: the main piano part alone", suggestParts([
 check("one piano split by the reader on other lines: all its bits", suggestParts([
   { name: "Piano", staves: 2, notes: 900, bars: 40, along: [0, 0] },
   { name: "Pianc", staves: 2, notes: 300, bars: 12, along: [0, 0] }]).mine, [0, 1]);
+check("a line whose brace was missed: its two staves are the pianist's too, the singer isn't", suggestParts([
+  { name: "Voice", staves: 1, notes: 60, bars: 9, along: [0, 9, 0, 0] },
+  { name: "Piano", staves: 2, notes: 900, bars: 40, along: [9, 0, 0, 0] },
+  { name: "Voice", staves: 1, notes: 40, bars: 4, along: [0, 0, 0, 4] },
+  { name: "Voice", staves: 1, notes: 8, bars: 4, along: [0, 0, 4, 0] }]), { mine: [1, 2, 3], fragments: [] });
 check("two pianos of similar size side by side: both", suggestParts([
   { name: "Piano A", staves: 2, notes: 900, bars: 40, along: [0, 40] },
   { name: "Piano B", staves: 2, notes: 800, bars: 40, along: [40, 0] }]).mine, [0, 1]);
