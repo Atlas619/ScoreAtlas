@@ -9,6 +9,24 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Reader 14, bars and page ends (finished 2026-12-22, branch `claude/next`; not live, waits for the owner's yes; web app cache v60, reader VERSION 14, patches 21):** roadmap items 1, 2 and 4.
+  *The reader:* the page cleaning keeps thin and faint print (ledger lines, triplet numbers, 8va dashes) and a last page with one line of music; octave lines read right (patch 17); clefs looked for by likeness
+  to the ones at the line starts (18); missed beams found again (19); an empty picture no longer loses the piece (20); pages and bars lost to four small faults (21: flags counted twice, an edge removed twice, "Comparison method violates its general
+  contract", a bar whose export fails took its page along). **The live reader loses whole pages in 3 of 36 public pieces** (Schumann Toccata, Chopin Ballade 3 and Etude 10/5): found by the new check, which had first called such readings right itself.
+  *The app:* a line whose brace was missed is still the pianist's (`suggestParts`); started in a page's last bars and played on over the turn, the next page is where they are (`playedOver`); printed bar numbers sent with more
+  contrast instead of black and white (twice as many read right on scans).
+  *Readings*, 36 public pieces, today's -> new: notes right 87.5 -> 94.0%, right and at their time 69.9 -> 79.8%, bars too long 27.0 -> 22.6%, bars missing 185 -> 69, bars at least 90% right 69.6 -> 83.2%.
+  *Following*, right/wrong bar and right page, three tempo seeds, 35 pieces, every number worked out twice: with page flips 80.20/11.78/94.31 -> 84.07/9.70/94.90 (right +3.87, 95% 2.00 to 5.93; wrong -2.08, -3.50 to -0.70; page within luck; 18
+  pieces up, 4 down, lowest Chopin's Etude 25/5 -2.7), of which the page ends and braces +0.22/-0.20 (36 pieces, 4 up, none down); without flips 74.20/17.13/83.83 -> 78.01/15.26/84.66 (right +3.81, 2.01 to 5.88; wrong -1.87; 19 up, 2 down).
+  *The owner's five sessions* (the Schumann read again): pace 1.50 75.28/10.75/85.22 -> 83.21/7.22/91.23, 1.55 77.02/8.42/88.40 -> 83.60/7.27/91.65, 1.60 76.62/8.99/88.14 -> 82.84/7.62/90.74. Runs 51150389644 and
+  51127119694 on GitHub's computers, app tests 51156538275 (all passed).
+  *Mistakes of mine on the way:* patch 19 first took noteheads on ledger lines for beams, and then registered a hook before its beam, which lost pages (both fixed, the full Schumann reads without errors); page figures of
+  the replays were up to 0.65 too kind (judged by the reading's page labels; now by the printed page). *The code review found seven faults*, all real, each fixed with a test: faint print beside a black edge erased; a slower start in a copy at the top of the
+  next page counted as played over; parts chosen by hand chosen again; a singer's bars without the piano taken for the pianist's; a bass clef change without its dots dropped; long gray scans' bar-number pictures over the 6 MB limit
+  (sent 100 at a time); short fitted beams may be hooks. **Don't "fix" the key-cancel error** (`getFifths` null): 7 of 8 such cancels are natural signs misread, and the error saves those lines.
+- **One full clean-up (2026-12-22, the owner's request; nothing the app does changes):** three dropped experiments taken out of the app (the sound translation, the one follower in shadow, the old learner): 1,592 lines, 10 files. Drive: "Lab (Claude)" (391
+  uploads, 665 MB) compared byte for byte with the private repository, what only it held packed into `scoreatlas-lab/archive`, then to the trash. The work computer: 1 -> 33 GB free. Every test cleans up its own folder; the lab's cache keeps itself under
+  3 GB; a full daily copy every 30 days replaces the ones before. The rule that keeps it so: CLAUDE.md, "Keep it tidy".
 - **Bars the reader got badly wrong, learned from the pianist's playing (live 2026-12-22, sw.js cache v59; owner's yes 2026-12-22 on the condition below):** roadmap item 3. Where a bar was read under half right, a far wrong place shows in 24% of moments after 4 s, against 3%
   where it was read well. `engine/learnbars.js`: after each session with Listen for notes, the bars heard as written are anchors
   (placed by their own notes: the follower's clock is up to a bar late), and what was played between two of them, in about the usual

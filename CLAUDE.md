@@ -94,7 +94,7 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ## Where things stand (2026-12-22; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v59**, everything on `main`. **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v59**, everything on `main`; **waiting for the owner's yes: `claude/next`** (cache v60, reader 14, patches 21). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 13, patches 16.**
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
@@ -106,18 +106,14 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 
 ### Following roadmap (rebuilt 2026-12-22 after the second diagnostic; the owner asked for this cycle)
 
-Measured on 36 public pieces in practice with page flips, clefs and learned bars on, right/wrong bar, right page: from the
-scan 84.1/8.0/97.2, from a perfect score 90.5/4.6/99.3 (corrected 2026-12-22: it had run at the scan's tempo). Of the 15.9 points
-missing, 5.5 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.5 are 2 to 8 s after it, 6.9
-later. The reading costs 6.3. Details at the top of `docs/history.md`. (Measured on the old, partly faulty LilyPond pages: to be measured again on the MuseScore ones.)
+Measured on 35 public pieces on the MuseScore pages, in practice, clefs and learned bars on, right/wrong bar and right page: live today 80.2/11.8/94.3 with page flips and 74.2/17.1/83.8 without; with
+what waits on `claude/next` 84.1/9.7/94.9 and 78.0/15.3/84.7. The owner's five sessions: 77.0/8.4/88.4 -> 83.6/7.3/91.7.
 
-1. **Bars read 50-90% right:** 3.1 points, more than half of what the reading costs after the first 2 s. Right notes and right times are
-   needed together (times alone give 0.3, notes alone 1.9, both 4.4). Being tested: **reader 14** (branch `claude/reader-print`): the page
-   cleaning keeps thin print, octave lines and clef changes read right.
-2. ~~Bars missing from the reading~~: a fault of the lab's pages, not the reader's (9 of 5655 bars on good pages). Instead: the **page-end fix**
-   (branch `claude/page-end`), tested, waits for the usual tests and the owner's yes.
-3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 2.0 points, in 63 short stretches; no big lever found.
-4. **Better test pages:** `ab/mu6`, all 50 pieces, checked note by note; the readings, the base numbers and the diagnostic are being made again on them. Then real scans.
+1. **Reader 14, page ends, missed braces** (`claude/next`): finished and tested, waits for the owner's yes. Details at the top of `docs/history.md`.
+2. **What the reading still costs, and what a perfect score still misses,** measured again on these pages with reader 14 (the older figures came from the faulty LilyPond pages): a new diagnostic, then this list is rebuilt from it.
+   Known so far: 23% of bars come out too long; the first 2 seconds after a restart are a limit (the notes have to be heard first).
+3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 2.0 points on the old pages, in 63 short stretches; no big lever found.
+4. **Real scans** as test pages.
 
 The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars are
 live. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
