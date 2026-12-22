@@ -140,6 +140,7 @@ function truthOf(p) {
 
 // --- the score, as the app would make it ---
 function scoreFor(tag, p) {
+  const print = JSON.parse(fs.readFileSync(path.join(HERE, "mu6", tag + ".pages.json"), "utf8")), printed = (i) => print.pageOf[i] || print.pages; // the page a true bar is printed on (mu6pages.py)
   if (SCORE.startsWith("truth:")) {
     // the true notes, laid out on the pages of a reading (so page flips match that reading's pages)
     const s = readScore(fs.readFileSync(path.join(ASAP, p.xml_score)));
@@ -154,20 +155,17 @@ function scoreFor(tag, p) {
   }
   if (SCORE === "truth") {
     const s = readScore(fs.readFileSync(path.join(ASAP, p.xml_score)));
-    const pages = JSON.parse(fs.readFileSync(path.join(HERE, "render", tag + ".pages.json"), "utf8"));
-    s.measures.forEach((m, i) => { m.page = pages.pageOf[i] || pages.pages; });
-    s.pages = pages.pages;
-    return { score: s, toTruth: (i) => i, pageOfTruth: (i) => pages.pageOf[i] || pages.pages };
+    s.measures.forEach((m, i) => { m.page = printed(i); });
+    s.pages = print.pages;
+    return { score: s, toTruth: (i) => i, pageOfTruth: printed };
   }
   const file = path.join(SCORE, tag + ".mxl");
   if (!fs.existsSync(file)) return null;
   const full = readScore(fs.readFileSync(file));
   const score = keepParts(full, suggestParts(full.parts).mine);
   const T = readScore(fs.readFileSync(path.join(ASAP, p.xml_score)));
-  const { r2t, t2r } = compare(T, score);
-  // the page a true bar sits on in the reading (for the pianist's flips)
-  const pageOfTruth = (i) => { const r = t2r[i] >= 0 ? t2r[i] : r2t.findIndex((t) => t >= i); return r >= 0 ? score.measures[r].page : 1; };
-  return { score, toTruth: (i) => (i >= 0 && i < r2t.length ? r2t[i] : -1), pageOfTruth };
+  const { r2t } = compare(T, score);
+  return { score, toTruth: (i) => (i >= 0 && i < r2t.length ? r2t[i] : -1), pageOfTruth: printed };
 }
 
 // excerpts for practice: K stretches of 12-35 s starting on downbeats
