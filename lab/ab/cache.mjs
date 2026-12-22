@@ -3,6 +3,10 @@
 import fs from "node:fs"; import path from "node:path"; import v8 from "node:v8"; import { createHash } from "node:crypto";
 const DIR = path.join(path.dirname(new URL(import.meta.url).pathname), "cache"), ON = process.env.LABCACHE !== "0";
 if (ON) fs.mkdirSync(DIR, { recursive: true });
+if (ON) { // over 3 GB: what was not read for longest goes, down to 2 GB
+  const l = fs.readdirSync(DIR).map((n) => { const f = path.join(DIR, n), s = fs.statSync(f, { throwIfNoEntry: false }); return { f, z: s?.size || 0, t: Math.max(s?.atimeMs || 0, s?.mtimeMs || 0) }; }).sort((a, b) => a.t - b.t);
+  let all = l.reduce((a, x) => a + x.z, 0); if (all > 3e9) for (const x of l) { if (all <= 2e9) break; fs.rmSync(x.f, { force: true }); all -= x.z; }
+}
 const codes = new Map();
 export const code = (eng, names) => { const k = eng + names; if (!codes.has(k)) { const h = createHash("sha1"); for (const n of names) h.update(fs.readFileSync(path.join(eng, n))); codes.set(k, h.digest("hex")); } return codes.get(k); };
 export function cached(kind, parts, make, pack = (x) => x, unpack = (x) => x) {
