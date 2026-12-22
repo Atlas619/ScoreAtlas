@@ -12,5 +12,13 @@
     "ponytail@ponytail": true,
     "superpowers@synced": false,
     "data@synced": false
+  },
+  "permissions": {
+    "deny": [
+      "mcp__Canva",
+      "mcp__Google_Docs",
+      "mcp__Google_Sheets",
+      "mcp__Google_Slides"
+    ]
   }
 }

@@ -130,7 +130,7 @@ The first two roadmaps (2026-12-21 and 22) are done. When this one is done: a ne
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
   right put right too (2026-12-22).
 - **Claude Code plug-ins** (over 30 tested or read 2026-12-22, `docs/history.md`). In use: **Ponytail** (the smallest change that does the job: same fixes, a third of the code) and the built-in `code-review`, two independent rounds before a
-  release. Off for this project in `.claude/settings.json`: Superpowers and data. Left out: Graphify, OmniRoute, Free Claude Code (send our code to other companies' AI or other models), Caveman, Headroom, Claude-Mem, gstack, ECC, GSD, BMAD.
+  release. Off for this project in `.claude/settings.json`: Superpowers and data, and the connectors Canva, Google Docs, Sheets and Slides (owner, 2026-12-22; Drive and Gmail stay: backups, daily maintenance). Left out: Graphify, OmniRoute, Free Claude Code (send our code to other companies' AI or other models), Caveman, Headroom, Claude-Mem, gstack, ECC, GSD, BMAD.
 
 ## Versions
 
