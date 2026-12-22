@@ -8,6 +8,33 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Bars the reader got badly wrong, learned from the pianist's playing (2026-12-22; branch `claude/bar-learn`, waiting for the
+  owner's yes):** roadmap item 3. Where a bar was read under half right, a far wrong place shows in 24% of moments after 4 s, against 3%
+  where it was read well. `engine/learnbars.js`: after each session with Listen for notes, the bars heard as written are anchors
+  (placed by their own notes: the follower's clock is up to a bar late), and what was played between two of them, in about the usual
+  time, belongs to the bars between, in played order; after 3+ times through, a bar whose written notes are rarely heard there takes
+  the notes heard in 70%+ of the times (`BAR_SETTINGS`); a written note heard in 25%+ stays (hands practiced apart); a bar heard as
+  written in its place is never replaced and undoes one learned wrongly; a passage printed twice and read alike is learned at both places. App: `learnClefs`,
+  evidence in `<key>|clefs` (`bars`), options `bars`, only in the follower's reference (Check my notes, Hear the music and one hand
+  keep the reading), a toast; Learn from my playing off or Forget what it learned undoes it.
+  Learned on 14 public pieces from the follower's own logs: 39 bars, 34 better, 2 worse, notes right 42 -> 79%. Practice in the passages with learned bars, right/wrong
+  bar and right page: no flips, three tempo seeds together +7.6 right (95% sure of +3.8 to +12.1), -4.9 wrong, +4.4 page (seed b 66.6/16.8/84.3 -> 75.5/11.5/88.3), 10
+  pieces up, none down; with page flips 69.4/15.2/92.8 -> 77.3/10.2/95.1, 9 up, 1 down (Chopin's Ballade 1, -1.3).
+  The owner's five sessions, bars learned from the other four: right/wrong bar 80.9/8.6 -> 81.8/8.3, page 89.3 -> 89.8, right bars up in
+  every session; Encourage One Another: bars 24-26, read an octave low, learned right (checked on the print).
+  **Two mistakes of mine corrected on the way:** the first public test gave the learner the true bar times and flattered it (with the
+  follower's own log that version made 38 bars worse for 59 better); and a fresh review (the `code-review` skill) of the version after that found eight
+  mistakes, each now with its test: notes placed a sixteenth late, one time through counted twice after backing up, long notes cut short, a first ending the pianist skips
+  taken as played, right bars of one or two notes unguarded, copies no longer matched, learned bars kept when Sheet music options count the bars another way, and forgotten after
+  Edit pages. Also fixed, live since the clef fix: Apply under Sheet music options with nothing changed dropped the learned clefs until the
+  next session. Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`. sw.js cache v58.
+- **The process, reviewed (2026-12-22; nothing in the app):** the owner: "Make sure that you think of and do absolutely everything to maximize
+  efficiency and quality of work". `CLAUDE.md` 103,000 -> 6,000 tokens (it was read at every step); every test with one command
+  (`tests/all.mjs`); the release points that went wrong before checked by `tests/release-unit.js`; lab runs about 2.5 times faster with
+  identical results (disk cache, hot loops in C); `ab/verdict.mjs` says whether a gain is real or luck. The plug-ins: see the entry below.
+- **A couple of bars off (roadmap item 5), closed 2026-12-22:** 264 of 3268 logged moments were 2-4 bars off with the notes right in 103 of
+  them. The best rules for letting the notes move the follower a short way put 108 moments right and 70 wrong (+0.9 points at the very
+  best, before any side effect); none was both sure and frequent.
 - **Clefs the reader missed, found from the pianist's playing (2026-12-22; web app live, iPad not uploaded):** roadmap item 2. A clef change missed inside a line, or a line's first clef taken for the other one, puts every note of
   that hand about 20 semitones off (the owner's Henle: 13 stretches, checked in print on pages 3, 4, 8, 28). `engine/clefs.js`: after
   each session with Listen for notes, the notes heard in each half-bar of each staff are compared with the notes as read and as they
