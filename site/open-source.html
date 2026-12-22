@@ -34,7 +34,7 @@ as a separate program, built with these changes of ours:</p>
 <li>One optional library Audiveris doesn't use for exporting (jai-core) is left out.</li>
 <li>A one-line fix stops a crash on some tempo markings (in <code>MetronomeInter.java</code>; it made a whole PDF fail to read).</li>
 </ul>
-<p>And sixteen fixes to how it reads scans, each a patch file in
+<p>And eighteen fixes to how it reads scans, each a patch file in
 <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server/audiveris-patches">server/audiveris-patches</a> that says what
 it changes and why:</p>
 <ol>
@@ -55,6 +55,9 @@ it changes and why:</p>
 <li>Three more crashes that dropped a whole page (a bar number in the margin, a note head without stems, a note past
 the last bar).</li>
 <li>A segno printed over a start-repeat sign at the beginning of a line is exported too.</li>
+<li>Octave signs are told apart from other text, belong to the right staff, and shift every note under their line.</li>
+<li>Clef changes are looked for first, by their likeness to the clefs at the start of the lines, before parts of them are
+taken for notes; clefs at the start of a line are told by their size and place when they aren't recognized.</li>
 </ol>
 <p>The source of our build is Audiveris 5.9.0 plus those files, under the same license. Before Audiveris reads a PDF,
 ScoreAtlas's own code straightens curved pages, evens out their contrast, takes out pencil marks, and draws pages with

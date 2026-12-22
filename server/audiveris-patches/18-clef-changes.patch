@@ -1,0 +1,943 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 14-clef-changes): clefs. Clef changes are looked for before any other sign,
+in the staff-free picture: the sheet's own line-start clefs are moved along every staff, scaled down, at the only height
+such a clef can have, and what parts of the clef were taken for (heads, stems, beams, slurs) is removed. The ball of a
+small treble clef was often read as a half note and erased, and the rest was too little to be recognized. Line-start
+clefs the classifier doesn't know are told by their size and place instead of guessed from the staff's position. What the
+classifier takes for a clef change must look like the line-start clefs too (it took a sixteenth rest for a bass clef).
+Replaces the likeness step of patch 14.
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
+index d047fb28b..1829d0823 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
+@@ -156,6 +156,12 @@ public class ClefBuilder
+     /** Shape classifier to use. */
+     private final Classifier classifier = ShapeClassifier.getInstance();
+ 
++    /** Best clef told by its size and place, for want of a recognized one. */
++    private ClefInter sizedClef;
++
++    /** The (low) grade of sizedClef for the classifier. */
++    private double sizedGrade;
++
+     //~ Constructors -------------------------------------------------------------------------------
+ 
+     /**
+@@ -217,6 +223,12 @@ public class ClefBuilder
+             bestMap = getBestMap(false);
+         }
+ 
++        if (bestMap.isEmpty() && (sizedClef != null)) {
++            // Third attempt, by size and place
++            bestMap.put(sizedClef.getKind(), sizedClef);
++            logger.info("Staff#{} header clef by its size {}", staff.getId(), sizedClef.getKind());
++        }
++
+         // Register the remaining clef candidates
+         if (!bestMap.isEmpty()) {
+             registerClefs(bestMap.values());
+@@ -362,6 +374,75 @@ public class ClefBuilder
+         return parts;
+     }
+ 
++    //-------------//
++    // checkBySize //
++    //-------------//
++    /**
++     * Remember the glyph if its size and place are the ones of a treble or a bass clef, and the
++     * classifier has this clef among its first ideas, whatever the grade.
++     * <p>
++     * At the beginning of a staff the two can hardly be confused: a treble clef exceeds the staff on
++     * both sides, a bass clef hangs from the top line and is about half as tall.
++     * This saves the clefs of fonts the classifier hardly knows, and the ones damaged by staff removal.
++     *
++     * @param glyph the glyph to check
++     */
++    private void checkBySize (Glyph glyph)
++    {
++        final ClefKind kind = kindBySize(glyph.getBounds(), staff);
++
++        if (kind == null) {
++            return;
++        }
++
++        final EnumSet<Shape> shapes = (kind == ClefKind.TREBLE) //
++                ? EnumSet.of(Shape.G_CLEF, Shape.G_CLEF_SMALL)
++                : EnumSet.of(Shape.F_CLEF, Shape.F_CLEF_SMALL);
++
++        for (Evaluation eval : classifier.evaluate(glyph, staff.getSpecificInterline(), 5, 0.0, null)) {
++            if (shapes.contains(eval.shape) && (eval.grade > sizedGrade)) {
++                sizedGrade = eval.grade;
++                sizedClef = ClefInter.createValid(
++                        glyph,
++                        kind.shape,
++                        constants.sizedClefGrade.getValue(),
++                        staff);
++            }
++        }
++    }
++
++    //------------//
++    // kindBySize //
++    //------------//
++    /**
++     * Report the clef kind whose size and place at the beginning of the staff the box has.
++     *
++     * @param b     the box
++     * @param staff the staff it lies in
++     * @return TREBLE, BASS or null
++     */
++    public static ClefKind kindBySize (Rectangle b,
++                                       Staff staff)
++    {
++        final double il = staff.getSpecificInterline();
++        final double w = b.width / il;
++        final double h = b.height / il;
++        final double top = staff.pitchPositionOf(new Point(b.x + (b.width / 2), b.y));
++        final double bottom = staff.pitchPositionOf(new Point(b.x + (b.width / 2), b.y + b.height));
++
++        if ((w < 1.6) || (w > 3.6)) {
++            return null;
++        }
++
++        if ((h >= 5.2) && (top <= -4.5) && (bottom >= 4.5)) {
++            return ClefKind.TREBLE;
++        }
++
++        // Hanging from the top line, not down to the bottom line like an alto clef
++        return ((h >= 2.4) && (h <= 4.2) && (Math.abs(top + 4) <= 1) && (bottom <= 3.6)) ? ClefKind.BASS
++                : null;
++    }
++
+     //------------//
+     // purgeClefs //
+     //------------//
+@@ -584,6 +665,10 @@ public class ClefBuilder
+                     }
+                 }
+             }
++
++            if (bestMap.isEmpty() && !staff.isDrum()) {
++                checkBySize(glyph);
++            }
+         }
+ 
+         @Override
+@@ -829,6 +914,10 @@ public class ClefBuilder
+                 true,
+                 "Infer a clef where none is recognized (previous system, two-staff part)");
+ 
++        private final Constant.Ratio sizedClefGrade = new Constant.Ratio(
++                0.6,
++                "Grade of a header clef told by its size and place");
++
+         private final Constant.Integer maxEvalRank = new Constant.Integer(
+                 "none",
+                 3,
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
+new file mode 100644
+index 000000000..f3a73be33
+--- /dev/null
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
+@@ -0,0 +1,310 @@
++//------------------------------------------------------------------------------------------------//
++//                                                                                                //
++//                                      C l e f F i n d e r                                       //
++//                                                                                                //
++//------------------------------------------------------------------------------------------------//
++// <editor-fold defaultstate="collapsed" desc="hdr">
++//
++//  Part of the ScoreAtlas patches to Audiveris, under the same license: GNU Affero General Public
++//  License v3 or later. See <http://www.gnu.org/licenses/>.
++//------------------------------------------------------------------------------------------------//
++// </editor-fold>
++package org.audiveris.omr.sheet.symbol;
++
++import org.audiveris.omr.constant.Constant;
++import org.audiveris.omr.constant.ConstantSet;
++import org.audiveris.omr.glyph.Glyph;
++import org.audiveris.omr.glyph.GlyphFactory;
++import org.audiveris.omr.glyph.Grades;
++import org.audiveris.omr.glyph.Shape;
++import org.audiveris.omr.run.Orientation;
++import org.audiveris.omr.run.RunTable;
++import org.audiveris.omr.run.RunTableFactory;
++import org.audiveris.omr.sheet.Picture;
++import org.audiveris.omr.sheet.Sheet;
++import org.audiveris.omr.sheet.Staff;
++import org.audiveris.omr.sheet.SystemInfo;
++import org.audiveris.omr.sig.SIGraph;
++import org.audiveris.omr.sig.inter.AbstractBeamInter;
++import org.audiveris.omr.sig.inter.ClefInter;
++import org.audiveris.omr.sig.inter.HeadInter;
++import org.audiveris.omr.sig.inter.Inter;
++import org.audiveris.omr.sig.inter.SlurInter;
++import org.audiveris.omr.sig.inter.StemInter;
++import org.audiveris.omr.sig.relation.HeadStemRelation;
++import org.audiveris.omr.sig.relation.Relation;
++import org.audiveris.omr.util.HorizontalSide;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import ij.process.Blitter;
++import ij.process.ByteProcessor;
++
++import java.awt.Rectangle;
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Set;
++
++/**
++ * Looks for the clef changes of a sheet in its staff-free picture, before any other symbol is looked
++ * for: parts of a clef are easily taken for heads, stems or slurs, and what remains of the clef is
++ * then too little to be recognized.
++ * <p>
++ * The line-start clefs of the sheet are the models (see {@link ClefTemplates}): each one is moved along
++ * every staff, scaled down, at the only height a clef of this kind can have.
++ */
++public class ClefFinder
++{
++    private static final Constants constants = new Constants();
++
++    private static final Logger logger = LoggerFactory.getLogger(ClefFinder.class);
++
++    /** A place where a clef was found. */
++    private static class Found
++    {
++        final Staff staff;
++
++        final Shape shape;
++
++        final Rectangle box;
++
++        final double dice;
++
++        Found (Staff staff,
++               Shape shape,
++               Rectangle box,
++               double dice)
++        {
++            this.staff = staff;
++            this.shape = shape;
++            this.box = box;
++            this.dice = dice;
++        }
++    }
++
++    private final Sheet sheet;
++
++    private final ClefTemplates models;
++
++    private final ByteProcessor source;
++
++    /**
++     * Creates a new ClefFinder object.
++     *
++     * @param sheet the sheet, its headers already processed
++     */
++    public ClefFinder (Sheet sheet)
++    {
++        this.sheet = sheet;
++        models = new ClefTemplates(sheet);
++        source = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
++    }
++
++    //---------//
++    // process //
++    //---------//
++    /**
++     * Set a clef at every place found, instead of what its parts were taken for.
++     */
++    public void process ()
++    {
++        final double minDice = constants.minDice.getValue();
++
++        if (minDice <= 0) {
++            return;
++        }
++
++        for (Found f : find(minDice)) {
++            final SystemInfo system = f.staff.getSystem();
++            final Glyph glyph = inkIn(f.box);
++
++            if (glyph == null) {
++                continue;
++            }
++
++            clear(f.box, system.getSig());
++
++            final ClefInter clef = ClefInter.createValid(
++                    sheet.getGlyphIndex().registerOriginal(glyph),
++                    f.shape,
++                    Grades.intrinsicRatio,
++                    f.staff);
++            clef.freeze();
++            logger.info("Staff#{} clef change {} likeness {} at {}", f.staff.getId(), f.shape,
++                    String.format("%.2f", f.dice), f.box);
++            system.getSig().addVertex(clef);
++        }
++    }
++
++    //-------//
++    // clear //
++    //-------//
++    /**
++     * Remove the heads, stems, beams and slurs that parts of the clef were taken for.
++     */
++    private void clear (Rectangle box,
++                        SIGraph sig)
++    {
++        final Set<Inter> doomed = new LinkedHashSet<>();
++
++        for (Inter inter : sig.inters(
++                inter -> !inter.isRemoved() && ((inter instanceof HeadInter)
++                        || (inter instanceof StemInter) || (inter instanceof AbstractBeamInter)
++                        || (inter instanceof SlurInter)))) {
++            final Rectangle b = inter.getBounds();
++            final Rectangle in = b.intersection(box);
++
++            if (!in.isEmpty() && ((double) in.width * in.height >= 0.8 * b.width * b.height)) {
++                doomed.add(inter);
++            }
++        }
++
++        // A stem may stick out of the clef, but it has no head elsewhere
++        for (Inter stem : sig.inters(StemInter.class)) {
++            final Set<Relation> heads = sig.getRelations(stem, HeadStemRelation.class);
++
++            if (!heads.isEmpty() && heads.stream().allMatch(
++                    rel -> doomed.contains(sig.getOppositeInter(stem, rel)))) {
++                doomed.add(stem);
++            }
++        }
++
++        logger.debug("Clef at {} clears {}", box, doomed);
++
++        for (Inter inter : doomed) {
++            if (!inter.isRemoved()) {
++                inter.remove();
++            }
++        }
++    }
++
++    //-------//
++    // inkIn //
++    //-------//
++    /**
++     * Report the ink in the box, without the bits of neighbors its sides cut off.
++     */
++    private Glyph inkIn (Rectangle box)
++    {
++        final ByteProcessor buf = new ByteProcessor(box.width, box.height);
++        buf.copyBits(source, -box.x, -box.y, Blitter.COPY);
++
++        final RunTable runTable = new RunTableFactory(Orientation.VERTICAL).createTable(buf);
++        final List<Glyph> parts = GlyphFactory.buildGlyphs(runTable, box.getLocation());
++        final int total = parts.stream().mapToInt(Glyph::getWeight).sum();
++
++        parts.removeIf(p -> {
++            final Rectangle b = p.getBounds();
++
++            return (p.getWeight() < (0.1 * total))
++                    && ((b.x == box.x) || ((b.x + b.width) == (box.x + box.width)));
++        });
++
++        return parts.isEmpty() ? null : GlyphFactory.buildGlyph(parts);
++    }
++
++    //------//
++    // find //
++    //------//
++    /**
++     * Report the clef changes of the sheet.
++     *
++     * @param minDice minimum likeness
++     * @return the places found
++     */
++    private List<Found> find (double minDice)
++    {
++        final double minScale = constants.minScale.getValue();
++        final double maxScale = constants.maxScale.getValue();
++        final List<Found> found = new ArrayList<>();
++
++        for (SystemInfo system : sheet.getSystems()) {
++            for (Staff staff : system.getStaves()) {
++                if (!staff.isTablature() && !staff.isOneLineStaff()) {
++                    found.addAll(findInStaff(staff, minDice, minScale, maxScale));
++                }
++            }
++        }
++
++        return found;
++    }
++
++    private List<Found> findInStaff (Staff staff,
++                                     double minDice,
++                                     double minScale,
++                                     double maxScale)
++    {
++        final List<Found> all = new ArrayList<>();
++        final int xMin = staff.getHeaderStop();
++        final int xMax = staff.getAbscissa(HorizontalSide.RIGHT);
++        final int il = staff.getSpecificInterline();
++
++        for (ClefTemplates.Template t : models.getTemplates()) {
++            for (double r = minScale; r <= (maxScale + 0.001); r += 0.05) {
++                final int w = (int) Math.rint(t.width * il * r);
++                final int h = (int) Math.rint(t.height * il * r);
++                final double pitch = t.pitchAt(r);
++
++                for (int x = xMin; (x + w) <= xMax; x += 2) {
++                    final int y = (int) Math.rint(staff.pitchToOrdinate(x + (w / 2.0), pitch) - (h / 2.0));
++
++                    // Quick look on a coarse grid, then a precise one around
++                    if (t.dice(source, x, y, w, h, true) < (minDice - 0.15)) {
++                        continue;
++                    }
++
++                    Found best = null;
++
++                    for (int dy = -3; dy <= 3; dy++) {
++                        for (int dx = -1; dx <= 1; dx++) {
++                            final double d = t.dice(source, x + dx, y + dy, w, h, false);
++
++                            if ((d >= minDice) && ((best == null) || (d > best.dice))) {
++                                best = new Found(staff, t.getShape(), new Rectangle(x + dx, y + dy, w, h), d);
++                            }
++                        }
++                    }
++
++                    if (best != null) {
++                        all.add(best);
++                    }
++                }
++            }
++        }
++
++        // Keep the best one of each place
++        all.sort(Comparator.comparingDouble((Found f) -> -f.dice));
++
++        final List<Found> kept = new ArrayList<>();
++
++        for (Found f : all) {
++            if (kept.stream().noneMatch(k -> k.box.intersects(f.box))) {
++                kept.add(f);
++            }
++        }
++
++        return kept;
++    }
++
++    //-----------//
++    // Constants //
++    //-----------//
++    private static class Constants
++            extends ConstantSet
++    {
++        private final Constant.Ratio minDice = new Constant.Ratio(
++                0.74,
++                "Minimum likeness of a clef change to a line-start clef of the sheet (0: off)");
++
++        private final Constant.Ratio minScale = new Constant.Ratio(
++                0.55,
++                "Smallest clef change height, as a ratio of the line-start clef's");
++
++        private final Constant.Ratio maxScale = new Constant.Ratio(
++                1.05,
++                "Largest clef change height, as a ratio of the line-start clef's");
++    }
++}
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
+index dc83764a4..b39ef4358 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefTemplates.java
+@@ -12,10 +12,13 @@ import org.audiveris.omr.glyph.Shape;
+ import org.audiveris.omr.sheet.Sheet;
+ import org.audiveris.omr.sheet.Staff;
+ import org.audiveris.omr.sheet.SystemInfo;
++import org.audiveris.omr.sheet.clef.ClefBuilder;
+ import org.audiveris.omr.sheet.header.StaffHeader;
+ import org.audiveris.omr.sig.inter.ClefInter;
+ import org.audiveris.omr.sig.inter.ClefInter.ClefKind;
+ 
++import ij.process.ByteProcessor;
++
+ import java.awt.Point;
+ import java.awt.Rectangle;
+ import java.util.ArrayList;
+@@ -26,9 +29,9 @@ import java.util.List;
+  * Clef changes inside a staff are printed smaller than the clefs at the start of each line, and
+  * the shape classifier often rejects them (a clean small treble clef of a LilyPond page scores
+  * 0.016 for a 0.15 minimum, while the line-start clefs of the same page score 0.75).
+- * A clef change is the same drawing as the line-start clef, scaled down: so a candidate glyph is
+- * compared, as a mask on a fixed grid, with the line-start (header) clefs already found on this
+- * sheet, which come from the same font and the same printing.
++ * A clef change is the same drawing as the line-start clef, scaled down: so the line-start (header)
++ * clefs found on this sheet, which come from the same font and the same printing, serve as models,
++ * as masks on a fixed grid. {@link ClefFinder} looks for them along the staves.
+  */
+ public class ClefTemplates
+ {
+@@ -37,13 +40,14 @@ public class ClefTemplates
+     private static final int GH = 40;
+ 
+     /** One header clef used as a model. */
+-    private static class Template
++    static class Template
+     {
+         final ClefKind kind;
+ 
+-        final int width;
++        /** Width and height in interlines, for the staves of a sheet may differ in size. */
++        final double width;
+ 
+-        final int height;
++        final double height;
+ 
+         final double centerPitch;
+ 
+@@ -52,8 +56,8 @@ public class ClefTemplates
+         final double grade;
+ 
+         Template (ClefKind kind,
+-                  int width,
+-                  int height,
++                  double width,
++                  double height,
+                   double centerPitch,
+                   boolean[] mask,
+                   double grade)
+@@ -65,27 +69,96 @@ public class ClefTemplates
+             this.mask = mask;
+             this.grade = grade;
+         }
+-    }
+ 
+-    /** Result of a match. */
+-    public static class Match
+-    {
+-        public final Shape shape;
++        /** Pitch of its center at the given scale: a clef change is scaled around its own line. */
++        double pitchAt (double scale)
++        {
++            final double anchor = (kind == ClefKind.TREBLE) ? 2.0 : -2.0;
+ 
+-        public final double dice;
++            return anchor + ((centerPitch - anchor) * scale);
++        }
+ 
+-        Match (Shape shape,
+-               double dice)
++        Shape getShape ()
+         {
+-            this.shape = shape;
+-            this.dice = dice;
++            return (kind == ClefKind.TREBLE) ? Shape.G_CLEF_SMALL : Shape.F_CLEF_SMALL;
++        }
++
++        /** Likeness (Dice) of this model and a mask. */
++        double dice (boolean[] other)
++        {
++            int inter = 0;
++            int sum = 0;
++
++            for (int i = 0; i < mask.length; i++) {
++                inter += (mask[i] && other[i]) ? 1 : 0;
++                sum += (mask[i] ? 1 : 0) + (other[i] ? 1 : 0);
++            }
++
++            return (2.0 * inter) / sum;
++        }
++
++        /**
++         * Likeness (Dice) of this model and the ink in the given box of the picture.
++         *
++         * @param quick true for one sample in every second cell only
++         */
++        double dice (ByteProcessor source,
++                     int x,
++                     int y,
++                     int w,
++                     int h,
++                     boolean quick)
++        {
++            final int step = quick ? 2 : 1;
++            final int samples = quick ? 1 : 3;
++            final int enough = quick ? 1 : 4;
++            final int W = source.getWidth();
++            final int H = source.getHeight();
++            int inter = 0;
++            int na = 0;
++            int nb = 0;
++
++            for (int j = 0; j < GH; j += step) {
++                for (int i = 0; i < GW; i += step) {
++                    int n = 0;
++
++                    for (int sj = 0; sj < samples; sj++) {
++                        final int py = y + (int) Math.floor(((j + ((sj + 0.5) / samples)) * h) / GH);
++
++                        for (int si = 0; si < samples; si++) {
++                            final int px = x + (int) Math.floor(((i + ((si + 0.5) / samples)) * w) / GW);
++
++                            if ((px >= 0) && (px < W) && (py >= 0) && (py < H) && (source.get(px, py) == 0)) {
++                                n++;
++                            }
++                        }
++                    }
++
++                    final boolean ink = n >= enough;
++                    final boolean model = mask[(j * GW) + i];
++
++                    if (ink) {
++                        na++;
++                    }
++
++                    if (model) {
++                        nb++;
++                    }
++
++                    if (ink && model) {
++                        inter++;
++                    }
++                }
++            }
++
++            return ((na + nb) == 0) ? 0 : ((2.0 * inter) / (na + nb));
+         }
+     }
+ 
+     private final List<Template> templates = new ArrayList<>();
+ 
+     /**
+-     * Collect up to 3 header clefs per kind (treble, bass) from the whole sheet.
++     * Collect the models of up to 3 header clefs per kind (treble, bass) from the whole sheet.
+      *
+      * @param sheet the sheet
+      */
+@@ -114,15 +187,15 @@ public class ClefTemplates
+ 
+                 final Glyph glyph = clef.getGlyph();
+ 
+-                if ((glyph == null) || (clef.getGrade() < 0.5)) {
++                if ((glyph == null) || ((clef.getGrade() < 0.5)
++                        && (ClefBuilder.kindBySize(glyph.getBounds(), staff) != kind))) {
+                     continue; // Inferred or weak: not a reliable model
+                 }
+ 
+-                // A bass clef's model is its body alone: the dots of a clef change are often a separate glyph
+-                final Rectangle b = (kind == ClefKind.BASS) ? largestPart(glyph) : glyph.getBounds();
+-                all.add(new Template(kind, b.width, b.height,
+-                        staff.pitchPositionOf(new java.awt.geom.Point2D.Double(b.getCenterX(), b.getCenterY())),
+-                        maskOf(glyph, b), clef.getGrade()));
++                final Rectangle b = glyph.getBounds();
++                final double il = staff.getSpecificInterline();
++                all.add(new Template(kind, b.width / il, b.height / il,
++                        staff.pitchPositionOf(glyph.getCenter2D()), maskOf(glyph, b), clef.getGrade()));
+             }
+         }
+ 
+@@ -141,87 +214,39 @@ public class ClefTemplates
+     }
+ 
+     /**
+-     * Tell whether any model was found.
+-     *
+-     * @return true if usable
++     * Report the models.
+      */
+-    public boolean isEmpty ()
++    List<Template> getTemplates ()
+     {
+-        return templates.isEmpty();
++        return templates;
+     }
+ 
+     /**
+-     * Compare a candidate glyph with the models.
++     * Tell whether a glyph taken for a clef looks unlike the models of this clef.
+      *
+-     * @param glyph    candidate glyph
+-     * @param staff    the staff the glyph lies in
+-     * @param minScale smallest candidate height, as a ratio of the model's
+-     * @param maxScale largest candidate height, as a ratio of the model's
+-     * @return the best match, or null if no model is of a compatible size and place
++     * @param glyph   the glyph
++     * @param shape   the shape it was taken for
++     * @param minDice minimum likeness
++     * @return false for any other shape, or with no model of this clef
+      */
+-    public Match match (Glyph glyph,
+-                        Staff staff,
+-                        double minScale,
+-                        double maxScale)
++    public boolean isUnlike (Glyph glyph,
++                             Shape shape,
++                             double minDice)
+     {
+-        final Rectangle b = glyph.getBounds();
+-        boolean[] mask = null;
+-        Match best = null;
+-
+-        for (Template t : templates) {
+-            final double r = (double) b.height / t.height;
+-
+-            if ((r < minScale) || (r > maxScale)) {
+-                continue;
+-            }
+-
+-            final double wr = b.width / (t.width * r);
+-
+-            if ((wr < 0.75) || (wr > 1.33)) {
+-                continue;
+-            }
+-
+-            // A clef change is the line-start clef scaled around its own line
+-            final double anchor = (t.kind == ClefKind.TREBLE) ? 2.0 : -2.0;
+-            final double expected = anchor + ((t.centerPitch - anchor) * r);
+-            final double pp = staff.pitchPositionOf(glyph.getCenter2D());
+-
+-            if (Math.abs(pp - expected) > 1.5) {
+-                continue;
+-            }
+-
+-            if (mask == null) {
+-                mask = maskOf(glyph, b);
+-            }
+-
+-            int inter = 0;
+-            int na = 0;
+-            int nb = 0;
+-
+-            for (int i = 0; i < mask.length; i++) {
+-                if (mask[i]) {
+-                    na++;
+-                }
+-
+-                if (t.mask[i]) {
+-                    nb++;
+-                }
+-
+-                if (mask[i] && t.mask[i]) {
+-                    inter++;
+-                }
+-            }
+-
+-            final double dice = ((na + nb) == 0) ? 0 : ((2.0 * inter) / (na + nb));
+-
+-            if ((best == null) || (dice > best.dice)) {
+-                best = new Match(
+-                        (t.kind == ClefKind.TREBLE) ? Shape.G_CLEF_SMALL : Shape.F_CLEF_SMALL,
+-                        dice);
+-            }
++        final ClefKind kind = switch (shape) {
++            case G_CLEF, G_CLEF_SMALL -> ClefKind.TREBLE;
++            case F_CLEF, F_CLEF_SMALL -> ClefKind.BASS;
++            default -> null;
++        };
++        final List<Template> models = templates.stream().filter(t -> t.kind == kind).toList();
++
++        if (models.isEmpty()) {
++            return false;
+         }
+ 
+-        return best;
++        final boolean[] mask = maskOf(glyph, glyph.getBounds());
++
++        return models.stream().noneMatch(t -> t.dice(mask) >= minDice);
+     }
+ 
+     /**
+@@ -255,80 +280,4 @@ public class ClefTemplates
+ 
+         return m;
+     }
+-
+-    /**
+-     * The bounds of the glyph's largest 8-connected part (a bass clef without its dots).
+-     */
+-    private static Rectangle largestPart (Glyph glyph)
+-    {
+-        final Rectangle b = glyph.getBounds();
+-        final int w = b.width;
+-        final int h = b.height;
+-        final boolean[] ink = new boolean[w * h];
+-        final Point p = new Point();
+-
+-        for (int y = 0; y < h; y++) {
+-            for (int x = 0; x < w; x++) {
+-                p.x = b.x + x;
+-                p.y = b.y + y;
+-                ink[(y * w) + x] = glyph.contains(p);
+-            }
+-        }
+-
+-        final int[] label = new int[w * h];
+-        final int[] stack = new int[w * h];
+-        Rectangle best = b;
+-        int bestCount = 0;
+-        int next = 0;
+-
+-        for (int start = 0; start < (w * h); start++) {
+-            if (!ink[start] || (label[start] != 0)) {
+-                continue;
+-            }
+-
+-            next++;
+-            int sp = 0;
+-            int count = 0;
+-            int x0 = w;
+-            int y0 = h;
+-            int x1 = -1;
+-            int y1 = -1;
+-            stack[sp++] = start;
+-            label[start] = next;
+-
+-            while (sp > 0) {
+-                final int k = stack[--sp];
+-                final int x = k % w;
+-                final int y = k / w;
+-                count++;
+-                x0 = Math.min(x0, x);
+-                y0 = Math.min(y0, y);
+-                x1 = Math.max(x1, x);
+-                y1 = Math.max(y1, y);
+-
+-                for (int dy = -1; dy <= 1; dy++) {
+-                    for (int dx = -1; dx <= 1; dx++) {
+-                        final int nx = x + dx;
+-                        final int ny = y + dy;
+-
+-                        if ((nx >= 0) && (ny >= 0) && (nx < w) && (ny < h)) {
+-                            final int n = (ny * w) + nx;
+-
+-                            if (ink[n] && (label[n] == 0)) {
+-                                label[n] = next;
+-                                stack[sp++] = n;
+-                            }
+-                        }
+-                    }
+-                }
+-            }
+-
+-            if (count > bestCount) {
+-                bestCount = count;
+-                best = new Rectangle(b.x + x0, b.y + y0, (x1 - x0) + 1, (y1 - y0) + 1);
+-            }
+-        }
+-
+-        return best;
+-    }
+ }
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java
+index a1472518b..0e95906c6 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsBuilder.java
+@@ -299,11 +299,23 @@ public class SymbolsBuilder
+                 Grades.symbolMinGrade,
+                 EnumSet.of(Classifier.Condition.CHECKED));
+ 
++        // Past the header, a clef can only be a clef change
++        final boolean pastHeader = !closestStaff.isTablature()
++                && (center.getX() > closestStaff.getHeaderStop());
++
++        if (pastHeader && (clefModels == null)) {
++            clefModels = new ClefTemplates(sheet);
++        }
++
+         // Create one interpretation for each acceptable evaluation
+         final SIGraph sig = system.getSig();
+         final List<Inter> createdInters = new ArrayList<>();
+ 
+         for (Evaluation eval : evals) {
++            if (pastHeader && clefModels.isUnlike(glyph, eval.shape, constants.minClefDice.getValue())) {
++                continue; // A rest or a chord taken for a clef
++            }
++
+             try {
+                 final Inter created = factory.create(eval, glyph, closestStaff);
+ 
+@@ -319,37 +331,6 @@ public class SymbolsBuilder
+                 logger.warn("Error in glyph evaluation " + ex, ex);
+             }
+         }
+-
+-        // A clef change the classifier missed, recognized by its likeness to the line-start clefs
+-        final double minDice = constants.minClefTemplateDice.getValue();
+-
+-        if ((minDice > 0) && !closestStaff.isTablature()
+-                && (center.getX() > closestStaff.getHeaderStop())
+-                && createdInters.stream().noneMatch(i -> i instanceof ClefInter)) {
+-            if (clefModels == null) {
+-                clefModels = new ClefTemplates(sheet);
+-            }
+-
+-            final ClefTemplates.Match match = clefModels.isEmpty() ? null
+-                    : clefModels.match(
+-                            glyph,
+-                            closestStaff,
+-                            constants.minClefTemplateScale.getValue(),
+-                            constants.maxClefTemplateScale.getValue());
+-
+-            if ((match != null) && (match.dice >= minDice)) {
+-                final double grade = Math.min(1.0, 0.75 + ((match.dice - minDice) * 2.5));
+-                final Inter created = factory.create(new Evaluation(match.shape, grade), glyph, closestStaff);
+-
+-                if (created != null) {
+-                    for (Inter other : createdInters) {
+-                        sig.insertExclusion(other, created, Exclusion.ExclusionCause.OVERLAP);
+-                    }
+-
+-                    createdInters.add(created);
+-                }
+-            }
+-        }
+     }
+ 
+     //------------------//
+@@ -508,6 +489,10 @@ public class SymbolsBuilder
+                 false,
+                 "Should we print out the stop watch?");
+ 
++        private final Constant.Ratio minClefDice = new Constant.Ratio(
++                0.65,
++                "Minimum likeness to a line-start clef of the sheet for a glyph taken for a clef change");
++
+         private final Constant.Ratio minClefOverHeads = new Constant.Ratio(
+                 0.7,
+                 "Minimum grade for a clef to clear weak heads inside it (0 for none)");
+@@ -516,18 +501,6 @@ public class SymbolsBuilder
+                 0.4,
+                 "Heads below this grade inside a clear clef are cleared");
+ 
+-        private final Constant.Ratio minClefTemplateDice = new Constant.Ratio(
+-                0.65,
+-                "Minimum likeness of a clef change to a line-start clef of the sheet (0: off)");
+-
+-        private final Constant.Ratio minClefTemplateScale = new Constant.Ratio(
+-                0.55,
+-                "Smallest clef change height, as a ratio of the line-start clef's");
+-
+-        private final Constant.Ratio maxClefTemplateScale = new Constant.Ratio(
+-                1.05,
+-                "Largest clef change height, as a ratio of the line-start clef's");
+-
+         private final Constant.Integer maxPartCount = new Constant.Integer(
+                 "Glyphs",
+                 7,
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+index 2c7126a4b..8de0c6d46 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+@@ -100,6 +100,8 @@ public class SymbolsStep
+          * Prepare image without staff lines, with all good and weak inters erased and
+          * with all weak inters saved as optional symbol parts.
+          */
++        new ClefFinder(sheet).process(); // Before the parts of a clef are erased as heads or stems
++
+         final Context context = new Context();
+         new SymbolsFilter(sheet).process(context.optionalsMap);
+ 
