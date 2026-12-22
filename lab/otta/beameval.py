@@ -1,4 +1,4 @@
-# beameval.py DIR [v]: beams found in DIR/TAG-pN.omr (one page) or DIR/TAG.omr (the whole piece) against the true beams of ab/mu5/TAG.pdf page N: found, missed, invented (hooks counted apart)
+# beameval.py DIR [v]: beams found in DIR/TAG-pN.omr (one page) or DIR/TAG.omr (the whole piece) against the true beams of ab/mu6/TAG.pdf page N: found, missed, invented (hooks counted apart)
 import sys,re,glob,zipfile,json,numpy as np; import xml.etree.ElementTree as ET
 sys.path.insert(0,'/tmp/claude-0/s/336006528899/scratchpad/otta'); from truebeams import true_beams
 S='/tmp/claude-0/s/336006528899/scratchpad/'; D=sys.argv[1]; VERB=len(sys.argv)>2
@@ -14,7 +14,7 @@ def read(f,k):
     return o
 T=dict(true=0,found=0,inv=0,th=0,fh=0); rows=[]; miss={}
 for f,(n,t,p,sh) in ((f,u) for f in sorted(glob.glob(D+'/*.omr')) for u in pages(f)):
-    tb=[b for b in true_beams(f'{S}ab/mu5/{t}.pdf',p) if b[4]>=7]; rb=read(f,sh)
+    tb=[b for b in true_beams(f'{S}ab/mu6/{t}.pdf',p) if b[4]>=7]; rb=read(f,sh)
     if not tb: continue
     A=np.array([b[:4] for b in tb]); R=np.array([b[:4] for b in rb]) if rb else np.zeros((0,4)); M=np.array([[1,0,0],[0,1,0]],float); tol=70
     if len(R):
