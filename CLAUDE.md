@@ -67,14 +67,26 @@ conflict, quality wins."
 **Lab speed** (2026-12-22): lab runs keep a recording's frames and a sheet music's reference on disk (`ab/cache.mjs`) and run the
 follower's hot loops in C (`fast/`), bit for bit the same results, about 2.5 times faster; `ab/verdict.mjs` says whether a gain is
 real or luck, and refuses two runs that differ in more than what is tested (every run writes down what it ran with, `ab/prov.mjs`). If those loops change in the engine, `fast/fast.c` has to change with them (it refuses to run otherwise).
+**GitHub's free computers** (the owner's yes, 2026-12-22: "run the public tests on GitHub's free computers"): 20 at once with 4 cores each, for readings and following of the
+public pieces and for the app's own tests; same results as in the lab. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
+private. The owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`.
+
+**Two standing checks** (owner, 2026-12-22), for every session and scheduled task:
+1. **The test material, before every big test:** `node ab/check.mjs --readings SET --logs nadd2/pubown5` (public) or `--keys nadd2/keys7` (the owner's
+   sessions): pages printed right and matching the true score; readings complete, in one piece, with the live reader's settings; answer keys fair where the
+   same music comes twice. Anything wrong: it says what, and the test doesn't start. `gh/pack.sh` and `nadd2/judge7.sh` run it themselves. A new kind of
+   mistake gets a line in `ab/check.test.sh` (7 s), which proves that the check would have caught every one we had.
+2. **A number that decides something** (publish, drop, what next) **is worked out a second way**, with separate code from the raw results (`ab/again.py`;
+   `ab/verdict.mjs` and `judge7.sh` do it by themselves). If the two disagree, find out why before telling the owner anything; the report says "checked twice".
 
 Fair scoring: judge whole recordings, never one half; a page turned early in a page's last two bars is right; answer keys
 lean toward the reading they were made from, so compare readings with a neutral key; twin passages (the Schumann's
 exposition and recapitulation) need twin-strict or twin-lenient keys.
 
 **Test material:** 36 public pieces (ASAP/MAESTRO: true scores, other pianists' recordings; pages engraved by the lab with
-MuseScore 3 since 2026-12-22, the LilyPond ones were faulty, and made to look scanned; `ab/printcheck.py` and a look at the page say whether a print is right), in practice with restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto,
-Encourage One Another, Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Drive.
+MuseScore 3 and made to look scanned: `ab/mu6`, since 2026-12-22 17:15; the LilyPond, `mu3` and `mu5` pages before were faulty), in practice with
+restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto, Encourage One Another,
+Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Drive.
 
 ## Where things stand (2026-12-22; keep this current)
 
@@ -104,7 +116,7 @@ later. The reading costs 6.3. Details at the top of `docs/history.md`. (Measured
 2. ~~Bars missing from the reading~~: a fault of the lab's pages, not the reader's (9 of 5655 bars on good pages). Instead: the **page-end fix**
    (branch `claude/page-end`), tested, waits for the usual tests and the owner's yes.
 3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 2.0 points, in 63 short stretches; no big lever found.
-4. **Better test pages:** done with MuseScore for all 50 pieces; the base numbers and the diagnostic are to be made again on them. Then real scans.
+4. **Better test pages:** `ab/mu6`, all 50 pieces, checked note by note; the readings, the base numbers and the diagnostic are being made again on them. Then real scans.
 
 The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars are
 on hold (above). When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
@@ -163,6 +175,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
    ```bash
    AXE=/path/to/axe.min.js node tests/all.mjs
    ```
+   Or on GitHub's computers, away from the lab's own work (`docs/testing.md`, "On GitHub's computers").
    For a follower change also the synthetic suites, unchanged from their baselines: engine 24/24, practice 43/45 and 31/32
    with 1 stray, sections 14/14, rondo 42/42, score 34/34 (`docs/testing.md` says how).
 2. **`node tests/release-unit.js`** passes: it checks the points that went wrong before. So: new files go in `sw.js`'s list and

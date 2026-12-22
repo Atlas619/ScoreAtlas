@@ -169,3 +169,14 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     microphone (about 2.5 minutes).
 - Claude can't hear the owner's piano. Ask for their observations; for tuning, recordings of the same piece played
   two or three times (Voice Memos is fine) plus its PDF.
+
+## On GitHub's computers
+
+Free for a public repository: 20 jobs at once, 4 cores and 16 GB each, up to 6 hours. A push to the branch `lab-runs` starts them; that branch is made by the lab's `gh/pack.sh` and holds
+the lab's tools and public material only (scores from ASAP, readings of them, note lists; the jobs fetch the MAESTRO recordings themselves). From the lab's work folder:
+
+- `python3 gh/plan.py WHAT ...` writes the jobs: `read INST SERVER` (pieces read, and the app's own logs of their learning recordings), `reader LABEL:INST ...` (all 36 read, beams scored),
+  `grid` (learned bars off and on, three tempo seeds, with and without flips), `app BRANCH WORKTREE` (the app's own unit and browser tests of a pushed branch, shared out over 15 jobs).
+- `PUSH=1 bash gh/pack.sh "message" INST` packs, checks that nothing private is in it, and sends. `INST` is the reader build the jobs need.
+- `bash gh/st.sh RUN` says how it is going, `gh/wait.sh RUN` waits, `gh/get.sh RUN FOLDER` fetches the results (kept there 5 days), `node gh/merge.mjs FOLDER PREFIX` puts a grid together for `ab/verdict.mjs`.
+- Computers without AVX-512 run the plain engine: the same results, slower. GitHub e-mails the owner when a run fails; it means nothing for the app.

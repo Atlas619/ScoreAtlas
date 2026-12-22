@@ -37,11 +37,19 @@ see the correction under the following roadmap.
   opened since the app started. A build that never gets its page ready isn't used again (what Xcode built in runs instead); a newer Xcode build wins. Settings → Testing says what runs and what changed.
   `tools/dev_release.mjs "what changed"` publishes. The Swift logic was compiled and run on Linux against a small server (21 checks), the file type-checked with stand-ins for UIKit and Capacitor; the owner's first Run is the test on
   the iPad. The code review found four faults, all in when the page restarts itself (a second request marked a good update as failed; the pedal didn't count as playing; a file being opened or a recording not kept yet could be lost).
+- **Two standing checks, and what the first one found at once (2026-12-22; nothing in the app):** the owner asked for a quick automatic check of the test material before every big test, and for every deciding number to be
+  worked out a second way. `ab/check.mjs` (pages through `ab/pagecheck.py`, readings, learning logs, keys; 10 s; `gh/pack.sh` and `nadd2/judge7.sh` run it and don't start when something is wrong), `ab/again.py` (its own judge, from
+  what the replays raw showed; `ab/verdict.mjs` and `judge7.sh` compare by themselves), `ab/check.test.sh` (the 12 mistakes of the last days, all caught, 7 s). *Found on the first day:*
+  (1) **the MuseScore pages `mu3` and `mu5` had notes, clefs and signs up to 19% too small for their staff in 41 of 50 pieces** (engraved in one step, MuseScore sizes only the signs: the staff stayed at 1.78 mm);
+  (2) beams of hidden notes (trills written out in the score) were printed, and counted as true beams in the beam figures; a trill line without an end ran across 21 lines of music in Beethoven 31-1; one cadenza ran off the paper (3-1).
+  All 50 pieces are engraved again (`ab/murender6.py`, `ab/mu6`) and right. **Every reading figure from the MuseScore pages before this (today's reader and reader 14: notes right, beams, bars) is to be measured again on them.**
+  (3) one more wrong moment in the owner's keys (session 5, 4:20, bar 45 taken for its twin 300): corrected, at most 0.02 points. The owner's session figures stand, now checked twice (learned bars, off -> on at three
+  tempos: right 80.3 -> 81.3, 79.8 -> 80.6, 79.7 -> 80.5; wrong 8.2 -> 7.9, 8.8 -> 8.7, 8.9 -> 8.6; page 89.7 -> 90.1, 88.7 -> 88.9, 89.3 -> 89.4).
 - **Mistakes of the lab's in how the owner's sessions, the test pages and a comparison were judged (2026-12-22; nothing in the app):**
   (1) *Answer keys:* in the Schumann, whose bars 3-39 come back as 258-294, some passages had been put in the wrong copy (session 9, 11:42 to 12:10; session 5, 10:52 to 11:22), and right playing
   was counted wrong. The new keys (`nadd2/keys7`) take the side from the notes that differ between the copies (bar 40 F natural, bar 295 F sharp).
   (2) *Page turns:* the replays repeated turns the pianist had made only to answer a mistake of the app of that day (8 of 78). Those are left out now; in session 8 they had cost about four minutes counted wrong.
-  (3) *Pages:* MuseScore printed the pedal signs over notes and beams in 15 of the 50 pieces; engraved again (`ab/murender5.py`, `ab/mu5`).
+  (3) *Pages:* MuseScore printed the pedal signs over notes and beams in 7 of the 50 pieces (first written here as 15, which is how many have pedal marks); engraved again (`ab/mu5`, then `ab/mu6`: next entry up).
   (4) *A wrong comparison given to the owner:* the learned bars "change nothing in your sessions" (78.58/10.22/87.29 -> 78.55/10.39/87.24) came from the replay of an early learner. The final one, same keys and page turns:
   78.58/10.22/87.29 -> 79.48/10.03/87.63. Every lab run now writes down what it ran with (`ab/prov.mjs`), and `ab/verdict.mjs` refuses a pair that differs in more than what is tested.
   The five sessions with fair keys and turns, no learned clefs or bars: today's reader 77.0/8.3/88.9, reader 14 83.5/7.2/91.3.
