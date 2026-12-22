@@ -46,8 +46,11 @@ This file holds the rules and the current state. Everything else is one step awa
   goes to the private repository `scoreatlas-lab` about hourly and after every important result or decision (`python3 save.py "what"` there), and once a day
   from there to Drive (the daily maintenance task, `daily.py`; owner, 2026-12-22); tested code goes to a work branch
   as soon as it passes; lasting decisions go into this file; results and what didn't work go into the lab notes and
-  `docs/history.md`. Anything that can't be made again goes to Drive (at most 7.5 MB a file; the owner's readings and the
-  public ones in separate bundles; say so if a single file is too big to split). Big outputs go to files, not the chat.
+  `docs/history.md`. Recordings and sheet music that can't be made again go to Drive (at most 7.5 MB a file). Big outputs go to files, not the chat.
+- **Keep it tidy** (owner, 2026-12-22: "add a simple rule so things don't pile up again"): what is finished goes the day it ends. One work branch,
+  `claude/next`, for everything that waits for the owner's yes; a dropped experiment leaves the app's code and the work computer; an old copy, build or
+  result goes once a newer one replaces it. First look (`drive/uniq.py --keep` in the lab: what no repository has) and pack what only it holds into
+  `scoreatlas-lab/archive`. Not sure: keep it. The owner's recordings, sheet music and practice sessions are never removed.
 
 ## How to work on following
 
@@ -196,7 +199,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
   (`….app.dev`, Settings → Testing), Archive builds ScoreAtlas.
 - **Tester sessions:** ScoreAtlasDev sends each Follow to a private test box on the reader; `tools/tester_fetch.mjs
   list | get | drive | delete` (the password is this environment's network secret). Copy a session to Drive, then delete it there.
-- **Drive, folder "ScoreAtlas":** `Recordings` (with `Tester sessions`), `Sheet music`, `Lab (Claude)` (models, older bundles,
-  `Daily copies of the lab`). **Lab:** https://github.com/GodIsGood-Code/scoreatlas-lab (private). After a lost container: `add_repo` it, `restore.sh`; `lab/onef/STAGE2.md` says what was running.
+- **Drive, folder "ScoreAtlas":** `Recordings` (with `Tester sessions`), `Sheet music`, `Daily copies of the lab` (a full copy every 30 days, then
+  the older ones go to the trash), `What's where.txt`. **Lab:** https://github.com/GodIsGood-Code/scoreatlas-lab (private). After a lost container: `add_repo` it, `restore.sh`; `lab/onef/STAGE2.md` says what was running.
 - **Scheduled tasks:** auto-continue (hourly, this roadmap), tester review (23:00 Pacific), daily maintenance (09:47 UTC, with the lab's copy to Drive).
 - **The owner's setup:** iPad, Bluetooth page-turn pedal, a Mac with Xcode; mostly scans and PDFs.
