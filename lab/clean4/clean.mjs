@@ -46,14 +46,16 @@ function shrink(img, W) {
 }
 
 // paper white, ink dark: stretch the levels between the ink and the paper (from the page's own brightness spread)
-function levels(gray) {
+function levels(gray, w) {
   const hist = new Uint32Array(256);
   for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
   const at = (q) => { let acc = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= q * gray.length) return v; } return 255; };
-  // the darkest 1% of a page is ink, but for a last page with a line or two: there it was the shadow of the binding, made so
-  // dark and grainy that Audiveris refused the page. So never more than the darkest 30% of what is clearly darker than paper.
-  const paper = at(0.5), half = (at(0.001) + paper) / 2, dark = hist.reduce((n, c, v) => (v <= half ? n + c : n), 0) / gray.length;
-  const ink = Math.min(at(Math.min(0.01, 0.3 * dark)), paper - 40);
+  // The darkest 1% of a page is ink, but for a last page with a line or two: there it was the shadow of the binding, made so
+  // dark and grainy that Audiveris refused the page. So at most the darkest 30% of the print: what is darker than the paper
+  // 12 pixels above or below it (a shadow or a black edge isn't).
+  let print = 0;
+  for (let i = 12 * w; i < gray.length - 12 * w; i++) if (gray[i] < Math.max(gray[i - 12 * w], gray[i + 12 * w]) - 35) print++;
+  const paper = at(0.5), ink = Math.min(at(Math.min(0.01, (0.3 * print) / gray.length)), paper - 40);
   if (paper - ink < 40) return gray;
   const lut = new Uint8Array(256);
   for (let v = 0; v < 256; v++) lut[v] = Math.max(0, Math.min(255, Math.round(((v - ink) / (paper - ink)) * 255)));
@@ -159,7 +161,7 @@ export function cleanPage(img, { straight = true, contrast = true, bw = false, p
       gray = out;
     }
   }
-  if (contrast) gray = levels(gray === img.gray ? Uint8Array.from(gray) : gray);
+  if (contrast) gray = levels(gray === img.gray ? Uint8Array.from(gray) : gray, img.w);
   if (pencil && contrast) removePencil(gray, img.w, img.h);
   if (bw) gray = binarize(gray === img.gray ? Uint8Array.from(gray) : gray);
   return { w: img.w, h: img.h, gray, curved, dpi: img.dpi };
