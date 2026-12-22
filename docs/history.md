@@ -17,9 +17,9 @@ see the correction under the following roadmap.
   written in its place is never replaced and undoes one learned wrongly; a passage printed twice and read alike is learned at both places. App: `learnClefs`,
   evidence in `<key>|clefs` (`bars`), options `bars`, only in the follower's reference (Check my notes, Hear the music and one hand
   keep the reading), a toast; Learn from my playing off or Forget what it learned undoes it.
-  Learned on 14 public pieces from the follower's own logs: 39 bars, 34 better, 2 worse, notes right 42 -> 79%. Practice in the passages with learned bars, right/wrong
-  bar and right page: no flips, three tempo seeds together +7.6 right (95% sure of +3.8 to +12.1), -4.9 wrong, +4.4 page (seed b 66.6/16.8/84.3 -> 75.5/11.5/88.3), 10
-  pieces up, none down; with page flips 69.4/15.2/92.8 -> 77.3/10.2/95.1, 9 up, 1 down (Chopin's Ballade 1, -1.3).
+  Learned on 14 public pieces from the follower's own logs: 43 bars, 37 better, 3 worse, notes right 41 -> 77%. Practice in the passages with learned bars, right/wrong
+  bar and right page: no flips, three tempo seeds together +7.7 right (95% sure of +3.9 to +12.3), -5.0 wrong, +5.2 page (seed b 66.6/16.8/84.3 -> 75.4/11.4/89.2), 10
+  pieces up, none down; with page flips 69.4/15.2/92.8 -> 77.3/10.1/95.6, 9 up, 1 down (Chopin's Ballade 1, -1.3).
   The owner's five sessions, bars learned from the other four: right/wrong bar 80.9/8.6 -> 81.8/8.3, page 89.3 -> 89.8, right bars up in
   every session; Encourage One Another: bars 24-26, read an octave low, learned right (checked on the print).
   **Two mistakes of mine corrected on the way:** the first public test gave the learner the true bar times and flattered it (with the
@@ -27,7 +27,10 @@ see the correction under the following roadmap.
   mistakes, each now with its test: notes placed a sixteenth late, one time through counted twice after backing up, long notes cut short, a first ending the pianist skips
   taken as played, right bars of one or two notes unguarded, copies no longer matched, learned bars kept when Sheet music options count the bars another way, and forgotten after
   Edit pages. Also fixed, live since the clef fix: Apply under Sheet music options with nothing changed dropped the learned clefs until the
-  next session. Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`. sw.js cache v58.
+  next session. **A second review found seven more**, each now with a test that fails without its fix: a jump to a look-alike place threw away the true time through; a bar
+  read as one or two notes counted as heard when passed for a moment, or was skipped because the bar before had the note; a right bar kept a different bar misread the same
+  way from being learned; and what waited for the look back was put in although Forget was tapped or page starts were typed meanwhile, or came back at the next note
+  check. The owner's sessions learn exactly the same bars with these; two public pieces learn four more (`ab/q-bar3.sh`). Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`. sw.js cache v58.
 - **The process, reviewed (2026-12-22; nothing in the app):** the owner: "Make sure that you think of and do absolutely everything to maximize
   efficiency and quality of work". `CLAUDE.md` 103,000 -> 6,000 tokens (it was read at every step); every test with one command
   (`tests/all.mjs`); the release points that went wrong before checked by `tests/release-unit.js`; lab runs about 2.5 times faster with
