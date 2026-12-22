@@ -487,7 +487,7 @@ function run(tag) {
 
 const results = [];
 { const { stamp } = await import("./prov.mjs"), skip = new Set(["--part", "--par", "--out"]); // what this run ran with, for verdict.mjs
-  console.log(JSON.stringify({ run: stamp(import.meta.url, { engine: ENG, args: args.filter((a, i) => i > 0 && !skip.has(a) && !skip.has(args[i - 1])), inputs: { reading: fs.existsSync(SCORE) ? SCORE : path.join(HERE, SCORE) } }) })); }
+  console.log(JSON.stringify({ run: stamp(import.meta.url, { engine: process.env.ENGINE || "/home/user/scoreatlas/engine", args: args.filter((a, i) => i > 0 && !skip.has(a) && !skip.has(args[i - 1])), inputs: { reading: fs.existsSync(SCORE) ? SCORE : path.join(HERE, SCORE) } }) })); }
 for (const tag of tags) {
   try { const r = run(tag); results.push(r); console.log(JSON.stringify(r)); }
   catch (e) { console.log(JSON.stringify({ tag, error: String(e && e.stack || e).slice(0, 300) })); }

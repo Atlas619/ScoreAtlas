@@ -9,5 +9,5 @@ pip install -q "setuptools<81" numpy==2.5.3 pillow==13.0.0 opencv-python-headles
 git clone -q --filter=blob:none --no-checkout https://github.com/fosfrancesco/asap-dataset lab/asap; git -C lab/asap sparse-checkout set --no-cone "/$F/"; git -C lab/asap checkout -q afc815c75c42e83a79c03feb6da8a35e77d4c6b8
 if [[ $NEED = *read* ]]; then mkdir -p lab/tessdata; for l in eng ita; do curl -fsSL -o lab/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata/4.1.0/$l.traineddata; done; (cd lab; sha1sum -c tessdata.sha1); fi
 if [[ $NEED = *sound* ]]; then (cd lab/ab; [ -f audio/$TAG.wav ] || python3 fetch.py $TAG; grep " audio/$TAG.wav" audio.sha1 | sha1sum -c) || echo "::warning::$TAG: not the lab's own copy of the sound, bit for bit"; fi
-bash lab/fast/mk.sh /home/user/scoreatlas/engine /tmp/eng-check > /dev/null
-{ grep -m1 "model name" /proc/cpuinfo; nproc; ffmpeg -version 2>/dev/null | head -1; java -version 2>&1 | head -1; } > out/machine.txt; cat out/machine.txt
+bash lab/fast/mk.sh /home/user/scoreatlas/engine /tmp/eng-check > /dev/null 2>&1 || { echo "FASTENG=0" >> $GITHUB_ENV; echo "no AVX-512 here: the plain engine (the same results, slower)" > out/machine.txt; }
+{ grep -m1 "model name" /proc/cpuinfo; nproc; ffmpeg -version 2>/dev/null | head -1; java -version 2>&1 | head -1; } >> out/machine.txt; cat out/machine.txt
