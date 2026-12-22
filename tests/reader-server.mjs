@@ -144,9 +144,10 @@ check("server/layout.js is the same as engine/layout.js", fs.readFileSync(path.j
   for (let a = 0; a < 6.3; a += 0.01) { const x = Math.round(200 + 25 * Math.cos(a)), y = Math.round(28 + 25 * Math.sin(a)); g[y * w + x] = g[y * w + x + 1] = 120; } // pencil circle
   for (let x = 250; x < 330; x++) for (let k = 0; k < 3; k++) g[(Math.round(45 - (x - 250) / 3) + k) * w + x] = 120; // slanted pencil stroke
   box(60, 100, 4, 4, 200); // dust
+  box(110, 88, 14, 24, 140); // a pencilled fingering, as small as a printed number but fainter
   removePencil(g, w, h, { spacing: 20 });
   const at = (x, y) => g[y * w + x];
-  check("pencil and dust are taken out", at(225, 28) === 255 && at(280, 36) === 255 && at(61, 101) === 255, `${at(225, 28)} ${at(280, 36)} ${at(61, 101)}`);
+  check("pencil and dust are taken out", at(225, 28) === 255 && at(280, 36) === 255 && at(61, 101) === 255 && at(115, 95) === 255, `${at(225, 28)} ${at(280, 36)} ${at(61, 101)} ${at(115, 95)}`);
   check("thin print stays: ledger line, small number, 8va line with its hook", at(30, 22) === 140 && at(85, 28) === 120 && at(102, 61) === 130 && at(378, 75) === 130, `${at(30, 22)} ${at(85, 28)} ${at(102, 61)} ${at(378, 75)}`);
   check("notes stay", at(25, 95) === 10);
 }

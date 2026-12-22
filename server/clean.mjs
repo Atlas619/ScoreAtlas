@@ -83,9 +83,9 @@ function binarize(gray) {
 // A pencil line that crosses printed ink joins it and stays (only the parts away from the print go).
 // Print too thin to get near-black on a scan is kept (until version 13 it went too: triplet and sextuplet numbers, dots,
 // ledger lines, bar numbers, and the dashes of 8va lines, so that the notes under them were read an octave low): small
-// marks, up to 1.7 staff spaces, and thin level lines, 70% of whose ink lies in one narrow band. Handwriting is bigger
-// and slanted, dust and paper noise are fainter.
-export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02, faint = 150, spacing = staffSpacing(gray, w, h) } = {}) {
+// marks, up to 1.7 staff spaces, a tenth of whose ink is darker than most pencil (dim), and thin level lines, 70% of whose
+// ink lies in one narrow band. Handwriting is bigger and slanted, dust and paper noise are fainter.
+export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02, faint = 150, dim = 125, spacing = staffSpacing(gray, w, h) } = {}) {
   const small = 1.7 * spacing;
   const label = new Int32Array(w * h).fill(-1);
   const stack = new Int32Array(w * h);
@@ -93,7 +93,7 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
   const pix = [];
   for (let start = 0; start < w * h; start++) {
     if (label[start] !== -1 || gray[start] >= mark) continue;
-    let sp = 0, cores = 0, seen = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+    let sp = 0, cores = 0, seen = 0, dims = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
     pix.length = 0;
     stack[sp++] = start;
     label[start] = 1;
@@ -102,6 +102,7 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
       pix.push(i);
       if (gray[i] < core) cores++;
       if (gray[i] < faint) seen++;
+      if (gray[i] < dim) dims++;
       const x = i % w, y = (i - x) / w;
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
@@ -119,7 +120,7 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
       }
     }
     const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-    let print = cores >= Math.max(3, minCore * pix.length) || (seen >= 3 && cw <= small && ch <= small);
+    let print = cores >= Math.max(3, minCore * pix.length) || (dims >= Math.max(3, 0.1 * pix.length) && cw <= small && ch <= small);
     if (!print && cw >= 0.6 * small && cw >= 3 * ch && seen >= 0.15 * cw) {
       const band = Math.round(0.3 * small + 0.02 * cw), rows = new Uint32Array(ch + 1); // ink in the rows above each row
       for (const i of pix) rows[((i / w) | 0) - y0 + 1]++;
