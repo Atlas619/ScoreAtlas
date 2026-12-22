@@ -43,7 +43,8 @@ This file holds the rules and the current state. Everything else is one step awa
   reflect that. Iterate through this continuously until I tell you otherwise." The hourly auto-continue task carries it.
 - **A new tester session comes first** once the current step is at a checkpoint.
 - **Saving** ("lose as little as possible, keep as much context as possible, and keep the work fast and good"): lab notes
-  and new tools go to Drive about hourly and after every important result or decision; tested code goes to a work branch
+  and new tools go to the owner's private GitHub repository about hourly and after every important result or decision (to Drive until it exists), and
+  a copy to Drive once a day, with the daily maintenance check (owner, 2026-12-22); tested code goes to a work branch
   as soon as it passes; lasting decisions go into this file; results and what didn't work go into the lab notes and
   `docs/history.md`. Anything that can't be made again goes to Drive (at most 7.5 MB a file; the owner's readings and the
   public ones in separate bundles; say so if a single file is too big to split). Big outputs go to files, not the chat.
@@ -72,37 +73,39 @@ lean toward the reading they were made from, so compare readings with a neutral 
 exposition and recapitulation) need twin-strict or twin-lenient keys.
 
 **Test material:** 36 public pieces (ASAP/MAESTRO: true scores, other pianists' recordings; pages engraved by the lab with
-LilyPond and made to look scanned; `ab/printcheck.py` and a look at the page say whether a print is right), in practice with restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto,
+MuseScore 3 since 2026-12-22, the LilyPond ones were faulty, and made to look scanned; `ab/printcheck.py` and a look at the page say whether a print is right), in practice with restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto,
 Encourage One Another, Prince of Peace). All in the lab bundles on Drive.
 
 ## Where things stand (2026-12-22; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v57**, everything on `main`. **Reader: version 13, patches 16.**
+- **Web app: cache v58**, everything on `main`. **Reader: version 13, patches 16.**
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
-  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing.
-- **Waiting for the owner's yes:** badly read bars learned from playing (branch `claude/bar-learn`).
+  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing.
+- **Waiting for the owner's yes:** nothing right now. Next to be asked, once tested: reader 14 (`claude/reader-print`) and the page-end fix (`claude/page-end`).
 - **To check on the next tester session:** clefs corrected; second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
 ### Following roadmap (rebuilt 2026-12-22 after the second diagnostic; the owner asked for this cycle)
 
 Measured on 36 public pieces in practice with page flips, clefs and learned bars on, right/wrong bar, right page: from the
-scan 84.2/7.9/97.2, from a perfect score 88.7/6.2/99.0. Of the 15.8 points still missing, 5.5 are the first 2 seconds after
-a restart (its limit: the notes have to be heard first), 3.5 are 2 to 8 s after it, 6.8 later (unsure 3.0, a few bars off
-1.6, far off 1.6, a copy 0.4). The reading costs about 4.5. Details at the top of `docs/history.md`.
+scan 84.1/8.0/97.2, from a perfect score 90.5/4.6/99.3 (corrected 2026-12-22: it had run at the scan's tempo). Of the 15.9 points
+missing, 5.5 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.5 are 2 to 8 s after it, 6.9
+later. The reading costs 6.3. Details at the top of `docs/history.md`. (Measured on the old, partly faulty LilyPond pages: to be measured again on the MuseScore ones.)
 
-1. **Bars read 50-90% right:** the biggest part of what the reading costs, spread over many pieces.
-2. **Bars missing from the reading:** 43% of the moments there are lost, about 1 point.
-3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 3.5 points.
-4. **Better test pages:** two of the 38 were engraved wrong by the lab and are left out (`BAD` in the lab tools); add the 12
-   that never came out, and real scans.
+1. **Bars read 50-90% right:** 3.1 points, more than half of what the reading costs after the first 2 s. Right notes and right times are
+   needed together (times alone give 0.3, notes alone 1.9, both 4.4). Being tested: **reader 14** (branch `claude/reader-print`): the page
+   cleaning keeps thin print, octave lines and clef changes read right.
+2. ~~Bars missing from the reading~~: a fault of the lab's pages, not the reader's (9 of 5655 bars on good pages). Instead: the **page-end fix**
+   (branch `claude/page-end`), tested, waits for the usual tests and the owner's yes.
+3. **Steady playing (8 s and more) that goes unsure or a few bars off even with a perfect score:** 2.0 points, in 63 short stretches; no big lever found.
+4. **Better test pages:** done with MuseScore for all 50 pieces; the base numbers and the diagnostic are to be made again on them. Then real scans.
 
-The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars wait for the
-owner's yes. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
+The first roadmap (2026-12-21) is done: restarts, clefs, copies and a couple of bars off closed; learned bars are live
+since 2026-12-22. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
 ### Tried and dropped (numbers in `docs/history.md`; don't test again without a new reason)
 
@@ -111,9 +114,10 @@ owner's yes. When this one is done: a new diagnostic and a new roadmap. Last of 
   search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density.
 - **Sound:** a trained comparison model, learned reference sound, sampled piano, sound translation, calibration, bass and
   treble apart, rhythm (onset density), low-trust bars counting less.
-- **Reading:** Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
+- **Reading:** notes placed by where they are printed in the bar (2026-12-22), Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
   lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined.
-- **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note.
+- **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
+  right put right too (2026-12-22).
 - **Claude Code plug-ins** (tested 2026-12-22): Graphify (a plain search finds more, 49 times faster), OmniRoute (not a plug-in:
   sends our code and conversations through other companies' AI). In use: Ponytail 5.4.0 (`.claude/settings.json`), the smallest change
   that does the job: a small test on three past bugs of ours, all three right (without it one was wrong all three times), 40-70% less code.

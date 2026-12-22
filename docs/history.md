@@ -8,8 +8,8 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
-- **Bars the reader got badly wrong, learned from the pianist's playing (2026-12-22; branch `claude/bar-learn`, waiting for the
-  owner's yes):** roadmap item 3. Where a bar was read under half right, a far wrong place shows in 24% of moments after 4 s, against 3%
+- **Bars the reader got badly wrong, learned from the pianist's playing (live since 2026-12-22, web app cache v58, with the owner's
+  yes):** roadmap item 3. Where a bar was read under half right, a far wrong place shows in 24% of moments after 4 s, against 3%
   where it was read well. `engine/learnbars.js`: after each session with Listen for notes, the bars heard as written are anchors
   (placed by their own notes: the follower's clock is up to a bar late), and what was played between two of them, in about the usual
   time, belongs to the bars between, in played order; after 3+ times through, a bar whose written notes are rarely heard there takes
@@ -31,6 +31,36 @@ see the correction under the following roadmap.
   read as one or two notes counted as heard when passed for a moment, or was skipped because the bar before had the note; a right bar kept a different bar misread the same
   way from being learned; and what waited for the look back was put in although Forget was tapped or page starts were typed meanwhile, or came back at the next note
   check. The owner's sessions learn exactly the same bars with these; two public pieces learn four more (`ab/q-bar3.sh`). Tests: `tests/learnbars-unit.js`, `tests/learnbars.cjs`. sw.js cache v58.
+  **Corrected the same day, before it went live (the owner was told):** the answer keys of the owner's sessions were wrong in places (next entry). With fair keys the learned bars change nothing
+  there: right/wrong bar and right page 78.58/10.22/87.29 -> 78.55/10.39/87.24, not 80.9/8.6/89.3 -> 81.8/8.3/89.8. The gain on the public pieces stands.
+- **Three mistakes of the lab's in how the owner's sessions and the test pages were judged (2026-12-22; nothing in the app):**
+  (1) *Answer keys:* in the Schumann, whose bars 3-39 come back as 258-294, some passages had been put in the wrong copy (session 9, 11:42 to 12:10; session 5, 10:52 to 11:22), and right playing
+  was counted wrong. The new keys (`nadd2/keys7`) take the side from the notes that differ between the copies (bar 40 F natural, bar 295 F sharp).
+  (2) *Page turns:* the replays repeated turns the pianist had made only to answer a mistake of the app of that day (8 of 78). Those are left out now; in session 8 they had cost about four minutes counted wrong.
+  (3) *Pages:* MuseScore printed the pedal signs over notes and beams in 15 of the 50 pieces; engraved again (`ab/murender5.py`, `ab/mu5`).
+  The five sessions with fair keys and turns, no learned clefs or bars: today's reader 77.0/8.3/88.9.
+- **Faulty test pages replaced, "missing bars" withdrawn, and what the reader really does wrong (2026-12-22; nothing in the app yet):** *The mistake:* the lab's LilyPond pages were
+  wrong in more places than the two pieces left out: lines ran off the paper (Schumann's Toccata, Chopin's Etude 10/8, Beethoven 17-2, 8-1, 3-1), octave signs and triplet numbers were left out. MuseScore 3 now
+  engraves all 50 pieces (12 of them for the first time; `ab/murender.py`, `ab/mu3`). On those pages **9 of 5655 bars are missing, not 181**: "bars missing from the reading" (roadmap item 2, 0.9 points) was the
+  lab's fault, not the reader's, and is off the roadmap. Every figure from the LilyPond pages that rests on the reading is to be measured again.
+  *What the reader does wrong on good pages* (36 pieces: notes right 89.8%, right and at their time 73.8%, bars 90% and more right 73.7%):
+  (1) our own page cleaning takes thin print for pencil: the dashes of octave lines, triplet numbers, ledger lines, slurs; without its dashes an 8va shifts nothing and the notes come out an octave low (a third of the notes E6-B6, 59% from C7 up);
+  (2) octave lines go to the wrong staff, or lose to the word "8" the text step reads (38 "8vb" read, one of them real);
+  (3) clef changes: 87 of 440 missed, 42 false. Fixes for all three are on `claude/reader-print` (reader 14), being tested.
+  *The page-end fix* (`claude/page-end`): started in a page's last bars and played on over the turn, a check could take the follower back to a look-alike on the first page. 38 pieces with flips, three tempo seeds: right +0.20 (could be luck),
+  wrong -0.03, page +0.34 (95%: 0.04 to 0.70); perfect score right +0.21, wrong -0.20, page +0.20 (could be luck; one piece up, none down); the owner's five sessions identical (81.5/8.5/89.4).
+  *Dropped:* bars read mostly right put right from playing too ("retouching"): in the simulation notes and times right 51 -> 72% (bars 50-75% right), but following on 15 public pieces +0.21/+0.07/+0.12 (luck), two variants +0.18 and -0.67;
+  the owner's sessions 81.5/8.5/89.4 -> 82.3/8.9/89.6, one session up 4.1, one down 4.4. The learned bars that wait for the owner's yes are not this: they stay as tested.
+  *Steady playing with a perfect score* (2.0 points): 63 short stretches, a third of them twins, the rest 1 to 3 s long: no big lever. Tempo marks aren't the perfect score's lead (without them 90.5/4.8/99.0).
+- **Notes placed by where they are printed: dropped; and a mistake in the perfect-score runs (2026-12-22; nothing in the app):** *The mistake:* every "perfect score" run so far used the
+  tempo learned from the *scan*, whose bars often have other lengths: more than 10% off in 28 of 50 recordings, up to three times too fast. At the tempo learned for itself the perfect score gives (36 pieces, right/wrong
+  bar, right page) 90.5/4.6/99.3 with page flips (not 88.7/6.2/99.0) and 84.9/9.6/90.3 without. So **the reading costs 6.3 points with flips and about 5.5 without** (not 4 to 4.5), and steady playing (8 s and more) with a
+  perfect score loses 2.0 points (not 3.5). The scan's own figures were right.
+  Where the reading's points go after the first 2 s (`nadd2/netloss.mjs`, 6.0 net): bars read 75-90% right 2.2, 90% and more 1.6, a bar missing 0.9, 50-75% 0.9, under half 0.4.
+  *The idea:* 30% of the public bars (65% of the owner's Henle) come out of the reader longer than the time signature allows and are squeezed in proportion; only 55% of their notes are then at their moment, 77% when placed
+  by where they are printed (MusicXML default-x). Following hardly noticed: with flips 84.1/8.0/97.2 -> 84.6/7.7/96.8 (could be luck), without 79.4/12.3/88.3 -> 78.8/13.5/87.3 (wrong bars and page worse); the owner's five sessions
+  81.5/8.5/89.4 -> 82.4/8.2/89.8. The best possible case settled it, with flips: every note read at its true time 84.4/8.4/96.5, every bar its true length 84.1/8.2/97.2, the true notes at the times read 86.0/7.8/97.8, true notes and times 88.5/6.1/98.4.
+  Times alone are worth 0.3 points; they pay only together with the right notes. (`nadd2/xp2`, `ab/q-ceil*.sh`, `nadd2/pairup.mjs`.)
 - **The process, reviewed (2026-12-22; nothing in the app):** the owner: "Make sure that you think of and do absolutely everything to maximize
   efficiency and quality of work". `CLAUDE.md` 103,000 -> 6,000 tokens (it was read at every step); every test with one command
   (`tests/all.mjs`); the release points that went wrong before checked by `tests/release-unit.js`; lab runs about 2.5 times faster with
@@ -42,11 +72,11 @@ see the correction under the following roadmap.
   clefs and learned bars on (`ab/q-diag2.sh`, `nadd2/diag3.mjs`). Nearly half of the far-off places after 4 s (187 of 400) came from two of the 38 pieces, Chopin's
   Polonaise op. 53 and Beethoven's Sonata 22, first movement. The *pages* are wrong there, not the reader: the lab's engraving (musicxml2ly and LilyPond) had scrambled the notes and keys and
   run the music off the paper. The rule to leave such pieces out was written down on 2026-12-13 and not kept for these two. Without them, the figures of
-  2026-12-21 (practice, no flips, right bar) are: perfect score and notes 83.1 (was 81.7), scan and perfect notes 79.2 (75.6), scan and sound 70.0 (66.8), so **the
-  reading costs about 4 points, not 6 to 7**. The clef and learned-bars results didn't use either piece. The other 36 were compared with their true scores: 31 match nearly note for
+  2026-12-21 (practice, no flips, right bar) are: perfect score and notes 83.1 (was 81.7), scan and perfect notes 79.2 (75.6), scan and sound 70.0 (66.8), so the
+  reading costs about 4 points, not 6 to 7 (*corrected above: about 5.5 without flips, 6.3 with*). The clef and learned-bars results didn't use either piece. The other 36 were compared with their true scores: 31 match nearly note for
   note when played back; seven differ in timing between the hands, among them the two broken ones; the other five read well against the true score or look right.
-  With page flips (36 pieces, right/wrong bar, right page): scan 84.2/7.9/97.2, perfect score 88.7/6.2/99.0; without flips 79.5/12.3/88.4.
-  What is missing with flips, in points: first 2 s after a restart 5.5, 2-4 s 1.6, 4-8 s 2.0, later 6.8 (unsure 3.0, 2-4 bars off 1.6, far 1.6, a copy 0.4; with a perfect score 3.5). Later unsure moments: the hidden
+  With page flips (36 pieces, right/wrong bar, right page): scan 84.2/7.9/97.2, perfect score 88.7/6.2/99.0 (*corrected above: 90.5/4.6/99.3*); without flips 79.5/12.3/88.4.
+  What is missing with flips, in points: first 2 s after a restart 5.5, 2-4 s 1.6, 4-8 s 2.0, later 6.8 (unsure 3.0, 2-4 bars off 1.6, far 1.6, a copy 0.4; with a perfect score 3.5, *corrected above: 2.0*). Later unsure moments: the hidden
   guess is right in 149 of 313, so showing it would add more wrong bars than right ones.
   Moments right with the perfect score and wrong with the scan (`nadd2/readloss.mjs`): 15% where the bars were read 75-90% right, 23% at 50-75%, 43% under half,
   43% where a bar is missing, 4% where they were read well (about the noise).
