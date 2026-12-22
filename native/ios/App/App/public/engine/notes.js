@@ -96,12 +96,3 @@ export function writtenNotes(notes, times, cfg = NOTE_SETTINGS, ringOf = null) {
   }
   return { chroma, onset };
 }
-
-// A lesson in which every section's note-name frames (nchroma/nonset) take the place of the sound's, for following by
-// notes; null when a section has none (taught before notes were heard), then the piece is followed by sound.
-export function noteView(lesson) {
-  if (!lesson) return null;
-  const sections = lesson.version >= 2 ? lesson.sections : [lesson];
-  if (!sections.length || sections.some((s) => !s.nchroma || !s.nonset)) return null;
-  return { version: 2, sections: sections.map((s) => ({ ...s, chroma: s.nchroma, onset: s.nonset })) };
-}

@@ -95,21 +95,6 @@ export async function hearNotes(samples, rate, { onProgress = () => {}, stop = (
   return { notes: notes.sort((x, y) => x.t - y.t), soft: soft.sort((x, y) => x.t - y.t) };
 }
 
-
-// The model's own output for a recording (was used by the piano calibration tried in 0.8): how strongly each of
-// the 88 keys sounds, about 86 times a second. Returns { frames: [Float32Array(88)], rate } from the start of `samples`.
-export async function hearFrames(samples, rate) {
-  const { bp } = await loadModel();
-  const SR = 22050, audio = resample(samples, rate, SR), frames = [];
-  for (let start = 0; start < audio.length; start += 30 * SR) {
-    const piece = audio.subarray(start, Math.min(audio.length, start + 30 * SR));
-    const got = [];
-    await bp.evaluateModel(piece, (f) => { for (const r of f) got.push(Float32Array.from(r)); }, () => {});
-    frames.push(...got.slice(0, Math.round((piece.length / SR) * (SR / 256))));
-  }
-  return { frames, rate: SR / 256 };
-}
-
 // One short window of sound (following by notes, 1.2): `samples` at 22,050 a second (a fixed length, so the graphics
 // chip builds its programs once). Returns the notes heard, [{ t (seconds from the window's start), midi, dur, amp }].
 let windowLength = null; // a padded length that works on the graphics chip

@@ -59,12 +59,11 @@ Moved out of `CLAUDE.md` word for word on 2026-12-22 (the short table is there).
   - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3), and tried at other
     tempos when a session teaches none (`tryTempos`, run by `tempoworker.js`; see 1.2.5; tries that agree, 1.2.5.1).
   - `testsession.js`: `SessionTape`, what a tester build records while following (tester sessions, 2026-12-16).
-  - `onebelief.js`, `oneshow.js`, `oneshadow.js`: the one follower (lab, stage 1-2) and its shadow in tester sessions (2026-12-20).
   - `partnerwatch.js`: `PartnerWatch`, hearing a partner (Practice → Playing → Automatic, 2026-12-19).
   - `reread.js`: pieces read again with today's reader (App Store 1.1): `REREAD` limits, `rereadReason`, `clearlyWorse`,
     `readingSize`, `mapParts`, `sameBars`, the daily budget (`withinBudget`, `spend`), `due`.
   - `clefs.js`, `learnbars.js`: the reading put right from the notes played (missed clefs, badly read bars; 2026-12-22).
-  - `hindsight.js`: Learn from my playing since 1.1 (takes by hindsight, `keepTakes`); `learn.js`: the 0.7 version (no longer called). `translate.js` (off), `autocorrect.js`, `notes.js` (tests only): see 0.8.
+  - `hindsight.js`: Learn from my playing since 1.1 (takes by hindsight, `keepTakes`). `autocorrect.js`, `notes.js` (tests only): see 0.8.
   - `notecheck.js`: wrong-note detection. `expectedNotes(bars, measures)` times the written notes from the bar entry
     times; `checkNotes(expected, heard)`: written and heard chords lined up by dynamic programming (`alignTimes`, so
     rubato inside a bar doesn't count as missing), then a written note is fine if heard at its pitch within 0.15 s (or

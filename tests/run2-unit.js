@@ -1,20 +1,8 @@
-// The sound translation (engine/translate.js) and the strict auto-correct rules (engine/autocorrect.js) on made-up data.
+// The strict auto-correct rules (engine/autocorrect.js) on made-up data.
 //   node tests/run2-unit.js
-import { addPairs, translationFrom, applyTranslation } from "../engine/translate.js";
 import { addEvidence, corrections, applyCorrections } from "../engine/autocorrect.js";
 const results = [];
 const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  (" + extra + ")" : ""}`);
-
-// translation: each note heard as itself plus 40% of its fifth
-const pairs = [];
-for (let i = 0; i < 1200; i++) { const r = new Float32Array(12); r[i % 12] = 1; const l = new Float32Array(12); l[i % 12] = 0.9; l[(i + 7) % 12] = 0.4; pairs.push({ ref: r, live: l }); }
-const half = addPairs(null, pairs.slice(0, 600));
-check("too little to go on: no table", translationFrom(addPairs(null, pairs.slice(0, 100))) === null);
-const T = translationFrom(addPairs(half, pairs.slice(600), 1));
-check("learns that a note also sounds as its fifth", T[7 * 12 + 0] > 0.15 && T[0] > 0.7, `${T[0].toFixed(2)}, fifth ${T[7 * 12].toFixed(2)}`);
-const c = new Float32Array(12); c[0] = 1;
-const out = applyTranslation(c, T);
-check("applied: C now has some G, and stays unit length", out[7] > 0.1 && Math.abs(out.reduce((a, x) => a + x * x, 0) - 1) < 1e-4);
 
 // auto-correct
 const note = (status, instead = null, t = 0) => ({ notes: [{ measure: 4, beat: 1, midi: 64, status, instead, t }] });

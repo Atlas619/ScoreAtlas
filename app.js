@@ -28,7 +28,6 @@ import { MeasureMarker } from "./engine/marker.js";
 import { PracticeLog, busiestPassages } from "./engine/practice.js";
 import { Recorder } from "./engine/recorder.js";
 import { hindsightTakes, keepTakes } from "./engine/hindsight.js";
-import { addPairs, translationFrom, applyTranslation } from "./engine/translate.js";
 import { addEvidence, corrections, applyCorrections } from "./engine/autocorrect.js";
 import { clefUnits, addClefEvidence, clefFixes, applyClefs, HeardNotes, barSpans, readingTag } from "./engine/clefs.js";
 import { addBarEvidence, barFixes, applyBars, sameBarNotes } from "./engine/learnbars.js";
@@ -37,7 +36,6 @@ import { Pager } from "./pager.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
 import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
-import { OneShadow } from "./engine/oneshadow.js";
 import { Tester } from "./tester.js";
 import { PartnerWatch, partnerRests } from "./engine/partnerwatch.js";
 
@@ -773,10 +771,6 @@ async function startFollow() {
   // it isn't ready yet, it joins once it is)
   const partnerChoose = hands === "both" && partnerCan() ? partnerChoice() : null;
   const withPartner = partnerChoose === "partner";
-  // the sheet music as heard through this piano, microphone and room (the sound translation learned from earlier
-  // sessions, engine/translate.js); the untranslated reference is kept to learn more from this session
-  followRef = flattenLesson(lesson);
-  lesson = translated(lesson);
   mode = "follow";
   // Pick up where you left off: the bar the follower was at when the last session stopped, when this is still the page
   // it was on (or the one before or after): copies of the same music elsewhere then lose to that place
@@ -811,7 +805,7 @@ async function startFollow() {
   const addPartner = (pl) => {
     if (!pl || session !== followSession || mode !== "follow" || partnerF) return;
     const ps = sectionsOf(pl)[0], sc = scoreSectionOf();
-    partnerF = new Follower(translated(pl), { page: state.page, settings: followSettings(), resume: last ? resumeFrame(pl, last.played) : -1, onTurn: followOn(() => partnerF) });
+    partnerF = new Follower(pl, { page: state.page, settings: followSettings(), resume: last ? resumeFrame(pl, last.played) : -1, onTurn: followOn(() => partnerF) });
     if (noteFollow) partnerF.useNoteSettings(noteFollow);
     let rests = null;
     try { rests = partnerRests(scoreOf(sc, true), (sc.options && sc.options.parts) || []); } catch {}
@@ -838,7 +832,6 @@ async function startFollow() {
   sessionPartner = withPartner;
   sessionPage = state.page;
   startRecording();
-  startShadow(aloneF);
   startNoteListening();
   updateButtons();
   updateModebar();
@@ -855,30 +848,6 @@ async function startFollow() {
 // are made again with the standard sound when opened (relayout).
 try { localStorage.removeItem("pt-calibration"); localStorage.removeItem("pt-calibrate-test"); } catch {}
 
-// Sound translation (engine/translate.js): kept per device in localStorage `pt-translate` (sums over the moments where
-// following from sheet music was sure); applied to sheet-music sections when Follow starts (with Learn from my playing on)
-let followRef = null;
-function loadTranslation() { try { return JSON.parse(localStorage.getItem("pt-translate") || "null"); } catch { return null; } }
-// (off since 0.8.0.1: swapping the memo's halves, learning on one and testing on the other, it went 61.5% → 58.5% one
-// way after +3 the other: no reliable gain)
-const TRANSLATE_ON = false;
-function translated(lesson) {
-  if (!TRANSLATE_ON || !settings.learn || !lesson) return lesson;
-  const T = translationFrom(loadTranslation());
-  if (!T) return lesson;
-  return { version: 2, sections: sectionsOf(lesson).map((s) => (s.fromScore ? { ...s, chroma: applyTranslation(s.chroma, T) } : s)) };
-}
-function learnTranslationFrom(log) {
-  if (!TRANSLATE_ON || !settings.learn || !log || !followRef) return;
-  const pairs = [];
-  for (let i = 0; i < log.n; i++) {
-    const j = log.pos[i];
-    if (j < 0 || !log.sound[i] || log.flag[i] || !followRef.fromScore[j] || !followRef.sound[j]) continue;
-    pairs.push({ ref: followRef.chroma.subarray(j * 12, j * 12 + 12), live: log.chroma.subarray(i * 12, i * 12 + 12) });
-  }
-  if (pairs.length < 100) return;
-  try { localStorage.setItem("pt-translate", JSON.stringify(addPairs(loadTranslation(), pairs))); } catch {}
-}
 function resumeFrame(lesson, p) {
   const L = flattenLesson(lesson);
   for (let j = 0; j < L.length; j++) if (L.played[j] === p) return j;
@@ -1516,7 +1485,6 @@ function finishPractice() {
   const heard = sessionNotes ? sessionNotes.notes : [];
   learnTempo(practice, sec, key).catch((err) => console.warn("learning the tempo failed", err));
   learnClefs(practice, heard, sec, key).catch((err) => console.warn("learning the clefs failed", err));
-  learnTranslationFrom(practice);
   // On a device that hears notes fast (several times real time), the notes are checked by themselves after a session
   // of at least a minute: the evidence for correcting misread notes (correctFromPlaying) builds up without asking
   let speed = 0;
@@ -2270,26 +2238,7 @@ function tapeSample(t) {
     tape.event(t, "move", { why: mv.why || "?", fromBar: bar(mv.from), toBar: bar(mv.to), fromPage: follower.pageAt[mv.from] || 0, toPage: follower.pageAt[mv.to] || 0 });
   }
   const other = shown.find((e) => e.page !== state.page);
-  let one = null;
-  if (shadow) { try { one = shadow.current(t); } catch (e) { shadowOff(e); } }
-  tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure, pos: j, played: f && f.played ? f.played[j] : -1, one });
-}
-// The one follower in shadow (tester sessions only, 2026-12-20): it listens beside the pianist's own follower and the tape
-// notes what it would show (onePage, oneBar), so tester sessions compare it with what the app showed. It turns nothing.
-let shadow = null;
-function startShadow(F) {
-  shadow = null;
-  if (!tape || !F || !F.belief || !F.lesson || !F.lesson.measure) return;
-  const t0 = performance.now();
-  try {
-    shadow = new OneShadow(F, state.page);
-    tape.event(lastFrameTime, "shadow", { on: true, ms: Math.round(performance.now() - t0) });
-  } catch (e) { shadowOff(e); }
-}
-function shadowOff(e) {
-  shadow = null;
-  console.log("one follower in shadow:", e);
-  if (tape) tape.event(lastFrameTime, "shadow", { on: false, err: String((e && (e.message || e.name)) || e).slice(0, 200) });
+  tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure, pos: j, played: f && f.played ? f.played[j] : -1 });
 }
 function tapeTick() {
   if (!tape || mode !== "follow" || !follower) return;
@@ -2343,7 +2292,6 @@ async function snapStand() {
 // After Stop: the session with its sound, kept on the iPad and sent when the app is idle
 function keepTape() {
   clearInterval(tapeTimer);
-  shadow = null;
   const t = tape;
   tape = null;
   if (!t || !recorder || !tester) return;

@@ -40,7 +40,6 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
   - `node tests/run2-unit.js` and `node tests/autocorrect-eval.js` (needs the performances' *.bp.json): translation and
     strict corrections (see 0.8).
     `NOTES=1 node tests/engine-eval.js …` (and practice/sections): following by notes (needs *.bpraw.json).
-  - `node tests/learn-eval.js`: the 0.7 Learn from my playing on the A A B A performances (needs score-eval's files).
   - `node tests/hindsight-eval.js`: Learn from my playing since 1.1 (takes by hindsight from three A A B A sessions, bars
     checked against the performances; other performances followed with the takes: turns on time, no stray turns).
   - `NODE_PATH="$(npm root -g)" node tests/learn-takes.cjs`: the same in the browser with the Warm-ups recording (takes
@@ -114,8 +113,6 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     again, the clock going on, back by itself.
   - `NODE_PATH="$(npm root -g)" node tests/pages-locked.cjs`: Edit pages with a PDF locked against changes (note shown,
     Save off; Make an editable copy, then Save; its pages added to another piece as pictures) and an unlocked one.
-  - `node tests/oneshadow-unit.js`: the one follower in shadow (tester sessions): the follower unchanged beside it, its page
-    and bar, errors switching it off, flips, far copies, the tape's columns.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
   - `node tests/clefs-unit.js` and `NODE_PATH="$(npm root -g)" node tests/clefs.cjs`: clefs put right from playing.
   - `node tests/learnbars-unit.js` and `NODE_PATH="$(npm root -g)" node tests/learnbars.cjs`: badly read bars learned from playing.
