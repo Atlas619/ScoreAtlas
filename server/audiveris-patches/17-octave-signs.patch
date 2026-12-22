@@ -1,0 +1,321 @@
+ScoreAtlas fix for Audiveris 5.9.0: octave lines (8va, 8vb). A sign with a real line after it (thin, alone, no letters)
+wins over the word "8" the text step reads there; three octaves are never taken, and two only with a long line
+("cresc." was read as one); a sign between two staves goes to the one its hook points to, else to the staff below (8va:
+316 of 323 lines in our true scores), where 5.9.0 took the nearest staff; every note standing under the line is shifted,
+where the later voices of the bar where it stops, and whole lines that lost a link, came out an octave off.
+
+diff --git a/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java b/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java
+index a78cba0b8..addad66aa 100644
+--- a/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java
+@@ -766,21 +766,19 @@ public class PartwiseBuilder
+     private int getOctaveShift (AbstractNoteInter note)
+     {
+         final Staff staff = note.getStaff();
+-        final Point center = note.getChord().getCenter();
++        final int x = note.getChord().getCenter().x;
++        final int left = current.system.getSheet().getScale().getInterline(); // As in OctaveShiftInter.searchLinks
+ 
+-        for (OctaveShiftInter os : octaveShiftNumbers.keySet()) {
+-            if (os.getStaff() == staff) {
+-                final AbstractChordInter first = os.getChord(LEFT);
+-                if (first == null) {
+-                    continue;
+-                }
++        // By where the note stands under the line, for all signs of the system. Not by the signs started and not yet
++        // stopped: voices are exported one after the other, so the later voices of the measure where a line stops came
++        // out unshifted, and so did a whole line that had lost its link to its first or last chord.
++        for (Inter inter : current.system.getSig().inters(OctaveShiftInter.class)) {
++            final OctaveShiftInter os = (OctaveShiftInter) inter;
+ 
+-                final AbstractChordInter last = os.getChord(RIGHT);
+-                if (last == null) {
+-                    continue;
+-                }
++            if (os.getStaff() == staff && os.getKind() != null) {
++                final Line2D line = os.getLine();
+ 
+-                if (center.x >= first.getCenter().x && center.x <= last.getCenter().x) {
++                if (x >= line.getX1() - left && x <= line.getX2()) {
+                     return os.getShift();
+                 }
+             }
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/SheetReduction.java b/app/src/main/java/org/audiveris/omr/sheet/SheetReduction.java
+index f25e6b9cc..15e092977 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/SheetReduction.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/SheetReduction.java
+@@ -25,6 +25,7 @@ import org.audiveris.omr.glyph.Glyph;
+ import org.audiveris.omr.sheet.rhythm.RhythmsStep;
+ import org.audiveris.omr.sig.inter.Inter;
+ import org.audiveris.omr.sig.inter.InterEnsemble;
++import org.audiveris.omr.sig.inter.OctaveShiftInter;
+ import org.audiveris.omr.sig.inter.Inters;
+ import static org.audiveris.omr.util.VerticalSide.BOTTOM;
+ 
+@@ -142,8 +143,10 @@ public class SheetReduction
+ 
+                     if ((g1 != null) && (g1 == g2)) {
+                         final double d2 = Math.abs(staff2.distanceTo(inter2.getCenter()));
++                        final boolean first = (inter1 instanceof OctaveShiftInter os) ? !os
++                                .isForStaffBelow(staff1, staff2) : d1 <= d2;
+ 
+-                        if (d1 <= d2) {
++                        if (first) {
+                             remove(inter2);
+                         } else {
+                             remove(inter1);
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
+index 2770f3d8c..2c89abc68 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
+@@ -170,6 +170,9 @@ public class OctaveShiftInter
+     /** Height of number value symbol. */
+     private double valueHeight;
+ 
++    /** Where the hook printed at the end of the line points: 1 down (8va), -1 up (8vb), 0 none seen. */
++    private int hookDir;
++
+     //~ Constructors -------------------------------------------------------------------------------
+ 
+     /**
+@@ -776,11 +779,13 @@ public class OctaveShiftInter
+         }
+ 
+         final List<AbstractChordInter> staffChords = staff.getChords();
++        // The first chord may stand a little left of the middle of the sign
++        final int left = system.getSheet().getScale().getInterline();
+         for (Iterator<AbstractChordInter> it = staffChords.iterator(); it.hasNext();) {
+             final AbstractChordInter chord = it.next();
+             final Point center = chord.getCenter();
+ 
+-            if (center.x < line.getX1() || center.x > line.getX2()) {
++            if (center.x < line.getX1() - left || center.x > line.getX2()) {
+                 it.remove();
+             }
+         }
+@@ -889,16 +894,38 @@ public class OctaveShiftInter
+                                 double grade,
+                                 Staff closestStaff)
+     {
+-        // TODO: Search a more suitable staff than just the vertically closest one
+-        final Staff staff = closestStaff;
+-        //
+         // Item cannot be located within staff height
+         final Point center = glyph.getCenter();
+ 
+-        if (staff.distanceTo(center) <= 0) {
++        if (closestStaff.distanceTo(center) <= 0) {
+             return null;
+         }
+ 
++        final Point end = findLineEnd(glyph, closestStaff);
++        final boolean lined = (end != null) && isLoneLine(
++                glyph,
++                end,
++                closestStaff,
++                (shape == Shape.OTTAVA) ? 1 : 3);
++
++        // Three octaves are not used, and two are so rare that they need a clear line: "cresc." looks like a 22
++        if ((shape == Shape.VENTIDUESIMA) || (!lined && (shape == Shape.QUINDICESIMA))) {
++            return null;
++        }
++
++        final int hookDir = lined ? hookDirection(end, closestStaff) : 0;
++
++        // Between two staves of the system: which one the sign is for
++        final List<Staff> staves = closestStaff.getSystem().getStaves();
++        final int index = staves.indexOf(closestStaff);
++        final boolean under = closestStaff.getMidLine().yAt(center.getX()) < center.y;
++        final int above = under ? index : index - 1;
++        final Staff staff = (above >= 0 && above + 1 < staves.size()) ? (isForStaffBelow(
++                hookDir,
++                staves.get(above).distanceTo(center),
++                staves.get(above + 1).distanceTo(center)) ? staves.get(above + 1)
++                        : staves.get(above)) : closestStaff;
++
+         //TODO: Can we check for presence of a long dashed line???
+         //
+         final OctaveShiftInter os = new OctaveShiftInter(glyph, shape, null, grade);
+@@ -908,22 +935,153 @@ public class OctaveShiftInter
+ 
+         // ScoreAtlas: follow the dashed (or dotted) line drawn after the value, so the shift covers every chord
+         // under it instead of a fixed short length.
+-        try {
+-            final Integer traced = traceDashes(glyph, staff);
++        if (end != null) {
++            endX = Math.max(endX, end.x);
+ 
+-            if (traced != null) {
+-                endX = Math.max(endX, traced);
++            // A sign with its line is no word: the text step often reads the same "8" slightly surer
++            if (lined) {
++                os.setGrade(Math.max(grade, 0.9));
+             }
+-        } catch (Exception ex) {
+-            logger.debug("traceDashes failed for {}", glyph, ex);
+         }
+ 
++        os.hookDir = hookDir;
++
+         os.line = new Line2D.Double(center, new Point(endX, center.y));
+         os.setStaff(staff);
+ 
+         return os;
+     }
+ 
++    //-------------//
++    // findLineEnd //
++    //-------------//
++    private static Point findLineEnd (Glyph glyph,
++                                      Staff staff)
++    {
++        try {
++            return traceDashes(glyph, staff);
++        } catch (Exception ex) {
++            logger.debug("traceDashes failed for {}", glyph, ex);
++            return null;
++        }
++    }
++
++    //---------------//
++    // hookDirection //
++    //---------------//
++    /**
++     * Where the hook at the end of the line points: 1 for down, -1 for up, 0 for no hook.
++     */
++    private static int hookDirection (Point end,
++                                      Staff staff)
++    {
++        final Sheet sheet = staff.getSystem().getSheet();
++        final ByteProcessor buf = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
++        final int il = sheet.getScale().getInterline();
++        final int from = Math.max(2, il / 5);
++        int down = 0, up = 0;
++
++        for (int d = from; d <= il; d++) {
++            for (int dir = -1; dir <= 1; dir += 2) {
++                final int y = end.y + dir * d;
++                boolean ink = false;
++
++                for (int x = end.x - 3; x <= end.x + 2 && !ink; x++) {
++                    ink = x >= 0 && x < buf.getWidth() && y >= 0 && y < buf.getHeight() && buf.get(
++                            x,
++                            y) == 0;
++                }
++
++                if (ink && dir > 0) {
++                    down++;
++                } else if (ink) {
++                    up++;
++                }
++            }
++        }
++
++        final int min = (il - from + 1) / 2;
++
++        return (down >= min && up < down / 2) ? 1 : (up >= min && down < up / 2) ? -1 : 0;
++    }
++
++    //------------//
++    // isLoneLine //
++    //------------//
++    /**
++     * Whether what follows the value (and up to 2.5 interlines of "va") is a line, with nothing just above or below
++     * it: no letters, no slur passing by.
++     *
++     * @param min the least length of ink, in interlines
++     */
++    private static boolean isLoneLine (Glyph glyph,
++                                       Point end,
++                                       Staff staff,
++                                       int min)
++    {
++        final Sheet sheet = staff.getSystem().getSheet();
++        final ByteProcessor buf = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
++        final int il = sheet.getScale().getInterline();
++        final int reach = (int) Math.round(0.6 * il);
++        int lone = 0;
++
++        for (int x = glyph.getLeft() + glyph.getWidth() + 1; x <= end.x; x++) {
++            int first = -1, last = -1; // The ink within reach of the line, in this column
++
++            for (int y = Math.max(0, end.y - reach); y <= Math.min(
++                    buf.getHeight() - 1,
++                    end.y + reach); y++) {
++                if (buf.get(x, y) == 0) {
++                    first = (first < 0) ? y : first;
++                    last = y;
++                }
++            }
++
++            if (first >= 0 && last - first < 0.4 * il && first <= end.y + 1 && last >= end.y - 1) {
++                lone++;
++            }
++        }
++
++        return lone >= Math.max(min * il, 0.4 * (end.x - glyph.getLeft() - glyph.getWidth() - 2.5 * il));
++    }
++
++    //-----------------//
++    // isForStaffBelow //
++    //-----------------//
++    /**
++     * Whether a sign between two staves is an 8va of the staff below, rather than an 8vb of the staff above.
++     * The hook tells. Without one, 8va: scores have 45 of them for each 8vb.
++     *
++     * @param hookDir   where the hook points
++     * @param fromAbove distance to the staff above
++     * @param fromBelow distance to the staff below
++     * @return true for the staff below
++     */
++    private static boolean isForStaffBelow (int hookDir,
++                                            double fromAbove,
++                                            double fromBelow)
++    {
++        return (hookDir != 0) ? hookDir > 0 : fromBelow <= 3 * fromAbove;
++    }
++
++    //-----------------//
++    // isForStaffBelow //
++    //-----------------//
++    /**
++     * Whether this sign, found by two systems in the gutter between them, belongs to the lower one.
++     *
++     * @param above last staff of the upper system
++     * @param below first staff of the lower system
++     * @return true for the lower system
++     */
++    public boolean isForStaffBelow (Staff above,
++                                    Staff below)
++    {
++        final Point center = getGlyph().getCenter();
++
++        return isForStaffBelow(hookDir, above.distanceTo(center), below.distanceTo(center));
++    }
++
+     //-------------//
+     // traceDashes //
+     //-------------//
+@@ -932,10 +1090,10 @@ public class OctaveShiftInter
+      * The line is looked for at the height of the value glyph: the row holding the most thin horizontal ink just
+      * right of the glyph; then followed to the right while gaps between dashes stay short.
+      *
+-     * @return the right end of the line, or null if no line is found
++     * @return the right end of the line, at its height, or null if no line is found
+      */
+-    private static Integer traceDashes (Glyph glyph,
+-                                        Staff staff)
++    private static Point traceDashes (Glyph glyph,
++                                      Staff staff)
+     {
+         final Sheet sheet = staff.getSystem().getSheet();
+         final ByteProcessor buf = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
+@@ -999,7 +1157,7 @@ public class OctaveShiftInter
+             }
+         }
+ 
+-        return (lastInk < 0) ? null : lastInk;
++        return (lastInk < 0) ? null : new Point(lastInk, bestY);
+     }
+ 
+     //---------//

@@ -132,20 +132,23 @@ check("server/layout.js is the same as engine/layout.js", fs.readFileSync(path.j
   check("small staves are drawn larger, big pages smaller, the rest kept", Math.abs(pageScale(7, 1157, 1631) - 20 / 7) < 0.01 && pageScale(16, 2550, 3300) === 1 && Math.abs(pageScale(16, 5479, 7725) - Math.sqrt(19.5e6 / (5479 * 7725))) < 0.001, `${pageScale(7, 1157, 1631)} ${pageScale(16, 2550, 3300)} ${pageScale(16, 5479, 7725)}`);
 }
 {
-  // pencil (gray, never near-black) is taken out; a printed ledger line (gray on a scan too, but short, flat and
-  // straight) stays with the ledger rule; a notehead (black) always stays
+  // pencil (gray, never near-black) is taken out; print too thin to get near-black on a scan stays (a ledger line, a
+  // small printed number, the dashes of an 8va line run together, with its hook), and so does a notehead (black)
   const { removePencil } = await import("../server/clean.mjs");
-  const w = 200, h = 100, page = () => { const g = new Uint8Array(w * h).fill(255);
-    for (let y = 20; y < 26; y++) for (let x = 20; x < 54; x++) g[y * w + x] = 140; // ledger line 34 x 6 px
-    for (let a = 0; a < 6.3; a += 0.01) { const x = Math.round(120 + 25 * Math.cos(a)), y = Math.round(50 + 25 * Math.sin(a)); g[y * w + x] = g[y * w + x + 1] = 150; } // pencil circle
-    for (let y = 70; y < 80; y++) for (let x = 20; x < 34; x++) g[y * w + x] = 10; // notehead
-    return g; };
-  const g = page();
-  removePencil(g, w, h, { ledgers: true });
-  check("pencil is taken out, ledger lines (with the ledger rule) and notes stay", g[22 * w + 30] === 140 && g[50 * w + 145] === 255 && g[75 * w + 25] === 10);
-  const g2 = page();
-  removePencil(g2, w, h);
-  check("by default the ledger line goes with the pencil (as shipped)", g2[22 * w + 30] === 255 && g2[50 * w + 145] === 255 && g2[75 * w + 25] === 10);
+  const w = 400, h = 120, g = new Uint8Array(w * h).fill(255), box = (x0, y0, bw, bh, v) => { for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) g[y * w + x] = v; };
+  box(20, 20, 34, 6, 140); // ledger line
+  box(80, 20, 12, 18, 120); // a small number
+  for (let x = 100; x < 380; x += 10) { box(x, 60, 7, 3, 130); box(x + 7, 60, 3, 3, 215); } // dashes, gray between them
+  box(377, 60, 3, 20, 130); // the hook at the end
+  box(20, 90, 14, 10, 10); // notehead
+  for (let a = 0; a < 6.3; a += 0.01) { const x = Math.round(200 + 25 * Math.cos(a)), y = Math.round(28 + 25 * Math.sin(a)); g[y * w + x] = g[y * w + x + 1] = 120; } // pencil circle
+  for (let x = 250; x < 330; x++) for (let k = 0; k < 3; k++) g[(Math.round(45 - (x - 250) / 3) + k) * w + x] = 120; // slanted pencil stroke
+  box(60, 100, 4, 4, 200); // dust
+  removePencil(g, w, h, { spacing: 20 });
+  const at = (x, y) => g[y * w + x];
+  check("pencil and dust are taken out", at(225, 28) === 255 && at(280, 36) === 255 && at(61, 101) === 255, `${at(225, 28)} ${at(280, 36)} ${at(61, 101)}`);
+  check("thin print stays: ledger line, small number, 8va line with its hook", at(30, 22) === 140 && at(85, 28) === 120 && at(102, 61) === 130 && at(378, 75) === 130, `${at(30, 22)} ${at(85, 28)} ${at(102, 61)} ${at(378, 75)}`);
+  check("notes stay", at(25, 95) === 10);
 }
 
 console.log(results.join("\n"));
