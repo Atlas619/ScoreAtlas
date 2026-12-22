@@ -479,6 +479,14 @@ export class Follower {
     }
     return best;
   }
+  // Started in the last bars of the page shown and played on over its end before being heard there: counted back by
+  // the time played since, the place we follow began on that page, so the next page is where they are
+  playedOver() {
+    const a = this.anchor, now = this.clock || 0;
+    if (!a || a.seen || now >= a.until || this.pageAt[this.position] !== a.page + 1) return false;
+    const start = Math.round(this.position - (now - (a.until - this.frames.anchor)) * this.pace());
+    return start >= 0 && this.pageAt[start] === a.page;
+  }
   // a move to `pick` that leaves the pianist's page: allowed only when strong and well ahead of the best there
   leavesAnchor(pick, row, background) {
     // Before anything has been heard on the page the pianist started from (or turned to), the page next to it is
@@ -1153,6 +1161,7 @@ export class Follower {
     if (!pick) { this.vote = null; return; }
     // Back to the pianist's page: we're following a copy of this music elsewhere while the same music on the page
     // they turned to (or started from) fits about as well
+    if (this.playedOver()) this.anchor = { page: this.pageAt[this.position], until: (this.clock || 0) + F.anchor, seen: true };
     const a = this.anchor;
     const away = a ? Math.abs(this.pageAt[this.position] - a.page) : 0;
     if (a && (this.clock || 0) < a.until && (away > 1 || (away === 1 && !a.seen))) {

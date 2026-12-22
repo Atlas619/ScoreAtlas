@@ -127,6 +127,8 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
   - `NODE_PATH="$(npm root -g)" node tests/mark-hold.cjs`: marking while following holds the page; the pedal still turns;
     after Done, pages turn again.
   - `node tests/devapp-unit.js`: ScoreAtlasDev (Run builds) next to the App Store app (Archive builds stay ScoreAtlas).
+  - `node tests/pageend-unit.js`: started in the last bars of the page shown and played on into the next page, which copies
+    the first: the follower stays there (it went back to the copy after a few right seconds); a copy they can't have reached doesn't count.
   - `node tests/s1-unit.js`: following by notes, from the owner's first tester session: passages in another order count
     as copies, no note move while quiet, a strong note start far from the start page moves its hold (switches).
   - `node tests/testsession-unit.js`, `node tests/testbox-server.mjs` and `NODE_PATH="$(npm root -g)" node tests/tester.cjs`:
