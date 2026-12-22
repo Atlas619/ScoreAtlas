@@ -113,6 +113,34 @@ ok(!barFixes(R, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { stop: 9 }))
   ok(set(got.measures[16]) === set(T.measures[4]) && same[16] === 4 && same[17] === 5, "a written-out repeat misread the same way is put right too, and stays a copy");
   ok(got.measures[20].notes.length === 0, "... but an empty bar says nothing about another empty bar");
 }
+// ---- and by a second look (2026-12-22)
+const J = (f) => f.map((x) => x.measure + 1).join();
+const two = (S, D) => ({ ...S, measures: [...S.measures, ...D.measures.map((m) => ({ ...m, notes: m.notes.map((n) => ({ ...n, measure: S.measures.length + n.measure })) }))] });
+{ // lost in the misread bars the follower jumps to look-alike bars elsewhere, read well: the time through still counts, and only there
+  const far = { measures: T.measures.map((m, i) => ({ ...m, notes: m.notes.map((n) => ({ ...n, midi: i === 4 || i === 6 ? n.midi : n.midi + 3 })) })) };
+  // (bars 17 and 19 are played like bars 5 and 7, bar 18 between them is not)
+  const S = two(R, far), jump = [0, 1, 2, 3].map((k) => { const p = play(1, 10, 100 * k), t = 100 * k; return { notes: p.notes, spans: [...p.spans.filter((s) => s.measure !== 6), { measure: 16, a: t + 6, b: t + 8 }, { measure: 18, a: t + 10, b: t + 12 }].sort((x, y) => x.a - y.a) }; });
+  const f = barFixes(S, learn(jump, S));
+  ok([4, 5].every((i) => f.some((x) => x.measure === i)) && !f.some((x) => x.measure === 17), `a jump to look-alike bars meanwhile: the bars really played are learned, not the ones there (${J(f)})`);
+}
+{ // a full bar read as one note: that note heard in passing isn't the bar heard as written
+  const one = { ...R, measures: R.measures.map((m, i) => (i === 4 ? { ...m, notes: [{ midi: P(4, 0), start: 0, length: 4, measure: 4, part: 0, staff: 1 }] } : m)) };
+  const passing = [0, 1, 2, 3].map((k) => { const p = play(1, 10, 100 * k), t = 100 * k + 6; return { notes: p.notes.filter((n) => !(n.midi === L(4, 0) && Math.abs(n.t - t) < 0.1)), spans: [...p.spans, { measure: 4, a: t, b: t + 0.35 }].sort((x, y) => x.a - y.a) }; });
+  const f = barFixes(one, learn(passing, one));
+  ok(f.some((x) => x.measure === 4), `a full bar read as one note, passed through for a moment: still learned (${J(f)})`);
+}
+{ // a full bar read as one wrong note, which the bar before happens to have
+  const wrong = T.measures[3].notes.map((n) => n.midi).find((p) => !T.measures[4].notes.some((n) => n.midi === p));
+  const one = { ...R, measures: R.measures.map((m, i) => (i === 4 ? { ...m, notes: [{ midi: wrong, start: 0, length: 4, measure: 4, part: 0, staff: 1 }] } : m)) };
+  const f = barFixes(one, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k)), one));
+  ok(wrong && f.some((x) => x.measure === 4), `a full bar read as one wrong note that the bar before has (${wrong}): still learned (${J(f)})`);
+}
+{ // a bar that really is one long note, always heard as written, and a full bar elsewhere misread as the same note
+  const c = (i) => [{ midi: 71, start: 0, length: 4, measure: i, part: 0, staff: 1 }], TT = { measures: T.measures.map((m, i) => (i === 9 ? { ...m, notes: c(9) } : m)) };
+  const RR = { ...R, measures: TT.measures.map((m, i) => (i === 4 ? { ...m, notes: c(4) } : m)) };
+  const f = barFixes(RR, learn([0, 1, 2, 3].map((k) => play(1, 11, 100 * k, { notes: (i) => TT.measures[i].notes, lost: (i) => i === 4 })), RR));
+  ok(J(f) === "5", `another bar read well says nothing about a bar misread as the same (${J(f)})`);
+}
 const more = barFixes(R, addBarEvidence(three, R, play(1, 10, 900, { spb: 0.62 }).spans, play(1, 10, 900, { spb: 0.62 }).notes));
 ok(sameBarNotes(fixes, more) && !sameBarNotes(fixes, more.slice(1)) && !sameBarNotes(fixes, []), "another time through at another tempo: the same bars with the same notes");
 { let ev = {}; for (let k = 0; k < 60; k++) { const p = play(1, 10, 100 * k); ev = addBarEvidence(ev, R, p.spans, p.notes); } ok(JSON.stringify(ev).length < 20000 && ev[4].n === 60 && Object.values(ev[4].h).every((x) => x.length <= 2 + BAR_SETTINGS.keep), `the evidence stays small (${JSON.stringify(ev).length} characters after 60 times)`); }

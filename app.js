@@ -1223,6 +1223,7 @@ applyBtn.addEventListener("click", () => {
   // printed numbers)
   const old = section.options || {}, now = { parts, pageStarts, firstPage, printedCounts: old.printedCounts || null };
   const sameCount = mendsBars(old) === mendsBars(now), learned = sameCount && samePartsAs(section, parts);
+  if (!sameCount) { forgetLesson(`${state.key}|evidence`).catch(() => {}); forgetLesson(`${state.key}|clefs`).catch(() => {}); } // (what they rest on is by bar too)
   addScore(section.scoreFile, section.name, { ...now, fixes: (sameCount && old.fixes) || null, clefs: (learned && old.clefs) || null, bars: (learned && old.bars) || null });
   backToMusic();
 });
@@ -1534,7 +1535,7 @@ const samePartsAs = (sec, parts) => {
 };
 async function learnClefs(log, heard, sec, key) {
   if (!settings.learn || !sec || !sec.scoreFile || !sec.order || sessionHands !== "both" || sessionPartner || heard.length < 50 || !log || !log.lesson || !log.lesson.played) return;
-  const read = scoreAsFollowed(sec, false, true), tag = readingTag(read), units = clefUnits(read);
+  const gen = ownGen, read = scoreAsFollowed(sec, false, true), tag = readingTag(read), units = clefUnits(read);
   const kept = await loadLesson(`${key}|clefs`).catch(() => null);
   const same = kept && kept.tag === tag, spans = barSpans(log.time, log.pos, log.n, log.lesson.played, sec.order);
   const evidence = addClefEvidence(same ? kept.evidence : {}, units, spans, heard);
@@ -1544,13 +1545,14 @@ async function learnClefs(log, heard, sec, key) {
   // keep the reading (scoreAsFollowed leaves these out)
   const right = applyClefs(read, fixes), barEvidence = addBarEvidence(same && kept.bars ? kept.bars : {}, right, spans, heard);
   const bars = barFixes(right, barEvidence, sec.rests);
+  if (gen !== ownGen) return; // (Forget what it learned, meanwhile)
   await saveLesson(`${key}|clefs`, { tag, evidence, bars: barEvidence });
   lastClefs = { key, stretches, bars, heard: heard.length, spans: spans.slice(0, 40) };
   const isSame = (o) => JSON.stringify((o && o.clefs) || []) === JSON.stringify(fixes) && sameBarNotes((o && o.bars) || [], bars);
   if (isSame(sec.options)) return;
   await remakeTurn(async () => {
     const now = state.key === key ? scoreSectionOf() : null;
-    if (!now || now.scoreFile !== sec.scoreFile || !samePartsAs(now, sec.options && sec.options.parts)) return;
+    if (!now || gen !== ownGen || now.scoreFile !== sec.scoreFile || !samePartsAs(now, sec.options && sec.options.parts) || mendsBars(now.options || {}) !== mendsBars(sec.options || {})) return; // (changed or forgotten while it waited)
     const old = (now.options && now.options.clefs) || [];
     if (isSame(now.options)) return;
     const hadBars = new Set(((now.options && now.options.bars) || []).map((b) => b.measure)), newBars = bars.filter((b) => !hadBars.has(b.measure));
@@ -1654,9 +1656,10 @@ async function learnTempo(log, sec, key) {
 // if it is still the same sheet music
 async function remakeAtTempo(sec, key, next) {
   if (next === (sec.tempoScale || 1)) return;
+  const gen = ownGen;
   await remakeTurn(async () => {
     const now = state.key === key ? scoreSectionOf() : null;
-    if (!now || now.scoreFile !== sec.scoreFile || (now.tempoScale || 1) !== (sec.tempoScale || 1)) return;
+    if (!now || gen !== ownGen || now.scoreFile !== sec.scoreFile || (now.tempoScale || 1) !== (sec.tempoScale || 1)) return;
     await addScore(now.scoreFile, now.name, { ...now.options, tempoScale: next, quiet: true, keepLearned: true, readByApp: now.readByApp });
     const made = scoreSectionOf();
     if (made && made !== now && (made.tempoScale || 1) === next) toast("Following at your tempo now: the sheet music was made again at the pace you play it.", 4500);

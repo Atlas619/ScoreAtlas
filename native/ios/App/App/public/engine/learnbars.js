@@ -107,7 +107,8 @@ export function addBarEvidence(evidence, score, spans, notes, cfg = BAR_SETTINGS
   const good = [];
   sp.forEach((s, i) => {
     const m = ms[s.measure], u = usualAt(i), len = u * quarters(m);
-    s.asWritten = match(W[s.measure], heardIn(N, s.a, s.b)) >= cfg.anchor;
+    // (one or two written notes match by chance in a moment: there the follower must have been in most of the bar)
+    s.asWritten = match(W[s.measure], heardIn(N, s.a, s.b)) >= cfg.anchor && (W[s.measure].size > 2 || (u > 0 && s.b - s.a >= 0.5 * len));
     if (!u || W[s.measure].size < 3) return;
     const p = placeOf(m, N, s.a, len, cfg);
     if (p.fit >= cfg.placed && match(W[s.measure], heardIn(N, p.t - LEAD * len, p.t + (1 - LEAD) * len)) >= cfg.anchor) if (!good.some((g) => g.measure === s.measure && Math.abs(g.t - p.t) < 0.5 * len)) good.push({ measure: s.measure, t: p.t, u, len });
@@ -135,12 +136,16 @@ export function addBarEvidence(evidence, score, spans, notes, cfg = BAR_SETTINGS
     }
     if (found) stretches.push(found);
   }
-  // (backed up before going on: the time through is the one that went on, not also the one given up)
-  for (const { a, b, q, bars } of stretches.filter((x, i) => !stretches.slice(i + 1).some((y) => y.from < x.b))) {
+  // Stretches at the same time can't all be true. Backed up before going on: the same bars, and the time through is the one
+  // that went on, not also the one given up. Other bars: a jump to a look-alike place, and the longer stretch is the true one
+  const meet = (x, y) => x.from < y.b && y.from < x.b, went = [], kept = [];
+  for (const x of [...stretches].reverse()) if (!went.some((y) => meet(x, y) && x.bars.some((r) => y.bars.includes(r)))) went.push(x);
+  for (const x of went.sort((x, y) => y.q - x.q)) if (!kept.some((y) => meet(x, y))) kept.push(x);
+  for (const { a, b, q, bars } of kept.sort((x, y) => x.a - y.a)) {
     let t = a;
     for (const r of bars) {
       const e = t + ((b - a) * quarters(ms[r])) / q, lead = LEAD * (e - t), old = out[r], rec = { ...old, n: (old ? old.n : 0) + 1, h: old ? { ...old.h } : {} };
-      const here = heardIn(N, t - lead, e - lead), about = heardIn(N, t - (e - t), e + (e - t));
+      const here = heardIn(N, t - lead, e - lead), wide = (W[r].size > 2 ? 1 : 0.5) * (e - t), about = heardIn(N, t - wide, e + wide); // (one or two notes: only just outside, further off they turn up by chance)
       let inside = 0, near = 0;
       for (const p of W[r]) { if (here.has(p)) inside++; if (about.has(p)) near++; }
       // what is written was played, only not here: the bars are cut in the wrong place, nothing to learn from;
@@ -157,15 +162,23 @@ export function addBarEvidence(evidence, score, spans, notes, cfg = BAR_SETTINGS
   return out;
 }
 
+// Whether two bars are the same music printed twice: read alike, and the bar before or after too (two different bars can be
+// misread as the same nonsense)
+function copiesIn(score) {
+  const same = sameBars(score), ms = score.measures;
+  const next = (i, k, d) => i + d >= 0 && k + d >= 0 && ms[i + d] && ms[i + d].notes.length > 0 && same[i + d] === same[k + d];
+  return (i, k) => i === k || (same[i] === same[k] && (next(i, k, -1) || next(i, k, 1)));
+}
+
 // What the evidence says: [{ measure, n, notes: [{ midi, at (0..1 of the bar) }] }]. rests: measures printed as rests for the
 // pianist (never learned)
 export function barFixes(score, evidence, rests = null, cfg = BAR_SETTINGS) {
-  const out = [], same = sameBars(score), asWritten = new Map();
+  const out = [], copies = copiesIn(score), heard = Object.keys(evidence).map(Number).filter((k) => evidence[k].c && score.measures[k]);
   // (written-out repeats are read alike: heard as written at one place speaks for the reading at the other)
-  for (const k of Object.keys(evidence)) if (evidence[k].c) asWritten.set(same[k], (asWritten.get(same[k]) || 0) + evidence[k].c);
+  const asWritten = (k) => heard.reduce((n, i) => n + (copies(i, k) ? evidence[i].c : 0), 0);
   for (const k of Object.keys(evidence).map(Number).sort((a, b) => a - b)) {
     const e = evidence[k], m = score.measures[k];
-    if (!m || e.n < cfg.minPasses || (rests && rests[k]) || (asWritten.get(same[k]) || 0) >= cfg.against * e.n) continue;
+    if (!m || e.n < cfg.minPasses || (rests && rests[k]) || asWritten(k) >= cfg.against * e.n) continue;
     const written = setOf(m);
     // the average match of a time through, from the counts
     let both = 0, all = 0;
@@ -206,10 +219,8 @@ export function sameBarNotes(a, b) {
 export function applyBars(score, fixes) {
   if (!fixes || !fixes.length) return score;
   const by = new Map(fixes.map((f) => [f.measure, f])), any = score.measures.find((m) => m.notes.length);
-  const main = any ? any.notes[0].part : 0, same = sameBars(score);
-  // (the bar before or after read alike too: two different bars can be misread as the same nonsense)
-  const next = (i, k, d) => i + d >= 0 && k + d >= 0 && score.measures[i + d] && score.measures[i + d].notes.length > 0 && same[i + d] === same[k + d];
-  const copyOf = (i) => fixes.filter((f) => same[f.measure] === same[i] && (f.measure === i || next(i, f.measure, -1) || next(i, f.measure, 1))).sort((x, y) => y.n - x.n || x.measure - y.measure)[0];
+  const main = any ? any.notes[0].part : 0, copies = copiesIn(score);
+  const copyOf = (i) => fixes.filter((f) => copies(i, f.measure)).sort((x, y) => y.n - x.n || x.measure - y.measure)[0];
   return {
     ...score,
     measures: score.measures.map((m, i) => {

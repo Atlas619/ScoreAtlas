@@ -98,7 +98,8 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   if (process.env.VERBOSE) console.log(JSON.stringify(store));
   check('the evidence is kept on the device', store && store.n >= 8, JSON.stringify(store && store.n));
   // as after two more sessions like it
-  const once = await a.page.evaluate(async () => { const s = await import('./store.js'); const k = `${window.pageTurner.clefs.key}|clefs`, x = await s.loadLesson(k); const had = Object.keys(x.bars).map((b) => +b + 1); for (const e of Object.values(x.bars)) { e.n *= 3; for (const h of Object.values(e.h)) { h[0] *= 3; h[1] *= 3; } } await s.saveLesson(k, x); return had; });
+  const once = await a.page.evaluate(async () => { const s = await import('./store.js'); const k = `${window.pageTurner.clefs.key}|clefs`, x = await s.loadLesson(k); const had = Object.keys(x.bars).map((b) => +b + 1); for (const e of Object.values(x.bars)) { e.n *= 3; for (const h of Object.values(e.h)) { h[0] *= 3; h[1] *= 3; } } await s.saveLesson(k, x); window.__kept = x; return had; });
+  const rests = await a.page.evaluate(() => window.__kept); // (what two more sessions would leave: used again in 4)
   check('what was played in the misread bars is kept', once.includes(6) && once.includes(7), `bars ${once}`);
 
   // 2. the next session puts the line right
@@ -153,8 +154,32 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   await a.page.evaluate(async (bars) => { const s = await import('./store.js'), k = window.pageTurner.clefs.key, l = await s.loadLesson(k), sec = l.sections.find((x) => x.fromScore); sec.options = { ...sec.options, printedCounts: {}, bars }; await s.saveLesson(k, l); }, learned);
   await a.page.reload();
   await a.page.waitForFunction(() => window.pageTurner.clefs.bars.length === 2, null, { timeout: 60000 });
+  await a.page.evaluate(async () => { const s = await import('./store.js'); await s.saveLesson(`${window.pageTurner.clefs.key}|evidence`, { evidence: { test: 1 } }); });
   const other = await apply('17, 33, 49');
   check('page starts typed, so bars counted another way: the learned bars go', other === 0, `${other}`);
+  check('... and what corrected notes rest on goes too', !(await a.page.evaluate(async () => { const s = await import('./store.js'); return !!(await s.loadLesson(`${window.pageTurner.clefs.key}|evidence`)); })));
+  errors.push(...a.errors);
+  await a.ctx.close();
+
+  // 4. bars found after a session wait for the look back over it: what happens meanwhile counts
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-bars2-'));
+  a = await open(dir2);
+  await a.page.evaluate(async () => { const s = await import('./store.js'), k = window.pageTurner.clefs.key, l = await s.loadLesson(k), sec = l.sections.find((x) => x.fromScore); sec.options = { ...sec.options, printedCounts: {} }; await s.saveLesson(k, l); });
+  for (const [name, what] of [['page starts typed meanwhile: the bars found are not put on other bars', () => { document.querySelector('#barsInput').value = '17, 33, 49'; document.querySelector('#applyBtn').click(); }], ['Forget tapped meanwhile: nothing comes back', () => document.querySelector('#forgetLearnedBtn').click()]]) {
+    await a.page.reload();
+    await a.page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
+    await a.page.keyboard.press('Escape');
+    await a.page.evaluate(async (x) => { const s = await import('./store.js'); await s.saveLesson(`${window.pageTurner.clefs.key}|clefs`, x); }, rests);
+    await session(a.page, 40); // (long enough for a look back worth waiting for)
+    const found = await a.page.waitForFunction(() => { const l = window.pageTurner.clefs.last; return l && l.bars.length === 2 && { waiting: window.pageTurner.takes.learning && window.pageTurner.clefs.bars.length === 0 }; }, null, { timeout: 60000, polling: 20 }).then((h) => h.jsonValue(), () => null);
+    await a.page.evaluate(what);
+    await a.page.waitForFunction(() => !window.pageTurner.takes.learning, null, { timeout: 240000 }).catch(() => {});
+    await a.page.waitForTimeout(3000);
+    const after = await a.page.evaluate(async () => { const s = await import('./store.js'), c = window.pageTurner.clefs; return { bars: c.bars.length, kept: !!(await s.loadLesson(`${c.key}|clefs`)) }; });
+    check(name, found && found.waiting && after.bars === 0 && !after.kept, JSON.stringify({ found, after }));
+    await a.page.evaluate(() => { document.querySelector('#barsInput').value = ''; document.querySelector('#applyBtn').click(); });
+    await a.page.waitForTimeout(2500);
+  }
   errors.push(...a.errors);
   await a.ctx.close();
 
