@@ -17,9 +17,9 @@ const { Follower, FOLLOW_SETTINGS } = await import(ENG + "/follower.js");
 const FS = process.env.FS ? JSON.parse(process.env.FS) : null;
 const SETTINGS = FS ? Object.fromEntries(Object.entries({ ...FOLLOW_SETTINGS, ...FS }).map(([k, v]) => [k, FS[k] && typeof FS[k] === "object" && FOLLOW_SETTINGS[k] && typeof FOLLOW_SETTINGS[k] === "object" ? { ...FOLLOW_SETTINGS[k], ...FS[k] } : v])) : FOLLOW_SETTINGS;
 const { FeatureExtractor } = await import(ENG + "/features.js");
-// ONE=1 (one follower, stage 2): OneBelief + OneShow (from ONEREPO, default the repo) run on the follower's own evidence
+// ONE=1 (one follower, stage 2): OneBelief + OneShow (from ONEREPO, default onef/one: dropped from the app on 2026-12-22) run on the follower's own evidence
 // and the judged bar/page are theirs. ONEJ / SHOWJ: their settings as JSON.
-const ONEON = !!process.env.ONE, ONEREPO = process.env.ONEREPO || "/home/user/scoreatlas/engine";
+const ONEON = !!process.env.ONE, ONEREPO = process.env.ONEREPO || "../onef/one";
 const CL = process.env.CLEFPUB ? await import("/tmp/claude-0/s/336006528899/scratchpad/wtclef/engine/clefs.js") : null, FM = process.env.CLEFPUB ? await import(process.env.FMENG || "/home/user/scoreatlas/engine/score.js") : null;
 const BARM = process.env.BARPUB ? await import(process.env.LBMOD || "../nadd2/lb2/engine/learnbars.js") : null;
 const XT2 = process.env.XT ? await import("../nadd2/xplace.mjs") : null;
