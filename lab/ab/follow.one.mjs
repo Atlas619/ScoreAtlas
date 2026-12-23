@@ -274,7 +274,7 @@ function run(tag) {
     // segs: [{ a, b, off }] stretches of the stream (seconds) where audio time = stream time - a + off
     let now = 0, k = 0;
     const fol = new Follower(lesson, { page: flips.length ? flips[0].page : 1, settings: SETTINGS });
-    const V = VL ? [fol, ...VL.map((l, i) => new Follower(l, { page: flips.length ? flips[0].page : 1, settings: vset(SETTINGS, i + 1) }))] : null; let lead = fol, vpage = fol.page;
+    const V = VL ? [fol, ...(process.env.VSTRETCH ? VOTE.map((v) => ({ version: 2, sections: lesson.sections.map((s) => (s.fromScore ? VM.atTempo(s, v) : s)) })) : VL).map((l, i) => new Follower(l, { page: flips.length ? flips[0].page : 1, settings: vset(SETTINGS, i + 1) }))] : null; let lead = fol, vpage = fol.page; if (V && process.env.VSTAG) V.forEach((F, i) => { F.sinceLookup = i * +process.env.VSTAG; });
     const vshow = (pg) => { vpage = pg; if (process.env.VCOUPLE) for (const F of V) if (F !== lead && F.page !== pg) { F.page = pg; if (F.belief) F.belief.setPage(pg); if (F.noteBelief) F.noteBelief.setPage(pg); } };
     if (V) for (const F of V) F.onTurn = (pg) => { if (F === lead) vshow(pg); else if (process.env.VCOUPLE) F.page = vpage; };
     SH = process.env.ONESHADOW ? new OneShadow(fol, flips.length ? flips[0].page : 1, process.env.SHJ ? JSON.parse(process.env.SHJ) : {}) : null;

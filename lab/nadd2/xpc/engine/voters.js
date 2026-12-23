@@ -33,3 +33,18 @@ export function pageFor(F, showing) {
 export function placeIn(G, F) {
   return Math.min(G.lesson.length - 1, Math.round((F.position / F.lesson.length) * G.lesson.length));
 }
+
+// A section of sheet music at another tempo (x times as fast), from the one at hand: frames doubled or left out evenly
+export function atTempo(sec, x) {
+  const n = Math.max(1, Math.round(sec.length / x)), k = n / sec.length;
+  const from = Int32Array.from({ length: n }, (_, j) => Math.min(sec.length - 1, Math.floor((j + 0.5) / k)));
+  const to = (j) => Math.min(n - 1, Math.round(j * k));
+  const out = { ...sec, length: n, turns: sec.turns.map((t) => ({ ...t, frame: to(t.frame) })) };
+  for (const key of ["chroma", "onset"]) {
+    out[key] = new Float32Array(n * 12);
+    from.forEach((f, j) => out[key].set(sec[key].subarray(f * 12, f * 12 + 12), j * 12));
+  }
+  for (const key of ["sound", "measure", "played", "trust"]) if (sec[key]) out[key] = sec[key].constructor.from(from, (f) => sec[key][f]);
+  if (sec.written) out.written = { ...sec.written, frame: sec.written.frame.map(to), t: sec.written.t.map((t) => t * k) };
+  return out;
+}
