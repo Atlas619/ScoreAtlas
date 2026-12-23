@@ -11,8 +11,8 @@ see the correction under the following roadmap.
 
 - **Reader 15, whole pages no longer lost (live 2026-12-23, owner's yes; reader VERSION 15, patches 25):** roadmap item 1, found with the first real scans.
   *Corrected 2026-12-23:* 19 of the 26 scans had been cut out of the Internet Archive's compressed PDFs, where thin lines and stems are broken. Read again from the Archive's original pictures, reader 14 -> 15: notes right 80.9 -> **88.1%**, right and
-  at their time 56.1 -> 65.6%, bars too long 33.5 -> 28.9%, bars missing 392 -> 147, bars at least 90% right 53.7 -> 66.5% (worked out a second way: 77.9 -> 84.1). The gain is real; figures below marked (compressed) are from the faulty pages, and
-  following on real scans is being measured again on the good ones. The owner's own scans and the lab pages were not touched by this mistake.
+  at their time 56.1 -> 65.6%, bars too long 33.5 -> 28.9%, bars missing 392 -> 147, bars at least 90% right 53.7 -> 66.5% (worked out a second way: 77.9 -> 84.1). The gain is real; figures below marked (compressed) are from the faulty pages. The owner's own scans and the lab pages were not touched by this mistake.
+  *Following on the good scans* (23 pieces, three tempo seeds, right/wrong bar and right page, checked twice), reader 14 -> 15: with page flips 69.0/16.3/92.5 -> **82.9/7.9/96.5** (right +14.0, 95% 7.2 to 21.6), without 64.0/20.7/82.3 -> 76.5/13.7/86.3.
   *A fault of reader 14, live since 2026-12-22 22:44 UTC:* the search for missed beams (patch 19) ran out of time where a scan shows a dark frame around the page, and the page was lost (3 of 8 pages of Schumann's Arabeske). Only
   first readings suffer: a worse re-reading is refused (`engine/reread.js`).
   *Real scans* (lab: `ab/scans.json`): 26 of the public pieces in editions printed before 1929 (Internet Archive), and 48 chunks of 12 pages of the same books read only to find lost pages.
