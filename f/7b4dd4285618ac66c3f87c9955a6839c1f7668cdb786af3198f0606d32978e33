@@ -23,9 +23,22 @@ export class LibraryUI {
     panel.querySelector(".lib-add").addEventListener("click", () => this.onAdd());
     for (const b of panel.querySelectorAll(".lib-tab")) b.addEventListener("click", () => { this.tab = b.dataset.tab; this.editing = null; this.render(); });
     this.search.addEventListener("input", () => this.render());
+    panel.addEventListener("pointerdown", (e) => { if (!e.target.closest(".lib-menu, .lib-more")) this.closeMenus(); });
   }
 
   get isOpen() { return !this.panel.hidden; }
+
+  // drawn again for a reading's progress: not while a piece's menu is open (it would close under the finger)
+  update() {
+    clearTimeout(this.later);
+    if (this.panel.querySelector(".lib-menu:not([hidden])")) this.later = setTimeout(() => this.isOpen && this.update(), 1000);
+    else this.render();
+  }
+
+  closeMenus() {
+    for (const m of this.panel.querySelectorAll(".lib-menu")) m.hidden = true;
+    for (const b of this.panel.querySelectorAll(".lib-more")) b.setAttribute("aria-expanded", "false");
+  }
 
   async open(tab) {
     if (tab) { this.tab = tab; this.editing = null; }
@@ -33,15 +46,11 @@ export class LibraryUI {
     await this.refresh();
     if (token !== this.opening) return; // closed (or opened again) meanwhile
     this.panel.hidden = false;
-    const scrim = document.getElementById("scrim");
-    if (scrim) { scrim.hidden = false; scrim.onclick = () => this.close(); }
   }
 
   close() {
     this.opening = (this.opening || 0) + 1;
     this.panel.hidden = true;
-    const scrim = document.getElementById("scrim");
-    if (scrim) scrim.hidden = true;
   }
 
   async refresh() {
@@ -98,10 +107,23 @@ export class LibraryUI {
       const info = this.el("div", "lib-info");
       const nameEl = this.el("b", "lib-name", p.name);
       nameEl.title = p.name; // very long names are cut after three lines
-      info.append(nameEl, this.el("span", "lib-meta", `${p.pages} page${p.pages === 1 ? "" : "s"} · opened ${ago(p.opened || p.added)}`));
+      info.append(nameEl, this.el("span", "lib-meta", `${p.pages} page${p.pages === 1 ? "" : "s"} · ${ago(p.opened || p.added)}`));
       const r = this.reading && this.reading(p.key);
       if (r) { const st = this.el("span", `lib-reading${r.failed ? " failed" : ""}`, r.text); st.title = r.text; info.append(st); }
-      const actions = this.el("div", "lib-actions");
+      // Rename and Remove wait behind the three dots
+      const actions = this.el("div", "lib-menu");
+      actions.hidden = true;
+      const more = this.el("button", "lib-more");
+      more.type = "button";
+      more.setAttribute("aria-label", `More for ${p.name}`);
+      more.setAttribute("aria-expanded", "false");
+      more.innerHTML = '<svg class="i"><use href="#i-more"/></svg>';
+      more.addEventListener("click", () => {
+        const open = actions.hidden;
+        this.closeMenus();
+        actions.hidden = !open;
+        more.setAttribute("aria-expanded", String(open));
+      });
       actions.append(
         this.button("Rename", "", async () => {
           const name = window.prompt("New name for this piece:", p.name);
@@ -116,7 +138,7 @@ export class LibraryUI {
         }),
       );
       openBtn.append(thumb, info);
-      card.append(openBtn, actions);
+      card.append(openBtn, more, actions);
       const open = () => { this.close(); this.onOpen(p.key); };
       openBtn.addEventListener("click", open);
       grid.append(card);

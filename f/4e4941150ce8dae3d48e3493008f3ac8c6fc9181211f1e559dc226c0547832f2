@@ -42,7 +42,7 @@ import { VOTE_SETTINGS, Vote, Steady, place, placeIn } from "./engine/voters.js"
 
 // the reading server's jobs (see "Read the music for me" below); set up first, before anything shows a status
 const reader = new Reader({
-  onChange: () => { rereadFailures(); updateReading(); if (library.isOpen) library.render(); },
+  onChange: () => { rereadFailures(); updateReading(); if (library.isOpen) library.update(); },
   onReady: async (job, files) => {
     // a PDF with several movements comes back as one file per movement: the first is added, the rest kept for later
     const first = files[0];
@@ -98,7 +98,7 @@ let loop = null; // { from, to } measure indices of the passage being looped
 let loopPick = 0; // 1: waiting for the first bar to be tapped, 2: for the last
 let loopFirst = -1;
 let heatOn = true;
-const modebar = $("modebar"), modeText = $("modeText"), progress = $("progress"), progressFill = $("progressFill");
+const modebar = $("modebar"), modeText = $("modeText"), stage = $("stage"), player = $("player"), rail = document.querySelector(".rail");
 
 const state = { pdf: null, page: 1, count: 0, cache: new Map(), layout: "", name: "", key: null, lesson: null };
 let pager = null; // the page scrubber along the bottom (made further down)
@@ -112,6 +112,8 @@ const marks = new Marks({
   save: (data) => { if (marksKey) saveLesson(`${marksKey}|marks`, data).catch(() => toast("Couldn't save your markings on this iPad.", 3000)); },
   enabled: () => !locked && mode !== "replay" && !pinch,
 });
+// text notes have a typeface of their own; nothing else on the page asks for it, so it is asked for here, and what was drawn without it is drawn again
+document.fonts?.load('700 16px "Atkinson Hyperlegible"').then(() => { for (const page of marks.layers.keys()) marks.draw(page); }).catch(() => {});
 let setlist = null; // { list: { id, name, items }, index } while playing a setlist
 
 // Settings (kept on this iPad)
@@ -211,9 +213,9 @@ async function openPdf(data, name) {
 /* ---------- Drawing pages ---------- */
 // Display options (kept on this iPad): two pages side by side when the iPad is sideways, and half-page turns (the
 // top half of the next page shows while the bottom half of this one is still being played)
-const view = { twoUp: false, halfTurns: false, half: false, crop: false, darkPages: false };
+const view = { twoUp: false, halfTurns: false, half: false, crop: false, darkPages: false, keep: false };
 try { Object.assign(view, JSON.parse(localStorage.getItem("pt-view") || "{}"), { half: false }); } catch {}
-const saveView = () => { try { localStorage.setItem("pt-view", JSON.stringify({ twoUp: view.twoUp, halfTurns: view.halfTurns, crop: view.crop, darkPages: view.darkPages })); } catch {} };
+const saveView = () => { try { localStorage.setItem("pt-view", JSON.stringify({ twoUp: view.twoUp, halfTurns: view.halfTurns, crop: view.crop, darkPages: view.darkPages, keep: view.keep })); } catch {} };
 const FULL = { x0: 0, y0: 0, x1: 1, y1: 1 };
 // Trimming margins: the part of each page with music on it (page fractions), found once from a small picture
 const cropCache = new Map();
@@ -258,8 +260,7 @@ function isTwoUp() {
 const spreadStart = (n) => (n % 2 ? n : n - 1);
 
 function layoutKey() {
-  const r = stand.getBoundingClientRect();
-  return `${Math.round(r.width)}x${Math.round(r.height)}@${window.devicePixelRatio || 1}${isTwoUp() ? "|2" : ""}${view.crop ? "|crop" : ""}${zoom.res > 1 ? `|z${zoom.res}` : ""}`;
+  return `${stage.clientWidth}x${stage.clientHeight}@${window.devicePixelRatio || 1}${isTwoUp() ? "|2" : ""}${view.crop ? "|crop" : ""}${zoom.res > 1 ? `|z${zoom.res}` : ""}`;
 }
 
 function render(n) {
@@ -272,8 +273,7 @@ function render(n) {
     const base = page.getViewport({ scale: 1 });
     const crop = view.crop ? await cropFor(n, page) : FULL;
     const bw = base.width * (crop.x1 - crop.x0), bh = base.height * (crop.y1 - crop.y0); // the part shown, in points
-    const r = stand.getBoundingClientRect();
-    const w = Math.max(80, two ? (r.width - 36) / 2 : r.width - 24), h = Math.max(80, r.height - 24);
+    const w = Math.max(80, two ? (stage.clientWidth - 2) / 2 : stage.clientWidth), h = Math.max(80, stage.clientHeight);
     const fit = Math.min(w / bw, h / bh);
     let scale = fit * Math.min(window.devicePixelRatio || 1, 3) * zoom.res;
     const maxPixels = 16e6; // iPad Safari refuses canvases larger than about 16.7 million pixels
@@ -416,6 +416,7 @@ async function show(n, opts = {}) {
   sheet.classList.toggle("dark-pages", !!view.darkPages);
   // zoomed in: a new page shows from its top
   if (zoom.z > 1.01) { if (newPage) zoom.y = Infinity; clampZoom(); applyZoom(); }
+  fitStage();
   drawOverlay();
   setStatus(null);
   // Keep the pages around ready so a turn is instant
@@ -462,6 +463,7 @@ new ResizeObserver(() => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     const key = layoutKey();
+    fitStage();
     if (key === state.layout) return;
     state.layout = key;
     show(state.page, { half: view.half });
@@ -548,6 +550,8 @@ async function startTeach() {
   teach = { frames: [], turns: [], startPage: state.page }; // a section starts wherever the pianist is
   updateButtons();
   updateModebar();
+  closePanels();
+  stepAside(2500);
   try {
     await ready;
   } catch (err) {
@@ -563,6 +567,7 @@ function finishTeach() {
   releaseMic();
   updateButtons();
   updateModebar();
+  setQuiet(false);
   if (!t) return;
   let section;
   try {
@@ -799,6 +804,7 @@ for (const b of $("partnerChoice").querySelectorAll("button")) b.addEventListene
 
 async function startFollow() {
   if (!state.lesson || mode !== "idle") return;
+  closePanels();
   const ready = startMic();
   stopNoteCheck(); // it would slow the listening down
   stopHear();
@@ -882,6 +888,7 @@ async function startFollow() {
   startNoteListening();
   updateButtons();
   updateModebar();
+  stepAside(2500);
   try {
     await ready;
   } catch (err) {
@@ -926,25 +933,19 @@ function stopMode(quiet = false) {
   releaseMic();
   updateButtons();
   updateModebar();
+  setQuiet(false);
 }
 
 // For automated tests and troubleshooting: the audio clock, and every page turn with its time
 let lastFrameTime = 0;
 const turnLog = [];
-// the top bar's height, for menus that sit under it on narrow screens (the bar wraps onto two rows there)
-{
-  const rail = document.querySelector(".rail");
-  const railBottom = () => document.documentElement.style.setProperty("--rail-bottom", `${Math.round(rail.getBoundingClientRect().bottom)}px`);
-  if (rail && window.ResizeObserver) new ResizeObserver(railBottom).observe(rail);
-  if (rail) railBottom();
-}
-
 window.pageTurner = {
   // for tests: the microphone taken away (its sound cut off) and the iPad refusing to start it again without a tap
   stallMic: () => { if (mic.source) mic.source.disconnect(); },
   refuseMic: (on) => { micTestRefuse = !!on; },
   micLost: () => (micLost ? { shown: micLost.shown } : null),
   micTime: () => mic.time,
+  get library() { return library; },
   get audioTime() { return lastFrameTime; },
   get mode() { return mode; },
   get page() { return state.page; },
@@ -953,6 +954,7 @@ window.pageTurner = {
   layoutOnPage: () => { const sec = scoreSectionOf(); return sec && sec.layout ? sec.layout.map((b, i) => b && b.page === state.page ? { ...b, n: sec.barInfo && sec.barInfo[i] ? sec.barInfo[i].number : "", rest: !!(sec.rests && sec.rests[i]) } : null).filter(Boolean) : []; },
   get view() { return { ...view, twoUp: isTwoUp(), shown: shown.map((e) => e.page) }; },
   get locked() { return locked; },
+  get quiet() { return quiet; },
   showTour: () => showTour(),
   barNumbers: () => pageBarNumbers(state.key), // the bar numbers printed on the open piece's pages, for tests
   // Learn from my playing: what was learned for the open piece, whether it is learning now, and the takes the follower
@@ -1097,35 +1099,44 @@ function flashMode(text) {
 }
 
 function updateModebar(st = follower && follower.state()) {
-  modebar.hidden = mode === "idle";
+  const lost = !!(micLost && micLost.shown && mode !== "idle");
+  modebar.hidden = mode === "idle" || mode === "replay" || mode === "hear";
   modebar.dataset.mode = mode;
-  progress.hidden = mode !== "follow";
-  $("micAgain").hidden = !(micLost && micLost.shown && mode !== "idle");
-  if (micLost && micLost.shown && mode !== "idle") {
+  $("micAgain").hidden = !lost;
+  if (lost && (locked || marks.markMode)) setQuiet(true); // (the warning in the corner is all that shows then)
+  let sure = false;
+  if (lost) {
     modeText.textContent = "Not hearing the microphone: another app may be using it";
   } else if (mode === "teach") {
     const secs = teach ? teach.frames.length / FRAME_RATE : 0;
-    modeText.textContent = `Teaching from page ${teach ? teach.startPage : state.page} · ${clock(secs)} · ${plural(teach ? teach.turns.length : 0, "page turn")} · tap Done at the end`;
+    modeText.textContent = `Teaching from page ${teach ? teach.startPage : state.page} · ${clock(secs)} · ${plural(teach ? teach.turns.length : 0, "page turn")}`;
   } else if (mode === "follow" && st) {
-    progressFill.style.width = `${(st.progress * 100).toFixed(1)}%`;
-    progress.dataset.unsure = String(st.unsure || st.status !== "following");
     let text;
-    if (st.status === "waiting") text = "Following · start playing anywhere on this page";
-    else if (st.status === "searching") text = "Following · listening for where you are";
-    else text = st.unsure ? "Following · not sure where you are" : `Following · ${Math.round(st.progress * 100)}% through`;
-    if (loop && practice && st.status === "following" && loopState.reps) text += ` · loop ${plural(loopState.reps, "time")}${loopState.last ? `, last ♩ ${Math.round(loopState.last)}` : ""}`;
-    if (performance.now() < flash.until) text = `Following · ${flash.text}`;
-    modeText.textContent = text;
+    if (st.status === "waiting") text = "Start playing anywhere on this page";
+    else if (st.status === "searching") text = "Listening for where you are";
+    else if (st.unsure) text = "Not sure where you are";
+    else {
+      sure = true;
+      const sec = scoreSectionOf(), m = sec && follower.lesson.measure ? follower.lesson.measure[follower.position] : -1;
+      text = m >= 0 ? `Bar ${barName(sec, m)}` : `${Math.round(st.progress * 100)}% through`;
+    }
+    if (loop && practice && st.status === "following" && loopState.reps) { text += ` · loop ${plural(loopState.reps, "time")}${loopState.last ? `, last ♩ ${Math.round(loopState.last)}` : ""}`; sure = false; }
+    if (performance.now() < flash.until) { text = flash.text; sure = false; }
+    if (modeText.textContent !== text) modeText.textContent = text;
   }
+  if (modebar.dataset.sure !== String(sure)) { modebar.dataset.sure = String(sure); modebar.setAttribute("aria-live", sure ? "off" : "polite"); }
 }
 
 function updateButtons() {
+  document.body.classList.toggle("live", mode === "follow" || mode === "teach");
+  document.body.classList.toggle("barred", mode === "replay" || mode === "hear");
   pager?.update();
   forgetBtn.hidden = !sectionsOf(state.lesson).length || mode !== "idle";
   teachBtn.textContent = mode === "teach" ? "Done teaching" : "Teach";
   teachBtn.setAttribute("aria-pressed", String(mode === "teach"));
   teachBtn.disabled = !state.pdf || mode === "follow" || mode === "replay";
   followBtn.querySelector(".lbl").textContent = mode === "follow" ? "Stop" : "Follow";
+  followBtn.querySelector("use").setAttribute("href", mode === "follow" ? "#i-stop" : "#i-here");
   followBtn.setAttribute("aria-pressed", String(mode === "follow"));
   // without sheet music or teaching, Follow explains what to do instead of doing nothing
   followBtn.dataset.ready = String(!!state.lesson);
@@ -1204,8 +1215,8 @@ function updateLessonInfo() {
   chip.textContent = ready ? "Ready to follow" : "Not ready yet";
   // the note under the buttons: how to get going, or (once ready) what to do now
   $("turnNote").textContent = ready
-    ? "Tap Follow and play: the pages turn by themselves, from wherever you start. Sheet music options: the parts you play, the page the music starts on, and bar numbers for another edition."
-    : "Reading takes a minute or two, and the PDF is deleted from the reader right after. A cleaner copy (a sharper scan, or a clean edition such as one from IMSLP) can be read in its place while your own pages stay on screen. Have a MusicXML file? Add it. Or Teach: play the piece once, turning pages yourself.";
+    ? "Tap Follow and play, from wherever you like."
+    : "Reading takes a minute or two. The PDF goes to ScoreAtlas's reader and is deleted right after.";
   // sheet music the reader made: say plainly that reading can be wrong in places
   $("readCaveat").hidden = !(ready && fromScore && fromScore.readByApp);
   showScoreOptions(fromScore);
@@ -1364,10 +1375,11 @@ const playedRangeToMeasures = (l) => { const o = scoreSectionOf().order; return 
 function placeOnPage(el, box, canvas) {
   const r = canvas.getBoundingClientRect(), o = sheet.getBoundingClientRect();
   const x0 = shownX(canvas, box.x0), x1 = shownX(canvas, box.x1), y0 = shownY(canvas, box.y0), y1 = shownY(canvas, box.y1);
-  el.style.left = `${r.left - o.left + x0 * r.width}px`;
-  el.style.top = `${r.top - o.top + y0 * r.height}px`;
-  el.style.width = `${(x1 - x0) * r.width}px`;
-  el.style.height = `${(y1 - y0) * r.height}px`;
+  const k = sheet.offsetWidth / o.width || 1; // (the page may be shown smaller, beside the controls, or zoomed)
+  el.style.left = `${(r.left - o.left + x0 * r.width) * k}px`;
+  el.style.top = `${(r.top - o.top + y0 * r.height) * k}px`;
+  el.style.width = `${(x1 - x0) * r.width * k}px`;
+  el.style.height = `${(y1 - y0) * r.height * k}px`;
 }
 
 // The loop's bars outlined, and while the report is open, each bar tinted by how often it was played
@@ -2351,9 +2363,9 @@ async function snapStand() {
     marker.style.transition = "none";
     const r = marker.getBoundingClientRect();
     marker.style.transition = "";
-    g.fillStyle = "rgba(176, 132, 48, 0.2)";
+    g.fillStyle = "rgba(0, 113, 235, 0.18)";
     g.fillRect((r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
-    g.strokeStyle = "rgba(176, 132, 48, 0.95)";
+    g.strokeStyle = "rgba(0, 104, 219, 0.9)";
     g.lineWidth = 3;
     g.strokeRect((r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
   }
@@ -2909,11 +2921,12 @@ const library = new LibraryUI($("library"), {
 });
 
 // A small picture of page 1, for the library (of the given document: the one open when the piece was kept)
+const THUMB = 420; // pixels across: the library's covers on a sharp screen (160 until 2026-12-23)
 async function thumbnailOf(pdf = state.pdf) {
   try {
     const page = await pdf.getPage(1);
     const base = page.getViewport({ scale: 1 });
-    const vp = page.getViewport({ scale: 160 / base.width });
+    const vp = page.getViewport({ scale: THUMB / base.width });
     const c = document.createElement("canvas");
     c.width = Math.round(vp.width);
     c.height = Math.round(vp.height);
@@ -2937,7 +2950,7 @@ async function rememberPiece(name, bytes) {
   const old = await loadMeta(key);
   const meta = {
     key, name: old ? old.name : name.replace(/\.pdf$/i, ""), pages,
-    added: old ? old.added : Date.now(), opened: Date.now(), thumb: (old && old.thumb) || (await pic),
+    added: old ? old.added : Date.now(), opened: Date.now(), thumb: (await pic) || (old && old.thumb), wide: THUMB,
   };
   savePiece(key, name, bytes, meta).catch(() => toast("Couldn't keep this PDF in the library (the iPad may be out of space).", 3500));
 }
@@ -2951,10 +2964,13 @@ async function openFromLibrary(key) {
     saveLastFile(piece.name, piece.bytes).catch(() => {});
     const meta = await loadMeta(key);
     if (meta) {
+      if (state.pdf === pdf) fileName.textContent = meta.name;
       meta.opened = Date.now();
-      if (!meta.thumb && state.pdf === pdf) meta.thumb = await thumbnailOf(pdf); // missed when it was added (1.2.6.2)
+      if ((!meta.thumb || meta.wide !== THUMB) && state.pdf === pdf) { // missed when it was added (1.2.6.2), or a small one
+        const pic = await thumbnailOf(pdf);
+        if (pic) { meta.thumb = pic; meta.wide = THUMB; }
+      }
       putMeta(meta).catch(() => {});
-      fileName.textContent = meta.name;
     }
     fixSample();
   }
@@ -3024,7 +3040,10 @@ function setMarkMode(on) {
   if (!on) marks.deselect();
   document.body.classList.toggle("marking", on);
   markBtn.setAttribute("aria-pressed", String(on));
-  if (on) { closePanels(); toast(mode === "follow" ? "Marking: the page stays put while you write. Tap Done to go on following from this page." : "Marking: write with the Pencil or a finger, pinch to zoom, Select to move, turn, resize or recolor a marking. Drag the toolbar's handle to move it. Tap Done when finished.", 3000); }
+  fitStage(true);
+  if (on && micLost) updateModebar();
+  if (was && !on) { setQuiet(false); if (mode === "follow") stepAside(2500); }
+  if (on) { closePanels(); toast(mode === "follow" ? "Marking: the page stays put while you write. Tap Done to go on following from this page." : "Write with the Pencil or a finger. Tap Done when finished.", 3000); }
   else if (!$("noteInput").hidden) closeNoteInput();
 }
 markBtn.addEventListener("click", () => { setMarkMode(!marks.markMode); backToMusic(); });
@@ -3036,6 +3055,7 @@ function dockMarkBar(dock, save = true) {
   if (!MARK_DOCKS.includes(dock)) dock = "top";
   markBar.dataset.dock = dock;
   markBar.style.left = markBar.style.top = markBar.style.right = markBar.style.bottom = "";
+  if (marks.markMode) fitStage(true);
   if (save) try { localStorage.setItem("pt-markbar", dock); } catch {}
 }
 try { dockMarkBar(localStorage.getItem("pt-markbar") || "top", false); } catch { dockMarkBar("top", false); }
@@ -3307,11 +3327,7 @@ for (const ev of ["pointerdown", "pointerup", "click"]) markEdit.addEventListene
 window.addEventListener("resize", () => { if (marks.selected) placeMarkEdit(); });
 marks.size = pen.size;
 try { const saved = JSON.parse(localStorage.getItem("pt-pen") || "{}"); if (saved.hl) marks.hlColor = saved.hl; if (saved.stamp) marks.stamp = saved.stamp; } catch {}
-$("markClear").addEventListener("click", (e) => {
-  const b = e.currentTarget;
-  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Clear page"; }, 3000); return; }
-  b.dataset.armed = "";
-  b.textContent = "Clear page";
+$("markClear").addEventListener("click", () => {
   const pages = shown.map((x) => x.page);
   let any = false;
   for (const pg of pages) any = marks.clearPage(pg) || any;
@@ -3370,6 +3386,7 @@ function setLocked(on) {
   locked = on;
   document.body.classList.toggle("locked", on);
   $("unlockBtn").hidden = !on;
+  if (!on) setQuiet(false);
   if (on) {
     viewMenu.hidden = true;
     setCard(false);
@@ -3378,6 +3395,8 @@ function setLocked(on) {
     if (!reportPanel.hidden) setReport(false);
     toast("Locked: only the pedal turns pages. Hold the lock button to unlock.", 2600);
   } else toast("Unlocked", 1000);
+  if (micLost) updateModebar();
+  fitStage(true);
   pager?.update();
   backToMusic();
 }
@@ -3406,8 +3425,6 @@ function openPanel(id) {
 for (const b of document.querySelectorAll(".panel-close")) b.addEventListener("click", () => { b.closest(".panel").hidden = true; backToMusic(); });
 $("openSettings").addEventListener("click", () => openPanel("settingsPanel"));
 $("openHelp").addEventListener("click", () => openPanel("helpPanel"));
-$("cardSettings").addEventListener("click", () => openPanel("settingsPanel"));
-$("cardHelp").addEventListener("click", () => openPanel("helpPanel"));
 makeMovable($("settingsPanel"), $("settingsPanel").querySelector(".panel-head"), "pt-settings-place");
 makeMovable($("helpPanel"), $("helpPanel").querySelector(".panel-head"), "pt-help-place");
 
@@ -3462,20 +3479,9 @@ for (const b of $("themeChoice").querySelectorAll("button")) b.addEventListener(
   showSettings();
 });
 
-/* ---------- The welcome tour (first launch, and from Settings or Help) ---------- */
-const tourSteps = [...document.querySelectorAll(".tour-step")];
-let tourAt = 0;
-function drawTour() {
-  tourSteps.forEach((s, i) => { s.hidden = i !== tourAt; });
-  $("tourDots").innerHTML = tourSteps.map((_, i) => `<i class="${i === tourAt ? "on" : ""}"></i>`).join("");
-  $("tourBack").hidden = tourAt === 0;
-  $("tourNext").textContent = tourAt === tourSteps.length - 1 ? "Get started" : "Next";
-  $("tourSkip").hidden = tourAt === tourSteps.length - 1;
-}
+/* ---------- The welcome page (first launch, and from Settings or Help) ---------- */
 function showTour() {
   closePanels();
-  tourAt = 0;
-  drawTour();
   $("tour").hidden = false;
   $("tourNext").focus();
 }
@@ -3484,9 +3490,7 @@ function endTour() {
   try { localStorage.setItem("pt-welcomed", "1"); } catch {}
   backToMusic();
 }
-$("tourNext").addEventListener("click", () => { if (tourAt < tourSteps.length - 1) { tourAt++; drawTour(); } else endTour(); });
-$("tourBack").addEventListener("click", () => { if (tourAt > 0) { tourAt--; drawTour(); } });
-$("tourSkip").addEventListener("click", endTour);
+$("tourNext").addEventListener("click", endTour);
 $("tourAgain").addEventListener("click", showTour);
 $("helpTour").addEventListener("click", showTour);
 
@@ -3671,6 +3675,7 @@ $("cropToggle").addEventListener("change", (e) => {
   splits.clear();
   show(state.page, { half: view.half });
 });
+$("keepToggle").addEventListener("change", (e) => { view.keep = e.target.checked; saveView(); });
 $("darkPagesToggle").addEventListener("change", (e) => {
   view.darkPages = e.target.checked;
   saveView();
@@ -3680,6 +3685,7 @@ $("darkPagesToggle").addEventListener("change", (e) => {
 $("viewBtn").addEventListener("click", () => {
   $("cropToggle").checked = !!view.crop;
   $("darkPagesToggle").checked = !!view.darkPages;
+  $("keepToggle").checked = !!view.keep;
 });
 
 /* ---------- Metronome and the tempo ladder ---------- */
@@ -3816,6 +3822,7 @@ async function startHear(fromPlayed = null) {
     setStatus(null);
     toast(`Couldn't play the music: ${err.message || err}`, 3000);
     stopHear();
+    if (mode === "hear") { mode = "idle"; updateButtons(); } // (stopped before it began)
   }
 }
 function hearPlayed() {
@@ -4268,7 +4275,7 @@ async function readCleanerCopy(file) {
 }
 
 // The Read the music button is also the reading's progress: once tapped it can't be tapped again, and shows how the
-// reading is going (sending, waiting in line, page 3 of 8, almost ready) with a brass bar filling up
+// reading is going (sending, waiting in line, page 3 of 8, almost ready) with a bar filling up
 function updateReading() {
   const r0 = state.key ? reader.of(state.key) : null;
   const r = r0 && r0.again ? null : r0; // a piece read again by itself (1.1): its sheet music stays usable meanwhile
@@ -4290,8 +4297,6 @@ function updateReading() {
   const hasMusic = !!scoreSectionOf();
   $("cleanBtn").hidden = !state.pdf || busy || failed || matching || hasMusic;
   $("readClean").disabled = busy || readAsking;
-  $("otherLabel").textContent = hasMusic ? "" : "Or";
-  $("otherLabel").hidden = hasMusic;
 }
 let readAsking = false; // between a tap and the reading being counted (the card, loading the PDF): more taps do nothing
 // pieces: [{ key, name, bytes }]
@@ -4850,9 +4855,56 @@ window.addEventListener("keydown", (e) => {
     keysSeen.textContent = seen.join(", ");
   }
   keepAwake();
-  if (NEXT.has(e.key)) turn(1);
-  else if (PREV.has(e.key)) turn(-1);
+  if (NEXT.has(e.key)) turnAside(1);
+  else if (PREV.has(e.key)) turnAside(-1);
 });
+
+/* ---------- The controls step aside while playing, and the page comes forward ---------- */
+let quiet = false, quietTimer = 0;
+// room for the controls showing now: the page steps back so they never cover the music
+function fitStage(moving = false) {
+  const W = stage.clientWidth, H = stage.clientHeight, w = sheet.offsetWidth, h = sheet.offsetHeight, gap = 8;
+  let t = 0, b = 0, l = 0, r = 0;
+  if (zoom.z <= 1.01 && w && h) {
+    if (marks.markMode) {
+      const dock = markBar.dataset.dock, across = markBar.offsetWidth + 2 * gap, down = markBar.offsetHeight - $("stampRow").offsetHeight - $("digitRow").offsetHeight + 2 * gap; // (the page stays put when the stamps or fingers open)
+      if (dock === "left") l = across; else if (dock === "right") r = across; else if (dock === "bottom") b = down; else t = down;
+    } else if (!quiet && !locked) {
+      t = rail.offsetTop + rail.offsetHeight + gap - stage.offsetTop;
+      b = stand.clientHeight - player.offsetTop + gap;
+    }
+  }
+  const k = Math.min(1, (W - l - r) / w, (H - t - b) / h);
+  stage.classList.toggle("moving", moving);
+  // only as far as it takes: a page with room to spare stays in the middle
+  const dx = Math.max(l - (W - w * k) / 2, Math.min(0, (W - w * k) / 2 - r)), dy = Math.max(t - (H - h * k) / 2, Math.min(0, (H - h * k) / 2 - b));
+  stage.style.transform = k < 1 || dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k.toFixed(4)})` : "";
+}
+function setQuiet(on) {
+  clearTimeout(quietTimer);
+  on = on && !!state.pdf;
+  if (on === quiet) return;
+  quiet = on;
+  document.body.classList.toggle("quiet", on);
+  if (on) closePanels();
+  fitStage(true);
+}
+const panelOpen = () => !!document.querySelector(".panel:not([hidden]), .view-menu:not([hidden]), .goto-menu:not([hidden]), .tour:not([hidden])");
+// after a page turn, or a moment into following (automated tests keep the controls unless they ask)
+const keepControls = () => { try { return view.keep || (navigator.webdriver && localStorage.getItem("pt-test-quiet") !== "1"); } catch { return view.keep; } };
+function stepAside(wait = 0) {
+  clearTimeout(quietTimer);
+  if (keepControls()) return;
+  quietTimer = setTimeout(() => {
+    if (hear || mode === "replay") return;
+    if (panelOpen() || pager?.drag) { if (mode === "follow" || mode === "teach") stepAside(2500); return; }
+    setQuiet(true);
+  }, wait);
+}
+// while following they leave again by themselves
+for (const el of [rail, player]) el.addEventListener("pointerup", () => { if (mode === "follow" && !quiet) stepAside(5000); });
+window.addEventListener("keydown", (e) => { if (e.key === "Tab") setQuiet(false); }, true);
+window.addEventListener("pointermove", (e) => { if (quiet && e.pointerType === "mouse" && !e.buttons && (e.movementX || e.movementY) && (e.clientY < 60 || e.clientY > window.innerHeight - 60)) setQuiet(false); });
 
 /* ---------- Pinch to zoom (two fingers; one finger moves the page around while zoomed in) ---------- */
 function applyZoom() {
@@ -4860,19 +4912,20 @@ function applyZoom() {
   sheet.style.transform = on ? `translate(${zoom.x.toFixed(1)}px, ${zoom.y.toFixed(1)}px) scale(${zoom.z.toFixed(3)})` : "";
   sheet.classList.toggle("zoomed", on);
   $("zoomChip").hidden = !on;
+  if (on !== sheet.classList.contains("was-zoomed")) { sheet.classList.toggle("was-zoomed", on); if (on && !keepControls() && !panelOpen() && !marks.markMode) setQuiet(true); fitStage(); }
   $("zoomText").textContent = `${Math.round(zoom.z * 100)}%`;
   pager?.update();
   if (marks.selected) placeMarkEdit();
 }
 // keep the zoomed music covering the screen (no empty space past its edges)
 function clampZoom() {
-  const r = stand.getBoundingClientRect(), W = sheet.offsetWidth, H = sheet.offsetHeight;
-  const mx = Math.max(0, (zoom.z * W - (r.width - 24)) / 2), my = Math.max(0, (zoom.z * H - (r.height - 24)) / 2);
+  const W = sheet.offsetWidth, H = sheet.offsetHeight;
+  const mx = Math.max(0, (zoom.z * W - stage.clientWidth) / 2), my = Math.max(0, (zoom.z * H - stage.clientHeight) / 2);
   zoom.x = Math.max(-mx, Math.min(mx, zoom.x));
   zoom.y = Math.max(-my, Math.min(my, zoom.y));
 }
 // the middle of the music when not zoomed (zooming is around it)
-const sheetCenter = () => { const r = stand.getBoundingClientRect(); return { x: r.left + sheet.offsetLeft + sheet.offsetWidth / 2, y: r.top + sheet.offsetTop + sheet.offsetHeight / 2 }; };
+const sheetCenter = () => { const r = stand.getBoundingClientRect(); return { x: r.left + sheet.offsetLeft + sheet.offsetWidth / 2, y: r.top + stage.offsetTop + sheet.offsetTop + sheet.offsetHeight / 2 }; };
 // zoom to z keeping the point (fx, fy) of the screen where it was, starting from (z0, x0, y0) with that point at (f0x, f0y)
 function zoomTo(z, fx, fy, from = { z: zoom.z, x: zoom.x, y: zoom.y, fx, fy }) {
   z = Math.max(1, Math.min(ZOOM_MAX, z));
@@ -4953,12 +5006,16 @@ stand.addEventListener("wheel", (e) => {
 }, { passive: false });
 
 /* ---------- Taps and swipes ---------- */
+// menus and panels that a tap on the music closes (History and Trouble spots stay: they are read beside the page)
+const LIGHT = ["viewMenu", "practiceMenu", "gotoMenu", "card", "settingsPanel", "helpPanel"];
+// a page turned from the music itself (not with the player's arrows): the controls step aside
+function turnAside(step) { turn(step); stepAside(); }
 let down = null;
 stand.addEventListener("pointerdown", (e) => {
   if (e.button > 0 || locked) return;
   if (e.target.closest && e.target.closest("button, input, label, .markbar, .mark-edit, .replaybar, .unlock, .modebar, .pager")) { down = null; return; } // controls over the music
   if (pinch || touches.size > 1) { down = null; return; } // two fingers: a pinch
-  down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+  down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, dismiss: LIGHT.some((id) => !$(id).hidden) };
   // press and hold a bar: "I'm here" (not while marking, picking a loop, or zoomed in and moving the page)
   if ((mode === "follow" || mode === "idle") && !marks.markMode && !loopPick && scoreSectionOf()) {
     const d = down;
@@ -4978,17 +5035,19 @@ stand.addEventListener("pointerup", (e) => {
   if (!down || e.pointerId !== down.id) return;
   clearTimeout(down.hold);
   if (down.held) { down = null; return; } // that was "I'm here", not a tap
-  const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t, { dismiss } = down;
   down = null;
   if (zoom.z > 1.01 && Math.hypot(dx, dy) >= 14) return; // moving the zoomed page, not a swipe
   if (marks.markMode && !loopPick) return; // while marking, a touch on the music never turns the page
-  if (!settings.tapTurns && !loopPick) return;
-  if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) return turn(dx < 0 ? 1 : -1);
-  if (Math.hypot(dx, dy) < 14 && dt < 600 && loopPick) return pickLoopBar(e.clientX, e.clientY);
-  if (Math.hypot(dx, dy) < 14 && dt < 600) {
-    const r = stand.getBoundingClientRect();
-    turn(e.clientX - r.left < r.width / 3 ? -1 : 1);
-  }
+  const tap = Math.hypot(dx, dy) < 14 && dt < 600;
+  if (tap && loopPick) return pickLoopBar(e.clientX, e.clientY);
+  if (tap && dismiss) return closePanels();
+  // the sides turn the page, the middle shows or hides the controls (everywhere, when taps don't turn pages)
+  const across = (e.clientX - stand.getBoundingClientRect().left) / stand.clientWidth;
+  if (tap && (!settings.tapTurns || (across >= 1 / 3 && across <= 0.6))) { setQuiet(!quiet); if (mode === "follow" && !quiet) stepAside(5000); return; }
+  if (!settings.tapTurns) return;
+  if (tap) return turnAside(across < 1 / 3 ? -1 : 1);
+  if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) turnAside(dx < 0 ? 1 : -1);
 });
 stand.addEventListener("pointercancel", () => { if (down) clearTimeout(down.hold); down = null; });
 
@@ -5039,11 +5098,9 @@ function setCard(open) {
   if (open) { closePanels("card"); updateButtons(); }
   card.hidden = !open;
   helpBtn.setAttribute("aria-expanded", String(open));
-  try { localStorage.setItem("pt-steps-hidden", open ? "0" : "1"); } catch {}
 }
 $("cardClose").addEventListener("click", () => { setCard(false); backToMusic(); });
 helpBtn.addEventListener("click", () => setCard(card.hidden));
-try { if (localStorage.getItem("pt-steps-hidden") === "1") setCard(false); } catch {}
 
 /* ---------- Keep the screen on while the music is up ---------- */
 let wakeLock = null;

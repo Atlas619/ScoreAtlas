@@ -4,15 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ScoreAtlas Support</title>
-<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="doc.css">
 </head>
 <body>
 <main class="doc">
-<p class="eyebrow">ScoreAtlas</p>
 <h1>Support</h1>
 <p>ScoreAtlas shows your sheet music on iPad and turns the pages by listening to you play. Get it free on the
-<a href="https://apps.apple.com/us/app/scoreatlas/id6844851225">App Store</a>. Inside the app, tap View and then Help for a full guide.</p>
+<a href="https://apps.apple.com/us/app/scoreatlas/id6844851225">App Store</a>. Inside the app, tap ⋯ at the top right (View in version 1.1), then Help, for a full guide.</p>
 
 <h2>Common questions</h2>
 <details><summary>How do I get a piece ready to follow?</summary>
@@ -20,7 +18,7 @@
 30-page piece) the sheet music is added and Follow is ready. You can keep using the app meanwhile, or close it: the reading carries on and is added
 the next time you open the piece.</p></details>
 <details><summary>The reading failed. Why, and what can I do?</summary>
-<p>When a reading fails, the app says why (tap <b>What can I do?</b> under Piece for the full guide):</p>
+<p>When a reading fails, the app says why (tap the piece's name, then <b>What can I do?</b>, for the full guide; in version 1.1 the button is called Piece):</p>
 <ul>
 <li><b>No staff lines found on a page:</b> a cover, title or text page, a photo, or a very faint scan. Take non-music pages
 out with Edit pages and try again; scan faint pages darker.</li>
@@ -36,14 +34,14 @@ If its pages are laid out differently, the app reads the bar numbers printed on 
 shows each page's corner so you can check. Or add a MusicXML file, or Teach the piece: play it once while turning the pages yourself.</p></details>
 <details><summary>Follow gets lost in some places.</summary>
 <p>The reader can misread a few bars on a difficult scan. If it loses you, press and hold the bar you're playing for half
-a second and it carries on from there; turning to the page you're on yourself also helps. A cleaner copy (Piece → Sheet
+a second and it carries on from there; turning to the page you're on yourself also helps. A cleaner copy (the piece's name → Sheet
 music options → Read the notes again from a cleaner copy) usually helps; Teach is the backup for pieces that won't read
 well. With Learn from my playing on (Settings), the app looks back over each session and keeps the passages it is sure
 of, so following gets better where you practice, and learns the tempo you play the piece at. Listen for notes (beta, on
 unless you turn it off in Settings) also follows the notes you play, which helps most in dense music. Settings → Turn pages earlier or later adjusts the
 timing.</p></details>
 <details><summary>The app doesn't turn pages when I play.</summary>
-<p>Each piece needs its sheet music (read by ScoreAtlas, or a MusicXML file you add) or one taught playthrough. Tap Piece to
+<p>Each piece needs its sheet music (read by ScoreAtlas, or a MusicXML file you add) or one taught playthrough. Tap the piece's name to
 see which it has. Then tap Follow and play.</p></details>
 <details><summary>The microphone doesn't work.</summary>
 <p>Open the iPad's Settings, find ScoreAtlas (or Safari, if you use the website), and allow the microphone. Then try Help →
@@ -51,7 +49,7 @@ Check the microphone and the pedal: the note names should light up as you play.<
 <details><summary>Pages turn too early or too late for me.</summary>
 <p>Open Settings in the app and move Turn pages earlier or later.</p></details>
 <details><summary>I already have the sheet music as a file.</summary>
-<p>Add it with its PDF (Library → Add music, pick both), or open the piece and tap Piece → Add sheet music. MusicXML files
+<p>Add it with its PDF (Library → Add music, pick both), or open the piece, tap its name, then <b>Add a sheet music file</b>. MusicXML files
 (.mxl, .musicxml) from MuseScore, Audiveris, Sibelius, Finale or Dorico work.</p></details>
 <details><summary>Does my music leave my iPad?</summary>
 <p>Only when ScoreAtlas reads the music in a PDF for you: the PDF goes to ScoreAtlas's reader and is deleted as soon as it has
