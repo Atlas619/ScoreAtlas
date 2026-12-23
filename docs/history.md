@@ -9,14 +9,17 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
-- **Reader 15, whole pages no longer lost (WAITING FOR THE OWNER'S YES; branch `claude/next`, reader VERSION 15, patches 25):** roadmap item 1, found with the first real scans.
+- **Reader 15, whole pages no longer lost (live 2026-12-23, owner's yes; reader VERSION 15, patches 25):** roadmap item 1, found with the first real scans.
+  *Corrected 2026-12-23:* 19 of the 26 scans had been cut out of the Internet Archive's compressed PDFs, where thin lines and stems are broken. Read again from the Archive's original pictures, reader 14 -> 15: notes right 80.9 -> **88.1%**, right and
+  at their time 56.1 -> 65.6%, bars too long 33.5 -> 28.9%, bars missing 392 -> 147, bars at least 90% right 53.7 -> 66.5% (worked out a second way: 77.9 -> 84.1). The gain is real; figures below marked (compressed) are from the faulty pages, and
+  following on real scans is being measured again on the good ones. The owner's own scans and the lab pages were not touched by this mistake.
   *A fault of reader 14, live since 2026-12-22 22:44 UTC:* the search for missed beams (patch 19) ran out of time where a scan shows a dark frame around the page, and the page was lost (3 of 8 pages of Schumann's Arabeske). Only
   first readings suffer: a worse re-reading is refused (`engine/reread.js`).
   *Real scans* (lab: `ab/scans.json`): 26 of the public pieces in editions printed before 1929 (Internet Archive), and 48 chunks of 12 pages of the same books read only to find lost pages.
   *Repaired:* 22 and 25: lost pages (the dark frame, a long false stem through 50 to 90 heads whose combinations were all listed, a clef box without room, a metronome mark without a note, a line where one part has no bar); 23: beams
   0.6 to 0.85 of a staff space thick, as heavy old prints have them; 24: the paper's edge taken for the bar line that joins two lines of music, which were then played at the same time.
   *Pages lost:* on the 175 pages of the 26 scans 6 -> 0; also none on 468 more pages of the same books and none on the 267 lab pages. *Lines glued together:* 7 -> 1 of 174.
-  *Readings,* reader 13 -> 14 -> 15, 26 real scans: notes right 78.4 -> 80.2 -> 87.0%, right and at their time 51.6 -> 56.5 -> 64.6%, bars too long 33.3 -> 32.1 -> 28.7%, bars missing 389 -> 418 -> 158, bars at least 90% right 48.9 -> 52.5 -> 64.9%
+  *Readings (compressed),* reader 13 -> 14 -> 15, 26 real scans: notes right 78.4 -> 80.2 -> 87.0%, right and at their time 51.6 -> 56.5 -> 64.6%, bars too long 33.3 -> 32.1 -> 28.7%, bars missing 389 -> 418 -> 158, bars at least 90% right 48.9 -> 52.5 -> 64.9%
   (worked out a second way, 14 -> 15: 75.4 -> 83.4). The 36 lab pages: unchanged (94.7/80.4). The owner's Schumann: 530 of 546 bars the same, the six sessions level (84.70/6.93/92.08 -> 85.01/6.89/91.96).
   *A mistake of mine on the way:* the first rule for the paper's edge cut lines of the owner's Schumann in two; it now asks for blank paper between the edge and a staff. Two code reviews: three findings fixed; the second found nothing.
 - **Reader 14, bars and page ends (finished and live 2026-12-22, owner's yes; web app cache v60, reader VERSION 14, patches 21):** roadmap items 1, 2 and 4.

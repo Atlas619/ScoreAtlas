@@ -96,7 +96,7 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
 - **Web app: cache v60**, everything on `main` (published 2026-12-22, owner's yes). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
-  publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 14, patches 21.**
+  publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 15, patches 25** (2026-12-23, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
