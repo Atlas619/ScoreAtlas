@@ -14,6 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="schola.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -30,29 +31,35 @@
 </header>
 
 <main>
-  <section class="hero">
-    <div class="wrap">
-      <div>
+  <section class="hero" id="demo">
+    <div class="stage">
+      <div class="ipad"><div class="screen">
+          <div class="sheet"><img src="img/etude-1.webp" width="2481" height="3508" alt="The first page of Chopin's Revolutionary Étude. The bar being played is highlighted in blue, and the highlight moves along with the music." fetchpriority="high"></div>
+          <div class="sheet after"><img data-src="img/etude-2.webp" width="2481" height="3508" alt=""></div>
+          <div class="sheet after"><img data-src="img/etude-3.webp" width="2481" height="3508" alt=""></div>
+          <div class="sheet after"><img data-src="img/etude-4.webp" width="2481" height="3508" alt=""></div>
+          <div class="sheet after"><img data-src="img/etude-5.webp" width="2481" height="3508" alt=""></div>
+          <div class="sheet after"><img data-src="img/etude-6.webp" width="2481" height="3508" alt=""></div>
+      </div></div>
+      <div class="veil"></div>
+      <div class="opening">
         <h1>Sheet music that turns its own pages</h1>
         <p class="lede">Put your iPad on the music stand and play. ScoreAtlas listens, keeps your place, and turns the page just before you need it.</p>
         <div class="cta">
           <a class="btn" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Download on the App Store</a>
           <a class="more" href="https://godisgood-code.github.io/ScoreAtlas/">Try it in Safari</a>
         </div>
-        <p class="small">Free for iPad. No account, no ads.</p>
       </div>
-      <figure class="demo" id="demo">
-        <div class="ipad"><div class="screen">
-          <div class="sheet"><img src="img/etude-1.webp" width="1240" height="1754" alt="The first page of Chopin's Revolutionary Étude. The bar being played is highlighted in blue, and the highlight moves along with the music." fetchpriority="high"></div>
-          <div class="sheet after"><img data-src="img/etude-2.webp" width="1240" height="1754" alt=""></div>
-          <div class="sheet after"><img data-src="img/etude-3.webp" width="1240" height="1754" alt=""></div>
-          <div class="sheet after"><img data-src="img/etude-4.webp" width="1240" height="1754" alt=""></div>
-          <div class="sheet after"><img data-src="img/etude-5.webp" width="1240" height="1754" alt=""></div>
-          <div class="sheet after"><img data-src="img/etude-6.webp" width="1240" height="1754" alt=""></div>
-          <div class="now" aria-hidden="true">Listening</div>
-        </div></div>
-        <figcaption><button class="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor"/><path d="M15.7 8.8a4.6 4.6 0 0 1 0 6.4M18.3 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Hear it</span></button><button class="pause" type="button">Pause</button><p>ScoreAtlas following a real performance, start to finish. Tap a bar to jump there.</p></figcaption>
-      </figure>
+      <div class="arrived">
+        <h2>It followed all 84 bars</h2>
+        <p class="lede">Edward Neeman plays Chopin's Revolutionary Étude, and ScoreAtlas listens. The blue bar is exactly what it showed, from the first line to the last. It turned all five pages itself.</p>
+        <p class="small">Tap any bar to jump there.</p>
+      </div>
+      <div class="player">
+        <button class="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor"/><path d="M15.7 8.8a4.6 4.6 0 0 1 0 6.4M18.3 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Hear it</span></button>
+        <button class="pause" type="button">Pause</button>
+        <span class="now" aria-hidden="true">Bar 2</span>
+      </div>
     </div>
   </section>
 
@@ -62,7 +69,7 @@
         <h2>Use the PDFs you already have</h2>
         <p class="lede">Scans, downloads, photos of a page: ScoreAtlas reads the notes and the bars in a minute or two, and the piece is ready to follow. Keep practicing meanwhile.</p>
       </div>
-      <div class="crop"><img src="img/read.webp" width="1400" height="1050" loading="lazy" alt="Two lines of music from the étude, with a thin blue frame around every bar the reader found"></div>
+      <div class="crop found"><img src="img/scan.webp" width="1500" height="1125" loading="lazy" alt="The top of an old scan of the étude, with a thin blue frame around every bar the reader found"><!-- frames --><i style="--n:0;left:8.92%;top:-7.46%;width:49.94%;height:23.39%"></i><i style="--n:1;left:58.85%;top:-7.46%;width:38.48%;height:23.39%"></i><i style="--n:2;left:1.45%;top:28.81%;width:35.53%;height:20.41%"></i><i style="--n:3;left:36.99%;top:28.81%;width:26.91%;height:20.41%"></i><i style="--n:4;left:64.00%;top:28.81%;width:33.33%;height:20.41%"></i><i style="--n:5;left:1.35%;top:61.91%;width:36.90%;height:23.58%"></i><i style="--n:6;left:38.35%;top:61.91%;width:29.96%;height:23.58%"></i><i style="--n:7;left:68.31%;top:61.91%;width:29.02%;height:23.58%"></i><i style="--n:8;left:1.45%;top:98.38%;width:37.53%;height:22.79%"></i><i style="--n:9;left:38.98%;top:98.38%;width:28.91%;height:22.79%"></i><i style="--n:10;left:67.89%;top:98.38%;width:29.44%;height:22.79%"></i><!-- /frames --></div>
     </div>
   </section>
 
@@ -71,7 +78,7 @@
       <h2>Practice the way you practice</h2>
       <p class="lede">Slow down, stop, play four bars ten times, go back to the top, skip to the coda. ScoreAtlas follows you, not a clock.</p>
       <figure class="path">
-        <svg viewBox="0 0 1000 400" role="img" aria-label="A practice session drawn as a path: bars 1 to 8, bars 5 to 8 twice more, on to bar 16, a skip ahead to bar 25 and back to bar 21. ScoreAtlas's line rejoins the pianist's after every jump."><!-- path --><path class="edge" d="M0 202.5H1000"/><text x="1000" y="192.5" text-anchor="end">Page 2</text><path class="edge" d="M0 33.8H1000"/><text x="1000" y="23.799999999999997" text-anchor="end">Page 3</text><path class="played" d="M7.3 360.0 L18.3 348.8 L37.9 337.5 L59.8 326.2 L81.5 315.0 L107.1 303.8 L123.9 292.5 L143.0 281.2 L163.3 270.0M173.0 315.0 L198.7 303.8 L215.5 292.5 L234.6 281.2 L254.9 270.0M264.6 315.0 L290.3 303.8 L307.1 292.5 L326.2 281.2 L346.4 270.0M356.2 315.0 L381.9 303.8 L398.7 292.5 L417.8 281.2 L438.0 270.0 L470.5 258.8 L481.3 247.5 L504.2 236.2 L525.2 225.0 L546.7 213.8 L565.8 202.5 L588.7 191.2 L611.7 180.0M621.4 90.0 L642.0 78.8 L661.0 67.5 L688.4 56.2 L713.8 45.0 L735.3 33.8 L759.7 22.5 L782.6 11.2M792.4 135.0 L816.3 123.8 L839.3 112.5 L865.7 101.2 L887.7 90.0 L908.2 78.8 L927.2 67.5 L954.6 56.2 L979.0 45.0"/><path class="followed" d="M46.0 337.5L65.1 326.2L84.1 315.0L109.8 303.8L127.4 292.5L146.4 281.2L179.4 270.0H200.4M200.4 303.8L218.7 292.5L237.8 281.2L271.5 270.0H293.7M293.7 303.8L310.5 292.5L329.1 281.2L362.6 270.0H384.3M384.3 303.8L403.1 292.5L420.7 281.2L441.9 270.0L474.9 258.8L484.4 247.5L507.1 236.2L528.4 225.0L549.9 213.8L568.7 202.5L592.4 191.2H631.7M639.0 90.0L648.1 78.8L663.9 67.5L692.0 56.2L716.7 45.0L738.4 33.8L762.9 22.5L785.3 11.2H802.7M820.7 123.8L841.7 112.5L868.4 101.2L891.1 90.0L914.3 78.8L929.9 67.5L958.2 56.2L982.7 45.0H1000.0"/><text class="say" x="7.3" y="390.0">Bars 1 to 8</text><text class="say" x="173.0" y="345.0">Back to 5</text><text class="say" x="264.6" y="345.0">Again</text><text class="say" x="356.2" y="345.0">And on</text><text class="say" x="621.4" y="120.0">Skips to 25</text><text class="say" x="792.4" y="165.0">Back to 21</text><!-- /path --></svg>
+        <svg viewBox="0 0 1000 400" role="img" aria-label="A practice session drawn as a path: bars 1 to 8, bars 5 to 8 twice more, on to bar 16, a skip ahead to bar 25 and back to bar 21. ScoreAtlas's line rejoins the pianist's after every jump."><!-- path --><path class="edge" d="M0 202.5H1000"/><text x="1000" y="192.5" text-anchor="end">Page 2</text><path class="edge" d="M0 33.8H1000"/><text x="1000" y="23.799999999999997" text-anchor="end">Page 3</text><g class="run"><path class="played" d="M7.3 360.0 L18.3 348.8 L37.9 337.5 L59.8 326.2 L81.5 315.0 L107.1 303.8 L123.9 292.5 L143.0 281.2 L163.3 270.0M173.0 315.0 L198.7 303.8 L215.5 292.5 L234.6 281.2 L254.9 270.0M264.6 315.0 L290.3 303.8 L307.1 292.5 L326.2 281.2 L346.4 270.0M356.2 315.0 L381.9 303.8 L398.7 292.5 L417.8 281.2 L438.0 270.0 L470.5 258.8 L481.3 247.5 L504.2 236.2 L525.2 225.0 L546.7 213.8 L565.8 202.5 L588.7 191.2 L611.7 180.0M621.4 90.0 L642.0 78.8 L661.0 67.5 L688.4 56.2 L713.8 45.0 L735.3 33.8 L759.7 22.5 L782.6 11.2M792.4 135.0 L816.3 123.8 L839.3 112.5 L865.7 101.2 L887.7 90.0 L908.2 78.8 L927.2 67.5 L954.6 56.2 L979.0 45.0"/><path class="followed" d="M46.0 337.5L65.1 326.2L84.1 315.0L109.8 303.8L127.4 292.5L146.4 281.2L179.4 270.0H200.4M200.4 303.8L218.7 292.5L237.8 281.2L271.5 270.0H293.7M293.7 303.8L310.5 292.5L329.1 281.2L362.6 270.0H384.3M384.3 303.8L403.1 292.5L420.7 281.2L441.9 270.0L474.9 258.8L484.4 247.5L507.1 236.2L528.4 225.0L549.9 213.8L568.7 202.5L592.4 191.2H631.7M639.0 90.0L648.1 78.8L663.9 67.5L692.0 56.2L716.7 45.0L738.4 33.8L762.9 22.5L785.3 11.2H802.7M820.7 123.8L841.7 112.5L868.4 101.2L891.1 90.0L914.3 78.8L929.9 67.5L958.2 56.2L982.7 45.0H1000.0"/><text class="say" x="7.3" y="390.0">Bars 1 to 8</text><text class="say" x="173.0" y="345.0">Back to 5</text><text class="say" x="264.6" y="345.0">Again</text><text class="say" x="356.2" y="345.0">And on</text><text class="say" x="621.4" y="120.0">Skips to 25</text><text class="say" x="792.4" y="165.0">Back to 21</text></g><!-- /path --></svg>
         <figcaption><span class="key you">What was played</span><span class="key app">Where ScoreAtlas was</span><span>A practice session of 80 seconds with five jumps, as the app followed it. Higher is further into the piece. It was back in place within two and a half seconds every time, and turned the page back by itself.</span></figcaption>
       </figure>
       <div class="facts">
@@ -119,11 +126,11 @@
     <div class="wrap">
       <h2>Your music stays yours</h2>
       <p class="lede">No account, no ads, no tracking. <a href="privacy.html">Read the privacy policy</a></p>
-      <div class="facts">
-        <div><h3>Kept on your iPad</h3><p>Your library, markings, recordings and practice history live only on your device, and work without Wi-Fi.</p></div>
-        <div><h3>Read, then deleted</h3><p>A PDF you ask ScoreAtlas to read goes to our own reader over a secure connection and is deleted as soon as its notes are read, also when it is read again because the reader improved (you can turn that off). So are the small pictures of printed bar numbers it uses to match an edition to your pages.</p></div>
-        <div><h3>Heard on the device</h3><p>The microphone is used only to follow your playing, on the iPad, while Follow is on.</p></div>
-      </div>
+      <dl class="rows">
+        <div><dt>Kept on your iPad</dt><dd>Your library, markings, recordings and practice history live only on your device, and work without Wi-Fi.</dd></div>
+        <div><dt>Read, then deleted</dt><dd>A PDF you ask ScoreAtlas to read goes to our own reader over a secure connection and is deleted as soon as its notes are read, also when it is read again because the reader improved (you can turn that off). So are the small pictures of printed bar numbers it uses to match an edition to your pages.</dd></div>
+        <div><dt>Heard on the device</dt><dd>The microphone is used only to follow your playing, on the iPad, while Follow is on.</dd></div>
+      </dl>
     </div>
   </section>
 
@@ -161,18 +168,18 @@
     const BARS = [[0,109,122,475,118],[0,584,122,366,118],[0,38,305,338,103],[0,376,305,256,103],[0,633,305,317,103],[0,37,472,351,119],[0,389,472,285,119],[0,674,472,276,119],[0,38,656,357,115],[0,395,656,275,115],[0,670,656,280,115],[0,38,836,350,114],[0,388,836,276,114],[0,664,836,286,114],[1,38,48,506,110],[1,545,48,405,110],[1,38,206,508,98],[1,546,206,404,98],[1,38,352,359,114],[1,397,352,273,114],[1,670,352,280,114],[1,38,513,348,115],[1,386,513,275,115],[1,661,513,289,115],[1,37,675,352,118],[1,390,675,285,118],[1,675,675,275,118],[1,38,841,477,110],[1,515,841,435,110],[2,37,43,486,123],[2,523,43,427,123],[2,37,246,459,118],[2,496,246,454,118],[2,36,445,515,129],[2,551,445,399,129],[2,38,656,514,109],[2,552,656,398,109],[2,38,846,361,109],[2,399,846,271,109],[2,670,846,280,109],[3,38,54,353,106],[3,391,54,279,106],[3,670,54,280,106],[3,38,247,334,99],[3,372,247,316,99],[3,688,247,262,99],[3,37,433,365,118],[3,403,433,277,118],[3,680,433,270,118],[3,38,638,362,117],[3,400,638,275,117],[3,675,638,275,117],[3,38,841,341,117],[3,380,841,263,117],[3,643,841,307,117],[4,37,44,480,120],[4,517,44,433,120],[4,38,205,381,117],[4,419,205,268,117],[4,687,205,263,117],[4,37,363,354,120],[4,391,363,285,120],[4,676,363,274,120],[4,37,525,335,124],[4,373,525,267,124],[4,640,525,310,124],[4,37,690,474,124],[4,511,690,439,124],[4,38,855,361,104],[4,399,855,278,104],[4,677,855,273,104],[5,38,46,474,96],[5,512,46,438,96],[5,38,184,513,101],[5,551,184,399,101],[5,38,326,494,103],[5,532,327,418,103],[5,37,471,354,118],[5,391,471,287,119],[5,678,471,272,118],[5,38,636,426,104],[5,464,636,286,104],[5,750,637,90,104],[5,840,637,106,104]];
     const LINE = [[0,0,-1],[2.9,0,1],[4.2,0,2],[5.9,0,3],[7.5,0,4],[9.6,0,5],[10.9,0,6],[12.5,0,7],[14.2,0,8],[16.8,0,9],[17.7,0,10],[19.6,0,11],[21.3,0,12],[23.1,0,13],[23.6,1,-1],[24.6,1,14],[26.5,1,15],[28.4,1,16],[30.2,1,17],[32.0,1,18],[34.0,1,19],[35.5,1,20],[37.5,1,21],[39.4,1,22],[41.5,1,23],[43.3,1,24],[45.0,1,25],[46.5,1,26],[48.8,1,27],[50.9,1,28],[51.2,2,-1],[52.6,2,29],[54.6,2,30],[56.5,2,31],[58.4,2,32],[60.0,2,33],[61.8,2,34],[63.5,2,35],[65.6,2,36],[67.6,2,37],[70.3,2,38],[71.2,2,39],[72.1,3,-1],[73.5,3,40],[75.3,3,41],[76.8,3,42],[78.5,3,43],[80.2,3,44],[81.8,3,45],[83.9,3,46],[85.5,3,47],[87.2,3,48],[89.7,3,49],[91.1,3,50],[92.9,3,51],[94.8,3,52],[96.5,3,53],[98.2,3,54],[98.8,4,-1],[100.0,4,55],[102.3,4,56],[104.4,4,57],[106.2,4,58],[108.0,4,59],[109.6,4,60],[111.2,4,61],[113.5,4,62],[115.5,4,63],[117.3,4,64],[119.5,4,65],[121.5,4,66],[123.3,4,67],[126.0,4,68],[127.5,4,69],[129.9,4,70],[130.8,5,-1],[132.0,5,71],[134.9,5,72],[136.3,5,73],[137.3,5,72],[137.7,5,73],[138.8,5,74],[140.5,5,75],[142.6,5,76],[144.9,5,77],[146.6,5,78],[147.4,5,79],[148.3,5,80],[149.2,5,81],[150.7,5,82],[150.9,5,79],[152.6,5,80],[155.3,5,81],[156.7,5,82],[158.9,5,83]];
     const END = 162; // seconds
-    const demo = document.getElementById("demo"), screen = demo.querySelector(".screen"), sheets = [...demo.querySelectorAll(".sheet")];
-    const now = demo.querySelector(".now"), button = demo.querySelector(".pause"), listen = demo.querySelector(".listen");
+    const demo = document.getElementById("demo"), $ = (q) => demo.querySelector(q), sheets = [...demo.querySelectorAll(".sheet")];
+    const stage = $(".stage"), ipad = $(".ipad"), screen = $(".screen"), opening = $(".opening"), arrived = $(".arrived"), player = $(".player"), now = $(".now"), button = $(".pause"), listen = $(".listen");
     const here = document.createElement("div"); here.className = "here"; here.hidden = true;
-    let since = 0, timer = 0, playing = false, wanted = !matchMedia("(prefers-reduced-motion: reduce)").matches, inView = false, audio = null, shown = null;
-    let at = wanted ? 0 : LINE[2][0]; // (a page at rest shows a bar)
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let at = LINE[1][0], since = 0, playing = false, wanted = !still, inView = false, audio = null, shown = null;
     const load = (p) => { const i = sheets[p] && sheets[p].querySelector("img[data-src]"); if (i) { i.src = i.dataset.src; i.removeAttribute("data-src"); } };
     const time = () => (audio && audio.readyState ? audio.currentTime : audio ? at : playing ? at + (performance.now() - since) / 1000 : at);
-    const seek = (t) => { at = t; since = performance.now(); if (audio && audio.readyState) audio.currentTime = t; show(); };
-    const show = (again) => {
+    const seek = (t) => { at = t; since = performance.now(); if (audio && audio.readyState) audio.currentTime = t; show(); go(); };
+    const show = () => {
       const t = time();
       let entry = LINE[0]; for (const x of LINE) { if (x[0] > t) break; entry = x; }
-      if (entry === shown && again !== true) return;
+      if (entry === shown) return;
       shown = entry;
       const [, page, bar] = entry;
       load(page); load(page + 1);
@@ -180,22 +187,66 @@
       here.hidden = bar < 0;
       if (entry === LINE[0]) now.textContent = "Listening";
       if (bar < 0) return;
-      const [, x, y, w, h] = BARS[bar], image = sheets[page].querySelector("img"), k = image.offsetHeight / sheets[page].offsetHeight, top = (1 - k) / 2;
+      const [, x, y, w, h] = BARS[bar];
       sheets[page].append(here);
-      here.style.cssText = `left:${x / 10}%;width:${w / 10}%;top:${(top + k * y / 1000) * 100}%;height:${k * h / 10}%`;
+      here.style.cssText = `left:${x / 10}%;width:${w / 10}%;top:${(top0 + tall * y / 1000) * 100}%;height:${tall * h / 10}%`;
       now.textContent = `Bar ${bar + 1}`;
     };
+
+    // The camera: close to the bar being played at first, and back to the whole iPad while the reader scrolls on.
+    const cam = { x: 0, y: 0 }; // where the bar is on the iPad, eased
+    let tall = 1, top0 = 0, far = null, near = null, fresh = true, running = false, last = 0, toured = false;
+    const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k);
+    const measure = () => {
+      if (still) { tall = (screen.clientWidth * 3508 / 2481) / screen.clientHeight; top0 = (1 - tall) / 2; shown = null; show(); return; }
+      const W = stage.clientWidth, H = stage.clientHeight, wide = W > 860, page = W * (wide ? 1.12 : 2.3); // (the page's width up close)
+      ipad.style.width = `${page / .952}px`;
+      tall = (screen.clientWidth * 3508 / 2481) / screen.clientHeight; top0 = (1 - tall) / 2;
+      const text = opening.offsetTop + opening.offsetHeight, line = page * 3508 / 2481 * .1; // (a line of music)
+      near = { x: W / 2, y: Math.max(text + 44 + line / 2, Math.min(H * .62, H - 96 - line / 2)) };
+      stage.style.setProperty("--a", `${near.y - line * .62}px`); stage.style.setProperty("--b", `${near.y + line * .7}px`);
+      const h = ipad.offsetHeight, w = ipad.offsetWidth, room = wide ? H - 150 : H - arrived.offsetHeight - 190, k = Math.min(room / h, (wide ? W * .44 : W - 48) / w);
+      far = { k, x: wide ? W / 2 + Math.min(W * .21, 330) - w * k / 2 : (W - w * k) / 2, y: wide ? 60 + (H - 60 - h * k) / 2 : 84 + arrived.offsetHeight + 20 };
+      far.px = wide ? arrived.offsetLeft - player.offsetLeft : 0; far.py = wide ? arrived.offsetTop + arrived.offsetHeight / 2 + 28 - player.offsetTop : 0;
+      fresh = true; shown = null; show(); go();
+    };
+    const draw = (t) => {
+      const dt = Math.min(.1, (t - last) / 1000); last = t;
+      show();
+      const box = demo.getBoundingClientRect(), p = clamp(-box.top / (box.height - stage.clientHeight), 0, 1), k = ease(clamp((p - .06) / .62, 0, 1));
+      const bar = BARS[Math.max(0, shown[2])], sx = screen.offsetLeft, sy = screen.offsetTop, w = screen.clientWidth, h = screen.clientHeight;
+      const system = BARS.filter((b) => b[0] === bar[0] && Math.abs(b[2] - bar[2]) < 30), mid = system[0][2] + system[0][4] / 2;
+      const want = { x: sx + w * (bar[1] + bar[3] / 2) / 1000, y: sy + h * (top0 + tall * mid / 1000) }, soft = fresh ? 1 : 1 - Math.exp(-dt / .28);
+      cam.x += (want.x - cam.x) * soft; cam.y += (want.y - cam.y) * soft; fresh = false;
+      const x = clamp(near.x - cam.x, stage.clientWidth - sx - w, -sx), y = near.y - cam.y;
+      const w0 = ipad.offsetWidth / 2, h0 = ipad.offsetHeight / 2;
+      ipad.style.transform = `translate3d(${mix(x, far.x, k)}px, ${mix(y, far.y, k)}px, 0) scale(${1 / mix(1, 1 / far.k, k)}) translate(${w0}px, ${h0}px) rotateX(${Math.sin(k * Math.PI) * 16}deg) translate(${-w0}px, ${-h0}px)`;
+      stage.style.setProperty("--open", clamp(k * 3.4, 0, 1));
+      player.style.transform = `translate(${far.px * k}px, ${far.py * k}px)`;
+      opening.style.opacity = 1 - clamp(p * 6, 0, 1); opening.style.transform = `translateY(${-p * 260}px)`; opening.inert = p > .16;
+      const there = clamp((p - .63) * 8, 0, 1); arrived.style.opacity = there; arrived.style.transform = `translateY(${(1 - there) * 24}px)`; arrived.inert = !there;
+      // the first time the whole page is in view, the music goes on just before a page turn: that is what it is all about
+      if (p > .7 && !toured && !audio) { toured = true; const turn = LINE.find((l) => l[0] > time() && l[1] > shown[1]); if (turn && turn[0] - time() > 5 && playing) seek(turn[0] - 3.2); }
+      const moving = Math.abs(want.x - cam.x) + Math.abs(want.y - cam.y) > .5;
+      if (time() >= END && !audio) seek(LINE[1][0]);
+      if (inView && (playing || moving)) requestAnimationFrame(draw); else running = false;
+    };
+    const go = () => { if (still) return; if (!running) { running = true; last = performance.now(); requestAnimationFrame(draw); } };
+
     const update = () => {
       const on = wanted && !document.hidden && (inView || !!audio); // the sound goes on while you read; the silent page rests
       button.textContent = wanted ? "Pause" : "Play";
       listen.setAttribute("aria-pressed", String(!!audio));
       listen.querySelector("span").textContent = audio ? "Sound off" : "Hear it";
-      if (on === playing) return;
-      at = time(); playing = on; since = performance.now();
-      if (audio) { if (on) { const mine = audio; mine.play().catch((e) => { if (e.name !== "AbortError") silent(mine); }); } else audio.pause(); }
-      clearInterval(timer);
-      if (on) timer = setInterval(() => { if (time() >= END) seek(0); else show(); }, 60);
+      if (on !== playing) {
+        at = time(); playing = on; since = performance.now();
+        if (audio) { if (on) { const mine = audio; mine.play().catch((e) => { if (e.name !== "AbortError") silent(mine); }); } else audio.pause(); }
+        clearInterval(timer);
+        if (on && still) timer = setInterval(show, 100);
+      }
+      go();
     };
+    let timer = 0;
     const silent = (mine) => { if (!mine || mine !== audio) return; const t = time(); mine.pause(); audio = null; at = t; since = performance.now(); update(); }; // the page goes on without the sound
     button.addEventListener("click", () => { wanted = !wanted; update(); });
     listen.addEventListener("click", () => {
@@ -205,7 +256,7 @@
       audio.loop = true;
       audio.addEventListener("loadedmetadata", (e) => { if (e.target === audio) audio.currentTime = at; });
       audio.addEventListener("error", (e) => silent(e.target));
-      wanted = true; playing = false; clearInterval(timer);
+      wanted = true; playing = false;
       update();
     });
     screen.addEventListener("click", (e) => {
@@ -215,10 +266,12 @@
       if (hit >= 0) seek(hit ? LINE.find((l) => l[2] >= hit)[0] : 0);
     });
     document.addEventListener("visibilitychange", update);
-    addEventListener("resize", () => show(true));
-    new IntersectionObserver((e) => { inView = e[0].isIntersecting; update(); }, { threshold: .25 }).observe(screen);
-    const first = sheets[0].querySelector("img");
-    if (first.complete) show(true); else first.addEventListener("load", () => show(true));
+    addEventListener("scroll", go, { passive: true });
+    addEventListener("resize", measure);
+    if (!still) demo.classList.add("live");
+    measure();
+    if (document.fonts) document.fonts.ready.then(measure);
+    new IntersectionObserver((e) => { inView = e[0].isIntersecting; update(); }).observe(stage);
   })();
 </script>
 </body>

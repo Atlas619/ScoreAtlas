@@ -21,6 +21,15 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   const bar = () => page.$eval('.now', (x) => +x.textContent.slice(4)), front = () => page.$$eval('.sheet', (s) => s.findIndex((x) => !x.matches('.before, .after')) + 1);
   const tap = async (k) => { const [, x, y, w, h] = BARS[k], r = await (await page.$('.sheet:not(.before):not(.after) img')).boundingBox(); await page.mouse.click(r.x + r.width * (x + w / 2) / 1000, r.y + r.height * (y + h / 2) / 1000); };
   await page.waitForFunction(() => +document.querySelector('.now').textContent.slice(4) >= 3, null, { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  // up close: the bar being played is in the middle of the picture, large; then back to the whole iPad
+  const seen = () => page.evaluate(() => { const h = document.querySelector('.here').getBoundingClientRect(), i = document.querySelector('.ipad').getBoundingClientRect(); return { x: h.left + h.width / 2, w: h.width, top: h.top, bottom: h.bottom, ipad: [i.left, i.top, i.right, i.bottom] }; });
+  const near = await seen();
+  check('the opening is close to the bar being played', near.w > 200 && near.x > 200 && near.x < 1080 && near.top > 300 && near.bottom < 900, JSON.stringify(near));
+  await page.evaluate(() => { const d = document.getElementById('demo'); scrollTo({ top: d.offsetHeight - innerHeight - 5, behavior: 'instant' }); });
+  await page.waitForTimeout(900);
+  const [l, t, rr, b] = (await seen()).ipad;
+  check('scrolled on, the whole iPad is in view', l > 500 && t >= 60 && rr <= 1280 && b <= 900, [l, t, rr, b].map(Math.round).join(' '));
   await tap(0);
   check('the very first bar can be tapped', (await page.textContent('.now')) === 'Listening' && (await page.isHidden('.here')));
   check('it moves along by itself, without a sound', asked === 0);
@@ -46,6 +55,9 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   const b1 = await bar(); await page.waitForTimeout(2600);
   check('without the sound file the page goes on silently', (await page.textContent('.listen')).trim() === 'Hear it' && (await page.textContent('.pause')) === 'Pause' && (await bar()) > b1);
   check('no page errors', !errors.length, errors.join(' | '));
+  const calm = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  await calm.goto(`http://localhost:${PORT}/site/index.html`); await calm.waitForTimeout(600);
+  check('with reduced motion there is no camera, and the page rests until Play', await calm.evaluate(() => !document.querySelector('.live') && !document.querySelector('.here').hidden && document.querySelector('.pause').textContent === 'Play'));
   await browser.close(); server.close();
   console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
 })();
