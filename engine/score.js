@@ -440,13 +440,14 @@ export function wordTempos(score, defaultTempo = 90) {
 
 // Only the notes of the parts the pianist plays (part indices; null or empty keeps every part)
 // When the notes of a bar are played, by where they are printed: notes above each other sound together, and time goes on
-// evenly from the bar's first note to its end. For a bar whose note lengths were misread. Returns place → quarters
-function printedTimes(m, quarters) {
+// evenly from the bar's first note (after a rest: at from) to its end. For a bar whose note lengths were misread. Returns
+// place → quarters
+function printedTimes(m, quarters, from) {
   const xs = [...new Set(m.notes.map((n) => n.x))].sort((a, b) => a - b);
   if (xs.length < 2 || xs.some((x) => !(x > 0)) || !(m.width > xs[xs.length - 1])) return null;
   const at = new Map();
-  let from = xs[0];
-  for (const x of xs) { if (x - from > 9) from = x; at.set(x, (quarters * (from - xs[0])) / (m.width - xs[0])); } // (9: almost a notehead)
+  let last = xs[0];
+  for (const x of xs) { if (x - last > 9) last = x; at.set(x, from + ((quarters - from) * (last - xs[0])) / (m.width - xs[0])); } // (9: almost a notehead)
   return at;
 }
 // Bars read too long, squeezed back to the meter of their stretch of music (stretches cut at double bars and time
@@ -485,17 +486,19 @@ export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
   // wider than the bars around it on its page, or no telling
   const wide = (i) => {
     const near = ms.slice(Math.max(0, i - 6), i + 7).filter((m) => m !== ms[i] && m.page === ms[i].page && m.width > 0).map((m) => m.width).sort((a, b) => a - b);
-    return !(ms[i].width < 1.5 * near[near.length >> 1]);
+    return !(ms[i].width > 0 && ms[i].width < 1.5 * near[near.length >> 1]);
   };
   let fitted = 0;
   const measures = ms.map((m, i) => {
     const t = meter[i];
     if (!t || !(m.quarters > t + 0.01) || (m.quarters > most * t && wide(i))) return m;
     fitted++;
-    const k = t / m.quarters, at = printedTimes(m, t);
+    const k = t / m.quarters, at = printedTimes(m, t, Math.min(...m.notes.map((n) => n.start)) * k);
     return { ...m, quarters: t, notes: m.notes.map((n) => {
-      const start = at ? at.get(n.x) : n.start * k, length = n.length * k;
-      return { ...n, start, length: at ? Math.max(0.05, Math.min(length, t - start)) : length };
+      const even = n.start * k, length = n.length * k;
+      if (!at) return { ...n, start: even, length };
+      const start = at.get(n.x); // (a note held over the bar's end keeps its length)
+      return { ...n, start, length: even + length > t + 0.01 ? length : Math.max(0.05, Math.min(length, t - start)), even: [even, length] };
     }) };
   });
   return { score: fitted ? { ...score, measures } : score, fitted, meter };
@@ -611,7 +614,8 @@ export function sameBars(score) {
     out[i] = i;
     if (!m.notes.length) return;
     const r = (x) => Math.round(x * 48);
-    const key = `${r(m.quarters || 0)}|${m.notes.map((n) => `${n.midi}:${r(n.start)}:${r(n.length)}`).sort().join(",")}`;
+    const time = (n) => n.even || [n.start, n.length]; // (two printings of a misread bar are never spaced quite alike: fitMeters)
+    const key = `${r(m.quarters || 0)}|${m.notes.map((n) => `${n.midi}:${time(n).map(r).join(":")}`).sort().join(",")}`;
     if (first.has(key)) out[i] = first.get(key);
     else first.set(key, i);
   });

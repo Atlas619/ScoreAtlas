@@ -83,13 +83,13 @@ function binarize(gray) {
   return gray;
 }
 
-// Pencil markings (fingerings, words written in): on a cleaned page printed ink reaches near-black in its middle,
-// pencil never does (its darkest parts stay mid-gray). Every connected mark that never gets that dark is taken out.
-// A pencil line that crosses printed ink joins it and stays (only the parts away from the print go).
-// Print too thin to get near-black on a scan is kept (until version 13 it went too: triplet and sextuplet numbers, dots,
-// ledger lines, bar numbers, and the dashes of 8va lines, so that the notes under them were read an octave low): small
-// marks, up to 1.7 staff spaces, a tenth of whose ink is darker than most pencil (dim), and thin level lines, 70% of whose
-// ink lies in one narrow band. Handwriting is bigger and slanted, dust and paper noise are fainter.
+// how many lines a wide mark has one above the other (its middle count at five places): a staff five or more, a pencil arc
+// or the gray edge of a scan one or two
+function linesOf(pix, x0, cw, w) {
+  const cols = new Map([1, 3, 5, 7, 9].map((k) => [x0 + Math.round((k * cw) / 10), []]));
+  for (const i of pix) cols.get(i % w)?.push((i / w) | 0);
+  return [...cols.values()].map((ys) => ys.sort((a, b) => a - b).filter((y, k) => !k || y > ys[k - 1] + 1).length).sort((a, b) => a - b)[2];
+}
 // the gray value a tenth of these pixels are darker than (0: print as black as it gets)
 function darkest(gray, pix) {
   const hist = new Uint32Array(256);
@@ -99,6 +99,13 @@ function darkest(gray, pix) {
   return v;
 }
 
+// Pencil markings (fingerings, words written in): on a cleaned page printed ink reaches near-black in its middle,
+// pencil never does (its darkest parts stay mid-gray). Every connected mark that never gets that dark is taken out.
+// A pencil line that crosses printed ink joins it and stays (only the parts away from the print go).
+// Print too thin to get near-black on a scan is kept (until version 13 it went too: triplet and sextuplet numbers, dots,
+// ledger lines, bar numbers, and the dashes of 8va lines, so that the notes under them were read an octave low): small
+// marks, up to 1.7 staff spaces, a tenth of whose ink is darker than most pencil (dim), and thin level lines, 70% of whose
+// ink lies in one narrow band. Handwriting is bigger and slanted, dust and paper noise are fainter.
 export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02, faint = 150, dim = 125, spacing = staffSpacing(gray, w, h) } = {}) {
   const small = 1.7 * spacing;
   const label = new Int32Array(w * h).fill(-1);
@@ -134,7 +141,7 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
       }
     }
     const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-    if (cw >= 0.3 * w && ch >= 3.5 * spacing) staves.push({ y0, y1, ink: darkest(gray, pix) });
+    if (cw >= 0.3 * w && ch >= 3.5 * spacing && linesOf(pix, x0, cw, w) >= 5) staves.push({ y0, y1, ink: darkest(gray, pix) });
     let print = cores >= Math.max(3, minCore * pix.length) || (dims >= Math.max(3, 0.1 * pix.length) && cw <= small && ch <= small);
     if (!print && cw >= 0.6 * small && cw >= 3 * ch && seen >= 0.15 * cw) {
       const band = Math.round(0.3 * small + 0.02 * cw), rows = new Uint32Array(ch + 1); // ink in the rows above each row
@@ -145,12 +152,12 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
     if (!print) pale.push({ pix: Int32Array.from(pix), y: (y0 + y1) / 2, small: cw <= small && ch <= small });
   }
   // Where the print itself is pale (a system in gray on a page of a scan in two inks: whole systems went), a mark is
-  // judged against the ink of the staves beside it
+  // judged against the ink of the staves beside it (beside darker ones only words, accents and pencil would come back)
   for (const { pix, y, small: tiny } of pale) {
     const far = (s) => Math.max(0, s.y0 - y, y - s.y1), near = staves.reduce((a, s) => (!a || far(s) < far(a) ? s : a), null), ink = near ? near.ink : 0;
     let cores = 0, dims = 0;
     for (const i of pix) { if (gray[i] < core + ink) cores++; if (gray[i] < dim + ink) dims++; }
-    if (ink && (cores >= Math.max(3, minCore * pix.length) || (tiny && dims >= Math.max(3, 0.1 * pix.length)))) continue;
+    if (ink >= core && (cores >= Math.max(3, minCore * pix.length) || (tiny && dims >= Math.max(3, 0.1 * pix.length)))) continue;
     for (const i of pix) gray[i] = 255;
     removed += pix.length;
   }

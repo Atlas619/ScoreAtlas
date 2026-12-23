@@ -159,6 +159,15 @@ check("server/layout.js is the same as engine/layout.js", fs.readFileSync(path.j
   const at = (x, y) => g[y * w + x];
   check("a system printed in gray stays, with its notes and what stands beside it", at(100, 190) === 130 && at(210, 220) === 130 && at(340, 298) === 130, `${at(100, 190)} ${at(210, 220)} ${at(340, 298)}`);
   check("the same gray beside a black system is pencil", at(340, 128) === 255 && at(210, 50) === 10, `${at(340, 128)} ${at(210, 50)}`);
+  // a wide pencil arc isn't a staff that vouches for itself and the marks beside it (nor is the gray edge of a scan)
+  g.fill(255); for (let l = 0; l < 5; l++) box(10, 20 + l * 20, 380, 2, 10); box(10, 20, 2, 82, 10);
+  for (let a = 0; a < 3.15; a += 0.002) box(Math.round(200 + 90 * Math.cos(a)), Math.round(300 - 90 * Math.sin(a)), 3, 3, 130);
+  removePencil(g, w, h, { spacing: 20 });
+  check("a wide pencil arc is pencil", at(201, 211) === 255 && at(100, 20) === 10, `${at(201, 211)} ${at(100, 20)}`);
+  // a small pencil sign beside a staff a little gray, as most scans' are
+  g.fill(255); for (let l = 0; l < 5; l++) box(10, 20 + l * 20, 380, 2, 30); box(10, 20, 2, 82, 30); box(200, 150, 12, 16, 140);
+  removePencil(g, w, h, { spacing: 20 });
+  check("a pencil finger number beside an ordinary staff is pencil", at(205, 155) === 255 && at(100, 20) === 30, `${at(205, 155)} ${at(100, 20)}`);
 }
 { // a last page with one line of music (under 1% ink) and the shadow of the binding: the shadow isn't taken for ink
   const { cleanPage } = await import("../server/clean.mjs");

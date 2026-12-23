@@ -1,5 +1,7 @@
 // Unit checks of reading MusicXML and the order measures are played in.  node tests/score-unit.js
-import { readScore, playOrder, keepParts, withPageStarts, parsePageStarts, suggestParts, shiftPages, fitMeters, tempoWord, wordTempos, timeline } from "../engine/score.js";
+import { readScore, playOrder, keepParts, withPageStarts, parsePageStarts, suggestParts, shiftPages, fitMeters, sameBars, tempoWord, wordTempos, timeline } from "../engine/score.js";
+import { clefUnits } from "../engine/clefs.js";
+import { repairBars } from "../engine/barnumbers.js";
 
 // A one-staff score; each measure: { notes: "C4 D4" (quarters), marks: MusicXML to put first, end: MusicXML to put last }
 function xml(measures, { divisions = 1 } = {}) {
@@ -150,6 +152,20 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   const e = readScore(xml([{}, { notes: long }, {}, {}, {}, {}, {}, {}, {}, {}]).replace(/<measure number="2">.*?<\/measure>/, (m) => { let i = 0; return m.replace('number="2"', 'number="2" width="500"').replace(/<note>/g, () => `<note default-x="${at[i++]}">`); }));
   check("... with the printed places: above each other together, the others by their place", fitMeters(e).score.measures[1].notes.map((n) => n.start), [0, 0, 1, 2, 3, 3.5]);
   check("... a note without a place: in proportion, as before", fitMeters({ ...e, measures: e.measures.map((m) => ({ ...m, notes: m.notes.map((n, j) => (j === 3 ? { ...n, x: undefined } : n)) })) }).score.measures[1].notes[1].start.toFixed(3), "0.667");
+  const bar = (over, i = 1) => ({ ...e, measures: e.measures.map((m, j) => (j === i ? { ...m, ...over(m) } : m)) }), start = (sc, i = 1) => fitMeters(sc).score.measures[i].notes.map((n) => +n.start.toFixed(2));
+  // after a rest (three quarters read) the first note stays after it, the others by their places up to the bar's end
+  check("... a bar that starts with a rest keeps it", start(bar((m) => ({ notes: m.notes.slice(2).map((n) => ({ ...n, start: n.start + 1 })), quarters: 8 }))), [1.5, 2.33, 3.17, 3.58]);
+  check("... a note held over the bar's end keeps its length", fitMeters(bar((m) => ({ notes: m.notes.map((n, j) => (j === 5 ? { ...n, length: 7 } : n)) }))).score.measures[1].notes.map((n) => +n.length.toFixed(2)), [0.67, 0.67, 0.67, 0.67, 0.67, 4.67].map((x, j) => (j === 5 ? x : Math.min(x, 4 - [0, 0, 1, 2, 3, 3.5][j]))));
+  // printed twice, spaced a little differently: still the same bar, for the ear's copies and for what was learned
+  const twice = { ...e, measures: e.measures.map((m, j) => (j === 4 ? { ...e.measures[1], width: 520, notes: e.measures[1].notes.map((n) => ({ ...n, x: n.x * 1.03, measure: 4 })) } : m)) };
+  check("... a misread bar printed twice is the same bar twice", sameBars(fitMeters(twice).score)[4], 1);
+  // a note read in the bar's first half and printed in its second: a missed clef is learned for the half it was read in (applyClefs works on the bars as read)
+  const late = fitMeters(bar((m) => ({ notes: m.notes.map((n, j) => ({ ...n, x: [100, 104, 350, 400, 420, 450][j] })) }))).score;
+  check("... learned clefs: the half as read", [late.measures[1].notes[2].start, ...[...clefUnits(late).values()].filter((u) => u.measure === 1).map((u) => u.n)], [2.5, 3, 3]);
+  // a bar the reader cut in two, joined again (barnumbers.js): the second piece stands after the first
+  const cut = { ...e, measures: [e.measures[0], { ...e.measures[1], notes: e.measures[1].notes.slice(0, 4), quarters: 4, width: 350 }, { ...e.measures[1], notes: e.measures[1].notes.slice(4).map((n, j) => ({ ...n, start: j, x: 50 + 50 * j })), quarters: 2, width: 150 }, ...e.measures.slice(2)] };
+  const joined = repairBars(cut, { 1: e.measures.length });
+  check("... a bar cut in two, joined: one after the other", [joined.changed, start(joined.score)], [1, [0, 0, 1, 2, 3, 3.5]]);
   // many bars read short (3 quarters) in 4/4 don't make it 3/4: the printed meter holds while its bars are common
   const b = readScore(xml([{}, { notes: "C4 C4 C4" }, { notes: "C4 C4 C4" }, { notes: "C4 C4 C4" }, {}, { notes: long }, {}, {}]));
   check("4/4 with short bars stays 4/4", [fitMeters(b).meter[0], fitMeters(b).fitted], [4, 1]);

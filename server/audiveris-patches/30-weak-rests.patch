@@ -3,34 +3,12 @@ ScoreAtlas fix for Audiveris 5.9.0 (on top of 29-stuck-beams): rests of old edit
 2. A clear quarter rest may stand close beside a stem (it was thrown out as impossible).
 3. A clear rest is no longer thrown out by a tiny false note made of its own dots and stroke: the better of the two stays.
 
-diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
-index 2a9c34a42..f375b9483 100644
---- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
-+++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
-@@ -89,6 +89,17 @@ public class SymbolsStep
-         }
-     }
- 
-+    //----------//
-+    // doEpilog //
-+    //----------//
-+    @Override
-+    protected void doEpilog (Sheet sheet,
-+                             Context context)
-+        throws StepException
-+    {
-+        WeakRests.confirm(sheet);
-+    }
-+
-     //----------//
-     // doProlog //
-     //----------//
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java
 new file mode 100644
-index 000000000..b0b165a06
+index 000000000..a3fa4f5fa
 --- /dev/null
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,158 @@
 +//------------------------------------------------------------------------------------------------//
 +//                                                                                                //
 +//                                        W e a k R e s t s                                       //
@@ -89,13 +67,20 @@ index 000000000..b0b165a06
 +
 +    static void confirm (Sheet sheet)
 +    {
++        final List<Inter> kept = new ArrayList<>(); // Clear rests of all kinds
++
++        for (SystemInfo system : sheet.getSystems()) {
++            kept.addAll(system.getSig().inters(i -> i instanceof RestInter && i.getGrade() >= Grades.minContextualGrade));
++        }
++
 +        for (Shape shape : List.of(Shape.QUARTER_REST, Shape.EIGHTH_REST, Shape.ONE_16TH_REST, Shape.ONE_32ND_REST)) {
-+            confirm(sheet, shape);
++            confirm(sheet, shape, kept);
 +        }
 +    }
 +
 +    private static void confirm (Sheet sheet,
-+                                 Shape shape)
++                                 Shape shape,
++                                 List<Inter> kept)
 +    {
 +        final List<Inter> rests = new ArrayList<>();
 +
@@ -110,7 +95,6 @@ index 000000000..b0b165a06
 +        final List<Inter> models = clear.stream().map(
 +                r -> clear.stream().filter(o -> likeness(o, r) >= ALIKE).collect(Collectors.toList())).max(
 +                        Comparator.comparingInt(List::size)).orElse(List.of());
-+        final List<Inter> kept = new ArrayList<>(clear);
 +        rests.removeAll(clear);
 +        final Map<Inter, Double> likeness = rests.stream().collect(Collectors.toMap(r -> r, r -> best(r, models)));
 +        rests.sort(Comparator.comparingDouble((Inter r) -> -likeness.get(r)));
@@ -183,6 +167,28 @@ index 000000000..b0b165a06
 +        return x >= 0 && y >= 0 && x < buf.getWidth() && y < buf.getHeight() && buf.get(x, y) == 0;
 +    }
 +}
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+index 2a9c34a42..f375b9483 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+@@ -89,6 +89,17 @@ public class SymbolsStep
+         }
+     }
+ 
++    //----------//
++    // doEpilog //
++    //----------//
++    @Override
++    protected void doEpilog (Sheet sheet,
++                             Context context)
++        throws StepException
++    {
++        WeakRests.confirm(sheet);
++    }
++
+     //----------//
+     // doProlog //
+     //----------//
 diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java
 index 48438a201..1bbd524b1 100644
 --- a/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java

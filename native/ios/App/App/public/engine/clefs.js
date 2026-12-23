@@ -71,7 +71,8 @@ export const CLEF_SETTINGS = {
 const D = [0, 12, -12];
 
 const staffOf = (n) => `${n.part || 0}.${n.staff || 1}`; // a hand's staff: a piano part's first or second, or a part of its own
-const halfOf = (n, quarters) => (n.start >= quarters / 2 - 0.01 ? 1 : 0);
+// (a note placed by where it is printed, score.js fitMeters: the half it was read in, as applyClefs finds it)
+const halfOf = (n, quarters) => ((n.even ? n.even[0] : n.start) >= quarters / 2 - 0.01 ? 1 : 0);
 
 const stavesOf = (units) => (units.staves ||= [...new Set([...units.values()].map((u) => u.staff))]);
 

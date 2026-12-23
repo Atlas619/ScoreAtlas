@@ -1,12 +1,13 @@
 ScoreAtlas fix for Audiveris 5.9.0 (on top of 27-ledger-lines): 8va lines found by their dotted or dashed line instead of by their 8.
 In old editions the 8 is often not recognized, and then every note under the line was an octave off.
+A word with dashes ("rit. - - -", "cresc. - - -") is no octave line.
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
 new file mode 100644
-index 000000000..4545f3df0
+index 000000000..017764aa8
 --- /dev/null
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
-@@ -0,0 +1,625 @@
+@@ -0,0 +1,671 @@
 +//------------------------------------------------------------------------------------------------//
 +//                                                                                                //
 +//                                     O c t a v e L i n e s                                      //
@@ -165,7 +166,7 @@ index 000000000..4545f3df0
 +                    && system.getLastStaff().getFirstLine().yAt(center.x) > center.y) {
 +                final ByteProcessor buf = inter.getGlyph().getBuffer();
 +
-+                if (!hasHole(buf, new Rectangle(0, 0, buf.getWidth(), buf.getHeight()), il)) {
++                if (holes(buf, new Rectangle(0, 0, buf.getWidth(), buf.getHeight()), il).isEmpty()) {
 +                    inter.remove();
 +                }
 +            }
@@ -243,7 +244,7 @@ index 000000000..4545f3df0
 +                }
 +            }
 +
-+            sign.glyph = glyphOf(box);
++            sign.glyph = isWord(line) ? null : glyphOf(box);
 +
 +            if (sign.glyph != null) {
 +                signs.add(sign);
@@ -496,35 +497,78 @@ index 000000000..4545f3df0
 +    {
 +        final int reach = (int) ((line.count >= LONG ? 4 : 1.3) * il);
 +        final int y = (int) Math.rint(line.y1);
-+        final Rectangle win = new Rectangle(line.x1 - reach - 2 * il, y - 2 * il, reach + 2 * il, 5 * il);
++
++        return piecesBefore(line, reach + 2 * il).stream().filter(
++                r -> r.width >= 0.5 * il && r.width <= 2 * il && r.height >= il && r.height <= 2.2 * il
++                        && y - r.y >= 0.1 * il && y - r.y <= 1.1 * il && line.x1 - r.x - r.width <= reach
++                        && !holes(buf, r, il).isEmpty()).max(Comparator.comparingInt(r -> r.x)).orElse(null);
++    }
++
++    /**
++     * Whether a word ("rit.", "cresc.") stands before a line, not an 8 or 8va: letters side by side, none with the two
++     * holes of an 8, nor the first one with its upper hole.
++     */
++    private boolean isWord (Line line)
++    {
++        final List<Rectangle> word = new ArrayList<>(); // From its end
++
++        for (Rectangle r : piecesBefore(line, 8 * il)) {
++            if (r.height < 0.5 * il || r.height > 2.4 * il || r.width > 2.2 * il) {
++                continue;
++            }
++
++            final Rectangle next = word.isEmpty() ? null : word.get(word.size() - 1);
++
++            if (next == null ? line.x1 - r.x - r.width <= 2 * il && r.y <= line.y1 + 0.3 * il //
++                    && r.y + r.height >= line.y1 - 0.3 * il
++                    : next.x - r.x - r.width <= 0.6 * il && Math.abs(r.y + r.height - next.y - next.height) <= 0.3 * il) {
++                word.add(r);
++            }
++        }
++
++        if (word.size() < 2 || word.stream().anyMatch(r -> holes(buf, r, il).size() >= 2)) {
++            return false;
++        }
++
++        final Rectangle first = word.get(word.size() - 1);
++
++        return holes(buf, first, il).stream().noneMatch(h -> h.y + h.height <= 0.6 * first.height);
++    }
++
++    /**
++     * The pieces of ink left of a line, around its height, from right to left.
++     */
++    private List<Rectangle> piecesBefore (Line line,
++                                          int reach)
++    {
++        final Rectangle win = new Rectangle(line.x1 - reach, (int) Math.rint(line.y1) - 2 * il, reach, 5 * il);
 +        final boolean[] map = new boolean[win.width * win.height];
 +
 +        for (int p = 0; p < map.length; p++) {
 +            map[p] = ink(win.x + p % win.width, win.y + p / win.width);
 +        }
 +
-+        Rectangle best = null;
++        final List<Rectangle> pieces = new ArrayList<>();
 +
 +        for (int p = 0; p < map.length; p++) {
 +            if (map[p]) {
 +                final Rectangle r = piece(map, win.width, win.height, p, true);
 +                r.translate(win.x, win.y);
-+                final int gap = line.x1 - r.x - r.width;
-+
-+                if (r.width >= 0.5 * il && r.width <= 2 * il && r.height >= il && r.height <= 2.2 * il
-+                        && y - r.y >= 0.1 * il && y - r.y <= 1.1 * il && gap <= reach && hasHole(buf, r, il)
-+                        && (best == null || r.x > best.x)) {
-+                    best = r;
-+                }
++                pieces.add(r);
 +            }
 +        }
 +
-+        return best;
++        pieces.sort(Comparator.comparingInt(r -> -r.x - r.width));
++
++        return pieces;
 +    }
 +
-+    private static boolean hasHole (ByteProcessor buf,
-+                                    Rectangle r,
-+                                    int il)
++    /**
++     * The holes in the ink of a box, within the box.
++     */
++    private static List<Rectangle> holes (ByteProcessor buf,
++                                          Rectangle r,
++                                          int il)
 +    {
 +        final int w = r.width + 2;
 +        final int h = r.height + 2;
@@ -538,17 +582,20 @@ index 000000000..4545f3df0
 +
 +        piece(white, w, h, 0, false); // All around
 +
++        final List<Rectangle> holes = new ArrayList<>();
++
 +        for (int p = 0; p < white.length; p++) {
 +            if (white[p]) {
 +                final Rectangle hole = piece(white, w, h, p, false);
 +
 +                if (hole.width * hole.height >= 0.015 * il * il) {
-+                    return true;
++                    hole.translate(-1, -1);
++                    holes.add(hole);
 +                }
 +            }
 +        }
 +
-+        return false;
++        return holes;
 +    }
 +
 +    /**
@@ -662,20 +709,23 @@ index 8de0c6d46..2a9c34a42 100644
      }
  }
 diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
-index 2c89abc68..6f85a5edc 100644
+index 2c89abc68..7c6a37d70 100644
 --- a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
 +++ b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
-@@ -173,6 +173,9 @@ public class OctaveShiftInter
+@@ -173,6 +173,12 @@ public class OctaveShiftInter
      /** Where the hook printed at the end of the line points: 1 down (8va), -1 up (8vb), 0 none seen. */
      private int hookDir;
  
 +    /** The line itself was found: the sign stays even if the chords at its ends change and their links get lost. */
 +    private boolean lineFound;
 +
++    /** Whether the line ends where its dashes were followed to, not at a default length. */
++    private boolean followed;
++
      //~ Constructors -------------------------------------------------------------------------------
  
      /**
-@@ -270,6 +273,15 @@ public class OctaveShiftInter
+@@ -270,6 +276,15 @@ public class OctaveShiftInter
          }
      }
  
@@ -691,7 +741,15 @@ index 2c89abc68..6f85a5edc 100644
      //---------------//
      // checkAbnormal //
      //---------------//
-@@ -952,6 +964,49 @@ public class OctaveShiftInter
+@@ -936,6 +951,7 @@ public class OctaveShiftInter
+         // ScoreAtlas: follow the dashed (or dotted) line drawn after the value, so the shift covers every chord
+         // under it instead of a fixed short length.
+         if (end != null) {
++            os.followed = end.x >= endX;
+             endX = Math.max(endX, end.x);
+ 
+             // A sign with its line is no word: the text step often reads the same "8" slightly surer
+@@ -952,6 +968,53 @@ public class OctaveShiftInter
          return os;
      }
  
@@ -728,10 +786,14 @@ index 2c89abc68..6f85a5edc 100644
 +    /**
 +     * Let the line end where it was seen to end.
 +     *
-+     * @param x right end
++     * @param x right end of its even dashes (without a hook there, a line followed further keeps its end)
 +     */
 +    public void extendTo (int x)
 +    {
++        if (followed && hookDir == 0) {
++            x = (int) Math.max(x, line.getX2());
++        }
++
 +        line = new Line2D.Double(line.getP1(), new Point2D.Double(x, line.getY2()));
 +        determineKindAndHook(line, staff);
 +        lineFound = true;
@@ -741,7 +803,7 @@ index 2c89abc68..6f85a5edc 100644
      //-------------//
      // findLineEnd //
      //-------------//
-@@ -1057,9 +1112,9 @@ public class OctaveShiftInter
+@@ -1057,9 +1120,9 @@ public class OctaveShiftInter
       * @param fromBelow distance to the staff below
       * @return true for the staff below
       */

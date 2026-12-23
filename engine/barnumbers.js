@@ -148,7 +148,8 @@ export function repairBars(score, counts) {
       const j = prev < 0 ? next : next < 0 ? prev : page[prev].quarters <= page[next].quarters ? prev : next;
       if (j < 0) break;
       const [a, b] = j < best ? [page[j], page[best]] : [page[best], page[j]];
-      a.notes = a.notes.concat(b.notes.map((n) => ({ ...n, start: n.start + a.quarters })));
+      a.notes = a.notes.concat(b.notes.map((n) => ({ ...n, start: n.start + a.quarters, x: n.x + a.width })));
+      a.width += b.width;
       a.quarters += b.quarters;
       for (const k of keep) a[k] = a[k] || b[k];
       if (b.backward) a.times = b.times;
@@ -163,7 +164,8 @@ export function repairBars(score, counts) {
       const len = a.quarters / pieces, parts = [];
       for (let k = 0; k < pieces; k++) {
         const lo = k * len, hi = (k + 1) * len;
-        parts.push({ ...a, quarters: len, notes: a.notes.filter((n) => n.start >= lo - 1e-6 && (k === pieces - 1 || n.start < hi - 1e-6)).map((n) => ({ ...n, start: n.start - lo })),
+        parts.push({ ...a, quarters: len, notes: a.notes.filter((n) => n.start >= lo - 1e-6 && (k === pieces - 1 || n.start < hi - 1e-6)).map((n) => ({ ...n, start: n.start - lo, x: 0 })), // (x 0: where in its new bar isn't known)
+          width: a.width / pieces,
           forward: k === 0 && a.forward, ending: k === 0 ? a.ending : null, segno: k === 0 && a.segno, coda: k === 0 && a.coda,
           ...Object.fromEntries(keep.map((x) => [x, k === pieces - 1 && a[x]])) });
       }

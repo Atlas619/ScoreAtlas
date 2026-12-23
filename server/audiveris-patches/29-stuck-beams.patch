@@ -3,10 +3,10 @@ ScoreAtlas fix for Audiveris 5.9.0 (on top of 28-octave-lines): beams that touch
 2. The page's beam thickness is the strongest peak, not the first one.
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
-index e3f6db3b5..8abbbb3cb 100644
+index e3f6db3b5..337de91d4 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
-@@ -253,15 +253,11 @@ public class ScaleBuilder
+@@ -253,18 +253,18 @@ public class ScaleBuilder
          // Setting quorum for blackFinder here is just for the potential plot
          histoKeeper.blackFinder.setQuorum(new Quorum(quorum, minHeight, maxHeight));
  
@@ -20,20 +20,31 @@ index e3f6db3b5..8abbbb3cb 100644
 -                    (int) Math.rint(constants.beamSearchFraction.getValue() * largerInterline));
 -        }
 +        // Heavy ink (old editions) makes beams nearly as thick as the space they are printed in, past maxHeight:
-+        // the strongest peak counts, wherever it is (a small one below it is often noise)
++        // the strongest peak counts, wherever it is (a small one below it is often noise), but past maxHeight only when
++        // it is clearly the strongest (heads are that thick too)
 +        final List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(
 +                minHeight,
 +                1 + (int) Math.rint(constants.beamSearchFraction.getValue() * largerInterline)); // + 1: to see the fall
  
          if (!peaks.isEmpty()) {
-             int peak = peaks.get(0);
+-            int peak = peaks.get(0);
++            final double half = histoKeeper.blackFunction.getValue(peaks.get(0)) / 2.0;
++            int peak = peaks.get(0) <= maxHeight ? peaks.get(0)
++                    : peaks.stream().filter(p -> p <= maxHeight && histoKeeper.blackFunction.getValue(p) >= half).findFirst()
++                            .orElse(peaks.get(0));
+ 
+             // Beams are about half an interline thick. A thinner peak is often something else (beams of
+             // small notes, bars of a tremolo): prefer a peak of normal thickness, if it is clear enough.
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
-index 22200492b..b2228fef4 100644
+index 22200492b..380ed6ef8 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
-@@ -812,57 +812,40 @@ public class BeamStructure
+@@ -810,59 +810,42 @@ public class BeamStructure
+     /**
+      * Look for several beams stuck in a single line and split them if necessary.
       */
-     public void splitLines ()
+-    public void splitLines ()
++    public void splitLines (double minHeight)
      {
 -        final double meanHeight = glyph.getMeanThickness(Orientation.HORIZONTAL);
 -        final double ratio = meanHeight / params.typicalHeight;
@@ -60,7 +71,7 @@ index 22200492b..b2228fef4 100644
 -            if (glyph.isVip()) {
 -                logger.info("VIP glyph#{} not enough room for 2 beams", glyph.getId());
 +            // Not black heads, alone or side by side
-+            if ((count < 2) || (width < params.minStuckWidthLow)
++            if ((count < 2) || (line.height < minHeight) || (width < params.minStuckWidthLow)
 +                    || ((width < params.minStuckWidthHigh) && (line.height < params.minStuckHeight))) {
 +                continue;
              }
@@ -129,9 +140,18 @@ index 22200492b..b2228fef4 100644
  
      //---------------//
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
-index 354596286..0e814445b 100644
+index 354596286..cb549bc21 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+@@ -455,7 +455,7 @@ public class BeamsBuilder
+         structure.extendMiddleLines();
+ 
+         // Check stuck beams and split them if necessary
+-        structure.splitLines();
++        structure.splitLines(itemParams == smallParams ? 1.25 * stdParams.typicalHeight : 0); // (not one usual beam)
+ 
+         // Compute items grade and create Inter instances when acceptable
+         if (isCue) {
 @@ -1808,6 +1808,14 @@ public class BeamsBuilder
                  1.6,
                  "Minimum width for a beam fitted in a refused spot (a black head is 1.4)");

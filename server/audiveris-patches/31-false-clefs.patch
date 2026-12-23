@@ -3,7 +3,7 @@ ScoreAtlas fix for Audiveris 5.9.0 (on top of 30-weak-rests): clef changes (18-c
 2. Real treble clefs were missed: their limit is lower now, that of bass clefs too (on 28 old pages nothing else comes as close).
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
-index f3a73be33..264261370 100644
+index f3a73be33..c3c3c2e5c 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
 @@ -27,12 +27,14 @@ import org.audiveris.omr.sheet.SystemInfo;
@@ -21,7 +21,7 @@ index f3a73be33..264261370 100644
  import org.audiveris.omr.util.HorizontalSide;
  
  import org.slf4j.Logger;
-@@ -111,17 +113,11 @@ public class ClefFinder
+@@ -111,13 +113,7 @@ public class ClefFinder
       */
      public void process ()
      {
@@ -35,11 +35,6 @@ index f3a73be33..264261370 100644
 +        for (Found f : find()) {
              final SystemInfo system = f.staff.getSystem();
              final Glyph glyph = inkIn(f.box);
- 
--            if (glyph == null) {
-+            if ((glyph == null) || isNotes(f.box, system.getSig())) {
-                 continue;
-             }
  
 @@ -181,6 +177,41 @@ public class ClefFinder
          }
@@ -121,7 +116,22 @@ index f3a73be33..264261370 100644
              for (double r = minScale; r <= (maxScale + 0.001); r += 0.05) {
                  final int w = (int) Math.rint(t.width * il * r);
                  final int h = (int) Math.rint(t.height * il * r);
-@@ -295,9 +326,15 @@ public class ClefFinder
+@@ -279,10 +310,12 @@ public class ClefFinder
+         all.sort(Comparator.comparingDouble((Found f) -> -f.dice));
+ 
+         final List<Found> kept = new ArrayList<>();
++        final List<Found> notes = new ArrayList<>(); // (these hide no clef of the other kind)
+ 
+         for (Found f : all) {
+-            if (kept.stream().noneMatch(k -> k.box.intersects(f.box))) {
+-                kept.add(f);
++            if (kept.stream().noneMatch(k -> k.box.intersects(f.box))
++                    && notes.stream().noneMatch(n -> (n.shape == f.shape) && n.box.intersects(f.box))) {
++                (isNotes(f.box, staff.getSystem().getSig()) ? notes : kept).add(f);
+             }
+         }
+ 
+@@ -295,9 +328,15 @@ public class ClefFinder
      private static class Constants
              extends ConstantSet
      {
