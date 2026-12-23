@@ -79,7 +79,7 @@ export function trillFixes(score, evidence, cfg = TRILL_SETTINGS) {
     const copies = copiesIn(score);
     for (const f of [...out.values()]) ms.forEach((_, k) => {
       const key = [k, f.midi, f.start, f.low, f.d].join(":");
-      if (k !== f.measure && !out.has(key) && near(k) < cfg.minPasses && copies(k, f.measure) && noteAt(k, f.midi, f.start)) out.set(key, { ...f, measure: k });
+      if (k !== f.measure && !out.has(key) && (evidence.n[k] || 0) < cfg.minPasses && copies(k, f.measure) && noteAt(k, f.midi, f.start)) out.set(key, { ...f, measure: k });
     });
   }
   return [...out.values()].sort((a, b) => a.measure - b.measure || a.start - b.start || a.low - b.low);
