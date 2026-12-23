@@ -62,7 +62,9 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.waitForFunction(() => window.pageTurner.meters && window.pageTurner.meters.fitted, null, { timeout: 30000 }).catch(() => {});
   const b = await page.evaluate(() => window.pageTurner.meters);
   check('sheet music added before is made again with the bars fitted', b && b.fitted && b.taughtAt !== a.taughtAt && b.quarters[2] === 4, b && `${b.fitted}, made ${b.taughtAt !== a.taughtAt ? 'again' : 'not again'}`);
-  const kept = await page.waitForFunction(async (k) => { const s = await import('./store.js'), l = await s.loadLesson(`${k}|clefs`); return l && l.tag !== 'before' && l; }, key, { timeout: 5000 }).then((h) => h.jsonValue(), () => null);
+  // (waitForFunction takes an async function's first answer, also a false one: asked again here)
+  let kept = null;
+  for (let i = 0; i < 25 && !(kept && kept.tag !== 'before'); i++) { await page.waitForTimeout(200); kept = await page.evaluate(async (k) => (await import('./store.js')).loadLesson(`${k}|clefs`), key); }
   check('... and what the learned clefs rest on goes along', kept && /^16\|/.test(kept.tag) && kept.evidence.some === 1 && (await page.evaluate(() => window.pageTurner.clefs.fixes.length)) === 1, JSON.stringify(kept));
   // opening it again changes nothing more
   await page.reload();
