@@ -1,0 +1,107 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 26-stems-in-pieces): ledger lines of old editions.
+1. Only good beams take ledger lines away (any suspicion of one did), and ledger lines may differ more from the page's average length.
+2. The rim of a notehead that sits on the ledger line before is not a ledger line.
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java
+index fd9a0d132..d147d317e 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java
+@@ -150,7 +150,9 @@ public class LedgersFilter
+         final SystemManager systemManager = sheet.getSystemManager();
+ 
+         for (SystemInfo system : systemManager.getSystems()) {
+-            final List<Inter> beams = system.getSig().inters(AbstractBeamInter.class);
++            // Only good beams: a ledger under the black part of a head can look like a poor one
++            final List<Inter> beams = system.getSig().inters(
++                    inter -> (inter instanceof AbstractBeamInter) && inter.isGood());
+             final List<Section> discarded = new ArrayList<>();
+             final List<Section> candidates = sectionMap.get(system);
+ 
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java
+index 2b39065c1..2d8683bf4 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java
+@@ -145,6 +145,16 @@ public class LedgersPostAnalysis
+                                 middle.getY() - LineUtil.yAtX(
+                                         prevLedger.getMedian(),
+                                         middle.getX()));
++
++                        // The rim of a black head on the previous ledger: too close, and hardly wider than the head
++                        final Line2D prev = prevLedger.getMedian();
++                        final double prevWidth = Math.min(prev.getX2() - prev.getX1(), maxWRatio * il);
++
++                        if (delta < constants.rimDelta.getValue() * il && (median.getX2() - median
++                                .getX1()) < constants.rimWidth.getValue() * prevWidth) {
++                            discard(ledger);
++                            continue;
++                        }
+                     } else {
+                         delta = staff.doubleDistanceTo(middle);
+                     }
+@@ -233,17 +243,19 @@ public class LedgersPostAnalysis
+         Double maxHeightRatio = null;
+ 
+         if (popDeltaAbove.getCardinality() > 0) {
+-            minDeltaAboveRatio = popDeltaAbove.getMeanValue() + constants.minDeltaSigmaCoeff
+-                    .getValue() * popDeltaAbove.getStandardDeviation();
+-            maxDeltaAboveRatio = popDeltaAbove.getMeanValue() + constants.maxDeltaSigmaCoeff
+-                    .getValue() * popDeltaAbove.getStandardDeviation();
++            final double mean = popDeltaAbove.getMeanValue();
++            final double maxOff = constants.maxDeltaOff.getValue() * mean;
++            final double sigma = popDeltaAbove.getStandardDeviation();
++            minDeltaAboveRatio = mean + Math.max(constants.minDeltaSigmaCoeff.getValue() * sigma, -maxOff);
++            maxDeltaAboveRatio = mean + Math.min(constants.maxDeltaSigmaCoeff.getValue() * sigma, maxOff);
+         }
+ 
+         if (popDeltaBelow.getCardinality() > 0) {
+-            minDeltaBelowRatio = popDeltaBelow.getMeanValue() + constants.minDeltaSigmaCoeff
+-                    .getValue() * popDeltaBelow.getStandardDeviation();
+-            maxDeltaBelowRatio = popDeltaBelow.getMeanValue() + constants.maxDeltaSigmaCoeff
+-                    .getValue() * popDeltaBelow.getStandardDeviation();
++            final double mean = popDeltaBelow.getMeanValue();
++            final double maxOff = constants.maxDeltaOff.getValue() * mean;
++            final double sigma = popDeltaBelow.getStandardDeviation();
++            minDeltaBelowRatio = mean + Math.max(constants.minDeltaSigmaCoeff.getValue() * sigma, -maxOff);
++            maxDeltaBelowRatio = mean + Math.min(constants.maxDeltaSigmaCoeff.getValue() * sigma, maxOff);
+         }
+ 
+         if (popHeight.getCardinality() > 0) {
+@@ -341,22 +353,34 @@ public class LedgersPostAnalysis
+ 
+         private final Constant.Double minDeltaSigmaCoeff = new Constant.Double(
+                 "none",
+-                -1,
++                -3,
+                 "Coeff for standard deviation on minDelta");
+ 
+         private final Constant.Double maxDeltaSigmaCoeff = new Constant.Double(
+                 "none",
+-                1,
++                3,
+                 "Coeff for standard deviation on maxDelta");
+ 
++        private final Constant.Ratio maxDeltaOff = new Constant.Ratio(
++                0.25,
++                "Maximum difference with the mean delta, whatever the deviation (the rim of a head next to a ledger is no ledger)");
++
++        private final Constant.Ratio rimDelta = new Constant.Ratio(
++                0.9,
++                "Maximum delta, as ratio of interline, for the rim of a head to be taken for a ledger");
++
++        private final Constant.Ratio rimWidth = new Constant.Ratio(
++                0.75,
++                "Maximum width of such a rim, as ratio of the width of the previous ledger");
++
+         private final Constant.Double minHeightSigmaCoeff = new Constant.Double(
+                 "none",
+-                -1,
++                -3,
+                 "Coeff for standard deviation on minHeight");
+ 
+         private final Constant.Double maxHeightSigmaCoeff = new Constant.Double(
+                 "none",
+-                1,
++                3,
+                 "Coeff for standard deviation on maxHeight");
+     }
+ 

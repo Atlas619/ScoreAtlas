@@ -1,0 +1,756 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 27-ledger-lines): 8va lines found by their dotted or dashed line instead of by their 8.
+In old editions the 8 is often not recognized, and then every note under the line was an octave off.
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
+new file mode 100644
+index 000000000..4545f3df0
+--- /dev/null
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
+@@ -0,0 +1,625 @@
++//------------------------------------------------------------------------------------------------//
++//                                                                                                //
++//                                     O c t a v e L i n e s                                      //
++//                                                                                                //
++//------------------------------------------------------------------------------------------------//
++// <editor-fold defaultstate="collapsed" desc="hdr">
++//
++//  Copyright © Audiveris 2025. All rights reserved.
++//
++//  This program is free software: you can redistribute it and/or modify it under the terms of the
++//  GNU Affero General Public License as published by the Free Software Foundation, either version
++//  3 of the License, or (at your option) any later version.
++//
++//  This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
++//  without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
++//  See the GNU Affero General Public License for more details.
++//
++//  You should have received a copy of the GNU Affero General Public License along with this
++//  program.  If not, see <http://www.gnu.org/licenses/>.
++//------------------------------------------------------------------------------------------------//
++// </editor-fold>
++package org.audiveris.omr.sheet.symbol;
++
++
++import org.audiveris.omr.glyph.Glyph;
++import org.audiveris.omr.glyph.Shape;
++import org.audiveris.omr.run.Orientation;
++import org.audiveris.omr.run.RunTableFactory;
++import org.audiveris.omr.sheet.Picture;
++import org.audiveris.omr.sheet.Sheet;
++import org.audiveris.omr.sheet.Staff;
++import org.audiveris.omr.sheet.SystemInfo;
++import org.audiveris.omr.sig.inter.Inter;
++import org.audiveris.omr.sig.inter.OctaveShiftInter;
++import org.audiveris.omr.util.HorizontalSide;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import ij.process.ByteProcessor;
++
++import java.awt.Point;
++import java.awt.Rectangle;
++import java.util.ArrayDeque;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Comparator;
++import java.util.Deque;
++import java.util.List;
++import java.util.stream.IntStream;
++
++/**
++ * Class <code>OctaveLines</code> looks for the octave lines (8......) of a sheet by their dotted line, not by their 8.
++ * <p>
++ * The 8 of many old prints is unknown to the classifier, touches a ledger line or an accidental, or is worn; the line
++ * is unlike anything else: many short dashes at one height, evenly spaced and close together, nothing beside them.
++ * What stands at its left end is the 8.
++ */
++public class OctaveLines
++{
++    private static final Logger logger = LoggerFactory.getLogger(OctaveLines.class);
++
++    /** From this many dashes on, a line is an octave line whatever its 8 looks like. */
++    private static final int LONG = 10;
++
++    private final Sheet sheet;
++
++    private final ByteProcessor buf;
++
++    private final int width;
++
++    private final int height;
++
++    /** Interline. */
++    private final int il;
++
++    /** One octave line: where its 8 is, where it ends, and its staff. */
++    static class Sign
++    {
++        Glyph glyph;
++        Point end;
++        int hookDir;
++        Staff staff;
++    }
++
++    /** Dashes at one height. */
++    private static class Line
++    {
++        int x1;
++        int x2;
++        double y1;
++        double y2;
++        int count;
++    }
++
++    private OctaveLines (Sheet sheet)
++    {
++        this.sheet = sheet;
++        buf = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
++        width = buf.getWidth();
++        height = buf.getHeight();
++        il = sheet.getScale().getInterline();
++    }
++
++    /**
++     * Find the octave lines of a sheet.
++     */
++    static List<Sign> find (Sheet sheet)
++    {
++        try {
++            return new OctaveLines(sheet).findSigns();
++        } catch (Exception ex) {
++            logger.warn("Octave lines not looked for: " + ex, ex);
++            return new ArrayList<>();
++        }
++    }
++
++    /**
++     * Put the octave lines found into a system, in place of what the classifier made of them.
++     */
++    static void apply (SystemInfo system,
++                       List<Sign> signs)
++    {
++        for (Sign sign : signs) {
++            final Rectangle box = sign.glyph.getBounds();
++            OctaveShiftInter known = null;
++
++            for (Inter inter : system.getSig().inters(OctaveShiftInter.class)) {
++                if (box.intersects(inter.getGlyph().getBounds())) {
++                    if (known == null && inter.getStaff() == sign.staff) {
++                        known = (OctaveShiftInter) inter;
++                    } else {
++                        inter.remove(); // A line of another staff, or a second reading of this one
++                    }
++                }
++            }
++
++            if (sign.staff.getSystem() == system) {
++                if (known != null) {
++                    known.extendTo(sign.end.x);
++                } else {
++                    system.getSig().addVertex(
++                            OctaveShiftInter.createLined(sign.glyph, sign.end, sign.hookDir, sign.staff));
++                }
++            }
++        }
++
++        // Between the staves of a piano line, a c of "cresc." and a dash make no octave line
++        final int il = system.getSheet().getScale().getInterline();
++
++        for (Inter inter : system.getSig().inters(OctaveShiftInter.class)) {
++            final Point center = inter.getGlyph().getCenter();
++
++            if (!inter.canStayAbnormal() && inter.getShape() == Shape.OTTAVA //
++                    && system.getFirstStaff().getLastLine().yAt(center.x) < center.y //
++                    && system.getLastStaff().getFirstLine().yAt(center.x) > center.y) {
++                final ByteProcessor buf = inter.getGlyph().getBuffer();
++
++                if (!hasHole(buf, new Rectangle(0, 0, buf.getWidth(), buf.getHeight()), il)) {
++                    inter.remove();
++                }
++            }
++        }
++    }
++
++    private List<Sign> findSigns ()
++    {
++        final List<Sign> signs = new ArrayList<>();
++
++        for (Line line : findLines()) {
++            final Sign sign = new Sign();
++            sign.end = new Point(line.x2, (int) Math.rint(line.y2));
++            sign.hookDir = hookDirection(sign.end);
++
++            // The staves above and below
++            Staff above = null, below = null;
++            boolean inside = false;
++
++            for (Staff staff : sheet.getStaffManager().getStaves()) {
++                if (line.x2 < staff.getAbscissa(HorizontalSide.LEFT) || line.x1 > staff.getAbscissa(
++                        HorizontalSide.RIGHT)) {
++                    continue;
++                }
++
++                if (staff.getLastLine().yAt(line.x1) < line.y1 - 0.3 * il) {
++                    above = staff;
++                } else if (staff.getFirstLine().yAt(line.x1) > line.y1 + 0.3 * il) {
++                    below = (below == null) ? staff : below;
++                } else {
++                    inside = true;
++                }
++            }
++
++            if (inside || (above == null && below == null)) {
++                continue;
++            }
++
++            final Point start = new Point(line.x1, (int) Math.rint(line.y1));
++            final double fromAbove = (above == null) ? Double.MAX_VALUE : above.distanceTo(start);
++            final double fromBelow = (below == null) ? Double.MAX_VALUE : below.distanceTo(start);
++            sign.staff = (above == null) ? below
++                    : (below == null) ? above
++                            : OctaveShiftInter.isForStaffBelow(sign.hookDir, fromAbove, fromBelow) ? below : above;
++
++            // (Below the last staff stand footnotes, whose letters have dashes of their own)
++            if ((sign.staff == above ? fromAbove : fromBelow) > 12 * il || (sign.staff == above
++                    && (sign.hookDir >= 0 || line.count < LONG))) {
++                continue;
++            }
++
++            // Between the two staves of a piano line stand "cresc....." and the like
++            final boolean plain = below != null && (above == null || above.getSystem() != below.getSystem());
++            Rectangle box = findEight(line);
++
++            if (box == null) {
++                if (!plain || line.count < LONG) {
++                    continue;
++                }
++
++                box = findInk(line);
++
++                if (box == null) {
++                    // The rest of a line something crosses?
++                    final Sign before = signs.stream().filter(
++                            s -> s.staff == sign.staff && s.end.x < line.x1 && s.hookDir == 0 && Math.abs(
++                                    s.end.y - line.y1) <= 0.6 * il).reduce((a, b) -> b).orElse(null);
++
++                    if (before != null) {
++                        before.end = sign.end;
++                        before.hookDir = sign.hookDir;
++                    }
++
++                    continue;
++                }
++            }
++
++            sign.glyph = glyphOf(box);
++
++            if (sign.glyph != null) {
++                signs.add(sign);
++                logger.info("Octave line of staff {} from {} to {}, {} dashes", sign.staff.getId(), box, line.x2, line.count);
++            }
++        }
++
++        return signs;
++    }
++
++    private boolean ink (int x,
++                         int y)
++    {
++        return ink(buf, x, y);
++    }
++
++    private static boolean ink (ByteProcessor buf,
++                                int x,
++                                int y)
++    {
++        return x >= 0 && y >= 0 && x < buf.getWidth() && y < buf.getHeight() && buf.get(x, y) == 0;
++    }
++
++    /**
++     * Lines of dashes, from left to right.
++     */
++    private List<Line> findLines ()
++    {
++        // Thin ink
++        final int thick = Math.max(3, (int) (0.35 * il));
++        final boolean[] thin = new boolean[width * height];
++
++        for (int x = 0; x < width; x++) {
++            for (int y = 0; y < height; y++) {
++                if (buf.get(x, y) == 0) {
++                    int y2 = y;
++
++                    while (y2 < height && buf.get(x, y2) == 0) {
++                        y2++;
++                    }
++
++                    if (y2 - y <= thick) {
++                        for (int yy = y; yy < y2; yy++) {
++                            thin[yy * width + x] = true;
++                        }
++                    }
++
++                    y = y2;
++                }
++            }
++        }
++
++        // Dashes
++        final List<Rectangle> dashes = new ArrayList<>();
++
++        for (int p = 0; p < thin.length; p++) {
++            if (thin[p]) {
++                final Rectangle r = piece(thin, width, height, p, true);
++
++                if (r.height <= thick && r.width >= 0.08 * il && r.width <= 4 * il) { // (Some touch each other)
++                    dashes.add(r);
++                }
++            }
++        }
++
++        dashes.sort(Comparator.comparingInt((Rectangle r) -> r.x).thenComparingInt(r -> r.y));
++
++        // Rows of them, even and with nothing beside
++        final List<Line> rows = new ArrayList<>();
++        final boolean[] used = new boolean[dashes.size()];
++
++        for (int i = 0; i < used.length; i++) {
++            if (used[i]) {
++                continue;
++            }
++
++            final List<Rectangle> row = new ArrayList<>(List.of(dashes.get(i)));
++            final List<Integer> ids = new ArrayList<>(List.of(i));
++            int xEnd = dashes.get(i).x + dashes.get(i).width;
++            double y = midY(dashes.get(i));
++
++            for (int j = i + 1; j < used.length && dashes.get(j).x <= xEnd + il; j++) {
++                final Rectangle r = dashes.get(j);
++
++                if (!used[j] && r.x >= xEnd && Math.abs(midY(r) - y) <= Math.max(1.5, 0.12 * il)) {
++                    row.add(r);
++                    ids.add(j);
++                    xEnd = r.x + r.width;
++                    y = 0.7 * y + 0.3 * midY(r);
++                }
++            }
++
++            if (row.size() < 6 || xEnd - row.get(0).x < 2.2 * il) {
++                continue;
++            }
++
++            ids.forEach(id -> used[id] = true);
++
++            if (isEven(row, il) && isLone(row)) {
++                final Line line = new Line();
++                line.x1 = row.get(0).x;
++                line.x2 = xEnd;
++                line.y1 = midY(row.get(0));
++                line.y2 = midY(row.get(row.size() - 1));
++                line.count = row.size();
++                rows.add(line);
++            }
++        }
++
++        // Pieces of one line put together
++        final List<Line> lines = new ArrayList<>();
++
++        for (Line row : rows) {
++            final Line before = lines.stream().filter(
++                    l -> row.x1 >= l.x2 - 1 && row.x1 - l.x2 <= 6 * il && Math.abs(row.y1 - l.y2) <= 0.25 * il)
++                    .findFirst().orElse(null);
++
++            if (before != null) {
++                before.x2 = row.x2;
++                before.y2 = row.y2;
++                before.count += row.count;
++            } else {
++                lines.add(row);
++            }
++        }
++
++        // Worn dashes before the first even ones
++        for (Line line : lines) {
++            for (int i = dashes.size() - 1; i >= 0; i--) {
++                final Rectangle r = dashes.get(i);
++                final int gap = line.x1 - r.x - r.width;
++
++                if (gap >= 0 && gap <= 2.5 * il && Math.abs(midY(r) - line.y1) <= 0.2 * il && isLone(List.of(r))) {
++                    line.x1 = r.x;
++                    line.y1 = midY(r);
++                }
++            }
++        }
++
++        return lines;
++    }
++
++    private static double midY (Rectangle r)
++    {
++        return r.y + (r.height - 1) / 2.0;
++    }
++
++    private static double median (double[] values)
++    {
++        final double[] v = values.clone();
++        Arrays.sort(v);
++
++        return (v[(v.length - 1) / 2] + v[v.length / 2]) / 2;
++    }
++
++    private static boolean isEven (List<Rectangle> row,
++                                   int il)
++    {
++        // From one dash to the next, where both are single
++        final double width = median(row.stream().mapToDouble(r -> r.width).toArray());
++        final List<Double> steps = new ArrayList<>();
++
++        for (int i = 0; i < row.size() - 1; i++) {
++            if (row.get(i).width <= 1.6 * width && row.get(i + 1).width <= 1.6 * width) {
++                steps.add((double) row.get(i + 1).x - row.get(i).x);
++            }
++        }
++
++        if (width > 0.9 * il || steps.size() < 4) {
++            return false;
++        }
++
++        final double step = median(steps.stream().mapToDouble(s -> s).toArray());
++
++        // The strokes of small letters are thinner than dashes, and less alike
++        final long regular = IntStream.range(1, row.size()).filter(
++                i -> Math.abs(row.get(i).x - row.get(i - 1).x - step) <= 0.25 * step).count();
++        final long alike = row.stream().filter(r -> Math.abs(r.width - width) <= 0.4 * width).count();
++
++        return regular >= (width < 0.25 * il ? 0.9 : 0.65) * (row.size() - 1) && alike >= 0.7 * row.size()
++                && median(steps.stream().mapToDouble(s -> Math.abs(s - step)).toArray()) <= 0.13 * step;
++    }
++
++    private boolean isLone (List<Rectangle> row)
++    {
++        int lone = 0;
++
++        for (Rectangle r : row) {
++            final int y = (int) midY(r);
++            boolean free = true;
++
++            for (int d = 4; d <= il / 2 && free; d++) {
++                for (int x = r.x; x < r.x + r.width && free; x++) {
++                    free = !ink(x, y - d) && !ink(x, y + d);
++                }
++            }
++
++            if (free) {
++                lone++;
++            }
++        }
++
++        return lone >= 0.75 * row.size();
++    }
++
++    /**
++     * The box of the piece (8-connected; background: 4-connected) around a start point; the piece is cleared.
++     */
++    private static Rectangle piece (boolean[] map,
++                                    int w,
++                                    int h,
++                                    int start,
++                                    boolean diagonals)
++    {
++        final Deque<Integer> todo = new ArrayDeque<>();
++        int x1 = w, y1 = h, x2 = -1, y2 = -1;
++        map[start] = false;
++        todo.push(start);
++
++        while (!todo.isEmpty()) {
++            final int p = todo.pop();
++            final int x = p % w;
++            final int y = p / w;
++            x1 = Math.min(x1, x);
++            x2 = Math.max(x2, x);
++            y1 = Math.min(y1, y);
++            y2 = Math.max(y2, y);
++
++            for (int dx = -1; dx <= 1; dx++) {
++                for (int dy = -1; dy <= 1; dy++) {
++                    final int nx = x + dx;
++                    final int ny = y + dy;
++
++                    if ((diagonals || dx == 0 || dy == 0) && nx >= 0 && ny >= 0 && nx < w && ny < h && map[ny * w
++                            + nx]) {
++                        map[ny * w + nx] = false;
++                        todo.push(ny * w + nx);
++                    }
++                }
++            }
++        }
++
++        return new Rectangle(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
++    }
++
++    /**
++     * The 8 at the left end of a line: as large as one, at its height, with a hole.
++     */
++    private Rectangle findEight (Line line)
++    {
++        final int reach = (int) ((line.count >= LONG ? 4 : 1.3) * il);
++        final int y = (int) Math.rint(line.y1);
++        final Rectangle win = new Rectangle(line.x1 - reach - 2 * il, y - 2 * il, reach + 2 * il, 5 * il);
++        final boolean[] map = new boolean[win.width * win.height];
++
++        for (int p = 0; p < map.length; p++) {
++            map[p] = ink(win.x + p % win.width, win.y + p / win.width);
++        }
++
++        Rectangle best = null;
++
++        for (int p = 0; p < map.length; p++) {
++            if (map[p]) {
++                final Rectangle r = piece(map, win.width, win.height, p, true);
++                r.translate(win.x, win.y);
++                final int gap = line.x1 - r.x - r.width;
++
++                if (r.width >= 0.5 * il && r.width <= 2 * il && r.height >= il && r.height <= 2.2 * il
++                        && y - r.y >= 0.1 * il && y - r.y <= 1.1 * il && gap <= reach && hasHole(buf, r, il)
++                        && (best == null || r.x > best.x)) {
++                    best = r;
++                }
++            }
++        }
++
++        return best;
++    }
++
++    private static boolean hasHole (ByteProcessor buf,
++                                    Rectangle r,
++                                    int il)
++    {
++        final int w = r.width + 2;
++        final int h = r.height + 2;
++        final boolean[] white = new boolean[w * h];
++
++        for (int p = 0; p < white.length; p++) {
++            final int x = p % w - 1;
++            final int y = p / w - 1;
++            white[p] = x < 0 || y < 0 || x >= r.width || y >= r.height || !ink(buf, r.x + x, r.y + y);
++        }
++
++        piece(white, w, h, 0, false); // All around
++
++        for (int p = 0; p < white.length; p++) {
++            if (white[p]) {
++                final Rectangle hole = piece(white, w, h, p, false);
++
++                if (hole.width * hole.height >= 0.015 * il * il) {
++                    return true;
++                }
++            }
++        }
++
++        return false;
++    }
++
++    /**
++     * Whatever stands at the left end of a long line: an 8 that is worn or touches something. The part next to the
++     * line, no larger than an 8.
++     */
++    private Rectangle findInk (Line line)
++    {
++        final int y = (int) Math.rint(line.y1);
++        final int top = y - (int) (0.8 * il);
++        final int bottom = y + (int) (1.3 * il);
++
++        for (int x = line.x1 - 1; x >= line.x1 - 1.3 * il; x--) {
++            int count = 0;
++
++            for (int yy = top; yy <= bottom; yy++) {
++                count += ink(x, yy) ? 1 : 0;
++            }
++
++            if (count >= 0.2 * il) {
++                final int w = (int) (1.6 * il);
++
++                return new Rectangle(x - w + 1, top, w, bottom - top + 1);
++            }
++        }
++
++        return null;
++    }
++
++    private Glyph glyphOf (Rectangle box)
++    {
++        final Rectangle in = box.intersection(new Rectangle(0, 0, width, height));
++        int x1 = width, y1 = height, x2 = -1, y2 = -1;
++
++        for (int y = in.y; y < in.y + in.height; y++) {
++            for (int x = in.x; x < in.x + in.width; x++) {
++                if (ink(x, y)) {
++                    x1 = Math.min(x1, x);
++                    x2 = Math.max(x2, x);
++                    y1 = Math.min(y1, y);
++                    y2 = Math.max(y2, y);
++                }
++            }
++        }
++
++        if (x2 < 0) {
++            return null;
++        }
++
++        buf.setRoi(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
++        final ByteProcessor crop = (ByteProcessor) buf.crop();
++        buf.resetRoi();
++
++        return sheet.getGlyphIndex().registerOriginal(
++                new Glyph(x1, y1, new RunTableFactory(Orientation.VERTICAL).createTable(crop)));
++    }
++
++    /**
++     * Where the hook at the end of the line points: 1 for down, -1 for up, 0 for no hook. (It may be dotted.)
++     */
++    private int hookDirection (Point end)
++    {
++        int up = 0, down = 0;
++        final int from = Math.max(3, (int) (0.3 * il));
++        final int to = (int) (1.5 * il);
++
++        for (int d = from; d <= to; d++) {
++            boolean u = false, n = false;
++
++            for (int x = end.x - (int) (0.25 * il); x <= end.x + 0.4 * il; x++) {
++                u |= ink(x, end.y - d);
++                n |= ink(x, end.y + d);
++            }
++
++            up += u ? 1 : 0;
++            down += n ? 1 : 0;
++        }
++
++        final double min = 0.35 * (to - from + 1);
++
++        return (down >= min && up < down / 2) ? 1 : (up >= min && down < up / 2) ? -1 : 0;
++    }
++}
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+index 8de0c6d46..2a9c34a42 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+@@ -104,6 +104,7 @@ public class SymbolsStep
+ 
+         final Context context = new Context();
+         new SymbolsFilter(sheet).process(context.optionalsMap);
++        context.octaveLines = OctaveLines.find(sheet);
+ 
+         return context;
+     }
+@@ -124,6 +125,7 @@ public class SymbolsStep
+         // Retrieve symbols inters
+         watch.start("buildSymbols");
+         new SymbolsBuilder(system, factory).buildSymbols(context.optionalsMap);
++        OctaveLines.apply(system, context.octaveLines);
+ 
+         // Allocate rest-based chords
+         watch.start("buildRestChords");
+@@ -161,5 +163,8 @@ public class SymbolsStep
+     {
+         /** Map of optional (weak) glyphs per system. */
+         public final Map<SystemInfo, List<Glyph>> optionalsMap = new TreeMap<>();
++
++        /** The octave lines of the sheet. */
++        public List<OctaveLines.Sign> octaveLines;
+     }
+ }
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
+index 2c89abc68..6f85a5edc 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
+@@ -173,6 +173,9 @@ public class OctaveShiftInter
+     /** Where the hook printed at the end of the line points: 1 down (8va), -1 up (8vb), 0 none seen. */
+     private int hookDir;
+ 
++    /** The line itself was found: the sign stays even if the chords at its ends change and their links get lost. */
++    private boolean lineFound;
++
+     //~ Constructors -------------------------------------------------------------------------------
+ 
+     /**
+@@ -270,6 +273,15 @@ public class OctaveShiftInter
+         }
+     }
+ 
++    //-----------------//
++    // canStayAbnormal //
++    //-----------------//
++    @Override
++    public boolean canStayAbnormal ()
++    {
++        return lineFound;
++    }
++
+     //---------------//
+     // checkAbnormal //
+     //---------------//
+@@ -952,6 +964,49 @@ public class OctaveShiftInter
+         return os;
+     }
+ 
++    //-------------//
++    // createLined //
++    //-------------//
++    /**
++     * Create an octave shift whose line was found first (see OctaveLines).
++     *
++     * @param glyph   the 8
++     * @param end     right end of the line
++     * @param hookDir where its hook points
++     * @param staff   the staff it is for
++     * @return the created instance
++     */
++    public static OctaveShiftInter createLined (Glyph glyph,
++                                                Point end,
++                                                int hookDir,
++                                                Staff staff)
++    {
++        final OctaveShiftInter os = new OctaveShiftInter(glyph, Shape.OTTAVA, null, 0.95);
++        final Point center = glyph.getCenter();
++        os.hookDir = hookDir;
++        os.lineFound = true;
++        os.line = new Line2D.Double(center, new Point(end.x, center.y));
++        os.setStaff(staff);
++
++        return os;
++    }
++
++    //----------//
++    // extendTo //
++    //----------//
++    /**
++     * Let the line end where it was seen to end.
++     *
++     * @param x right end
++     */
++    public void extendTo (int x)
++    {
++        line = new Line2D.Double(line.getP1(), new Point2D.Double(x, line.getY2()));
++        determineKindAndHook(line, staff);
++        lineFound = true;
++        setGrade(Math.max(getGrade(), 0.95));
++    }
++
+     //-------------//
+     // findLineEnd //
+     //-------------//
+@@ -1057,9 +1112,9 @@ public class OctaveShiftInter
+      * @param fromBelow distance to the staff below
+      * @return true for the staff below
+      */
+-    private static boolean isForStaffBelow (int hookDir,
+-                                            double fromAbove,
+-                                            double fromBelow)
++    public static boolean isForStaffBelow (int hookDir,
++                                           double fromAbove,
++                                           double fromBelow)
+     {
+         return (hookDir != 0) ? hookDir > 0 : fromBelow <= 3 * fromAbove;
+     }

@@ -4,7 +4,7 @@ One rented computer runs three things:
 
 - **the website**, https://atlas619.com (the files in `site/`);
 - **the music reader**, https://api.atlas619.com: the app sends it a PDF, it reads the notes with
-  [Audiveris](https://github.com/Audiveris/audiveris) 5.9.0 with twenty-five fixes of ours (`audiveris-patches/`, each file
+  [Audiveris](https://github.com/Audiveris/audiveris) 5.9.0 with thirty-one fixes of ours (`audiveris-patches/`, each file
   says what it fixes) and sends back the sheet music (`reader.mjs`, built into a Docker image by `Dockerfile`; reader
   version 15, shown by `/v1/health`);
 - **Caddy**, which gets and renews the HTTPS certificates by itself (`Caddyfile`).

@@ -151,6 +151,15 @@ check("server/layout.js is the same as engine/layout.js", fs.readFileSync(path.j
   check("thin print stays: ledger line, small number, 8va line with its hook", at(30, 22) === 140 && at(85, 28) === 120 && at(102, 61) === 130 && at(378, 75) === 130, `${at(30, 22)} ${at(85, 28)} ${at(102, 61)} ${at(378, 75)}`);
   check("notes stay", at(25, 95) === 10);
 }
+{ // a page of a scan in two inks: a system printed in gray isn't pencil, nor are its notes; a pencil mark at a black system is
+  const { removePencil } = await import("../server/clean.mjs");
+  const w = 400, h = 340, g = new Uint8Array(w * h).fill(255), box = (x0, y0, bw, bh, v) => { for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) g[y * w + x] = v; };
+  for (const [top, v] of [[20, 10], [190, 130]]) { for (let l = 0; l < 5; l++) box(10, top + l * 20, 380, 2, v); box(10, top, 2, 82, v); box(200, top + 24, 22, 14, v); for (let a = 0; a < 6.3; a += 0.01) box(Math.round(320 + 20 * Math.cos(a)), Math.round(top + 108 + 20 * Math.sin(a)), 2, 1, 130); } // (a thin ring under each)
+  removePencil(g, w, h, { spacing: 20 });
+  const at = (x, y) => g[y * w + x];
+  check("a system printed in gray stays, with its notes and what stands beside it", at(100, 190) === 130 && at(210, 220) === 130 && at(340, 298) === 130, `${at(100, 190)} ${at(210, 220)} ${at(340, 298)}`);
+  check("the same gray beside a black system is pencil", at(340, 128) === 255 && at(210, 50) === 10, `${at(340, 128)} ${at(210, 50)}`);
+}
 { // a last page with one line of music (under 1% ink) and the shadow of the binding: the shadow isn't taken for ink
   const { cleanPage } = await import("../server/clean.mjs");
   const w = 600, h = 900, gray = new Uint8Array(w * h);

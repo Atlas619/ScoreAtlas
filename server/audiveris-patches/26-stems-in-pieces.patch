@@ -1,0 +1,87 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 25-lost-pages-more): stems printed or scanned in pieces (old editions).
+A clear notehead left without a stem looks for one again, with wider gaps allowed between the pieces.
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/stem/HeadLinker.java b/app/src/main/java/org/audiveris/omr/sheet/stem/HeadLinker.java
+index be7be0b32..0a95af8b6 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/stem/HeadLinker.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/stem/HeadLinker.java
+@@ -249,6 +249,37 @@ public class HeadLinker
+         return head.getGrade() >= Grades.ratherGoodHeadGrade;
+     }
+ 
++    //----------------//
++    // linkBrokenStem //
++    //----------------//
++    /**
++     * Last attempt for a clear head left without a stem: accept wider gaps in the stem.
++     *
++     * @param stemProfile profile level for the gaps in stem
++     * @param linkProfile global profile for links
++     * @param any         true for a head in the middle of its stem as well
++     */
++    public void linkBrokenStem (int stemProfile,
++                                int linkProfile,
++                                boolean any)
++    {
++        // Standard corners first
++        for (HeadCorner corner : new HeadCorner[] { HeadCorner.BOTTOM_LEFT, HeadCorner.TOP_RIGHT,
++                HeadCorner.BOTTOM_RIGHT, HeadCorner.TOP_LEFT }) {
++            final SLinker sLinker = sLinkers.get(corner.hSide);
++            final CLinker cl = sLinker.getCornerLinker(corner.vSide);
++            final CLinker opposite = sLinker.getCornerLinker(corner.vSide.opposite());
++            cl.inspect(stemProfile);
++            opposite.inspect(stemProfile);
++
++            if (cl.canLink(stemProfile, true) //
++                    && (any || !opposite.canLink(stemProfile, true))
++                    && cl.link(stemProfile, linkProfile, true)) {
++                return;
++            }
++        }
++    }
++
+     //-----------//
+     // linkSides //
+     //-----------//
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/stem/StemsRetriever.java b/app/src/main/java/org/audiveris/omr/sheet/stem/StemsRetriever.java
+index 57a28952d..c1b124960 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/stem/StemsRetriever.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/stem/StemsRetriever.java
+@@ -688,6 +688,26 @@ public class StemsRetriever
+         for (HeadInter head : unlinkedHeads) {
+             head.getLinker().linkSides(Profiles.STRICT, system.getProfile(), undefs, true);
+         }
++
++        // Clear heads still without a stem: thin print leaves stems in pieces.
++        // First the heads at the end of a stem, which bring the other heads of their chord along, then the others.
++        watch.start("Heads linking phase 3");
++        final List<Inter> byGrade = new ArrayList<>(systemHeads);
++        Collections.sort(systemHeads, Inters.byAbscissa); // As needed to look up the other heads of a chord
++
++        for (int profile = Profiles.POOR; profile <= Profiles.RATHER_GOOD_HEAD; profile++) {
++            for (boolean any : new boolean[] { false, true }) {
++                for (Inter h : byGrade) {
++                    final HeadInter head = (HeadInter) h;
++
++                    if ((head.getGrade() >= constants.minBrokenStemHeadGrade.getValue()) //
++                            && !head.getShape().isSmallHead() //
++                            && !sig.hasRelation(head, HeadStemRelation.class)) {
++                        head.getLinker().linkBrokenStem(profile, system.getProfile(), any);
++                    }
++                }
++            }
++        }
+     }
+ 
+     //---------//
+@@ -995,6 +1015,10 @@ public class StemsRetriever
+                 0.85,
+                 "Minimum concrete length for a linker");
+ 
++        private final Constant.Ratio minBrokenStemHeadGrade = new Constant.Ratio(
++                0.5,
++                "Minimum grade of a head whose stem is looked for in pieces");
++
+         private final Constant.Ratio artificialStemGrade = new Constant.Ratio(
+                 0.4,
+                 "Default grade for an artificial stem");

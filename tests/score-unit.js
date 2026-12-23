@@ -160,6 +160,9 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   // a cadenza written as one long bar is left as it is
   const d = readScore(xml([{}, {}, { notes: "C4 D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5" }, {}]));
   check("a cadenza bar (12 quarters in 4/4) left alone", fitMeters(d).fitted, 0);
+  // ... with the widths given: left alone when it is wide, squeezed when it is no wider than the bars around it
+  const wide = (w) => fitMeters({ ...d, measures: d.measures.map((m, i) => ({ ...m, width: i === 2 ? w : 300 })) }).fitted;
+  check("... with its width: only a wide one", [wide(700), wide(330)], [0, 1]);
 }
 // Tempo words where no metronome mark was read (off in the app until it measures better; score.js wordTempos)
 {
