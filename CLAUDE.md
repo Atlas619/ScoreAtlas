@@ -108,10 +108,10 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ### Following roadmap (rebuilt 2026-12-23 after the fourth diagnostic, on 23 real scans of editions from before 1929)
 
 At the pace the owner's iPad listens, right/wrong bar and right page, three tempo seeds, with page flips / without: reader 16 with web app v62 89.0/6.1/97.6 / 83.3/10.7/88.4 (before: 80.5/10.1/95.7 / 74.6/15.3/85.8). The owner's six sessions 87.7/6.8/92.7, on the screen 89.6/9.8.
-The 10.8 points missing with flips: 5.0 in the first 2 seconds after a restart (its limit: the notes have to be heard first), 1.8 from 2 to 8 s, 4.0 later (far places 2.0, unsure 1.3). A perfect score still misses 8.0, a perfect reading of every bar brings +1.4 / +2.0.
+The 10.8 points missing with flips: 5.0 in the first 2 seconds after a restart (its limit: the notes have to be heard first), 1.8 from 2 to 8 s, 4.0 later (far places 2.0, unsure 1.3). A perfect score still misses 8.0, a perfect reading of every bar brings +1.4 / +2.0 there, but +4.5 / +2.7 on the 13 pieces never used for tuning (84.2/10.1/97.0 / 76.3/15.7/84.6), mostly from the notes (corrected 2026-12-23).
 
-1. **Pieces never used for tuning** (`ab/holdout.txt` in the lab, 14): does v62 help there as much?
-2. **The places the owner's sessions get wrong again and again:** the trills of the concerto's cadenza (printed bars 434 to 438 and 456 to 460; the reader finds none, and a trill is what tells the theme there from the opening).
+1. **Notes misread in pieces never used for tuning** (`ab/holdout.txt` in the lab, 14; v62 helps there as much): which notes, and why; read new pieces before judging a reader change.
+2. **The places the owner's sessions get wrong again and again:** the trills of the concerto's cadenza (printed bars 434 to 438 and 456 to 460; the reader finds none, and a trill is what tells the theme there from the opening). Learned from playing they bring +0.7 to +1.0 right bars and 0.3 to 0.5 fewer wrong (2026-12-23); next: the public pieces, then into the app.
 3. **Without page flips: copies and far places,** some 10 of the 17 points missing on scans; two pieces whose music comes back note for note (Arabeske, Haydn 48) make up a third of all.
 
 The first three roadmaps (2026-12-21 and 22) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
@@ -124,7 +124,7 @@ The first three roadmaps (2026-12-21 and 22) are done. When this one is done: a 
 - **Sound:** a trained comparison model, learned reference sound, sampled piano, sound translation, calibration, bass and
   treble apart, rhythm (onset density), low-trust bars counting less.
 - **Reading:** notes placed by where they are printed in the bar (2026-12-22), Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
-  lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined.
+  lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined, one bar read as two joined again, bar lengths and meters corrected (2026-12-23).
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
   right put right too (2026-12-22).
 - **Claude Code plug-ins** (over 30 tested or read 2026-12-22, `docs/history.md`). In use: **Ponytail** (the smallest change that does the job: same fixes, a third of the code) and the built-in `code-review`, two independent rounds before a
