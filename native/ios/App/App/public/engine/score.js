@@ -455,8 +455,8 @@ function printedTimes(m, quarters) {
 // while at least rare of its bars have that length; otherwise the reader probably missed a time signature, and the
 // meter is the shortest length held by at least half as many bars as the most common one. On the owner's Henle
 // Schumann reading that gives 4, 6, 4, 2 as printed, also where the reader missed the change back to 4/4 (bar 185:
-// the following 268 bars were read as "6/4"). Bars over most times the meter (a cadenza written as one bar) are left
-// as they are. Following on the owner's memos: by sound 64.6 -> 67.0, with Basic Pitch's notes 70.1 -> 72.2 (all
+// the following 268 bars were read as "6/4"). Bars over most times the meter that are also wide (a cadenza written as one
+// bar, several bars read as one) are left as they are. Following on the owner's memos: by sound 64.6 -> 67.0, with Basic Pitch's notes 70.1 -> 72.2 (all
 // four memos better), with Transkun's 74.3 -> 73.8. Since 2026-12-23 the notes of such a bar are placed by where they are
 // printed, when the file says so (printedTimes): the owner's six sessions 85.0 -> 86.2, the public pieces without page
 // flips +0.8, with flips the same. Returns the score (the same object when nothing changes), how
@@ -482,10 +482,15 @@ export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
     meter.fill(m, a, b);
     if (m) prev = m;
   }
+  // wider than the bars around it on its page, or no telling
+  const wide = (i) => {
+    const near = ms.slice(Math.max(0, i - 6), i + 7).filter((m) => m !== ms[i] && m.page === ms[i].page && m.width > 0).map((m) => m.width).sort((a, b) => a - b);
+    return !(ms[i].width < 1.5 * near[near.length >> 1]);
+  };
   let fitted = 0;
   const measures = ms.map((m, i) => {
     const t = meter[i];
-    if (!t || !(m.quarters > t + 0.01) || m.quarters > most * t) return m;
+    if (!t || !(m.quarters > t + 0.01) || (m.quarters > most * t && wide(i))) return m;
     fitted++;
     const k = t / m.quarters, at = printedTimes(m, t);
     return { ...m, quarters: t, notes: m.notes.map((n) => {
