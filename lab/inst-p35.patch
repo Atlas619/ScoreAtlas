@@ -1,5 +1,5 @@
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
-index b0493c232..27452213a 100644
+index b0493c232..e3f6db3b5 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
 @@ -253,7 +253,15 @@ public class ScaleBuilder
@@ -9,7 +9,7 @@ index b0493c232..27452213a 100644
 -        final List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
 +        List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
 +
-+        if (peaks.isEmpty()) {
++        if (peaks.isEmpty() || !isReliable(peaks.get(0), quorum)) {
 +            // Heavy ink (old editions) makes beams nearly as thick as the space they are printed in: a peak at the
 +            // end of the range above, or just past it, would not be seen, and the page's beams would be lost
 +            peaks = histoKeeper.blackFunction.getLocalMaxima(
@@ -19,7 +19,52 @@ index b0493c232..27452213a 100644
  
          if (!peaks.isEmpty()) {
              int peak = peaks.get(0);
-@@ -521,6 +529,10 @@ public class ScaleBuilder
+@@ -292,14 +300,7 @@ public class ScaleBuilder
+                                 (int) Math.rint(quorumRatio * 100)));
+             }
+ 
+-            // Quorum reached or measured value close to guess?
+-            final int diff = Math.abs(peak - beamGuess);
+-
+-            // A clear local maximum at half the quorum is real beams, not noise:
+-            // falling back to the guess there made thick scanned beams look too thick
+-            // to be beams, and their notes were read without beams.
+-            if ((quorumRatio >= constants.beamMinQuorumRatio.getValue())
+-                    || (diff <= constants.beamMaxDiff.getValue())) {
++            if (isReliable(peak, quorum)) {
+                 beamKey = peak;
+             }
+ 
+@@ -318,6 +319,28 @@ public class ScaleBuilder
+         }
+     }
+ 
++    //------------//
++    // isReliable //
++    //------------//
++    /**
++     * Check whether the provided height is really the one of beams.
++     *
++     * @param peak   a peak in the histogram of black runs
++     * @param quorum the needed quorum
++     * @return true if (half the) quorum is reached or the value is close to the guess
++     */
++    private boolean isReliable (int peak,
++                                int quorum)
++    {
++        // A clear local maximum at half the quorum is real beams, not noise:
++        // falling back to the guess there made thick scanned beams look too thick
++        // to be beams, and their notes were read without beams.
++        final double quorumRatio = (double) histoKeeper.blackFunction.getValue(peak) / quorum;
++
++        return (quorumRatio >= constants.beamMinQuorumRatio.getValue())
++                || (Math.abs(peak - beamGuess) <= constants.beamMaxDiff.getValue());
++    }
++
+     //--------------//
+     // displayChart //
+     //--------------//
+@@ -521,6 +544,10 @@ public class ScaleBuilder
                  0.85,
                  "Maximum ratio between beam height and interline");
  
