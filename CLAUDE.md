@@ -92,28 +92,27 @@ MuseScore 3 and made to look scanned: `ab/mu6`, since 2026-12-22 17:15; the Lily
 restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto, Encourage One Another,
 Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Drive.
 
-## Where things stand (2026-12-22; keep this current)
+## Where things stand (2026-12-23; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v60**, everything on `main` (published 2026-12-22, owner's yes). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
-  publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 15, patches 25** (2026-12-23, owner's yes).
+- **Web app: cache v62**, everything on `main` (published 2026-12-23, owner's yes). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+  publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 16, patches 32** (2026-12-23, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
-  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages.
-- **To check on the next tester session:** clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
+  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 and 16; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts.
+- **To check on the next tester session:** the iPad's warmth and battery with bursts (`listen` events: a listen every 0.55 s after a restart?), far pages flashing up; clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
 ### Following roadmap (rebuilt 2026-12-23 after the fourth diagnostic, on 23 real scans of editions from before 1929)
 
-At the pace the owner's iPad listens, right/wrong bar and right page, three tempo seeds, with page flips / without: live (reader 15) 80.5/10.1/95.7 / 74.6/15.3/85.8; reader 16 with web app v62 (branch `claude/vote`, waits for the owner's yes) 89.0/6.1/97.6 / 83.3/10.7/88.4.
-The 10.8 points then missing with flips: 5.0 in the first 2 seconds after a restart (its limit: the notes have to be heard first), 1.8 from 2 to 8 s, 4.0 later (far places 2.0, unsure 1.3).
+At the pace the owner's iPad listens, right/wrong bar and right page, three tempo seeds, with page flips / without: reader 16 with web app v62 89.0/6.1/97.6 / 83.3/10.7/88.4 (before: 80.5/10.1/95.7 / 74.6/15.3/85.8). The owner's six sessions 87.7/6.8/92.7, on the screen 89.6/9.8.
+The 10.8 points missing with flips: 5.0 in the first 2 seconds after a restart (its limit: the notes have to be heard first), 1.8 from 2 to 8 s, 4.0 later (far places 2.0, unsure 1.3). A perfect score still misses 8.0, a perfect reading of every bar brings +1.4 / +2.0.
 
-1. **Five followers vote on the place, and the iPad listens for notes in real bursts** (branch `claude/vote`): which look-alike one follower falls for is mostly chance, so four more listen and most votes win. Built, tested, reviewed; waits for the owner's yes.
-2. **Notes and bars missing from the reading of real scans:** best case +2.5 right bars with flips, +1.4 without. No common cause: bars not found, one note of a chord, single notes, a wrong clef.
+1. **Pieces never used for tuning** (`ab/holdout.txt` in the lab, 14): does v62 help there as much?
+2. **The places the owner's sessions get wrong again and again:** the trills of the concerto's cadenza (printed bars 434 to 438 and 456 to 460; the reader finds none, and a trill is what tells the theme there from the opening).
 3. **Without page flips: copies and far places,** some 10 of the 17 points missing on scans; two pieces whose music comes back note for note (Arabeske, Haydn 48) make up a third of all.
-4. **2 to 8 seconds after a restart:** 1.8 points with flips, 4.5 without.
 
 The first three roadmaps (2026-12-21 and 22) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 

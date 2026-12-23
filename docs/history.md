@@ -9,7 +9,7 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
-- **Five followers vote, and note listening in real bursts (web app v62, WAITING FOR THE OWNER'S YES; branch `claude/vote`, which contains reader 16 and v61):** roadmap item 1, twice reviewed (20 findings, all fixed).
+- **Five followers vote, and note listening in real bursts (web app v62, live 2026-12-23 with reader 16 and all of v61, owner's yes):** roadmap item 1, twice reviewed (20 findings, all fixed).
   At the pace the owner's iPad really listens, right/wrong bar and right page, three tempo seeds, every number worked out twice:
   | | live (reader 15, v60) | reader 16, v61 | reader 16, v62 | v61 -> v62 |
   |---|---|---|---|---|
@@ -27,9 +27,12 @@ see the correction under the following roadmap.
   *The bursts* (`burstShare` in `notelisten.js`, `engine/notepace.js`): the app listened less often than meant. The pace was made for recognizers that share the processor (at most 35% of the time) and held Transkun, 0.40 s a listen on the owner's iPad, at one listen every 1.55 s also after a restart or while
   unsure. Transkun has a processor of its own: now one every 0.55 s then (never more than two a second), the calm pace otherwise, when listens slow down (a warm or busy iPad) and after 10 s of quiet. With the vote on: scans +0.6 (could be luck) / +1.9 right bars (14 up, 0 down), wrong -0.4 / -1.5.
   About half of the owner's listens are in such moments; what it does to the battery isn't measured.
+- **What a better reading could still bring with v62 (2026-12-23, best cases on the 23 scans, three seeds, iPad's pace, right bars with page flips / without):** every bar's notes and times right +1.4 / +2.0 (with one follower and reader 15 it was +6), notes alone +1.2 / +1.5, missing notes put in +1.4 / +1.4, times alone -0.3 / -0.4,
+  trills written out as they are played +0.5 / 0 (the app ignores trill signs, the reader finds few). Part of the "wrong times" is harmless: whole movements read evenly stretched (Chopin's Sonata 2, 4th movement).
+- **Dropped 2026-12-23:** *of places that sound the same, the one played most recently* (best case on the owner's six sessions): such copies are 1.7 of the 12.5 points missing; the true one was the more recent in 0.6, the wrong one in 0.3.
 - **Fifth diagnostic (2026-12-23, 22 scans, v62, reading against a perfect score):** right bars 89.4 against 92.0 with page flips, 82.5 against 85.4 without. So the reading costs 2.6 / 2.9, nearly all of it in steady playing (8 s and more after a restart: 4.0 points missing, 1.5 with a perfect score): bars with their notes
   right but times wrong 0.8, notes 70 to 90% and times wrong 0.6, missing bars 0.4. What a perfect score still misses with flips: 4.8 of 8.0 in the first 2 seconds; without: 5.9 of 14.6, and copies 3.5.
-- **Reader 16 and web app v61 (WAITING FOR THE OWNER'S YES; branch `claude/next`, reader VERSION 16, patches 32):** roadmap items 1 and 2, twice reviewed. Everything below checked twice; right/wrong bar and right page; public runs with three tempo seeds.
+- **Reader 16 and web app v61 (live 2026-12-23 as part of v62, owner's yes; reader VERSION 16, patches 32):** roadmap items 1 and 2, twice reviewed. Everything below checked twice; right/wrong bar and right page; public runs with three tempo seeds.
   | | live (reader 15, app v60) | reader 16, app v61 | |
   |---|---|---|---|
   | 23 real scans, with page flips | 82.9/7.9/96.5 | **87.5/5.9/96.8** | right +4.6 (95% 1.6 to 8.2), wrong -2.0; 13 pieces up, 4 down |
