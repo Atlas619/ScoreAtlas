@@ -10,6 +10,7 @@ export const PACE = {
   burst: 2, // runs a second in a burst
   burstFor: 4, // seconds a burst lasts (the follower decides; see needsNotes)
   share: 0.35, // at most this share of the device's time spent listening for notes
+  burstShare: 0, // ... and in a burst, for a recognizer that has a processor to itself (Transkun): the next run after a short rest (0: as above)
   slowest: 0.5, // fewer runs a second than this affordable: don't listen for notes (follow by sound)
   slowRun: 2, // a run taking longer than this many seconds: stop listening for notes until Follow starts again
   backoff: 1.5, // a run this many times slower than the usual (a sudden slowdown: the iPad busy or warm): wait this many
@@ -42,6 +43,7 @@ export class NotePace {
     const want = mode === "burst" ? this.cfg.burst : this.cfg.normal;
     const rate = Math.min(want, this.ceiling);
     if (rate < this.cfg.slowest) return null;
+    if (mode === "burst" && this.cfg.burstShare && this.slow === 1) return this.avg * (1 / this.cfg.burstShare - 1);
     return this.slow / rate;
   }
 

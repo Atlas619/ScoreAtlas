@@ -12,7 +12,9 @@
 import { NotePace, PACE } from "./engine/notepace.js";
 
 export const LISTEN = { window: 4, trim: 0.25, keep: 10 };
-export const LISTEN_TRANSKUN = { window: 16, trim: 0.15, keep: 10 };
+// (burstShare: the owner's iPad needs 0.4 s for a listen, so one every 0.55 s after a restart or while unsure instead of
+// every 1.55 s: 22 real scans without page flips right bars +1.9, wrong -1.5, the owner's sessions 86.8 -> 87.4, 2026-12-23)
+export const LISTEN_TRANSKUN = { window: 16, trim: 0.15, keep: 10, burstShare: 0.75 };
 
 // A recognizer: { name, rate, settings, incremental, load(), hear(samples) → [{ t, midi, dur, amp }] (t from the
 // window's start) }. An incremental one keeps the sound itself: hear() gets only the samples new since its last call.
@@ -138,7 +140,7 @@ export class NoteListener {
       await this.rec.hear(this.rec.incremental ? new Float32Array(0) : new Float32Array(this.rate * this.cfg.window));
       await this.wait(this.test.slow);
       const took = Math.max(0.001, (performance.now() - t0) / 1000); // (0 would read as "speed unknown": seen with a test's instant recognizer)
-      this.pace = this.test.anySpeed ? new NotePace(0.1, { ...PACE, slowRun: Infinity, backoff: 1, slowest: 0 }) : new NotePace(took);
+      this.pace = this.test.anySpeed ? new NotePace(0.1, { ...PACE, slowRun: Infinity, backoff: 1, slowest: 0 }) : new NotePace(took, { ...PACE, ...(this.cfg.burstShare && { burstShare: this.cfg.burstShare }) });
       this.took = took;
     } catch (err) {
       return this.stop(`The note recognizer couldn't load (${err.message || err}): following by sound.`);

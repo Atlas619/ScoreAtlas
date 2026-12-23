@@ -41,6 +41,16 @@ const close = (a, b) => a !== null && Math.abs(a - b) < 1e-9;
   p.ran(2.5);
   check("a run over 2 s: stops listening for notes", p.interval("normal") === null && p.stopped === "fell behind");
 }
+{ // Transkun on the iPad's Neural Engine: 0.4 s a listen
+  const p = new NotePace(0.4, { ...PACE, burstShare: 0.75 });
+  check("a processor to itself: a burst rests a third of a listen", Math.abs(p.interval("burst") - 0.4 / 3) < 0.001, p.interval("burst"));
+  check("... the normal pace is as before", close(p.interval("normal"), 0.4 / PACE.share), p.interval("normal"));
+  p.ran(0.4);
+  p.ran(0.9);
+  check("... a sudden slowdown (busy or warm): bursts back to the shared pace", p.interval("burst") > 1, p.interval("burst"));
+  for (let i = 0; i < 3; i++) p.ran(0.4);
+  check("... and bursts again when listens are quick again", p.interval("burst") < 0.3, p.interval("burst"));
+}
 { // tester session 2 (2026-12-18): the first listen heard no sound (quick), then every listen took 0.45 s
   const p = new NotePace(0.02);
   for (let i = 0; i < 40; i++) p.ran(0.45 + 0.03 * Math.sin(i));
