@@ -1,12 +1,12 @@
 // Followers at other tempos vote (engine/voters.js): who leads, when a far page shows, the same place in another lesson.
-import { Vote, pageFor, placeIn, sureBar } from "../engine/voters.js";
+import { Vote, pageFor, place, placeIn, sureBar } from "../engine/voters.js";
 
 let bad = 0;
 const check = (name, ok) => { console.log(`${ok ? "ok  " : "FAIL"} ${name}`); if (!ok) bad++; };
 // a follower at a bar (4 frames a bar, 3 bars a page), sure or not
 const at = (bar, { unsure = false, status = "following", bars = 30 } = {}) => {
   const n = bars * 4, idx = Array.from({ length: n }, (_, j) => j), measure = idx.map((j) => j >> 2), pageAt = idx.map((j) => 1 + Math.floor((j >> 2) / 3));
-  return { status, unsure, position: bar * 4 + 1, page: pageAt[bar * 4 + 1], lesson: { length: n, measure, played: measure, pageAt, endOf: idx.map(() => n) } };
+  return { status, unsure, position: bar * 4 + 1, page: pageAt[bar * 4 + 1], lesson: { length: n, measure, played: measure, pageAt, starts: [0], startOf: idx.map(() => 0), endOf: idx.map(() => n) } };
 };
 const once = (list, lead, showing) => new Vote().step(list, lead, showing, 0);
 { // on the page showing, or next to it: at once
@@ -34,10 +34,15 @@ const once = (list, lead, showing) => new Vote().step(list, lead, showing, 0);
   check("another far place: the wait starts again", Y.step(other, A, 1, 0.5).page === 1 && Y.step(other, A, 1, 1).page === 10);
   check("one follower: as without a vote", once([B], B, 1).page === 7);
 }
-// two sections: a taught one of 100 frames, then the sheet music
-const two = (n, position = 0) => ({ position, lesson: { starts: [0, 100], ends: [100, 100 + n * 2], startOf: Array.from({ length: 100 + n * 2 }, (_, j) => (j < 100 ? 0 : 100)) } });
+// two sections: a taught one of 100 frames, then the sheet music, bars of the given lengths
+const two = (bars, position = 0) => {
+  const played = [...Array(100).fill(-1), ...bars.flatMap((n, b) => Array(n).fill(b))], n = played.length;
+  return { position, status: "following", unsure: false, page: 1, lesson: { length: n, played, measure: played, starts: [0, 100], ends: [100, n], startOf: played.map((_, j) => (j < 100 ? 0 : 100)) } };
+};
 check("the last bar of a page, the next page already showing: it stays", pageFor(at(2), 2) === 2);
 check("the middle of a page, the next page showing: back to this one", pageFor(at(1), 2) === 1);
 check("elsewhere in the piece: its page", pageFor(at(9), 1) === 4);
-check("the same place in a lesson at another tempo", placeIn(two(100), two(50, 120)) === 140 && placeIn(two(50), two(100, 299)) === 199 && placeIn(two(100), two(50, 10)) === 10);
+check("the same place at another tempo: the same bar, as far into it", placeIn(two([40, 10, 40]), two([80, 10, 80], 100 + 90 + 40)) === 100 + 50 + 20 && placeIn(two([80, 10, 80]), two([40, 10, 40], 100 + 45)) === 100 + 85);
+check("... and in a section taught by playing", placeIn(two([40]), two([80], 30)) === 30);
+check("a taught section counts as a place", sureBar(two([40], 30)) === 1e6 && sureBar(two([40], 110)) === 0 && place(two([40], 30)) !== place(two([40], 110)));
 process.exit(bad ? 1 : 0);

@@ -38,7 +38,7 @@ import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten
 import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
 import { Tester } from "./tester.js";
 import { PartnerWatch, partnerRests } from "./engine/partnerwatch.js";
-import { VOTE_SETTINGS, Vote, placeIn } from "./engine/voters.js";
+import { VOTE_SETTINGS, Vote, place, placeIn } from "./engine/voters.js";
 
 // the reading server's jobs (see "Read the music for me" below); set up first, before anything shows a status
 const reader = new Reader({
@@ -588,11 +588,13 @@ let hands = "both"; // "both", "left" or "right"
 const handCache = new Map(); // `${key}|${hand}` -> { sec, lesson }
 // The sheet music as it was added (parts chosen, pages placed), from a section
 // (bars mended to the printed counts and notes corrected as when it was added, so its bars are the section's own: the
-// one-hand and partner references and Hear the music share the section's bar boxes and play order; all: every part)
-function scoreOf(sec, all = false) {
+// one-hand and partner references and Hear the music share the section's bar boxes and play order; all: every part;
+// learned: with the bars learned from playing too, note for note what the first follower goes by)
+function scoreOf(sec, { all = false, learned = false } = {}) {
   let score = scoreAsFollowed(sec, all);
   const o = sec.options || {};
-  if (o.pageStarts && o.pageStarts.length) score = withPageStarts(score, o.pageStarts, o.firstPage || 1);
+  if (learned && o.bars) score = applyBars(score, o.bars);
+  if (o.pageStarts && o.pageStarts.length) score = withPageStarts(score, sec.barAnchors ? o.pageStarts.map((n) => printedToReading(n, sec.barAnchors)) : o.pageStarts, o.firstPage || 1);
   else score = shiftPages(score, o.firstPage || 1);
   return score;
 }
@@ -694,14 +696,20 @@ const PLACE_KEYS = ["layout", "measures", "pages", "name", "order", "scoreFile",
 async function makeVoters(lesson, join) {
   const sec = sectionsOf(lesson).find((x) => x.fromScore && x.scoreFile);
   if (!sec) return;
-  if (!voteMade || voteMade.sec !== sec) voteMade = { sec, lessons: [] };
-  const { lessons } = voteMade, make = async (tempo) => {
-    const score = sec.hand ? keepHand(scoreOf(sec), sec.hand) : scoreOf(sec);
+  if (!voteMade || voteMade.sec !== sec) voteMade = { sec, sections: [] };
+  const { sections } = voteMade, make = async (tempo) => {
+    const score = sec.hand ? keepHand(scoreOf(sec), sec.hand) : scoreOf(sec, { learned: true });
     const vs = await sectionInBackground(score, { ...SCORE_SETTINGS, tempoScale: (sec.tempoScale || 1) * tempo });
+    if (vs.played[vs.length - 1] !== sec.played[sec.length - 1]) throw new Error("not the same bars");
     for (const k of PLACE_KEYS) vs[k] = sec[k];
-    return { version: 2, sections: sectionsOf(lesson).map((x) => (x === sec ? vs : x)) };
+    return vs;
   };
-  for (const [i, { tempo }] of VOTE_SETTINGS.others.entries()) join(await (lessons[i] ||= make(tempo)), i);
+  for (const [i, { tempo }] of VOTE_SETTINGS.others.entries()) {
+    const made = (sections[i] ||= make(tempo));
+    try { await made; } catch (e) { delete sections[i]; throw e; } // (the next Follow tries again)
+    const vs = await made;
+    join({ version: 2, sections: sectionsOf(lesson).map((x) => (x === sec ? vs : x)) }, i);
+  }
 }
 function partnerSectionFrom(ps, sec) {
   for (const k of PLACE_KEYS) ps[k] = sec[k];
@@ -716,7 +724,7 @@ function ensurePartnerLesson() {
   const had = partnerBuilds.get(key);
   if (had && had.sec === sec) return had.promise;
   let score;
-  try { score = scoreOf(sec, true); } catch { return Promise.resolve(null); }
+  try { score = scoreOf(sec, { all: true }); } catch { return Promise.resolve(null); }
   const settings = partnerSettings(sec);
   const promise = sectionInBackground(score, settings).catch(() => scoreSection(score, settings)).catch(() => null).then((ps) => {
     if (partnerBuilds.get(key)?.promise === promise) partnerBuilds.delete(key);
@@ -833,8 +841,10 @@ async function startFollow() {
   makeVoters(lesson, (l, i) => {
     if (session !== followSession || mode !== "follow" || slow) return;
     const set = followSettings(), { window } = VOTE_SETTINGS.others[i];
-    const F = new Follower(l, { page: state.page, settings: { ...set, notes: { ...set.notes, match: { ...set.notes.match, window } } }, resume: last ? resumeFrame(l, last.played) : -1, onTurn: (page, why) => followOn(() => F)(page, why) });
+    const F = new Follower(l, { page: state.page, opinions, settings: { ...set, notes: { ...set.notes, match: { ...set.notes.match, window } } }, resume: last ? resumeFrame(l, last.played) : -1, onTurn: (page, why) => followOn(() => F)(page, why) });
     if (noteFollow) F.useNoteSettings(noteFollow);
+    // ("I'm here" a moment ago: it goes on from where the one in charge is)
+    if (aloneF.told && (aloneF.clock || 0) - aloneF.told.clock < 30 * FRAME_RATE && follower.lesson.played) F.tellPlace(follower.lesson.played[follower.position]);
     voters.push(F);
   }).catch(() => {});
   const addPartner = (pl) => {
@@ -843,7 +853,7 @@ async function startFollow() {
     partnerF = new Follower(pl, { page: state.page, settings: followSettings(), resume: last ? resumeFrame(pl, last.played) : -1, onTurn: followOn(() => partnerF) });
     if (noteFollow) partnerF.useNoteSettings(noteFollow);
     let rests = null;
-    try { rests = partnerRests(scoreOf(sc, true), (sc.options && sc.options.parts) || []); } catch {}
+    try { rests = partnerRests(scoreOf(sc, { all: true }), (sc.options && sc.options.parts) || []); } catch {}
     partnerWatch = rests && ps ? new PartnerWatch(rests, partnerTest()) : null;
     if (partnerChoice() === "partner") leadWith(partnerF, "chosen");
   };
@@ -1013,7 +1023,7 @@ function onFrame(frame) {
     lastFrameWall = wall;
     const st = follower.push(frame);
     for (const F of followers()) if (F !== follower) F.push(frame);
-    if (voting()) takeVote(frame.time);
+    if (voting()) takeVote();
     // (a frame is 20 ms of playing: when the followers need more than half of that, over some seconds, the ones not in charge go)
     frameWork += (performance.now() - wall - frameWork) / 250;
     if (frameWork > 10) { slow = true; voters = voters.filter((F) => F === follower); }
@@ -1036,17 +1046,18 @@ function onFrame(frame) {
 
 // The followers vote (engine/voters.js): another one leads once more of them are where it is. Within a bar of where the
 // highlight is, nothing jumps
-function takeVote(time) {
-  const was = follower, { lead, page } = vote.step([aloneF, ...voters], follower, state.page, time);
+function takeVote() {
+  // (its clock stands still in silence and while someone talks, as the followers do)
+  const was = follower, { lead, page } = vote.step([aloneF, ...voters], follower, state.page, (aloneF.clock || 0) / FRAME_RATE);
   if (lead !== was) {
-    const far = Math.abs(lead.lesson.measure[lead.position] - was.lesson.measure[was.position]) > VOTE_SETTINGS.near;
+    const far = Math.abs(place(lead, "played") - place(was, "played")) > VOTE_SETTINGS.near;
     if (tape && far) tape.event(lastFrameTime, "move", { why: "vote", fromBar: was.lesson.played[was.position], toBar: lead.lesson.played[lead.position], fromPage: was.pageAt[was.position], toPage: lead.pageAt[lead.position] });
     if (tape) tape.lastMove = lead.lastMove;
     follower = lead;
     movesSeen = far ? -1 : lead.moves || 0;
     if (far) jumps++;
   }
-  if (page !== state.page) followTurn(page, "jump");
+  if (Math.min(page, state.count) !== state.page) followTurn(page, "jump"); // (sheet music can have more pages than the PDF)
 }
 
 // The pianist's part rests from where they are to the end of the page (the orchestra plays on, in a concerto): the
@@ -1714,9 +1725,7 @@ async function tryOtherTempos(log, sec, key, page, mine, own = null) {
   if (state.key !== key || scoreSectionOf() !== sec || tempoTry) return;
   let score;
   try {
-    const o = sec.options || {};
-    score = applyBars(scoreAsFollowed(sec), o.bars);
-    score = o.pageStarts && o.pageStarts.length ? withPageStarts(score, o.pageStarts, o.firstPage || 1) : shiftPages(score, o.firstPage || 1);
+    score = scoreOf(sec, { learned: true });
   } catch { return; }
   // the session's last minutes (copies: the worker gets them for itself)
   let from = 0;
