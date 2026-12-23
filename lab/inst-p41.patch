@@ -1,25 +1,21 @@
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
-index b0493c232..e3f6db3b5 100644
+index b0493c232..8abbbb3cb 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
-@@ -253,7 +253,15 @@ public class ScaleBuilder
+@@ -253,7 +253,11 @@ public class ScaleBuilder
          // Setting quorum for blackFinder here is just for the potential plot
          histoKeeper.blackFinder.setQuorum(new Quorum(quorum, minHeight, maxHeight));
  
 -        final List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
-+        List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
-+
-+        if (peaks.isEmpty() || !isReliable(peaks.get(0), quorum)) {
-+            // Heavy ink (old editions) makes beams nearly as thick as the space they are printed in: a peak at the
-+            // end of the range above, or just past it, would not be seen, and the page's beams would be lost
-+            peaks = histoKeeper.blackFunction.getLocalMaxima(
-+                    minHeight,
-+                    (int) Math.rint(constants.beamSearchFraction.getValue() * largerInterline));
-+        }
++        // Heavy ink (old editions) makes beams nearly as thick as the space they are printed in, past maxHeight:
++        // the strongest peak counts, wherever it is (a small one below it is often noise)
++        final List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(
++                minHeight,
++                1 + (int) Math.rint(constants.beamSearchFraction.getValue() * largerInterline)); // + 1: to see the fall
  
          if (!peaks.isEmpty()) {
              int peak = peaks.get(0);
-@@ -292,14 +300,7 @@ public class ScaleBuilder
+@@ -292,14 +296,7 @@ public class ScaleBuilder
                                  (int) Math.rint(quorumRatio * 100)));
              }
  
@@ -35,7 +31,7 @@ index b0493c232..e3f6db3b5 100644
                  beamKey = peak;
              }
  
-@@ -318,6 +319,28 @@ public class ScaleBuilder
+@@ -318,6 +315,28 @@ public class ScaleBuilder
          }
      }
  
@@ -64,7 +60,7 @@ index b0493c232..e3f6db3b5 100644
      //--------------//
      // displayChart //
      //--------------//
-@@ -521,6 +544,10 @@ public class ScaleBuilder
+@@ -521,6 +540,10 @@ public class ScaleBuilder
                  0.85,
                  "Maximum ratio between beam height and interline");
  
@@ -75,8 +71,109 @@ index b0493c232..e3f6db3b5 100644
          private final Constant.Ratio beamMinCountRatio = new Constant.Ratio(
                  0.01,
                  "Minimum ratio of runs for beam height measurement (quorum)");
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
+index 22200492b..b2228fef4 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
+@@ -812,57 +812,40 @@ public class BeamStructure
+      */
+     public void splitLines ()
+     {
+-        final double meanHeight = glyph.getMeanThickness(Orientation.HORIZONTAL);
+-        final double ratio = meanHeight / params.typicalHeight;
+-        final int targetCount = (int) Math.rint(ratio);
+-
+-        // Typical case: 2 beams are stuck (beamCount = 1, targetCount = 2)
+-        // TODO: what if beamCount = 1 and targetCount = 3 or more?
+-        // TODO: what if beamCount = 2 and targetCount = 3 or more?
+-        if ((lines.size() > 1) || (targetCount <= lines.size())) {
+-            return;
+-        }
++        final double typical = params.typicalHeight;
++        final double gap = constants.stuckGapRatio.getValue(); // White or ink between two beams
+ 
+-        // Create the middle lines with proper vertical gap
+-        BeamLine line = lines.get(0);
+-        double gutter = line.height - (2 * params.typicalHeight);
++        for (BeamLine line : new ArrayList<>(lines)) {
++            final int count = (int) Math.rint(((line.height / typical) + gap) / (1 + gap));
++            final Line2D median = line.median;
++            final double width = (median.getX2() - median.getX1()) + 1;
+ 
+-        if (gutter < 0) {
+-            if (glyph.isVip()) {
+-                logger.info("VIP glyph#{} not enough room for 2 beams", glyph.getId());
++            // Not black heads, alone or side by side
++            if ((count < 2) || (width < params.minStuckWidthLow)
++                    || ((width < params.minStuckWidthHigh) && (line.height < params.minStuckHeight))) {
++                continue;
+             }
+ 
+-            return;
++            // Beams with no white at all between them may be a bit thinner than usual
++            final double newHeight = Math.min(typical, line.height / count);
++            final double step = (line.height - newHeight) / (count - 1);
++            final int index = lines.indexOf(line);
++            lines.remove(index);
++
++            for (int i = 0; i < count; i++) {
++                final double dy = (i * step) - ((line.height - newHeight) / 2);
++                final BeamLine newLine = new BeamLine(
++                        new Line2D.Double(
++                                median.getX1(),
++                                median.getY1() + dy,
++                                median.getX2(),
++                                median.getY2() + dy),
++                        newHeight);
++                retrieveItems(newLine); // A line without items gives no beam
++                lines.add(index + i, newLine);
++            }
+         }
+ 
+-        double newHeight = (line.height - gutter) / 2;
+-        final Line2D median = line.median;
+-
+-        if (logger.isDebugEnabled()) {
+-            logger.debug(
+-                    String.format(
+-                            "Stuck beams #%d %d vs %.2f, gutter:%.1f",
+-                            glyph.getId(),
+-                            lines.size(),
+-                            ratio,
+-                            gutter));
+-        }
+-
+-        // Insert new lines
+-        double dy = (newHeight + gutter) / 2;
+-        Line2D topMedian = new Line2D.Double(
+-                median.getX1(),
+-                median.getY1() - dy,
+-                median.getX2(),
+-                median.getY2() - dy);
+-        Line2D botMedian = new Line2D.Double(
+-                median.getX1(),
+-                median.getY1() + dy,
+-                median.getX2(),
+-                median.getY2() + dy);
+-        lines.clear();
+-        lines.add(new BeamLine(topMedian, newHeight));
+-        lines.add(new BeamLine(botMedian, newHeight));
+         logger.debug("Adjusted {}", this);
+     }
+ 
+@@ -902,6 +885,10 @@ public class BeamStructure
+         private final Constant.Boolean allowBorderCreation = new Constant.Boolean(
+                 false,
+                 "Allow the creation of non-found border");
++
++        private final Constant.Ratio stuckGapRatio = new Constant.Ratio(
++                0.5,
++                "Gap between two stuck beams, specified as ratio of typical beam height");
+     }
+ 
+     //---------------//
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
-index c3eea433f..354596286 100644
+index c3eea433f..0e814445b 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
 @@ -308,7 +308,9 @@ public class BeamsBuilder
@@ -90,10 +187,18 @@ index c3eea433f..354596286 100644
              return false;
          }
  
-@@ -1806,6 +1808,10 @@ public class BeamsBuilder
+@@ -1806,6 +1808,18 @@ public class BeamsBuilder
                  1.6,
                  "Minimum width for a beam fitted in a refused spot (a black head is 1.4)");
  
++        private final Scale.Fraction minStuckWidth = new Scale.Fraction(
++                3.0,
++                "Minimum width for beams stuck together, whatever their height (two heads side by side are 2.8)");
++
++        private final Scale.Fraction minStuckHeight = new Scale.Fraction(
++                1.25,
++                "Minimum height for narrower beams stuck together (two heads side by side are 1.2)");
++
 +        private final Scale.Fraction maxFittedHeight = new Scale.Fraction(
 +                30.0,
 +                "Maximum height for a refused spot to look for beams in (the tallest with beams were 20)");
@@ -101,6 +206,30 @@ index c3eea433f..354596286 100644
          private final Constant.Double maxBeamSlope = new Constant.Double(
                  "tangent",
                  1.0,
+@@ -2222,6 +2236,12 @@ public class BeamsBuilder
+ 
+         final int coreSectionWidth;
+ 
++        final double minStuckWidthLow;
++
++        final double minStuckWidthHigh;
++
++        final double minStuckHeight;
++
+         /**
+          * Create an ItemParameters object
+          *
+@@ -2250,6 +2270,10 @@ public class BeamsBuilder
+ 
+             // We need at least 2 points to be able to compute the line slope
+             coreSectionWidth = Math.max(2, scale.toPixels(constants.coreSectionWidth));
++
++            minStuckWidthLow = scale.toPixelsDouble(constants.minFittedWidth);
++            minStuckWidthHigh = scale.toPixelsDouble(constants.minStuckWidth);
++            minStuckHeight = scale.toPixelsDouble(constants.minStuckHeight);
+         }
+     }
+ 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
 index 1829d0823..e2f8b0bcc 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
@@ -344,10 +473,10 @@ index 57a28952d..c1b124960 100644
                  "Default grade for an artificial stem");
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
 new file mode 100644
-index 000000000..5fb1f7c24
+index 000000000..4545f3df0
 --- /dev/null
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
-@@ -0,0 +1,618 @@
+@@ -0,0 +1,625 @@
 +//------------------------------------------------------------------------------------------------//
 +//                                                                                                //
 +//                                     O c t a v e L i n e s                                      //
@@ -397,6 +526,7 @@ index 000000000..5fb1f7c24
 +import java.util.Comparator;
 +import java.util.Deque;
 +import java.util.List;
++import java.util.stream.IntStream;
 +
 +/**
 + * Class <code>OctaveLines</code> looks for the octave lines (8......) of a sheet by their dotted line, not by their 8.
@@ -758,7 +888,13 @@ index 000000000..5fb1f7c24
 +
 +        final double step = median(steps.stream().mapToDouble(s -> s).toArray());
 +
-+        return median(steps.stream().mapToDouble(s -> Math.abs(s - step)).toArray()) <= 0.13 * step;
++        // The strokes of small letters are thinner than dashes, and less alike
++        final long regular = IntStream.range(1, row.size()).filter(
++                i -> Math.abs(row.get(i).x - row.get(i - 1).x - step) <= 0.25 * step).count();
++        final long alike = row.stream().filter(r -> Math.abs(r.width - width) <= 0.4 * width).count();
++
++        return regular >= (width < 0.25 * il ? 0.9 : 0.65) * (row.size() - 1) && alike >= 0.7 * row.size()
++                && median(steps.stream().mapToDouble(s -> Math.abs(s - step)).toArray()) <= 0.13 * step;
 +    }
 +
 +    private boolean isLone (List<Rectangle> row)
