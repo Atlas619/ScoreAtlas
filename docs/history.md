@@ -9,6 +9,12 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Dropped 2026-12-23 (nothing in the app), all on the 23 real scans, right bars with page flips / without:**
+  *A limit to how much one look at the notes can lower a place* (`most` in the note belief: a misread bar can wipe the true place in one second): -0.3 to -0.8 / -0.3 to -2.9. Best case, no wrong far move ever leaving the right bar: +1.9 / +0.6.
+  *A far move away from a well-followed place only when the sound agrees clearly* (rule `slight`): +0.11 / +0.01, the owner's sessions 85.64 -> 85.66; one tempo seed alone had said +0.62, which was chance.
+  *Ways to let several followers vote that were worse than the one built:* all at the same tempo +0.3 / +0.4; the others listening to older notes, or each leaving out a quarter of the notes: worse or the same; three instead of five +0.9 / +0.5;
+  tempos 6% apart: no better than 4%; the other tempos made by stretching the first instead of synthesizing them again: half the gain; the page of most votes shown at once: far pages flashed up 7 times in 10 minutes in the owner's sessions instead of 3.
+  *How often the whole piece is searched* (every 0.4, 0.48, 0.5, 0.56 s): all level.
 - **Reader 15, whole pages no longer lost (live 2026-12-23, owner's yes; reader VERSION 15, patches 25):** roadmap item 1, found with the first real scans.
   *Corrected 2026-12-23:* 19 of the 26 scans had been cut out of the Internet Archive's compressed PDFs, where thin lines and stems are broken. Read again from the Archive's original pictures, reader 14 -> 15: notes right 80.9 -> **88.1%**, right and
   at their time 56.1 -> 65.6%, bars too long 33.5 -> 28.9%, bars missing 392 -> 147, bars at least 90% right 53.7 -> 66.5% (worked out a second way: 77.9 -> 84.1). The gain is real; figures below marked (compressed) are from the faulty pages. The owner's own scans and the lab pages were not touched by this mistake.
