@@ -5010,13 +5010,14 @@ async function relayout(key) {
 
 // Sheet music added before 1.2.1 kept the bars the reader made too long: made again with them fitted to the meter
 // (when that changes any bar), keeping what was learned from the pianist's playing. Version 2 (2026-12-23): the notes of
-// those bars placed by where they are printed
+// those bars placed by where they are printed, and key signatures put right (engine/keys.js)
 const METERS = 2;
 async function refitMeters(key) {
   const sec = scoreSectionOf();
   if (!sec || !sec.scoreFile || (sec.meters || 0) >= METERS || mode !== "idle" || state.key !== key) return;
   try {
-    if (!fitMeters(keepParts(readScore(sec.scoreFile), sec.options && sec.options.parts)).fitted) { sec.meters = METERS; return; }
+    const read = readScore(sec.scoreFile);
+    if (!read.keysMended && !fitMeters(keepParts(read, sec.options && sec.options.parts)).fitted) { sec.meters = METERS; return; }
     await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp });
   } catch { /* stays as it was */ }
 }

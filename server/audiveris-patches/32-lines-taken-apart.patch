@@ -1,37 +1,13 @@
 ScoreAtlas fix for Audiveris 5.9.0 (on top of 31-false-clefs): lines of music and instruments taken apart.
 1. Near the binding the page curves, and the line at the left of a system slants more than was allowed: one line of music (piano I
-and II) became two, one after the other. Two bar lines through both staves join them too.
+and II) became two, one after the other.
 2. A single false bar line between two instruments (a stem), or bar lines missed inside a brace, no longer take the hands apart.
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java b/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
-index 99b01d4db..0ef0fd722 100644
+index 99b01d4db..86482601b 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
-@@ -158,6 +158,23 @@ public class PeakGraph
-         return false;
-     }
- 
-+    //-------------------//
-+    // areTwiceConnected //
-+    //-------------------//
-+    /**
-+     * Report whether the two provided staves are connected at two places or more: bar lines going through both.
-+     *
-+     * @param top    top staff
-+     * @param bottom bottom staff
-+     * @return true if so
-+     */
-+    private boolean areTwiceConnected (Staff top,
-+                                       Staff bottom)
-+    {
-+        return getConnections().stream().filter(
-+                c -> (c.topPeak.getStaff() == top) && (c.bottomPeak.getStaff() == bottom)).count() >= 2;
-+    }
-+
-     //    //-------------//
-     //    // alignGroups //
-     //    //-------------//
-@@ -354,7 +371,11 @@ public class PeakGraph
+@@ -354,7 +354,11 @@ public class PeakGraph
          double diffRight = Math.abs(rSlope - sheetVertSlope);
          double minSlope = Math.min(diffLeft, diffRight);
  
@@ -44,7 +20,7 @@ index 99b01d4db..0ef0fd722 100644
              if (topPeak.isVip() && botPeak.isVip()) {
                  logger.info("VIP large slope {} between {} & {}", minSlope, topPeak, botPeak);
              }
-@@ -369,7 +390,7 @@ public class PeakGraph
+@@ -369,7 +373,7 @@ public class PeakGraph
              return null;
          }
  
@@ -53,18 +29,7 @@ index 99b01d4db..0ef0fd722 100644
          final double widthImpact = 1 - (Math.abs(dWidth) / params.maxAlignmentDeltaWidth);
  
          return new BarAlignment(
-@@ -1046,7 +1067,9 @@ public class PeakGraph
-                 if (!p2.getStaff().isOneLineStaff()) {
-                     final int xOffset = p2.getStart() - p2.getStaff().getAbscissa(LEFT);
- 
--                    if (xOffset > params.maxFirstConnectionXOffset) {
-+                    if ((xOffset > params.maxFirstConnectionXOffset) && !areTwiceConnected(
-+                            p1.getStaff(),
-+                            p2.getStaff())) {
-                         if ((p2 == projectorOf(p2.getStaff()).getLastPeak()) || !areRightConnected(
-                                 p1.getStaff(),
-                                 p2.getStaff())) {
-@@ -1134,6 +1157,20 @@ public class PeakGraph
+@@ -1134,6 +1138,20 @@ public class PeakGraph
          return all.subList(iMin, iMax + 1);
      }
  
@@ -85,7 +50,7 @@ index 99b01d4db..0ef0fd722 100644
      //-------------//
      // projectorOf //
      //-------------//
-@@ -1473,6 +1510,14 @@ public class PeakGraph
+@@ -1473,6 +1491,14 @@ public class PeakGraph
                  0.06,
                  "Max slope for bar alignment");
  
@@ -100,7 +65,7 @@ index 99b01d4db..0ef0fd722 100644
          private final Scale.Fraction maxAlignmentDeltaWidth = new Scale.Fraction(
                  0.6,
                  "Max delta width for bar alignment");
-@@ -1525,6 +1570,10 @@ public class PeakGraph
+@@ -1525,6 +1551,10 @@ public class PeakGraph
      {
          final double maxAlignmentSlope;
  
@@ -111,7 +76,7 @@ index 99b01d4db..0ef0fd722 100644
          final int maxAlignmentDeltaWidth;
  
          final int maxAlignmentBraceDx;
-@@ -1555,6 +1604,8 @@ public class PeakGraph
+@@ -1555,6 +1585,8 @@ public class PeakGraph
          Parameters (Scale scale)
          {
              maxAlignmentSlope = constants.maxAlignmentSlope.getValue();

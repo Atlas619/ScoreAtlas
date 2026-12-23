@@ -223,8 +223,9 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
 {
   const aud = (x) => x.replace("<score-partwise version=\"3.1\">", "<score-partwise version=\"3.1\"><identification><encoding><software>Audiveris 5.9.0</software></encoding></identification>");
   const key = (k, staff) => `<attributes>${staff ? "<staves>2</staves>" : ""}<key${staff ? ` number="${staff}"` : ""}><fifths>${k}</fifths></key></attributes>`, line = `<print new-system="yes"/>`;
-  const note = (step, alter, extra = "") => `<note><pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>4</octave></pitch><duration>1</duration>${extra}</note>`;
-  const bars = (list) => readScore(aud(xml(list.map(([marks, raw], i) => ({ marks: (i ? line : "") + marks, raw })))).replace(/<note><pitch><step>C<\/step><octave>4<\/octave><\/pitch><duration>1<\/duration><\/note>/g, "")).measures.map((m) => m.notes.map((n) => n.midi).join(" "));
+  const note = (step, alter, extra = "") => `<note><pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>4</octave></pitch><duration>1</duration><voice>1</voice>${extra}</note>`;
+  const score = (list) => readScore(aud(xml(list.map(([marks, raw]) => ({ marks, raw })))).replace(/<note><pitch><step>C<\/step><octave>4<\/octave><\/pitch><duration>1<\/duration><\/note>/g, "")).measures.map((m) => m.notes); // (without xml's own notes)
+  const midis = (notes) => notes.map((n) => n.midi).join(" "), bars = (list) => score(list.map(([marks, raw], i) => [(i ? line : "") + marks, raw])).map(midis);
   const sharp = note("F", 1), read0 = note("F") + note("G"), natural = `<accidental>natural</accidental>`;
   check("a line read without its two sharps: F is F sharp there too", bars([[key(2), sharp], [key(0), read0], [key(2), sharp]]), ["66", "66 67", "66"]);
   check("... a note with an accidental of its own stays, and so do the ones after it in the bar", bars([[key(2), sharp], [key(0), note("F", 0, natural) + note("F")], [key(2), sharp]])[1], "65 65");
@@ -232,6 +233,22 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   check("... a line really in another key for once stays", bars([[key(2), sharp], [key(-3), note("B", -1)], [key(2), sharp]])[1], "70");
   check("... staves that disagree: the one with the key of the line before is right", bars([[key(3), sharp], [key(0, 1) + key(3, 2), read0], [key(0), read0]])[1], "66 68");
   check("... staves that disagree where the key changes: part of the new key was read", bars([[key(-5), note("G", -1)], [key(2, 1) + key(-5, 2), note("D")], [key(4), sharp]])[1], "63");
+  // (found by the review, 2026-12-23)
+  const page = `<print new-page="yes"/>`, low = (x) => x.replace(/<\/note>/g, "<staff>2</staff></note>"), two = key(3, 1) + key(3, 2);
+  check("... a hand whose key was missed at the top of a page doesn't keep the page before's", midis(score([[key(2, 1) + key(2, 2), sharp], [page + key(2, 1), sharp + low(note("F"))], [line + key(2, 1) + key(2, 2), sharp]])[1]), "66 66");
+  check("... a change to fewer sharps that only one hand shows", bars([[two, sharp], [key(1, 1), note("C") + sharp], [key(1, 1) + key(1, 2), sharp]])[1], "60 66");
+  check("... a change on the last line that only one hand shows", bars([[key(2, 1) + key(2, 2), sharp], [key(-3, 1), note("B", -1) + note("F")]])[1], "70 65");
+  const tie = (type) => `<tie type="${type}"/>`;
+  const long = (a, b, k = 2) => score([[key(k), sharp], [line + key(0), a], ["", b], [line + key(k), sharp]]).slice(1, 3).map(midis);
+  check("... tied over the bar line: a natural of its own stays, tied on", long(note("F", 0, natural + tie("start")), note("F", 0, tie("stop"))), ["65", ""]);
+  check("... tied over the bar line: both notes changed", long(note("F", 0, tie("start")), note("F", 0, tie("stop"))), ["66", ""]);
+  const back = (n) => `<backup><duration>${n}</duration></backup>`, on = (n) => `<forward><duration>${n}</duration></forward>`;
+  check("... an accidental in the other voice counts from its beat on", long(back(4) + on(2) + note("F") + back(3) + note("F", 0, natural), note("G"))[0], "65 65");
+  const minor = note("G", 1, `<accidental>sharp</accidental>`) + note("A") + note("C");
+  check("... A minor between lines of A major, with G sharps of its own", long(minor, note("A") + minor, 3), ["68 69 60", "69 68 69 60"]);
+  const duo = (list) => `<part id="P1">${list.map(([a, b]) => `<measure>${a}${b}</measure>`).join("")}</part>`, rest = `<note><rest/><duration>1</duration></note>`;
+  const clarinet = duo([[key(2), sharp], [line, rest], [line, note("C", 1)], [line, sharp]]), piano = duo([[key(0), note("G")], [line, note("G")], [line, note("G")], [line, note("G")]]).replace("P1", "P2");
+  check("... a clarinet in another key than the piano", midis(readScore(aud(`<score-partwise version="3.1"><part-list><score-part id="P1"/><score-part id="P2"/></part-list>${clarinet}${piano}</score-partwise>`)).measures[2].notes), "61 67");
   check("... other software's files are left alone", readScore(xml([{ marks: key(2) }, { marks: line + key(0), notes: "F4" }, { marks: line + key(2) }])).measures[1].notes[0].midi, 65);
 }
 process.exit(fails ? 1 : 0);

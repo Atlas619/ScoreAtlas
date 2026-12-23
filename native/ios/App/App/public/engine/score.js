@@ -47,7 +47,7 @@ export function readScore(input) {
   // instead of shifting the pages after it. Other programs' page numbers may be printed ones, so only Audiveris's.
   const software = textOf(child(child(root, "identification"), "encoding"), "software") || "";
   const sheetNumbers = /audiveris/i.test(software);
-  if (sheetNumbers) mendKeys(parts);
+  const keysMended = sheetNumbers && mendKeys(parts).some((m) => m.notes);
 
   const count = Math.max(...parts.map((p) => children(p, "measure").length));
   const measures = Array.from({ length: count }, () => ({
@@ -178,7 +178,7 @@ export function readScore(input) {
     const has = [...new Set(m.notes.map((n) => n.part))];
     for (const i of has) { partInfo[i].bars++; for (const j of has) if (j !== i) partInfo[i].along[j]++; }
   }
-  return { title, measures, parts: partInfo, pages: measures.length ? measures[measures.length - 1].page : 0, stavesPerSystem };
+  return { title, measures, keysMended, parts: partInfo, pages: measures.length ? measures[measures.length - 1].page : 0, stavesPerSystem };
 }
 
 function markSound(m, s) {
