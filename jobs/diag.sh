@@ -1,7 +1,7 @@
 #!/bin/bash
-# diag.sh READING LOGS: what is still missing: the piece followed by claude/next with every judged moment kept (MOMLOG), from its reading (s: clefs and learned bars on) and from the true score on the same pages
+# diag.sh READING LOGS [ENGINE folder]: what is still missing: the piece followed by lab/ENGINE (wtnext) with every judged moment kept (MOMLOG), from its reading (s: clefs and learned bars on) and from the true score on the same pages
 # at its own tempo (t), with (f) and without (n) page flips, three tempo seeds -> out/{s,t}{f,n}-SEED.{tmp,mom,raw}
-O=$PWD/out; cd lab/ab; export OWNDIR=../nadd2/$2 LBMOD=../nadd2/lb3/engine/learnbars.js NOTEMPO=1 TTRY=1 TAGREE=1 ENGINE=/tmp/claude-0/s/336006528899/scratchpad/wtnext/engine FMENG=/tmp/claude-0/s/336006528899/scratchpad/wtnext/engine/score.js
+O=$PWD/out; cd lab/ab; export OWNDIR=../nadd2/$2 LBMOD=../nadd2/lb3/engine/learnbars.js NOTEMPO=1 TTRY=1 TAGREE=1 ENGINE=/tmp/claude-0/s/336006528899/scratchpad/${3:-wtnext}/engine; export FMENG=$ENGINE/score.js
 g() { L=$1; SC=$2; shift 2; env RAWLOG=$O/$L.raw "$@" node follow.one.mjs $SC --tags $TAG --mode practice --selftempo --notes notes/midin --lat 0.6 > $O/$L.tmp 2> $O/$L.err || { cat $O/$L.err; return 1; }; }
 g s0 omr/$1 CLEFPUB=1 BARPUB=0 & g t0 truth:omr/$1 X=1 & wait
 for w in s t; do python3 - $O $w <<'P'
