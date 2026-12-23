@@ -15,6 +15,8 @@ const scoreSection = (sc, st) => { const sec = (() => { const set = { ...SCORE_S
 const { Follower, FOLLOW_SETTINGS } = await import(ENG + "/follower.js");
 // FS='{"checkEvery":0.25,"score":{"goodRatio":0.65}}': settings over FOLLOW_SETTINGS (objects merged one level deep)
 const FS = process.env.FS ? JSON.parse(process.env.FS) : null;
+// VOTE="0.98,1.02" (lab, 2026-12-23): more followers at these tempos beside the first, and the place most of them name is shown (engine/voters.js); VCOUPLE=1: the others are told every page shown; VFIRST=1: no two agree -> back to the first
+const VOTE = process.env.VOTE ? process.env.VOTE.split(/[,_]/).map(Number) : null, VM = VOTE ? await import(process.env.ENGINE + "/voters.js") : null; let VL = null;
 const SETTINGS = FS ? Object.fromEntries(Object.entries({ ...FOLLOW_SETTINGS, ...FS }).map(([k, v]) => [k, FS[k] && typeof FS[k] === "object" && FOLLOW_SETTINGS[k] && typeof FOLLOW_SETTINGS[k] === "object" ? { ...FOLLOW_SETTINGS[k], ...FS[k] } : v])) : FOLLOW_SETTINGS;
 const { FeatureExtractor } = await import(ENG + "/features.js");
 // ONE=1 (one follower, stage 2): OneBelief + OneShow (from ONEREPO, default onef/one: dropped from the app on 2026-12-22) run on the follower's own evidence
@@ -269,6 +271,9 @@ function run(tag) {
     // segs: [{ a, b, off }] stretches of the stream (seconds) where audio time = stream time - a + off
     let now = 0, k = 0;
     const fol = new Follower(lesson, { page: flips.length ? flips[0].page : 1, settings: SETTINGS });
+    const V = VL ? [fol, ...VL.map((l) => new Follower(l, { page: flips.length ? flips[0].page : 1, settings: SETTINGS }))] : null; let lead = fol, vpage = fol.page;
+    const vshow = (pg) => { vpage = pg; if (process.env.VCOUPLE) for (const F of V) if (F !== lead && F.page !== pg) { F.page = pg; if (F.belief) F.belief.setPage(pg); if (F.noteBelief) F.noteBelief.setPage(pg); } };
+    if (V) for (const F of V) F.onTurn = (pg) => { if (F === lead) vshow(pg); else if (process.env.VCOUPLE) F.page = vpage; };
     SH = process.env.ONESHADOW ? new OneShadow(fol, flips.length ? flips[0].page : 1, process.env.SHJ ? JSON.parse(process.env.SHJ) : {}) : null;
     if (ONEON) { const one = new OneBelief(fol.searcher, fol.lesson, ONEJ), p0 = flips.length ? flips[0].page : 1; one.flip(p0); let two = null; if (process.env.ONE2J) { two = new OneBelief(fol.searcher, fol.lesson, JSON.parse(process.env.ONE2J)); two.flip(p0); } if (process.env.PCOPIES) { const g = copyGroups(fol, lesson); if (g.t) one.setCopies(g.t); if (two && g.f) two.setCopies(g.f); } CUR = { fol, one, two, show: new OneShow(two || one, p0, SHOWJ), shown: null, pending: null, agLinks: process.env.AGREECOPY ? pageLinks(fol, lesson) : null }; }
     const js = [];
@@ -293,15 +298,16 @@ function run(tag) {
     let lo = 0;
     for (const f of frames) {
       now = f.time;
-      while (k < flips.length && flips[k].t <= now) { if ((k > 0 && !process.env.NOFLIP) || FLIP) { fol.pianistTurned(flips[k].page); if (CUR) CUR.flipT = now; if (ONEON) { CUR.one.flip(flips[k].page); if (CUR.two) CUR.two.flip(flips[k].page); CUR.show.flipped(flips[k].page); if (CUR.shown) CUR.shown = { ...CUR.shown, page: flips[k].page }; } } k++; }
+      while (k < flips.length && flips[k].t <= now) { if ((k > 0 && !process.env.NOFLIP) || FLIP) { fol.pianistTurned(flips[k].page); if (V) { for (const F of V) if (F !== fol) F.pianistTurned(flips[k].page); vpage = flips[k].page; } if (CUR) CUR.flipT = now; if (ONEON) { CUR.one.flip(flips[k].page); if (CUR.two) CUR.two.flip(flips[k].page); CUR.show.flipped(flips[k].page); if (CUR.shown) CUR.shown = { ...CUR.shown, page: flips[k].page }; } } k++; }
       fol.push(f);
+      if (V) { for (const F of V) if (F !== fol) F.push(f); const l2 = process.env.VFIRST && V.map(VM.sureBar).every((b, i, a) => !a.some((x, j) => j !== i && x >= 0 && b >= 0 && Math.abs(x - b) <= 1)) ? fol : VM.voteFor(V, lead); if (l2 !== lead) { lead = l2; if (lead.page !== vpage) vshow(lead.page); } }
       if (perfNotes && now >= nextNote) {
         const upTo = now - LAT;
         while (lo < sn.length && sn[lo].t < upTo - 4) lo++;
         const q = [];
         for (let j = lo; j < sn.length && sn[j].t <= upTo; j++) q.push(sn[j]);
-        fol.hearNotes(q, upTo);
-        nextNote = now + (fol.needsNotes() === "burst" ? 0.5 : 1.0);
+        fol.hearNotes(q, upTo); if (V) for (const F of V) if (F !== fol) F.hearNotes(q, upTo);
+        nextNote = now + ((V ? lead : fol).needsNotes() === "burst" ? 0.5 : 1.0);
       }
       if (rec) rec.push({ t: now, pos: fol.status === "following" && !fol.unsure ? fol.position : -1 }); // every frame, as the app logs
       if (now < next) continue;
@@ -313,11 +319,12 @@ function run(tag) {
       const truth = tr.at(now - seg.a + seg.off);
       if (truth < 0) continue;
       let got = -1;
-      let shownPage = fol.page;
+      let shownPage = V ? vpage : fol.page;
       if (SH && ONEON && process.env.PARDBG) { const c = SH.current(now), sh = CUR.shown; const lp = sh ? sh.page : -1; if (c && c.page !== lp) fs.appendFileSync(process.env.PARDBG, JSON.stringify({ tag, t: +now.toFixed(2), truth, shd: c.page, lab: lp, pz: CUR.pauseT, fl: CUR.flipT, spz: SH.pauseT, sfl: SH.flipT }) + '\n'); }
       if (SH) { const c = SH.current(now); shownPage = c ? c.page : (flips.length ? flips[0].page : 1); if (c && c.measure >= 0) got = S.toTruth(c.measure); }
       else if (ONEON) { const sh = CUR.shown; shownPage = sh ? sh.page : (flips.length ? flips[0].page : 1); if (sh && sh.sure && sh.coarse >= 0) { let f0 = fol.searcher.endFrame[sh.coarse]; if (process.env.XTRA && CUR.tU !== undefined) f0 = Math.min(fol.lesson.endOf[f0] - 1, f0 + Math.max(0, Math.round((now - CUR.tU) * 50 * (CUR.tempo || 1)))); const m = fol.lesson.measure[f0]; got = m >= 0 ? S.toTruth(m) : -1; } }
       else if (fol.status === "following" && !fol.unsure) { const m = fol.lesson.measure[fol.position]; got = m >= 0 ? S.toTruth(m) : -1; }
+      if (V) { const b = VM.sureBar(lead); got = b >= 0 ? S.toTruth(b) : -1; }
       // the page shown (lab, 2026-12-13): right when it is the true bar's page or the next bar's (a turn a little early)
       if (process.env.HYBB) { const cPage = shownPage, cGot = got; shownPage = fol.page; if (fol.status === "following" && !fol.unsure) { const mm = fol.lesson.measure[fol.position]; got = mm >= 0 ? S.toTruth(mm) : -1; } else got = cPage === fol.page ? cGot : -1; } // HYBB (lab): today's page always; C's bar on it while today is unsure
       if (process.env.HYB && fol.status === "following" && !fol.unsure) { shownPage = fol.page; const mm = fol.lesson.measure[fol.position]; got = mm >= 0 ? S.toTruth(mm) : -1; } // HYB (lab): today's display while it is sure
@@ -431,6 +438,7 @@ function run(tag) {
       delete process.env.TSCALE;
     }
   }
+  if (VOTE) { const b0 = out.selftempo ? out.selftempo.ratio : 1; VL = VOTE.map((v) => { process.env.TSCALE = String(Math.round(b0 * v * 1000) / 1000); const l = { version: 2, sections: [scoreSection(S.score)] }; delete process.env.TSCALE; return l; }); }
   if (process.env.TONLY) return out; // tt2 (lab): the tempo measures only, no judged runs
   // --selfmap (lab, needs ENGINE=eng2 for TMAP): as --selftempo, but a tempo per bar (owner/tools/tmapcore.mjs, smoothed
   // over +-5 bars) from the first run's sure path; no map when the app's guard says the session can't teach (playedPace null)
