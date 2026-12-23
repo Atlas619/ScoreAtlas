@@ -105,24 +105,24 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 - **To check on the next tester session:** clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
-### Following roadmap (rebuilt 2026-12-22 after the third diagnostic, on the MuseScore pages with reader 14)
+### Following roadmap (rebuilt 2026-12-23 after the fourth diagnostic, on 23 real scans of editions from before 1929)
 
-Practice, clefs and learned bars on, right/wrong bar and right page, 35 public pieces: before reader 14 82.2/9.9/95.8 with page flips and 76.2/15.2/85.3 without; now 87.1/6.8/97.8 and 81.1/12.3/87.8.
-The owner's six Schumann sessions: 78.1/7.8/88.9 -> 84.7/6.9/92.1; on the screen right/wrong 85.5/12.8 -> 88.5/10.6. Of the 13.0 points still missing with flips (all 36 pieces), 5.3 are the first 2 seconds after a restart (its limit: the notes have to be heard first), 3.1 are 2 to 8 s
-after it, 4.6 later. A perfect score still misses 9.6 (5.1, 2.3, 2.2): the reading costs 3.4.
+Practice with page flips, right/wrong bar and right page, three tempo seeds: live (reader 15) 82.9/7.9/96.5; reader 16 with web app v61 (branch `claude/next`, waits for the owner's yes) 87.5/5.9/96.8.
+With the vote (1) 10.9 points are missing: 4.8 in the first 2 seconds after a restart (its limit: the notes have to be heard first), 2.0 from 2 to 8 s, 4.1 later (far places 1.9, unsure 1.6).
 
-1. **Real scans as test pages:** 30 of the 36 pieces found in editions printed before 1929 (Internet Archive, `scans/`), to be read by both readers; the owner's own scan has far more bars read too long (64%) than the lab's pages (24%).
-2. **Bars read with wrong times or notes:** with every note and time right, 2.5 points more right and 1.5 fewer wrong (corrected 2026-12-22: right times alone give 0.6 with flips, 1.1 without). Being tested: notes of bars read too long placed by where they are printed.
-3. **Without page flips: copies and far places,** 4.1 and 6.1 points with the reading, 4.6 and 5.0 even with a perfect score.
-4. **Far pages that flash up while playing steadily:** 2 to 6 times in 10 minutes in the owner's long sessions, mostly for 1 to 3 seconds. Showing a far page later costs right pages as fast as it removes flashes (tried 2026-12-22).
+1. **Five followers vote on the place** (branch `claude/vote`): which look-alike one follower falls for is mostly chance (1% of tempo changes it), so four more at tempos 2 and 4% apart listen too and most votes win;
+   a page two or more away waits until enough agree. Also ends most of the far pages that flash up. Built, tested, reviewed; then the owner's yes.
+2. **Notes and bars missing from the reading of real scans:** best case +2.5 right bars with flips, +1.4 without. No common cause: bars not found, one note of a chord, single notes, a wrong clef.
+3. **Without page flips: copies and far places,** 9.9 of the 17.3 points missing on scans; two pieces whose music comes back note for note (Arabeske, Haydn 48) make up a third of all.
+4. **2 to 8 seconds after a restart:** 2.0 points with flips, 4.4 without.
 
-The first two roadmaps (2026-12-21 and 22) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
+The first three roadmaps (2026-12-21 and 22) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
 ### Tried and dropped (numbers in `docs/history.md`; don't test again without a new reason)
 
 - **Following:** the one follower and its hybrids (its lead was a scoring artifact), a note-first follower, letting a belief
   decide alone, hiding unsure guesses, restart memory, recently played places favored, line starts favored, a longer
-  search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density.
+  search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density, a limit to how much one note look can say, far moves only when the sound agrees clearly, the highlight going on by itself while unsure (2026-12-23).
 - **Sound:** a trained comparison model, learned reference sound, sampled piano, sound translation, calibration, bass and
   treble apart, rhythm (onset density), low-trust bars counting less.
 - **Reading:** notes placed by where they are printed in the bar (2026-12-22), Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
