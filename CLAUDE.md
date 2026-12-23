@@ -157,6 +157,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
 | `engine/layout.js` (copied to `server/layout.js`), `barnumbers.js` | bar boxes on the page; printed bar numbers |
 | `engine/clefs.js`, `autocorrect.js`, `hindsight.js`, `tempo.js` | learned from playing: clefs, notes, takes, tempo |
 | `engine/practice.js`, `trouble.js`, `notecheck.js`, `recorder.js`, `marker.js` | report, trouble spots, note check, recording, highlight |
+| `engine/voters.js` | five followers at tempos a little apart vote on the place |
 | `engine/partnerwatch.js`, `reread.js`, `testsession.js` | hearing a partner; pieces read again; tester sessions |
 | `listen.js`, `notelisten.js`, `pitch.js`, `engine/transkun.js` | microphone; listening for notes |
 | `reader.js`, `server/` | "Read the music for me": Audiveris 5.9.0 with our patches (`server/audiveris-patches/`), page cleaning (`clean.mjs`), the test box (`testbox.mjs`) |

@@ -59,6 +59,8 @@ function coarsen(count, factor, get, fromEnd) {
   return t;
 }
 
+const KEEP_ROWS = 128; // 10 s of groups, the longest stretch searched (longQuery)
+
 export class Searcher {
   // lesson: a flattened lesson (see follower.js), or a single section; each section is searched on its own
   // opinions: takes of the pianist's own playing ({ length, chroma, onset, sound, played }, see hindsight.js), a second
@@ -119,7 +121,7 @@ export class Searcher {
     // After a restart, the playing begins at the start of a bar far more often than in the middle of one: the first
     // step of a search that begins where the playing (re)started costs `barStartCost` more away from a bar's start
     // (coarse positions within one of a bar's first frame; places without bars, taught sections, are never penalized)
-    this.cacheRows = !!settings.searchCache; // (see search)
+    this.rows = new Map(); // (see search)
     this.barStartCost = settings.barStartCost || 0;
     this.barStart = null;
     if (this.barStartCost > 0 && L.played) {
@@ -295,35 +297,22 @@ export class Searcher {
     while (lead < frames.length && !frames[lead].sounding) lead++;
     const resumed = lead > 0 && frames.length - lead >= 40;
     if (resumed) frames = frames.slice(lead);
-    // With searchCache, frames the follower numbered (frame.__s, see follower.js) are grouped by their numbers (groups
-    // start where __s % factor is 0; only whole groups), so consecutive searches share groups and each group's row of
-    // pair costs is computed once. Otherwise groups are counted back from the newest frame.
-    let Q, keys = null;
-    if (this.cacheRows && frames.length && frames[0].__s !== undefined) {
-      const st = [];
-      for (let i = 0; i + factor <= frames.length; ) {
-        const s0 = frames[i].__s;
-        if (s0 % factor === 0 && frames[i + factor - 1].__s === s0 + factor - 1) { st.push(i); i += factor; } else i++;
-      }
-      Q = coarsen(st.length * factor, factor, (k) => frames[st[Math.floor(k / factor)] + (k % factor)], false);
-      keys = st.map((i) => frames[i].__s);
-    } else Q = coarsen(frames.length, factor, (i) => frames[i], true);
-    const n = Q.length, M = C.length;
+    // The groups are counted back from the newest frame. The follower looks every few frames, a multiple of `factor` apart,
+    // so looks share most groups: the pair costs of the newest KEEP_ROWS groups are kept, by each group's first frame
+    const Q = coarsen(frames.length, factor, (i) => frames[i], true), n = Q.length, M = C.length;
     if (n === 0 || M === 0) return { candidates: [], row: null };
     let prev = this.prev, cur = this.cur;
-    const pcRow0 = this.pairRow(Q);
-    let pcRow = pcRow0;
-    if (keys) {
-      const cache = (this.rowCache ||= new Map());
-      pcRow = (i) => {
-        let r = cache.get(keys[i]);
-        if (!r) { r = Float32Array.from(pcRow0(i)); cache.set(keys[i], r); }
-        return r;
-      };
-      // (the last 15 s of groups are kept)
-      const newest = keys[keys.length - 1];
-      for (const k of cache.keys()) { if (k < newest - 750) cache.delete(k); else break; }
-    }
+    const pairs = this.pairRow(Q), start = frames.length - n * factor;
+    const pcRow = (i) => {
+      const f = frames[start + i * factor];
+      let r = this.rows.get(f);
+      if (r) return r;
+      if (this.rows.size < KEEP_ROWS) r = new Float64Array(M);
+      else { const [old, row] = this.rows.entries().next().value; this.rows.delete(old); r = row; }
+      r.set(pairs(i));
+      this.rows.set(f, r);
+      return r;
+    };
     let pr = pcRow(0);
     for (let j = 0; j < M; j++) prev[j] = pr[j];
     if ((resumed || opts.fromStart) && this.barStart) for (let j = 0; j < M; j++) if (!this.barStart[j]) prev[j] += this.barStartCost;

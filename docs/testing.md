@@ -103,6 +103,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
   - `node tests/copystay-unit.js` and `NODE_PATH="$(npm root -g)" node tests/partner.cjs` (`AXE=` adds the menu's
     accessibility check): staying on the copy on the page showing, twin bridges, no note moves while talking; playing
     with a partner (2026-12-19).
+  - `node tests/voters-unit.js`: which follower leads, when a page two or more away shows, the same place at another tempo (16).
   - `node tests/partnerwatch-unit.js` and `NODE_PATH="$(npm root -g)" node tests/partner-auto.cjs`: Automatic hears a
     partner (the watch's rules; a synthesized duet switches, the solo part alone doesn't).
   - `NODE_PATH="$(npm root -g)" node tests/mark-edit.cjs`: pinch a stamp, finger number or text note to resize it; tap a

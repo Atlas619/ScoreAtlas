@@ -59,6 +59,8 @@ Moved out of `CLAUDE.md` word for word on 2026-12-22 (the short table is there).
   - `tempo.js`: the pianist's tempo learned from their playing (`playedPace`, `nextScale`; see 1.2.3), and tried at other
     tempos when a session teaches none (`tryTempos`, run by `tempoworker.js`; see 1.2.5; tries that agree, 1.2.5.1).
   - `testsession.js`: `SessionTape`, what a tester build records while following (tester sessions, 2026-12-16).
+  - `voters.js`: `VOTE_SETTINGS`, `Vote`, `pageFor`, `placeIn`: five followers of the same sheet music, made at tempos a little apart
+    (`makeVoters` in `app.js`, in the background with `partnerworker.js`); the place most of them name is shown (`takeVote`).
   - `partnerwatch.js`: `PartnerWatch`, hearing a partner (Practice → Playing → Automatic, 2026-12-19).
   - `reread.js`: pieces read again with today's reader (App Store 1.1): `REREAD` limits, `rereadReason`, `clearlyWorse`,
     `readingSize`, `mapParts`, `sameBars`, the daily budget (`withinBudget`, `spend`), `due`.

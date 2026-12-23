@@ -38,6 +38,7 @@ import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten
 import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
 import { Tester } from "./tester.js";
 import { PartnerWatch, partnerRests } from "./engine/partnerwatch.js";
+import { VOTE_SETTINGS, Vote, placeIn } from "./engine/voters.js";
 
 // the reading server's jobs (see "Read the music for me" below); set up first, before anything shows a status
 const reader = new Reader({
@@ -642,7 +643,10 @@ for (const b of $("handsChoice").querySelectorAll("button")) b.addEventListener(
 const partnerCache = new Map(); // key -> { sec, lesson } with every part
 const partnerBuilds = new Map(); // key -> Promise of the lesson (made in partnerworker.js, off the screen's thread)
 let aloneF = null, partnerF = null, partnerWatch = null, followSession = 0, noteFollow = null;
-function followers() { return [aloneF, partnerF].filter(Boolean); }
+// (voters: more followers of the pianist's own part, at tempos a little apart; the place most of them name is shown,
+// engine/voters.js)
+let voters = [], vote = new Vote(), voteMade = null, jumps = 0, lastLead = null, lastMoves = 0, frameWork = 0, slow = false;
+function followers() { return [aloneF, ...voters, partnerF].filter(Boolean); }
 // Marking while following (owner, 2026-12-19: "when the user is using the mark feature while following is on, the
 // page doesn't jump to random places"): the app turns no page by itself while Mark is on (turns, jumps, rest turns,
 // half-page peeks, loop pages); the pianist's own turns still work. On Done, following goes on from the page showing,
@@ -674,8 +678,33 @@ function partnerLesson() { // the lesson with every part when it is made (else n
   const sec = scoreSectionOf(), had = sec && partnerCache.get(state.key);
   return had && had.sec === sec ? had.lesson : null;
 }
+// sheet music made off the screen's thread (partnerworker.js)
+function sectionInBackground(score, settings) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("partnerworker.js", import.meta.url), { type: "module" });
+    const done = (go, x) => { worker.terminate(); go(x); };
+    worker.onmessage = (e) => (e.data && e.data.ok ? done(resolve, e.data.section) : done(reject, new Error(e.data && e.data.error)));
+    worker.onerror = () => done(reject, new Error("no worker"));
+    worker.postMessage({ score, settings });
+  });
+}
+const PLACE_KEYS = ["layout", "measures", "pages", "name", "order", "scoreFile", "options", "partList", "barInfo"];
+// The lesson followed, made again at the other followers' tempos (engine/voters.js), one after another in the background;
+// join(lesson, i) as each is ready. When that fails, Follow goes by the followers it has
+async function makeVoters(lesson, join) {
+  const sec = sectionsOf(lesson).find((x) => x.fromScore && x.scoreFile);
+  if (!sec) return;
+  if (!voteMade || voteMade.sec !== sec) voteMade = { sec, lessons: [] };
+  const { lessons } = voteMade, make = async (tempo) => {
+    const score = sec.hand ? keepHand(scoreOf(sec), sec.hand) : scoreOf(sec);
+    const vs = await sectionInBackground(score, { ...SCORE_SETTINGS, tempoScale: (sec.tempoScale || 1) * tempo });
+    for (const k of PLACE_KEYS) vs[k] = sec[k];
+    return { version: 2, sections: sectionsOf(lesson).map((x) => (x === sec ? vs : x)) };
+  };
+  for (const [i, { tempo }] of VOTE_SETTINGS.others.entries()) join(await (lessons[i] ||= make(tempo)), i);
+}
 function partnerSectionFrom(ps, sec) {
-  for (const k of ["layout", "measures", "pages", "name", "order", "scoreFile", "options", "partList", "barInfo"]) ps[k] = sec[k];
+  for (const k of PLACE_KEYS) ps[k] = sec[k];
   ps.partner = true;
   return { version: 2, sections: [ps] };
 }
@@ -689,21 +718,12 @@ function ensurePartnerLesson() {
   let score;
   try { score = scoreOf(sec, true); } catch { return Promise.resolve(null); }
   const settings = partnerSettings(sec);
-  const promise = new Promise((resolve) => {
-    let worker = null;
-    try { worker = new Worker(new URL("partnerworker.js", import.meta.url), { type: "module" }); } catch {}
-    const done = (ps) => {
-      if (worker) worker.terminate();
-      if (partnerBuilds.get(key)?.promise === promise) partnerBuilds.delete(key);
-      if (!ps) { resolve(null); return; }
-      const lesson = partnerSectionFrom(ps, sec);
-      partnerCache.set(key, { sec, lesson });
-      resolve(lesson);
-    };
-    if (!worker) { try { done(scoreSection(score, settings)); } catch { done(null); } return; }
-    worker.onmessage = (e) => done(e.data && e.data.ok ? e.data.section : null);
-    worker.onerror = () => { try { done(scoreSection(score, settings)); } catch { done(null); } };
-    worker.postMessage({ score, settings });
+  const promise = sectionInBackground(score, settings).catch(() => scoreSection(score, settings)).catch(() => null).then((ps) => {
+    if (partnerBuilds.get(key)?.promise === promise) partnerBuilds.delete(key);
+    if (!ps) return null;
+    const lesson = partnerSectionFrom(ps, sec);
+    partnerCache.set(key, { sec, lesson });
+    return lesson;
   });
   partnerBuilds.set(key, { sec, promise });
   return promise;
@@ -719,9 +739,17 @@ function warmPartner() {
 }
 // tests (under webdriver only): pt-test-partner-sound lets the watch hear a partner by sound alone (no note recognizer)
 function partnerTest() { try { return navigator.webdriver && localStorage.getItem("pt-test-partner-sound") ? { notes: false } : undefined; } catch { return undefined; } }
+function voting() { return voters.length > 0 && !partnerLeads() && !pagesHeld(); }
+// the page the follower in charge asks for
+function followTurn(page, why) {
+  if (pagesHeld()) { holdTurn(page, why === "jump" ? "jump" : "auto"); return; }
+  show(page);
+  turnLog.push({ page, time: lastFrameTime, how: why === "jump" ? "jump" : "auto" });
+  flashMode(why === "jump" ? `Found you on page ${page}` : `Turned to page ${page}`);
+}
 // who leads while following: the partner's follower or the pianist's own
 function leadWith(F, why) {
-  if (!F || follower === F || mode !== "follow") return;
+  if (!F || follower === F || mode !== "follow" || (F === aloneF && follower !== partnerF)) return;
   follower = F;
   F.page = state.page;
   movesSeen = -1; // the highlight goes straight to the new follower's bar
@@ -781,16 +809,15 @@ async function startFollow() {
   // Start from the page on screen: the pianist may begin anywhere, and the page is a hint where
   const session = ++followSession;
   const followOn = (F) => (page, why) => {
-      // a follower not in charge turns no pages: it stays on the page showing
-      if (F() !== follower) { F().page = state.page; return; }
-      if (pagesHeld()) { holdTurn(page, why === "jump" ? "jump" : "auto"); return; }
       // Looping a passage that ends on this page: the music reaching the page's end means the pianist is about to go
       // back to the loop's first bar, not on to the next page (owner, 0.6.0.2). Hold the turn; if they do play on past
       // the loop, loopCatchUp turns as soon as it hears them there.
-      if (why !== "jump" && page > loopEndPage()) { follower.page = state.page; return; }
-      show(page);
-      turnLog.push({ page, time: lastFrameTime, how: why === "jump" ? "jump" : "auto" });
-      flashMode(why === "jump" ? `Found you on page ${page}` : `Turned to page ${page}`);
+      if (why !== "jump" && page > loopEndPage() && !pagesHeld()) { F().page = state.page; return; }
+      // a follower not in charge turns no pages: it stays on the page showing (one that votes keeps the page it would show)
+      if (F() !== follower) { if (partnerLeads() || F() === partnerF) F().page = state.page; return; }
+      // (found two or more pages away: the vote decides, see takeVote)
+      if (voting() && why === "jump" && Math.abs(page - state.page) > 1) return;
+      followTurn(page, why);
     };
   const startPage = state.page;
   aloneF = new Follower(lesson, {
@@ -800,8 +827,16 @@ async function startFollow() {
     settings: followSettings(),
     onTurn: followOn(() => aloneF),
   });
-  follower = aloneF;
-  partnerF = null; partnerWatch = null; noteFollow = null;
+  follower = lastLead = aloneF;
+  partnerF = null; partnerWatch = null; noteFollow = null; jumps = lastMoves = frameWork = 0; slow = false; vote = new Vote();
+  voters = [];
+  makeVoters(lesson, (l, i) => {
+    if (session !== followSession || mode !== "follow" || slow) return;
+    const set = followSettings(), { window } = VOTE_SETTINGS.others[i];
+    const F = new Follower(l, { page: state.page, settings: { ...set, notes: { ...set.notes, match: { ...set.notes.match, window } } }, resume: last ? resumeFrame(l, last.played) : -1, onTurn: (page, why) => followOn(() => F)(page, why) });
+    if (noteFollow) F.useNoteSettings(noteFollow);
+    voters.push(F);
+  }).catch(() => {});
   const addPartner = (pl) => {
     if (!pl || session !== followSession || mode !== "follow" || partnerF) return;
     const ps = sectionsOf(pl)[0], sc = scoreSectionOf();
@@ -872,6 +907,7 @@ function stopMode(quiet = false) {
   practice = null;
   mode = "idle";
   follower = aloneF = partnerF = null;
+  voters = [];
   partnerWatch = null;
   marker.hidden = true;
   smoother.reset();
@@ -910,7 +946,7 @@ window.pageTurner = {
   // Learn from my playing: what was learned for the open piece, whether it is learning now, and the takes the follower
   // listens with (coarse positions), for tests
   get takes() { return { learning: learningTakes, takes: own && own.key === state.key ? own.takes.length : 0, seconds: own && own.key === state.key ? own.takes.reduce((n, t) => n + t.length, 0) / FRAME_RATE : 0, usable: !!ownTakes(scoreSectionOf()) }; },
-  get opinions() { return follower && follower.searcher.opinion ? follower.searcher.opinion.table.length : 0; },
+  get opinions() { return aloneF && aloneF.searcher.opinion ? aloneF.searcher.opinion.table.length : 0; },
   get settings() { return { ...settings }; },
   set noteCheckLimit(s) { noteCheckLimit = s; },
   get notecheck() { return lastReport && lastReport.notecheck ? { checked: lastReport.notecheck.checked, missed: lastReport.notecheck.missed, wrong: lastReport.notecheck.wrong } : null; },
@@ -930,6 +966,7 @@ window.pageTurner = {
   get partnerChoice() { return partnerCan() ? partnerChoice() : null; }, // "auto", "alone" or "partner"
   get partnerLeads() { return partnerLeads(); }, // following: the partner's follower is in charge
   get partnerReady() { return !!partnerLesson(); },
+  get voters() { return voters.length; }, // following: the followers that vote beside the first
   get heldTurns() { return heldTurns; }, // automatic turns held while marking (since Mark was turned on)
   setMarkMode: (on) => setMarkMode(!!on),
   get partnerHeard() { return partnerWatch ? (partnerWatch.heard ? partnerWatch.at : false) : null; },
@@ -976,11 +1013,17 @@ function onFrame(frame) {
     lastFrameWall = wall;
     const st = follower.push(frame);
     for (const F of followers()) if (F !== follower) F.push(frame);
+    if (voting()) takeVote(frame.time);
+    // (a frame is 20 ms of playing: when the followers need more than half of that, over some seconds, the ones not in charge go)
+    frameWork += (performance.now() - wall - frameWork) / 250;
+    if (frameWork > 10) { slow = true; voters = voters.filter((F) => F === follower); }
+    if (follower === lastLead && (follower.moves || 0) !== lastMoves) jumps++;
+    lastLead = follower; lastMoves = follower.moves || 0;
     // Automatic: the partner's follower leads once a partner is heard
-    if (partnerF && partnerWatch && follower === aloneF && partnerChoice() === "auto" && partnerWatch.update(frame, partnerF, state.page)) leadWith(partnerF, "heard");
+    if (partnerF && partnerWatch && !partnerLeads() && partnerChoice() === "auto" && partnerWatch.update(frame, partnerF, state.page)) leadWith(partnerF, "heard");
     if (practice) {
-      const sure = aloneF.status === "following" && !aloneF.unsure;
-      practice.record(frame, sure ? aloneF.position : -1, aloneF.moves || 0, (metro.running && metro.sound) || frame.speech);
+      const F = partnerLeads() ? aloneF : follower, sure = F.status === "following" && !F.unsure;
+      practice.record(frame, sure ? placeIn(aloneF, F) : -1, partnerLeads() ? aloneF.moves || 0 : jumps, (metro.running && metro.sound) || frame.speech);
       if (loop) loopFrame(frame, follower.status === "following" && !follower.unsure);
     }
     restTurn(frame);
@@ -989,6 +1032,21 @@ function onFrame(frame) {
     if (frame.index % 5 === 0 && !(follower.lesson.layout)) halfTurnByTime();
     if (frame.index % 2 === 0) drawMarker();
   }
+}
+
+// The followers vote (engine/voters.js): another one leads once more of them are where it is. Within a bar of where the
+// highlight is, nothing jumps
+function takeVote(time) {
+  const was = follower, { lead, page } = vote.step([aloneF, ...voters], follower, state.page, time);
+  if (lead !== was) {
+    const far = Math.abs(lead.lesson.measure[lead.position] - was.lesson.measure[was.position]) > VOTE_SETTINGS.near;
+    if (tape && far) tape.event(lastFrameTime, "move", { why: "vote", fromBar: was.lesson.played[was.position], toBar: lead.lesson.played[lead.position], fromPage: was.pageAt[was.position], toPage: lead.pageAt[lead.position] });
+    if (tape) tape.lastMove = lead.lastMove;
+    follower = lead;
+    movesSeen = far ? -1 : lead.moves || 0;
+    if (far) jumps++;
+  }
+  if (page !== state.page) followTurn(page, "jump");
 }
 
 // The pianist's part rests from where they are to the end of the page (the orchestra plays on, in a concerto): the
