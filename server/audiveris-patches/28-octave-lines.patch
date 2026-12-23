@@ -4,10 +4,10 @@ A word with dashes ("rit. - - -", "cresc. - - -") is no octave line.
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
 new file mode 100644
-index 000000000..017764aa8
+index 000000000..23ef9da05
 --- /dev/null
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
-@@ -0,0 +1,671 @@
+@@ -0,0 +1,670 @@
 +//------------------------------------------------------------------------------------------------//
 +//                                                                                                //
 +//                                     O c t a v e L i n e s                                      //
@@ -506,7 +506,7 @@ index 000000000..017764aa8
 +
 +    /**
 +     * Whether a word ("rit.", "cresc.") stands before a line, not an 8 or 8va: letters side by side, none with the two
-+     * holes of an 8, nor the first one with its upper hole.
++     * holes of an 8.
 +     */
 +    private boolean isWord (Line line)
 +    {
@@ -526,13 +526,12 @@ index 000000000..017764aa8
 +            }
 +        }
 +
-+        if (word.size() < 2 || word.stream().anyMatch(r -> holes(buf, r, il).size() >= 2)) {
-+            return false;
++        if (word.size() >= 2 && word.stream().noneMatch(r -> holes(buf, r, il).size() >= 2)) {
++            logger.info("Word before dashes: {}", word);
++            return true;
 +        }
 +
-+        final Rectangle first = word.get(word.size() - 1);
-+
-+        return holes(buf, first, il).stream().noneMatch(h -> h.y + h.height <= 0.6 * first.height);
++        return false;
 +    }
 +
 +    /**

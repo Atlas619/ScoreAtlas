@@ -1,6 +1,6 @@
 // Badly read bars learned from the pianist's playing (engine/learnbars.js): node tests/learnbars-unit.js
 import { BAR_SETTINGS, addBarEvidence, barFixes, applyBars, sameBarNotes } from "../engine/learnbars.js";
-import { sameBars } from "../engine/score.js";
+import { sameBars, fitMeters } from "../engine/score.js";
 let bad = 0;
 const ok = (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); if (!c) bad++; };
 
@@ -71,6 +71,11 @@ ok(!barFixes(R, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { stop: 9 }))
   const list = [0, 1, 2, 3, 4, 5].map((k) => play(1, 10, 100 * k, { notes: k < 4 ? busy : (i) => (i === 4 ? [...busy(4), ...T.measures[4].notes.filter((n) => n.staff === 1)] : T.measures[i].notes) }));
   const f = barFixes(half, learn(list, half)).find((x) => x.measure === 4);
   ok(f && T.measures[4].notes.every((n) => f.notes.some((x) => x.midi === n.midi)), "hands practiced apart: right hand notes read well stay, the left hand is learned");
+  // ... in a bar also read too long, whose notes stand where they are printed (score.js fitMeters): learned from the bars as followed, put into the bars as read
+  const raw = { ...half, measures: half.measures.map((m, i) => (i === 4 ? { ...m, quarters: 6, width: 400, notes: m.notes.map((n, k) => ({ ...n, start: n.start * 1.5, length: n.length * 1.5, x: 40 + 60 * n.start + 9 * (n.start > 0) * k })) } : m)) };
+  const fitted = fitMeters(raw).score, g = barFixes(fitted, learn(list, fitted)), right = half.measures[4].notes.filter((n) => n.staff === 1).map((n) => n.midi);
+  const back = applyBars(raw, g).measures[4].notes.filter((n) => right.includes(n.midi));
+  ok(fitted.measures[4].quarters === 4 && back.length && back.every((n) => n.x), `... also in a bar read too long: the very notes that were read stay (${back.map((n) => [n.midi, n.staff, n.length])})`);
 }
 { // a bar learned wrongly goes back to the reading once it is heard as written
   const wrong = [0, 1, 2].map((k) => play(1, 10, 100 * k, { notes: (i) => (i === 6 ? [50, 53, 57, 61].map((midi, n) => ({ midi, start: n })) : T.measures[i].notes), lost: (i) => [4, 5, 6, 8].includes(i) }));

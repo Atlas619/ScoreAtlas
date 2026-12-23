@@ -152,12 +152,13 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
     if (!print) pale.push({ pix: Int32Array.from(pix), y: (y0 + y1) / 2, small: cw <= small && ch <= small });
   }
   // Where the print itself is pale (a system in gray on a page of a scan in two inks: whole systems went), a mark is
-  // judged against the ink of the staves beside it (beside darker ones only words, accents and pencil would come back)
+  // judged against the ink of the staves beside it (a little gray, as on most scans, changes nothing: only words, accents
+  // and pencil would come back)
   for (const { pix, y, small: tiny } of pale) {
     const far = (s) => Math.max(0, s.y0 - y, y - s.y1), near = staves.reduce((a, s) => (!a || far(s) < far(a) ? s : a), null), ink = near ? near.ink : 0;
     let cores = 0, dims = 0;
-    for (const i of pix) { if (gray[i] < core + ink) cores++; if (gray[i] < dim + ink) dims++; }
-    if (ink >= core && (cores >= Math.max(3, minCore * pix.length) || (tiny && dims >= Math.max(3, 0.1 * pix.length)))) continue;
+    for (const i of pix) { if (gray[i] < Math.max(core, ink + 20)) cores++; if (gray[i] < Math.max(dim, ink + 60)) dims++; }
+    if (cores >= Math.max(3, minCore * pix.length) || (tiny && dims >= Math.max(3, 0.1 * pix.length))) continue;
     for (const i of pix) gray[i] = 255;
     removed += pix.length;
   }

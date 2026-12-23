@@ -3,10 +3,10 @@ ScoreAtlas fix for Audiveris 5.9.0 (on top of 28-octave-lines): beams that touch
 2. The page's beam thickness is the strongest peak, not the first one.
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
-index e3f6db3b5..337de91d4 100644
+index e3f6db3b5..ce68353b5 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
-@@ -253,18 +253,18 @@ public class ScaleBuilder
+@@ -253,17 +253,21 @@ public class ScaleBuilder
          // Setting quorum for blackFinder here is just for the potential plot
          histoKeeper.blackFinder.setQuorum(new Quorum(quorum, minHeight, maxHeight));
  
@@ -20,21 +20,23 @@ index e3f6db3b5..337de91d4 100644
 -                    (int) Math.rint(constants.beamSearchFraction.getValue() * largerInterline));
 -        }
 +        // Heavy ink (old editions) makes beams nearly as thick as the space they are printed in, past maxHeight:
-+        // the strongest peak counts, wherever it is (a small one below it is often noise), but past maxHeight only when
-+        // it is clearly the strongest (heads are that thick too)
-+        final List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(
++        // the strongest peak counts, wherever it is (a small one below it is often noise)
++        List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(
 +                minHeight,
 +                1 + (int) Math.rint(constants.beamSearchFraction.getValue() * largerInterline)); // + 1: to see the fall
  
          if (!peaks.isEmpty()) {
--            int peak = peaks.get(0);
++            // ... unless one up to maxHeight is at least half as strong (heads are thicker than that, too)
 +            final double half = histoKeeper.blackFunction.getValue(peaks.get(0)) / 2.0;
-+            int peak = peaks.get(0) <= maxHeight ? peaks.get(0)
-+                    : peaks.stream().filter(p -> p <= maxHeight && histoKeeper.blackFunction.getValue(p) >= half).findFirst()
-+                            .orElse(peaks.get(0));
++            final List<Integer> usual = peaks.stream().filter(p -> p <= maxHeight).toList();
++
++            if (!usual.isEmpty() && histoKeeper.blackFunction.getValue(usual.get(0)) >= half) {
++                peaks = usual;
++            }
++
+             int peak = peaks.get(0);
  
              // Beams are about half an interline thick. A thinner peak is often something else (beams of
-             // small notes, bars of a tremolo): prefer a peak of normal thickness, if it is clear enough.
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
 index 22200492b..380ed6ef8 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
@@ -140,19 +142,22 @@ index 22200492b..380ed6ef8 100644
  
      //---------------//
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
-index 354596286..cb549bc21 100644
+index 354596286..35247687f 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
-@@ -455,7 +455,7 @@ public class BeamsBuilder
+@@ -455,7 +455,10 @@ public class BeamsBuilder
          structure.extendMiddleLines();
  
          // Check stuck beams and split them if necessary
 -        structure.splitLines();
-+        structure.splitLines(itemParams == smallParams ? 1.25 * stdParams.typicalHeight : 0); // (not one usual beam)
++        // (not one usual beam taken for two small ones, nor one beam for two of a thickness that is only a guess)
++        structure.splitLines(
++                itemParams == smallParams ? 1.25 * stdParams.typicalHeight
++                        : system.getSheet().getScale().isBeamExtrapolated() ? 2 * stdParams.typicalHeight : 0);
  
          // Compute items grade and create Inter instances when acceptable
          if (isCue) {
-@@ -1808,6 +1808,14 @@ public class BeamsBuilder
+@@ -1808,6 +1811,14 @@ public class BeamsBuilder
                  1.6,
                  "Minimum width for a beam fitted in a refused spot (a black head is 1.4)");
  
@@ -167,7 +172,7 @@ index 354596286..cb549bc21 100644
          private final Scale.Fraction maxFittedHeight = new Scale.Fraction(
                  30.0,
                  "Maximum height for a refused spot to look for beams in (the tallest with beams were 20)");
-@@ -2228,6 +2236,12 @@ public class BeamsBuilder
+@@ -2228,6 +2239,12 @@ public class BeamsBuilder
  
          final int coreSectionWidth;
  
@@ -180,7 +185,7 @@ index 354596286..cb549bc21 100644
          /**
           * Create an ItemParameters object
           *
-@@ -2256,6 +2270,10 @@ public class BeamsBuilder
+@@ -2256,6 +2273,10 @@ public class BeamsBuilder
  
              // We need at least 2 points to be able to compute the line slope
              coreSectionWidth = Math.max(2, scale.toPixels(constants.coreSectionWidth));

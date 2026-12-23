@@ -166,6 +166,8 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   const cut = { ...e, measures: [e.measures[0], { ...e.measures[1], notes: e.measures[1].notes.slice(0, 4), quarters: 4, width: 350 }, { ...e.measures[1], notes: e.measures[1].notes.slice(4).map((n, j) => ({ ...n, start: j, x: 50 + 50 * j })), quarters: 2, width: 150 }, ...e.measures.slice(2)] };
   const joined = repairBars(cut, { 1: e.measures.length });
   check("... a bar cut in two, joined: one after the other", [joined.changed, start(joined.score)], [1, [0, 0, 1, 2, 3, 3.5]]);
+  // a grace note sounds with the note after it, which keeps the downbeat
+  check("... a grace note before the first note", start(bar((m) => ({ notes: [{ midi: 50, start: 0, length: 0.1, measure: 1, part: 0, staff: 1, x: 20, grace: true }, ...m.notes] }))), [0, 0, 0, 1, 2, 3, 3.5]);
   // many bars read short (3 quarters) in 4/4 don't make it 3/4: the printed meter holds while its bars are common
   const b = readScore(xml([{}, { notes: "C4 C4 C4" }, { notes: "C4 C4 C4" }, { notes: "C4 C4 C4" }, {}, { notes: long }, {}, {}]));
   check("4/4 with short bars stays 4/4", [fitMeters(b).meter[0], fitMeters(b).fitted], [4, 1]);

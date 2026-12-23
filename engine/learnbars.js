@@ -200,7 +200,7 @@ export function barFixes(score, evidence, rests = null, cfg = BAR_SETTINGS) {
     }
     const learned = new Set(notes.map((n) => n.midi));
     if (learned.size < cfg.minNotes) continue;
-    for (const n of m.notes) if (!learned.has(n.midi) && e.h[n.midi] && e.h[n.midi][0] >= Math.max(2, cfg.kept * e.n)) notes.push({ midi: n.midi, at: Math.min(n.start, q - 0.125) / q });
+    for (const n of m.notes) if (!learned.has(n.midi) && e.h[n.midi] && e.h[n.midi][0] >= Math.max(2, cfg.kept * e.n)) notes.push({ midi: n.midi, at: Math.min(n.even ? n.even[0] : n.start, q - 0.125) / q }); // (as read: applyBars finds it there)
     let agree = 0;
     for (const p of learned) agree += e.h[p][0];
     if (agree < cfg.agree * all) continue;
@@ -229,7 +229,7 @@ export function applyBars(score, fixes) {
       const own = by.get(i), top = copyOf(i), f = own && match(setOf(own), setOf(top)) < 0.8 ? own : top;
       if (!f) return m;
       const q = quarters(m), part = m.notes.length ? m.notes[0].part : main;
-      const notes = f.notes.map((n) => m.notes.find((w) => w.midi === n.midi && Math.abs(w.start - n.at * q) < 0.01) || { midi: n.midi, start: n.at * q, length: 0, measure: i, part, staff: n.midi >= 60 ? 1 : 2 });
+      const notes = f.notes.map((n) => m.notes.find((w) => w.midi === n.midi && Math.abs((w.even ? w.even[0] : w.start) - n.at * q) < 0.01) || { midi: n.midi, start: n.at * q, length: 0, measure: i, part, staff: n.midi >= 60 ? 1 : 2 });
       // (how long a note was held isn't known: until the next one of that hand)
       const until = (n) => Math.min(q, ...notes.filter((x) => x.staff === n.staff && x.start > n.start + 0.01).map((x) => x.start));
       return { ...m, quarters: q, notes: notes.map((n) => (n.length ? n : { ...n, length: Math.max(0.125, until(n) - n.start) })) };
