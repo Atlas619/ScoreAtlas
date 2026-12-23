@@ -1,0 +1,437 @@
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+index b0493c232..27452213a 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+@@ -253,7 +253,15 @@ public class ScaleBuilder
+         // Setting quorum for blackFinder here is just for the potential plot
+         histoKeeper.blackFinder.setQuorum(new Quorum(quorum, minHeight, maxHeight));
+ 
+-        final List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
++        List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
++
++        if (peaks.isEmpty()) {
++            // Heavy ink (old editions) makes beams nearly as thick as the space they are printed in: a peak at the
++            // end of the range above, or just past it, would not be seen, and the page's beams would be lost
++            peaks = histoKeeper.blackFunction.getLocalMaxima(
++                    minHeight,
++                    (int) Math.rint(constants.beamSearchFraction.getValue() * largerInterline));
++        }
+ 
+         if (!peaks.isEmpty()) {
+             int peak = peaks.get(0);
+@@ -521,6 +529,10 @@ public class ScaleBuilder
+                 0.85,
+                 "Maximum ratio between beam height and interline");
+ 
++        private final Constant.Ratio beamSearchFraction = new Constant.Ratio(
++                0.92,
++                "End of the second search for a beam height, as ratio of interline (black heads begin at 1)");
++
+         private final Constant.Ratio beamMinCountRatio = new Constant.Ratio(
+                 0.01,
+                 "Minimum ratio of runs for beam height measurement (quorum)");
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+index c3eea433f..354596286 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+@@ -308,7 +308,9 @@ public class BeamsBuilder
+     {
+         final int minWidth = sheet.getScale().toPixels(constants.minFittedWidth);
+ 
+-        if (glyph.getWidth() < minWidth) {
++        // Taller than a system: a frame around the page, not beams (trying every line in it took minutes, and the page was lost)
++        if ((glyph.getWidth() < minWidth)
++                || (glyph.getHeight() > sheet.getScale().toPixels(constants.maxFittedHeight))) {
+             return false;
+         }
+ 
+@@ -1806,6 +1808,10 @@ public class BeamsBuilder
+                 1.6,
+                 "Minimum width for a beam fitted in a refused spot (a black head is 1.4)");
+ 
++        private final Scale.Fraction maxFittedHeight = new Scale.Fraction(
++                30.0,
++                "Maximum height for a refused spot to look for beams in (the tallest with beams were 20)");
++
+         private final Constant.Double maxBeamSlope = new Constant.Double(
+                 "tangent",
+                 1.0,
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
+index 1829d0823..e2f8b0bcc 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
+@@ -356,6 +356,10 @@ public class ClefBuilder
+     {
+         final Rectangle rect = isFirstPass ? outerRect : innerRect;
+ 
++        if (rect.isEmpty()) {
++            return new ArrayList<>(); // Staff too short, or too close to its neighbors
++        }
++
+         // Grab pixels out of staff-free source
+         ByteProcessor source = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
+         ByteProcessor buf = new ByteProcessor(rect.width, rect.height);
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java b/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
+index c868c0508..99b01d4db 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
+@@ -292,6 +292,9 @@ public class PeakGraph
+         watch.start("splitMergedGroups");
+         splitMergedGroups(); // Split thick peaks that result from merged peaks
+ 
++        watch.start("purgePageEdge");
++        purgePageEdge(); // Purge the edge of the paper, seen as a line that connects staves
++
+         watch.start("purgeAlignments");
+         purgeAlignments(); // Purge conflicting connections & alignments
+ 
+@@ -1218,6 +1221,55 @@ public class PeakGraph
+         }
+     }
+ 
++    //---------------//
++    // purgePageEdge //
++    //---------------//
++    /**
++     * A scan often shows the edge of the paper: a line on the left of all staves, connecting them, so that
++     * systems were taken together and their music for played at the same time.
++     */
++    private void purgePageEdge ()
++    {
++        final Set<StaffPeak> toRemove = new LinkedHashSet<>();
++
++        for (BarConnection connection : getConnections()) {
++            final StaffPeak p1 = connection.topPeak;
++            final StaffPeak p2 = connection.bottomPeak;
++
++            // Far from both staves: where one of them starts may be wrong. Without blank paper in between,
++            // it's the bar line of staves whose first lines are broken.
++            if (isFarLeft(p1) && isFarLeft(p2) && (isBeforeBlank(p1) || isBeforeBlank(p2))) {
++                toRemove.add(p1);
++                toRemove.add(p2);
++            }
++        }
++
++        for (StaffPeak peak : toRemove) {
++            projectorOf(peak.getStaff()).removePeak(peak);
++        }
++    }
++
++    //-----------//
++    // isFarLeft //
++    //-----------//
++    private boolean isFarLeft (StaffPeak peak)
++    {
++        final Staff staff = peak.getStaff();
++
++        return !staff.isOneLineStaff() //
++                && ((staff.getAbscissa(LEFT) - peak.getStop()) > params.maxFirstConnectionXOffset);
++    }
++
++    //---------------//
++    // isBeforeBlank //
++    //---------------//
++    private boolean isBeforeBlank (StaffPeak peak)
++    {
++        final Staff staff = peak.getStaff();
++
++        return projectorOf(staff).hasStandardBlank(peak.getStop(), staff.getAbscissa(LEFT));
++    }
++
+     //----------------------//
+     // purgeCrossAlignments //
+     //----------------------//
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java b/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
+index 658d72812..68521bf15 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
+@@ -427,6 +427,11 @@ public abstract class Voices
+             for (MeasureStack stack : system.getStacks()) {
+                 final Measure measure = stack.getMeasureAt(part);
+ 
++                if (measure == null) {
++                    prevMeasure = null;
++                    continue; // No measure of this part in this stack
++                }
++
+                 measure.purgeVoices();
+                 measure.sortVoices();
+                 measure.renameVoices();
+@@ -445,7 +450,8 @@ public abstract class Voices
+ 
+                         final AbstractChordInter ch2 = voice.getFirstChord();
+ 
+-                        if (ch2 != null) {
++                        // (a rest may have been removed since)
++                        if ((ch2 != null) && !ch2.isRemoved()) {
+                             // BeamGroup-based voice link
+                             final BeamGroupInter beamGroup = ch2.getBeamGroup();
+                             if ((beamGroup != null) && beamGroup.getMeasures().contains(
+diff --git a/app/src/main/java/org/audiveris/omr/sig/SIGraph.java b/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
+index 590e251c7..3ae1e6253 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
++++ b/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
+@@ -56,8 +56,10 @@ import java.awt.geom.Area;
+ import java.lang.reflect.InvocationTargetException;
+ import java.util.ArrayList;
+ import java.util.Arrays;
++import java.util.BitSet;
+ import java.util.Collection;
+ import java.util.Collections;
++import java.util.Comparator;
+ import java.util.HashMap;
+ import java.util.Iterator;
+ import java.util.LinkedHashSet;
+@@ -271,20 +273,62 @@ public class SIGraph
+         }
+ 
+         // Check for mutual exclusion between partners
+-        final List<List<Inter>> seqs = getPartitions(inter, partners);
+-        double bestCg = 0;
++        // (by ordinate, partners in conflict are close to each other in the list)
++        partners.sort(Comparator.comparingInt(partner -> partner.getBounds().y));
+ 
+-        for (List<Inter> seq : seqs) {
+-            double contribution = 0;
++        final double[] contribs = partners.stream().mapToDouble(partnerContrib::get).toArray();
++        final BitSet all = new BitSet();
++        all.set(0, contribs.length);
+ 
+-            for (Inter partner : seq) {
+-                contribution += partnerContrib.get(partner);
++        return GradeUtil.contextual(
++                inter.getGrade(),
++                bestContribution(all, contribs, getConcurrents(inter, partners), new HashMap<>()));
++    }
++
++    //------------------//
++    // bestContribution //
++    //------------------//
++    /**
++     * Report the best total contribution of partners with no conflict between them.
++     * <p>
++     * Listing all the partitions instead took all the memory for a long stem across many heads.
++     *
++     * @param left        indices of the partners still possible
++     * @param contribs    contribution per partner
++     * @param concurrents for each partner, the conflicting ones that appear later
++     * @param known       the results found so far
++     * @return the best total contribution
++     */
++    private static double bestContribution (BitSet left,
++                                            double[] contribs,
++                                            List<Set<Integer>> concurrents,
++                                            Map<BitSet, Double> known)
++    {
++        final int i = left.nextSetBit(0);
++
++        if (i == -1) {
++            return 0;
++        }
++
++        Double best = known.get(left);
++
++        if (best == null) {
++            final BitSet others = (BitSet) left.clone();
++            others.clear(i);
++
++            final BitSet compatibles = (BitSet) others.clone();
++            concurrents.get(i).forEach(compatibles::clear);
++
++            best = contribs[i] + bestContribution(compatibles, contribs, concurrents, known);
++
++            if (!compatibles.equals(others)) {
++                best = Math.max(best, bestContribution(others, contribs, concurrents, known));
+             }
+ 
+-            bestCg = Math.max(bestCg, GradeUtil.contextual(inter.getGrade(), contribution));
++            known.put(left, best);
+         }
+ 
+-        return bestCg;
++        return best;
+     }
+ 
+     //-----------------//
+@@ -583,49 +627,11 @@ public class SIGraph
+         Collections.sort(inters, Inters.byReverseGrade);
+ 
+         final int n = inters.size();
+-        final List<Inter> stems = (focus instanceof HeadInter) ? stemsOf(inters) : null;
+         final List<List<Inter>> result = new ArrayList<>();
+-
+-        // Map inter -> concurrents of inter (that appear later within the provided list)
+-        List<Set<Integer>> concurrentSets = new ArrayList<>();
+-        boolean conflictDetected = false;
+-
+-        for (int i = 0; i < n; i++) {
+-            Inter inter = inters.get(i);
+-            Set<Integer> concurrents = new LinkedHashSet<>();
+-            concurrentSets.add(concurrents);
+-
+-            for (Relation rel : getExclusions(inter)) {
+-                Inter concurrent = getOppositeInter(inter, rel);
+-
+-                // Check whether this concurrent belongs to (and appears later in) the inters list
+-                int ic = inters.indexOf(concurrent);
+-
+-                if (ic > i) {
+-                    concurrents.add(ic);
+-                    conflictDetected = true;
+-                }
+-            }
+-
+-            //TODO: this is a hack that should be removed when
+-            // multiple stems for a head are correctly filtered out.
+-            // We assume that the various stems are potential partners of the focused head
+-            // and thus all stems are concurrent of one another
+-            if (focus instanceof HeadInter && inter instanceof StemInter) {
+-                // Flag all other stems, if any, as concurrents of this one
+-                for (Inter stem : stems) {
+-                    int ic = inters.indexOf(stem);
+-
+-                    if (ic > i) {
+-                        concurrents.add(ic);
+-                        conflictDetected = true;
+-                    }
+-                }
+-            }
+-        }
++        final List<Set<Integer>> concurrentSets = getConcurrents(focus, inters);
+ 
+         // If no conflict was detected, the provided collection is a single partition
+-        if (!conflictDetected) {
++        if (concurrentSets.stream().allMatch(Set::isEmpty)) {
+             result.add(inters);
+ 
+             return result;
+@@ -675,6 +681,58 @@ public class SIGraph
+         return result;
+     }
+ 
++    //----------------//
++    // getConcurrents //
++    //----------------//
++    /**
++     * Report, for each of the provided inters, the conflicting ones that appear later in the list.
++     *
++     * @param focus  the inter instance, if any, for which partners are looked up
++     * @param inters the provided list of interpretations
++     * @return the indices of concurrents, parallel to the provided list
++     */
++    private List<Set<Integer>> getConcurrents (Inter focus,
++                                               List<Inter> inters)
++    {
++        final int n = inters.size();
++        final List<Inter> stems = (focus instanceof HeadInter) ? stemsOf(inters) : null;
++        final List<Set<Integer>> concurrentSets = new ArrayList<>();
++
++        for (int i = 0; i < n; i++) {
++            Inter inter = inters.get(i);
++            Set<Integer> concurrents = new LinkedHashSet<>();
++            concurrentSets.add(concurrents);
++
++            for (Relation rel : getExclusions(inter)) {
++                Inter concurrent = getOppositeInter(inter, rel);
++
++                // Check whether this concurrent belongs to (and appears later in) the inters list
++                int ic = inters.indexOf(concurrent);
++
++                if (ic > i) {
++                    concurrents.add(ic);
++                }
++            }
++
++            //TODO: this is a hack that should be removed when
++            // multiple stems for a head are correctly filtered out.
++            // We assume that the various stems are potential partners of the focused head
++            // and thus all stems are concurrent of one another
++            if (focus instanceof HeadInter && inter instanceof StemInter) {
++                // Flag all other stems, if any, as concurrents of this one
++                for (Inter stem : stems) {
++                    int ic = inters.indexOf(stem);
++
++                    if (ic > i) {
++                        concurrents.add(ic);
++                    }
++                }
++            }
++        }
++
++        return concurrentSets;
++    }
++
+     //-------------//
+     // getRelation //
+     //-------------//
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java
+index 2da5f37e6..63248edc1 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java
+@@ -288,6 +288,10 @@ public abstract class AbstractChordInter
+ 
+                         if (count != 0) {
+                             for (Relation dn : sig.getRelations(note, AugmentationRelation.class)) {
++                                if (!sig.containsEdge(dn)) {
++                                    continue; // Gone with the dot removed just before
++                                }
++
+                                 Inter dot = sig.getOppositeInter(note, dn);
+ 
+                                 if (!dot.isManual()) {
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java
+index 34ecc6411..a564d7bcc 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java
+@@ -171,6 +171,10 @@ public class ArticulationInter
+         final Point pt = getCenter();
+         final List<Staff> stavesAround = system.getStavesAround(pt);
+ 
++        if (stavesAround.isEmpty()) {
++            return null;
++        }
++
+         // Adjustment for MARCATO/STACCATISSIMO (above): look for chord only *below* the sign
+         // Adjustment for MARCATO_BELOW/STACCATISSIMO_BELOW: look for chord only *above* the sign
+         final int minY;
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
+index 53c2a2de7..ffe29814a 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
+@@ -1293,6 +1293,10 @@ public class MetronomeInter
+             }
+         }
+ 
++        if (noteBox == null) {
++            return null;
++        }
++
+         final List<Glyph> glyphs = glyphIndex.getContainedEntities(noteBox);
+ 
+         if (glyphs.isEmpty()) {
+@@ -1347,8 +1351,7 @@ public class MetronomeInter
+                 0.0,
+                 null);
+ 
+-        for (int i = 0; i < evalNb; i++) {
+-            final Evaluation eval = evals[i];
++        for (Evaluation eval : evals) {
+             final Note note = noteOf(eval.shape);
+ 
+             if (note != null) {
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java
+index 44bb43d60..b0fee4ec8 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java
+@@ -1065,6 +1065,11 @@ public class SlurInter
+             return false;
+         }
+ 
++        // Outside any measure: no clef, so no step
++        if ((h1.getChord().getMeasure() == null) || (h2.getChord().getMeasure() == null)) {
++            return false;
++        }
++
+         // NoteStep
+         if (h1.getStep() != h2.getStep()) {
+             return false;
