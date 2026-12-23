@@ -1,7 +1,7 @@
 // Trills the reader left out, learned from the pianist's playing (2026-12-23). The reader finds next to none of the trill
 // signs in a scan, and in a cadenza a long note's trill can be all that tells a passage from the place its theme came from
 // (the owner's Schumann concerto). Where a long written note is again and again heard alternating quickly with the note a
-// half or whole step beside it, the follower's own copy of the music gets the trill. Only that copy changes, as with the
+// half or whole step above it, the follower's own copy of the music gets the trill. Only that copy changes, as with the
 // bars learned (learnbars.js).
 import { copiesIn } from "./learnbars.js";
 
@@ -48,7 +48,7 @@ function writtenOut(m, low, d) {
   return false;
 }
 
-// Adds a session. evidence: { n: { measure: times played }, h: { "measure:midi:start:low:d": times heard } }; spans: when the
+// Adds a session. evidence: { n: { measure: times played }, h: { "measure:low:start:d": times heard } }; spans: when the
 // follower was in each bar ([{ measure, a, b }] in the order played, see clefs.js barSpans)
 export function addTrillEvidence(evidence, score, spans, notes, cfg = TRILL_SETTINGS) {
   const out = { n: { ...(evidence && evidence.n) }, h: { ...(evidence && evidence.h) } }, ms = score.measures;
@@ -67,29 +67,29 @@ export function addTrillEvidence(evidence, score, spans, notes, cfg = TRILL_SETT
     for (let d = 0; d <= cfg.near && !hit; d++) { // the nearest bar that explains it, rather the one before
       const bars = [...new Set([visits[i].measure - d, visits[i].measure + d])].filter((q) => ms[q]);
       if (bars.some((q) => writtenOut(ms[q], x.low, x.d))) break; // nothing is missing
-      for (const q of bars) for (const n of ms[q].notes) if ((n.midi === x.low || n.midi === x.low + x.d) && lasts(n) >= cfg.long && (!hit || lasts(n) > lasts(hit.n) + 0.5)) hit = { q, n };
+      for (const q of bars) for (const n of ms[q].notes) if (n.midi === x.low && lasts(n) >= cfg.long && (!hit || lasts(n) > lasts(hit.n) + 0.5)) hit = { q, n };
     }
     if (!hit) continue;
-    const key = [hit.q, hit.n.midi, at(hit.n), x.low, x.d].join(":"), l = last[key];
+    const key = [hit.q, x.low, at(hit.n), x.d].join(":"), l = last[key];
     if (!l || (l.i !== i && x.a - l.b >= 2)) out.h[key] = (out.h[key] || 0) + 1;
     last[key] = { i, b: x.b };
   }
   return out;
 }
 
-// What the evidence says: [{ measure, midi, start, low, d }], the written note that is trilled. A passage printed twice and
+// What the evidence says: [{ measure, low, start, d }]: the written note, and how far above it the other one is. A passage printed twice and
 // read alike is judged as one, so both places stay copies of each other
 export function trillFixes(score, evidence, cfg = TRILL_SETTINGS) {
   const best = new Map(), ms = score.measures, copies = copiesIn(score);
   const plays = (k) => { let n = 0; for (let q = k - cfg.near; q <= k + cfg.near; q++) n = Math.max(n, evidence.n[q] || 0); return n; };
   for (const key of Object.keys(evidence.h)) {
-    const [measure, midi, start, low, d] = key.split(":").map(Number);
-    const places = ms.map((_, k) => k).filter((k) => copies(k, measure) && noteAt(ms[k], midi, start));
-    const times = places.reduce((n, k) => n + (evidence.h[[k, midi, start, low, d].join(":")] || 0), 0), played = places.reduce((n, k) => n + plays(k), 0);
+    const [measure, low, start, d] = key.split(":").map(Number);
+    const places = ms.map((_, k) => k).filter((k) => copies(k, measure) && noteAt(ms[k], low, start));
+    const times = places.reduce((n, k) => n + (evidence.h[[k, low, start, d].join(":")] || 0), 0), played = places.reduce((n, k) => n + plays(k), 0);
     if (times < cfg.minPasses || played < cfg.minPasses || times < cfg.share * played) continue;
     for (const k of places) {
-      const note = [k, midi, start].join(":"), old = best.get(note);
-      if (!old || times > old.times) best.set(note, { times, fix: { measure: k, midi, start, low, d } }); // (trilled with a half step, later with a whole one: what is played most)
+      const note = [k, low, start].join(":"), old = best.get(note);
+      if (!old || times > old.times) best.set(note, { times, fix: { measure: k, low, start, d } }); // (trilled with a half step, later with a whole one: what is played most)
     }
   }
   return [...best.values()].map((x) => x.fix).sort((a, b) => a.measure - b.measure || a.start - b.start || a.low - b.low);
@@ -100,12 +100,14 @@ export function applyTrills(score, fixes, cfg = TRILL_SETTINGS) {
   if (!fixes || !fixes.length) return score;
   const measures = score.measures.map((m) => ({ ...m, notes: [...m.notes] }));
   for (const f of fixes) {
-    const note = noteAt(score.measures[f.measure], f.midi, f.start);
+    const note = noteAt(score.measures[f.measure], f.low, f.start);
     if (!note) continue;
     let left = lasts(note);
     for (let k = f.measure; left > 0.2 && k < measures.length; k++) {
       const m = measures[k], q = m.quarters || 4, first = k === f.measure;
-      const e = first ? at(note) : 0, eLong = Math.min(q - e, left), from = first ? note.start : 0, long = first ? Math.min(q - from, note.length) : eLong;
+      // in a bar read too long, lengths were squeezed too (fitMeters): there it goes on to the hand's next note
+      const till = (when) => (first && note.even ? Math.min(q, ...score.measures[k].notes.filter((x) => x.staff === note.staff && at(x) > at(note) + 0.05).map(when)) : 0);
+      const e = first ? at(note) : 0, eLong = Math.min(q - e, Math.max(left, till(at) - e)), from = first ? note.start : 0, long = first ? Math.min(q - from, Math.max(note.length, till((x) => x.start) - from)) : eLong;
       const n = Math.max(1, Math.round(eLong / cfg.step));
       m.notes = m.notes.filter((x) => !((x.midi === f.low || x.midi === f.low + f.d) && x.start >= from - 0.01 && x.start < from + long));
       for (let i = 0; i < n; i++) m.notes.push({ midi: f.low + (i % 2 ? f.d : 0), start: from + (i * long) / n, length: long / n, ...(note.even && { even: [e + (i * eLong) / n, eLong / n] }), measure: k, part: note.part, staff: note.staff });

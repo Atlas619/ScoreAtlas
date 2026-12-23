@@ -36,7 +36,7 @@ ok(bars(trillFixes(far, learn(T.map((t) => play(t, [trill(t + 8, 0.9)])), far)))
 const written = swap({ 3: [0, 1, 2, 3].flatMap((k) => [note(67, k / 2, 0.25, 3), note(69, k / 2 + 0.25, 0.25, 3)]) });
 ok(!trillFixes(written, learn(T.map((t) => play(t, [trill(t + 6, 1)])), written)).length, "a trill the reader did write out isn't looked for next door");
 const slow = { spans: [{ measure: 3, a: 0, b: 2 }, { measure: 4, a: 2, b: 16 }], notes: [trill(3, 1), trill(7, 1), trill(11, 1)].flat() };
-ok(learn([slow]).h["4:67:0:67:2"] === 1 && !trillFixes(S, learn([slow])).length, "one long trill caught in three pieces is one time through");
+ok(learn([slow]).h["4:67:0:2"] === 1 && !trillFixes(S, learn([slow])).length, "one long trill caught in three pieces is one time through");
 const twice = learn(T.map((t, k) => { const p = play(t), q = play(t + 50, k < 2 ? undefined : []); return { spans: [...p.spans, ...q.spans.map((x) => ({ ...x, measure: x.measure + 4 })).filter((x) => x.measure < 12)], notes: [...p.notes, ...q.notes] }; }));
 ok(bars(trillFixes(S, twice)) === "4,8", "both places of a passage printed twice, also when it was missed once at one of them");
 ok(trillFixes(S, learn([...T.map((t) => play(t, [trill(t + 8, 2, 67, 1)])), ...[300, 400, 500, 600].map((t) => play(t))])).every((f) => f.d === 2), "of two trills on one note, the one played most");
@@ -44,4 +44,10 @@ ok(trillFixes(S, learn([...T.map((t) => play(t, [trill(t + 8, 2, 67, 1)])), ...[
 const long5 = (i, x) => ({ quarters: 5, page: 1, width: 500, notes: [note(60, 0, 1, i), note(62, 1, 1, i), note(64, 2, 1, i), note(67, 3, 2, i)].map((n, k) => ({ ...n, x: [100, 220, 300, 380 + x][k] })) });
 const F5 = fitMeters({ measures: S.measures.map((m, i) => (i === 4 ? long5(4, 0) : i === 8 ? long5(8, 4) : m)), times: [] }).score, f5 = trillFixes(F5, learn(T.map((t) => play(t, [trill(t + 9, 0.9)])), F5)), m5 = applyTrills(F5, f5);
 ok(F5.measures[4].notes[3].even && F5.measures[4].notes[3].start !== F5.measures[8].notes[3].start && bars(f5) === "4,8" && sameBars(F5)[8] === 4 && sameBars(m5)[8] === 4, `a bar read too long passes its trill on to its copy, and they stay copies (${bars(f5)}; ${sameBars(F5)[8]}, ${sameBars(m5)[8]})`);
+// the same bar with the long note first: squeezed to 1.6 quarters, the hand's next note printed near the bar's end
+const early = (i) => ({ quarters: 5, page: 1, width: 500, notes: [note(67, 0, 2, i), note(60, 4, 1, i), note(36, 0, 5, i, 2)].map((n, k) => ({ ...n, x: [100, 420, 100][k] })) });
+const E5 = fitMeters({ measures: S.measures.map((m, i) => (i === 4 || i === 8 ? early(i) : m)), times: [] }).score, e5 = applyTrills(E5, trillFixes(E5, learn(T.map((t) => play(t)), E5))).measures[4].notes.filter((n) => n.length < 0.2), ends = Math.max(...e5.map((n) => n.start + n.length));
+ok(e5.length > 0 && Math.abs(ends - E5.measures[4].notes.find((n) => n.midi === 60).start) < 0.01, `in a bar read too long a trill goes on to the hand's next note (${ends})`);
+const pair = { measures: S.measures.map((m, i) => (i === 4 ? { ...m, notes: [note(69, 0, 2, 4), note(67, 2, 2, 4), note(48, 0, 4, 4, 2)] } : m)) };
+ok(trillFixes(pair, learn(T.map((t) => play(t, [trill(t + 9, 0.9)])), pair)).map((f) => `${f.measure}:${f.low}:${f.start}`).join() === "4:67:2", "the trill belongs to the lower of its two notes, though the upper one is written before it");
 process.exit(bad ? 1 : 0);

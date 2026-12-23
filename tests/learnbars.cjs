@@ -98,7 +98,7 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   if (process.env.VERBOSE) console.log(JSON.stringify(store));
   check('the evidence is kept on the device', store && store.n >= 8, JSON.stringify(store && store.n));
   // as after two more sessions like it
-  const once = await a.page.evaluate(async () => { const s = await import('./store.js'); const k = `${window.pageTurner.clefs.key}|clefs`, x = await s.loadLesson(k); const had = Object.keys(x.bars).map((b) => +b + 1); for (const e of Object.values(x.bars)) { e.n *= 3; for (const h of Object.values(e.h)) { h[0] *= 3; h[1] *= 3; } } await s.saveLesson(k, x); window.__kept = structuredClone(x); x.trills = { n: { 7: 3 }, h: { '7:55:2:55:2': 3, '7:43:2:43:2': 1 } }; await s.saveLesson(k, x); return had; });
+  const once = await a.page.evaluate(async () => { const s = await import('./store.js'); const k = `${window.pageTurner.clefs.key}|clefs`, x = await s.loadLesson(k); const had = Object.keys(x.bars).map((b) => +b + 1); for (const e of Object.values(x.bars)) { e.n *= 3; for (const h of Object.values(e.h)) { h[0] *= 3; h[1] *= 3; } } await s.saveLesson(k, x); window.__kept = structuredClone(x); x.trills = { n: { 7: 3 }, h: { '7:55:2:2': 3, '7:43:2:2': 1 } }; await s.saveLesson(k, x); return had; });
   const rests = await a.page.evaluate(() => window.__kept); // (what two more sessions would leave: used again in 4)
   check('what was played in the misread bars is kept', once.includes(6) && once.includes(7), `bars ${once}`);
 
