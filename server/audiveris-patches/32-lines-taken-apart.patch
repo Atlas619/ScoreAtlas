@@ -1,6 +1,7 @@
-ScoreAtlas fix for Audiveris 5.9.0 (on top of 31-false-clefs): lines of music taken apart near the binding.
-Where the page curves, the line at the left of a system slants more than was allowed, and one line of music (piano I and II)
-became two, one after the other: seven bars too many on one page. Two bar lines through both staves join them too.
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 31-false-clefs): lines of music and instruments taken apart.
+1. Near the binding the page curves, and the line at the left of a system slants more than was allowed: one line of music (piano I
+and II) became two, one after the other. Two bar lines through both staves join them too.
+2. A single false bar line between two instruments (a stem), or bar lines missed inside a brace, no longer take the hands apart.
 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java b/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
 index 99b01d4db..0ef0fd722 100644
@@ -119,3 +120,36 @@ index 99b01d4db..0ef0fd722 100644
              maxAlignmentDeltaWidth = scale.toPixels(constants.maxAlignmentDeltaWidth);
              maxAlignmentBraceDx = scale.toPixels(constants.maxAlignmentBraceDx);
              minBarCurvature = scale.toPixels(constants.minBarCurvature);
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/grid/BarsRetriever.java b/app/src/main/java/org/audiveris/omr/sheet/grid/BarsRetriever.java
+index c3e5365fb..51782eac3 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/grid/BarsRetriever.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/grid/BarsRetriever.java
+@@ -1758,7 +1758,7 @@ public class BarsRetriever
+      * Check whether the provided group corresponds to a 1-instrument part
+      * (such as a piano part).
+      * Braced staves represent a single part when the count of braced staves is 2 (to be improved?)
+-     * and they are internally connected but not connected to external staves.
++     * and they are internally connected but not (or hardly) connected to external staves.
+      *
+      * @param pg the brace PartGroup to check
+      * @return true if check is positive
+@@ -1780,9 +1780,16 @@ public class BarsRetriever
+         final Staff firstStaff = staffManager.getStaff(firstId - 1);
+         final Staff lastStaff = staffManager.getStaff(lastId - 1);
+ 
+-        return !isPartConnected(firstStaff, TOP) // Not connected above
+-                && isPartConnected(firstStaff, BOTTOM) // Internally connected
+-                && !isPartConnected(lastStaff, BOTTOM); // Not connected below
++        // A brace around all the staves of a system: one instrument, even if its bar lines were missed
++        if (firstStaff.getSystem().getStaves().size() == 2) {
++            return true;
++        }
++
++        // A stem or a mark between two parts may look like one bar line through both: real ones show at most bars
++        final int inside = getConnections(firstStaff, BOTTOM).size();
++
++        return ((2 * getConnections(firstStaff, TOP).size()) < inside)
++                && ((2 * getConnections(lastStaff, BOTTOM).size()) < inside);
+     }
+ 
+     //------------------//
