@@ -45,7 +45,7 @@ export const CONFIG = {
   trustProxy: env("TRUST_PROXY", "1") === "1",
 };
 const VERSION = "16"; // raise when the reader changes for most pieces: every app then reads its older pieces again
-const PATCHES = 31; // audiveris-patches/ applied (/v1/health shows both, so a deploy can be checked from outside)
+const PATCHES = 32; // audiveris-patches/ applied (/v1/health shows both, so a deploy can be checked from outside)
 
 const jobs = new Map(); // id -> job
 const queue = []; // ids waiting

@@ -8,6 +8,7 @@
 // playOrder(score) -> the indices of the measures in the order they're played
 
 import { parseXml, child, children, textOf } from "./xml.js";
+import { mendKeys } from "./keys.js";
 import { unzipSync, strFromU8 } from "../vendor/fflate/fflate.js";
 
 const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -46,6 +47,7 @@ export function readScore(input) {
   // instead of shifting the pages after it. Other programs' page numbers may be printed ones, so only Audiveris's.
   const software = textOf(child(child(root, "identification"), "encoding"), "software") || "";
   const sheetNumbers = /audiveris/i.test(software);
+  if (sheetNumbers) mendKeys(parts);
 
   const count = Math.max(...parts.map((p) => children(p, "measure").length));
   const measures = Array.from({ length: count }, () => ({

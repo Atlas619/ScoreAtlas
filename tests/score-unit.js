@@ -219,4 +219,19 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   check("... music starts on page 3: a file starting on page 2 moves by one", pages(shiftPages(readScore(aud(xml(first))), 3)), [[3, 1], [4, 1]]);
   check("... music starts on page 3: a plain file moves by two", pages(shiftPages(readScore(xml([{}, { marks: pr('new-page="yes"') }])), 3)), [[3, 1], [4, 1]]);
 }
+// Key signatures the reader missed on one line are put right from the lines around it (engine/keys.js); every bar here is a line of its own
+{
+  const aud = (x) => x.replace("<score-partwise version=\"3.1\">", "<score-partwise version=\"3.1\"><identification><encoding><software>Audiveris 5.9.0</software></encoding></identification>");
+  const key = (k, staff) => `<attributes>${staff ? "<staves>2</staves>" : ""}<key${staff ? ` number="${staff}"` : ""}><fifths>${k}</fifths></key></attributes>`, line = `<print new-system="yes"/>`;
+  const note = (step, alter, extra = "") => `<note><pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>4</octave></pitch><duration>1</duration>${extra}</note>`;
+  const bars = (list) => readScore(aud(xml(list.map(([marks, raw], i) => ({ marks: (i ? line : "") + marks, raw })))).replace(/<note><pitch><step>C<\/step><octave>4<\/octave><\/pitch><duration>1<\/duration><\/note>/g, "")).measures.map((m) => m.notes.map((n) => n.midi).join(" "));
+  const sharp = note("F", 1), read0 = note("F") + note("G"), natural = `<accidental>natural</accidental>`;
+  check("a line read without its two sharps: F is F sharp there too", bars([[key(2), sharp], [key(0), read0], [key(2), sharp]]), ["66", "66 67", "66"]);
+  check("... a note with an accidental of its own stays, and so do the ones after it in the bar", bars([[key(2), sharp], [key(0), note("F", 0, natural) + note("F")], [key(2), sharp]])[1], "65 65");
+  check("... a key that really changes stays", bars([[key(2), sharp], [key(0), read0], [key(0), read0]]), ["66", "65 67", "65 67"]);
+  check("... a line really in another key for once stays", bars([[key(2), sharp], [key(-3), note("B", -1)], [key(2), sharp]])[1], "70");
+  check("... staves that disagree: the one with the key of the line before is right", bars([[key(3), sharp], [key(0, 1) + key(3, 2), read0], [key(0), read0]])[1], "66 68");
+  check("... staves that disagree where the key changes: part of the new key was read", bars([[key(-5), note("G", -1)], [key(2, 1) + key(-5, 2), note("D")], [key(4), sharp]])[1], "63");
+  check("... other software's files are left alone", readScore(xml([{ marks: key(2) }, { marks: line + key(0), notes: "F4" }, { marks: line + key(2) }])).measures[1].notes[0].midi, 65);
+}
 process.exit(fails ? 1 : 0);
