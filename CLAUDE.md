@@ -102,6 +102,8 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
   following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 and 16; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts.
+- **Waiting for the owner's yes:** the redesign of app and website (asked for 2026-12-23), branch `claude/next`, in ScoreAtlasDev since update 5. The website goes live together with the App Store version that
+  has the new look; the App Store pictures (`tools/make_screenshots.cjs`) are made again then. The look's rules: `docs/code.md` on that branch.
 - **To check on the next tester session:** the iPad's warmth and battery with bursts (`listen` events: a listen every 0.55 s after a restart?), far pages flashing up; clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
