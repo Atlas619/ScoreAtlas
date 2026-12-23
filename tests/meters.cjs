@@ -46,14 +46,14 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('the reading has bar 3 too long', raw[2] > 5 && raw[2] < 10 && raw[1] === 4, raw.slice(0, 5).join(', '));
   check('the app follows it as 4', a && a.fitted && a.quarters[2] === 4 && a.quarters.every((q) => q === 4 || q < 4), a && a.quarters.slice(0, 5).join(', '));
 
-  // as if added before 1.2.1: the section without its fitted mark
+  // as if added before 1.2.1: the section without its fitted mark; a clef was learned from playing
   const key = await page.evaluate(() => window.pageTurner.key);
   await page.evaluate((k) => new Promise((resolve, reject) => {
     const req = indexedDB.open('page-turner', 1);
     req.onsuccess = () => {
       const tx = req.result.transaction('lessons', 'readwrite'), st = tx.objectStore('lessons');
       const get = st.get(k);
-      get.onsuccess = () => { const l = get.result; for (const s of l.sections) if (s.fromScore) delete s.meters; st.put(l, k); };
+      get.onsuccess = () => { const l = get.result; for (const s of l.sections) if (s.fromScore) { delete s.meters; s.options = { ...s.options, clefs: [{ measure: 4, staff: 1, half: 0, steps: 2 }] }; } st.put(l, k); st.put({ tag: 'before', evidence: { some: 1 }, bars: {} }, `${k}|clefs`); };
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     };
@@ -62,6 +62,8 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.waitForFunction(() => window.pageTurner.meters && window.pageTurner.meters.fitted, null, { timeout: 30000 }).catch(() => {});
   const b = await page.evaluate(() => window.pageTurner.meters);
   check('sheet music added before is made again with the bars fitted', b && b.fitted && b.taughtAt !== a.taughtAt && b.quarters[2] === 4, b && `${b.fitted}, made ${b.taughtAt !== a.taughtAt ? 'again' : 'not again'}`);
+  const kept = await page.waitForFunction(async (k) => { const s = await import('./store.js'), l = await s.loadLesson(`${k}|clefs`); return l && l.tag !== 'before' && l; }, key, { timeout: 5000 }).then((h) => h.jsonValue(), () => null);
+  check('... and what the learned clefs rest on goes along', kept && /^16\|/.test(kept.tag) && kept.evidence.some === 1 && (await page.evaluate(() => window.pageTurner.clefs.fixes.length)) === 1, JSON.stringify(kept));
   // opening it again changes nothing more
   await page.reload();
   await page.waitForFunction(() => window.pageTurner.meters, null, { timeout: 30000 });
