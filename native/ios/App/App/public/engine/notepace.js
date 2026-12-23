@@ -43,7 +43,7 @@ export class NotePace {
     const want = mode === "burst" ? this.cfg.burst : this.cfg.normal;
     const rate = Math.min(want, this.ceiling);
     if (rate < this.cfg.slowest) return null;
-    if (mode === "burst" && this.cfg.burstShare && this.slow === 1) return this.avg * (1 / this.cfg.burstShare - 1);
+    if (mode === "burst" && this.cfg.burstShare && this.slow === 1) return Math.max(this.avg * (1 / this.cfg.burstShare - 1), 1 / this.cfg.burst - this.avg);
     return this.slow / rate;
   }
 

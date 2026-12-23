@@ -44,6 +44,7 @@ const close = (a, b) => a !== null && Math.abs(a - b) < 1e-9;
 { // Transkun on the iPad's Neural Engine: 0.4 s a listen
   const p = new NotePace(0.4, { ...PACE, burstShare: 0.75 });
   check("a processor to itself: a burst rests a third of a listen", Math.abs(p.interval("burst") - 0.4 / 3) < 0.001, p.interval("burst"));
+  check("... on a very fast iPad never more than twice a second", close(new NotePace(0.05, { ...PACE, burstShare: 0.75 }).interval("burst"), 0.45));
   check("... the normal pace is as before", close(p.interval("normal"), 0.4 / PACE.share), p.interval("normal"));
   p.ran(0.4);
   p.ran(0.9);
