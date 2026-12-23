@@ -1,0 +1,362 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 32-lines-taken-apart): sharps, flats and naturals that touch a note head, a stem, a
+ledger line or parentheses were lost, because signs are looked for in what is left after heads and stems are taken away. Now the untouched
+image left of every head without a clear sign is compared with the average of the sheet's own clear signs.
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/HeadSigns.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/HeadSigns.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce532e55242dd9e77a9ee080e4a22b533a7c6517
+--- /dev/null
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/HeadSigns.java
+@@ -0,0 +1,335 @@
++//------------------------------------------------------------------------------------------------//
++//                                                                                                //
++//                                        H e a d S i g n s                                       //
++//                                                                                                //
++//------------------------------------------------------------------------------------------------//
++// <editor-fold defaultstate="collapsed" desc="hdr">
++//
++//  Copyright © Audiveris 2025. All rights reserved.
++//
++//  This program is free software: you can redistribute it and/or modify it under the terms of the
++//  GNU Affero General Public License as published by the Free Software Foundation, either version
++//  3 of the License, or (at your option) any later version.
++//
++//  This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
++//  without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
++//  See the GNU Affero General Public License for more details.
++//
++//  You should have received a copy of the GNU Affero General Public License along with this
++//  program.  If not, see <http://www.gnu.org/licenses/>.
++//------------------------------------------------------------------------------------------------//
++// </editor-fold>
++package org.audiveris.omr.sheet.symbol;
++
++import org.audiveris.omr.glyph.Glyph;
++import org.audiveris.omr.glyph.GlyphFactory;
++import org.audiveris.omr.glyph.Shape;
++import org.audiveris.omr.run.Orientation;
++import org.audiveris.omr.run.RunTable;
++import org.audiveris.omr.run.RunTableFactory;
++import org.audiveris.omr.sheet.Picture;
++import org.audiveris.omr.sheet.Sheet;
++import org.audiveris.omr.sheet.Staff;
++import org.audiveris.omr.sheet.SystemInfo;
++import org.audiveris.omr.sheet.grid.LineInfo;
++import org.audiveris.omr.sig.SIGraph;
++import org.audiveris.omr.sig.inter.AlterInter;
++import org.audiveris.omr.sig.inter.HeadInter;
++import org.audiveris.omr.sig.inter.Inter;
++import org.audiveris.omr.sig.relation.AlterHeadRelation;
++import org.audiveris.omr.sig.relation.Relation;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import ij.process.ByteProcessor;
++
++import static org.audiveris.omr.util.HorizontalSide.LEFT;
++import static org.audiveris.omr.util.HorizontalSide.RIGHT;
++
++import java.awt.Point;
++import java.awt.Rectangle;
++import java.util.ArrayList;
++import java.util.EnumMap;
++import java.util.List;
++import java.util.Map;
++
++/**
++ * Class <code>HeadSigns</code> finds the sharps, flats and naturals that touch a head, a stem, a ledger or their own
++ * parentheses.
++ * <p>
++ * Once heads and stems are taken out of the image, such a sign is in pieces, or gone. But a head tells where its sign is:
++ * just left of it, at its height. There the untouched image is compared with the sheet's own clear signs.
++ */
++class HeadSigns
++{
++    private static final Logger logger = LoggerFactory.getLogger(HeadSigns.class);
++
++    /** Minimum grade of a clear sign, used as a model. */
++    private static final double CLEAR = 0.6;
++
++    /** Share of a model's ink that must be ink, and of its holes that must be white. */
++    private static final double ALIKE = 0.88;
++
++    /** What the clear signs of one shape have in common, around the sign's middle and its head's height. */
++    private static class Model
++    {
++        final List<Point> ink = new ArrayList<>();
++
++        final List<Point> holes = new ArrayList<>();
++
++        Rectangle box;
++    }
++
++    private final Sheet sheet;
++
++    private final ByteProcessor source;
++
++    private final boolean[] lines; // Pixels on a staff line, which tell nothing
++
++    private final int width;
++
++    private final int height;
++
++    private final int interline;
++
++    HeadSigns (Sheet sheet)
++    {
++        this.sheet = sheet;
++        source = sheet.getPicture().getSource(Picture.SourceKey.BINARY);
++        width = source.getWidth();
++        height = source.getHeight();
++        interline = sheet.getScale().getInterline();
++        lines = new boolean[width * height];
++
++        for (SystemInfo system : sheet.getSystems()) {
++            for (Staff staff : system.getStaves()) {
++                for (LineInfo line : staff.getLines()) {
++                    final int half = (int) Math.ceil((line.getThickness() / 2) + 1);
++
++                    for (int x = Math.max(0, (int) line.getEndPoint(LEFT).getX()); x < Math.min(
++                            width,
++                            line.getEndPoint(RIGHT).getX()); x++) {
++                        final int y = line.yAt(x);
++
++                        for (int d = Math.max(0, y - half); d <= Math.min(height - 1, y + half); d++) {
++                            lines[(d * width) + x] = true;
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    void process ()
++    {
++        final Map<Shape, Model> models = models();
++
++        for (SystemInfo system : sheet.getSystems()) {
++            final SIGraph sig = system.getSig();
++
++            for (Inter head : sig.inters(HeadInter.class)) {
++                final Staff staff = head.getStaff();
++
++                if ((staff == null) || staff.isTablature() || head.getShape().isSmallHead() || (signOf(head) != null)) {
++                    continue;
++                }
++
++                find(head, models);
++            }
++        }
++    }
++
++    /** The clear sign of a head, if any. */
++    private static AlterInter signOf (Inter head)
++    {
++        for (Relation rel : head.getSig().getRelations(head, AlterHeadRelation.class)) {
++            final Inter alter = head.getSig().getOppositeInter(head, rel);
++
++            if (alter.getGrade() >= CLEAR) {
++                return (AlterInter) alter;
++            }
++        }
++
++        return null;
++    }
++
++    private Map<Shape, Model> models ()
++    {
++        final int dx = (int) Math.rint(1.3 * interline);
++        final int dy = 2 * interline;
++        final int w = (2 * dx) + 1;
++        final Map<Shape, List<Rectangle>> places = new EnumMap<>(Shape.class);
++
++        for (SystemInfo system : sheet.getSystems()) {
++            for (Inter head : system.getSig().inters(HeadInter.class)) {
++                final AlterInter sign = signOf(head);
++
++                if ((sign != null) && !head.getShape().isSmallHead()) {
++                    final Rectangle b = sign.getBounds();
++                    final int x = b.x + (b.width / 2);
++                    final int y = head.getCenter().y;
++
++                    if ((x >= dx) && (y >= dy) && ((x + dx) < width) && ((y + dy) < height)) {
++                        places.computeIfAbsent(sign.getShape(), s -> new ArrayList<>()).add(
++                                new Rectangle(x, y, b.width, b.height));
++                    }
++                }
++            }
++        }
++
++        final Map<Shape, Model> models = new EnumMap<>(Shape.class);
++
++        for (Map.Entry<Shape, List<Rectangle>> entry : places.entrySet()) {
++            final List<Rectangle> list = entry.getValue();
++            final int[] heights = list.stream().mapToInt(r -> r.height).sorted().toArray();
++            final int usual = heights[heights.length / 2];
++            list.removeIf(r -> Math.abs(r.height - usual) > (0.15 * usual)); // A scrap of a rest or of a chord
++
++            if (list.size() < 2) {
++                continue;
++            }
++
++            final int[] widths = list.stream().mapToInt(r -> r.width).sorted().toArray();
++            final int half = (widths[widths.length / 2] / 2) + 1;
++            final Model model = new Model();
++
++            for (int j = -dy; j <= dy; j++) {
++                for (int i = -half; i <= half; i++) {
++                    int seen = 0;
++                    int ink = 0;
++
++                    for (Rectangle r : list) {
++                        if (!lines[((r.y + j) * width) + r.x + i]) {
++                            seen++;
++                            ink += (source.get(r.x + i, r.y + j) == 0) ? 1 : 0;
++                        }
++                    }
++
++                    if ((seen > 0) && (ink >= (0.85 * seen))) {
++                        model.ink.add(new Point(i, j));
++
++                        if (model.box == null) {
++                            model.box = new Rectangle(i, j, 1, 1);
++                        } else {
++                            model.box.add(new Rectangle(i, j, 1, 1));
++                        }
++                    } else if ((seen > 0) && (ink <= (0.1 * seen))) {
++                        model.holes.add(new Point(i, j));
++                    }
++                }
++            }
++
++            if (model.box != null) {
++                model.holes.removeIf(p -> (p.y < model.box.y) || (p.y >= (model.box.y + model.box.height)));
++                models.put(entry.getKey(), model);
++            }
++        }
++
++        return models;
++    }
++
++    private void find (Inter head,
++                       Map<Shape, Model> models)
++    {
++        final Rectangle b = head.getBounds();
++        final int yMid = head.getCenter().y;
++        double best = 0;
++        Shape shape = null;
++        Point place = null;
++
++        for (Map.Entry<Shape, Model> entry : models.entrySet()) {
++            final Model model = entry.getValue();
++            final int half = model.box.width / 2;
++
++            for (int x = b.x - half - (int) (2.2 * interline); x <= (b.x - half + 3); x++) {
++                for (int y = yMid - 2; y <= (yMid + 2); y++) {
++                    final double alike = Math.min(share(model.ink, x, y, true), share(model.holes, x, y, false));
++
++                    if (alike > best) {
++                        best = alike;
++                        shape = entry.getKey();
++                        place = new Point(x, y);
++                    }
++                }
++            }
++        }
++
++        if (best < ALIKE) {
++            return;
++        }
++
++        final Model model = models.get(shape);
++        final Rectangle box = new Rectangle(model.box);
++        box.translate(place.x, place.y);
++
++        final SIGraph sig = head.getSig();
++
++        for (Inter other : sig.inters(i -> (i instanceof HeadInter) || (i instanceof AlterInter))) {
++            if ((other != head) && box.contains(other.getCenter())
++                    && ((other instanceof HeadInter) || (other.getGrade() >= CLEAR))) {
++                return; // The ink of a chord, or a sign taken already
++            }
++        }
++
++        final ByteProcessor buf = new ByteProcessor(box.width, box.height);
++        buf.setValue(255);
++        buf.fill();
++
++        // Ink of a head stays with the head: one shared pixel, and one of the two would be thrown out
++        final List<Inter> heads = sig.inters(
++                i -> (i instanceof HeadInter) && (i.getGlyph() != null) && i.getBounds().intersects(box));
++
++        for (Point p : model.ink) {
++            final Point at = new Point(place.x + p.x, place.y + p.y);
++
++            if ((source.get(at.x, at.y) == 0) && heads.stream().noneMatch(h -> h.getGlyph().contains(at))) {
++                buf.set(p.x - model.box.x, p.y - model.box.y, 0);
++            }
++        }
++
++        final RunTable table = new RunTableFactory(Orientation.VERTICAL).createTable(buf);
++        final List<Glyph> parts = GlyphFactory.buildGlyphs(table, box.getLocation());
++
++        if (parts.isEmpty()) {
++            return;
++        }
++
++        final Glyph glyph = sheet.getGlyphIndex().registerOriginal(GlyphFactory.buildGlyph(parts));
++        final AlterInter sign = AlterInter.create(glyph, shape, 0.8 * best, head.getStaff());
++        sig.addVertex(sign);
++        sign.setLinks(List.of(head));
++
++        if (sig.getRelations(sign, AlterHeadRelation.class).isEmpty()) {
++            sign.remove();
++        } else {
++            logger.info("{} beside a head, likeness {} at {}", shape, String.format("%.2f", best), box);
++        }
++    }
++
++    /** Share of these points that are ink (or white), staff lines left out. */
++    private double share (List<Point> points,
++                          int x,
++                          int y,
++                          boolean ink)
++    {
++        int seen = 0;
++        int good = 0;
++
++        for (Point p : points) {
++            final int px = x + p.x;
++            final int py = y + p.y;
++
++            if ((px < 0) || (py < 0) || (px >= width) || (py >= height)) {
++                return 0;
++            }
++
++            if (!lines[(py * width) + px]) {
++                seen++;
++                good += ((source.get(px, py) == 0) == ink) ? 1 : 0;
++            }
++        }
++
++        return (seen < 20) ? 0 : ((double) good / seen);
++    }
++}
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+index f375b9483639c0929dd35c43fc8a1b0f653da61b..0b1caf173cfdef25ed272248f43c544e52ec71dd 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+@@ -98,6 +98,12 @@ public class SymbolsStep
+         throws StepException
+     {
+         WeakRests.confirm(sheet);
++
++        try {
++            new HeadSigns(sheet).process();
++        } catch (Exception ex) {
++            logger.warn("Signs beside heads left out: {}", ex.toString(), ex); // Never the page for a sign
++        }
+     }
+ 
+     //----------//
