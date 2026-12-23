@@ -34,6 +34,20 @@ export function heardTrills(notes, cfg = TRILL_SETTINGS) {
   return out.sort((x, y) => x.a - y.a);
 }
 
+// A note's time and length in its bar; in a bar read too long, the evenly spread ones (fitMeters), alike in two printings
+const at = (n) => (n.even ? n.even[0] : n.start), lasts = (n) => (n.even ? n.even[1] : n.length);
+const noteAt = (m, midi, start) => m && m.notes.find((n) => n.midi === midi && Math.abs(at(n) - start) < 0.01);
+
+// Whether a bar has the two notes in turn, quickly, at least twice over
+function writtenOut(m, low, d) {
+  const two = m.notes.filter((n) => n.midi === low || n.midi === low + d).sort((x, y) => at(x) - at(y));
+  for (let i = 1, run = 1; i < two.length; i++) {
+    run = two[i].midi !== two[i - 1].midi && at(two[i]) - at(two[i - 1]) <= 0.51 ? run + 1 : 1;
+    if (run >= 4) return true;
+  }
+  return false;
+}
+
 // Adds a session. evidence: { n: { measure: times played }, h: { "measure:midi:start:low:d": times heard } }; spans: when the
 // follower was in each bar ([{ measure, a, b }] in the order played, see clefs.js barSpans)
 export function addTrillEvidence(evidence, score, spans, notes, cfg = TRILL_SETTINGS) {
@@ -44,45 +58,41 @@ export function addTrillEvidence(evidence, score, spans, notes, cfg = TRILL_SETT
     if (l && l.measure === s.measure && s.a - l.b <= 1) l.b = s.b; else visits.push({ ...s });
   }
   for (const s of visits) if (s.b - s.a >= cfg.visit) out.n[s.measure] = (out.n[s.measure] || 0) + 1;
-  const last = {}; // when each was last heard: a trill caught in pieces counts once
+  const last = {}; // where and when each was last heard: a trill caught in pieces counts once
   let i = 0;
   for (const x of heardTrills(notes, cfg)) {
     while (i < visits.length - 1 && visits[i + 1].a <= x.a) i++;
     if (!visits.length || x.a < visits[i].a || x.a > visits[i].b + 1) continue;
     let hit = null;
-    for (let d = 0; d <= cfg.near; d++) {
-      for (const q of d ? [visits[i].measure - d, visits[i].measure + d] : [visits[i].measure]) {
-        const m = ms[q];
-        if (!m || (m.notes.some((n) => n.midi === x.low) && m.notes.some((n) => n.midi === x.low + x.d))) continue; // (both notes are written: nothing is missing)
-        for (const n of m.notes) if ((n.midi === x.low || n.midi === x.low + x.d) && n.length >= cfg.long && (!hit || n.length > hit.n.length + 0.5)) hit = { q, n };
-      }
+    for (let d = 0; d <= cfg.near && !hit; d++) { // the nearest bar that explains it, rather the one before
+      const bars = [...new Set([visits[i].measure - d, visits[i].measure + d])].filter((q) => ms[q]);
+      if (bars.some((q) => writtenOut(ms[q], x.low, x.d))) break; // nothing is missing
+      for (const q of bars) for (const n of ms[q].notes) if ((n.midi === x.low || n.midi === x.low + x.d) && lasts(n) >= cfg.long && (!hit || lasts(n) > lasts(hit.n) + 0.5)) hit = { q, n };
     }
     if (!hit) continue;
-    const key = [hit.q, hit.n.midi, hit.n.start, x.low, x.d].join(":");
-    if (!(x.a - last[key] < 2)) out.h[key] = (out.h[key] || 0) + 1;
-    last[key] = x.b;
+    const key = [hit.q, hit.n.midi, at(hit.n), x.low, x.d].join(":"), l = last[key];
+    if (!l || (l.i !== i && x.a - l.b >= 2)) out.h[key] = (out.h[key] || 0) + 1;
+    last[key] = { i, b: x.b };
   }
   return out;
 }
 
-// What the evidence says: [{ measure, midi, start, low, d }], the written note that is trilled. In a passage printed twice
-// and read alike, a place hardly played yet takes what the other one has, so they stay copies of each other
+// What the evidence says: [{ measure, midi, start, low, d }], the written note that is trilled. A passage printed twice and
+// read alike is judged as one, so both places stay copies of each other
 export function trillFixes(score, evidence, cfg = TRILL_SETTINGS) {
-  const out = new Map(), ms = score.measures, near = (k) => Math.max(evidence.n[k - 1] || 0, evidence.n[k] || 0, evidence.n[k + 1] || 0);
-  const noteAt = (k, midi, start) => ms[k] && ms[k].notes.find((n) => n.midi === midi && Math.abs(n.start - start) < 0.01);
-  for (const [key, times] of Object.entries(evidence.h)) {
+  const best = new Map(), ms = score.measures, copies = copiesIn(score);
+  const plays = (k) => { let n = 0; for (let q = k - cfg.near; q <= k + cfg.near; q++) n = Math.max(n, evidence.n[q] || 0); return n; };
+  for (const key of Object.keys(evidence.h)) {
     const [measure, midi, start, low, d] = key.split(":").map(Number);
-    if (times < cfg.minPasses || times < cfg.share * near(measure) || !noteAt(measure, midi, start)) continue;
-    out.set(key, { measure, midi, start, low, d });
+    const places = ms.map((_, k) => k).filter((k) => copies(k, measure) && noteAt(ms[k], midi, start));
+    const times = places.reduce((n, k) => n + (evidence.h[[k, midi, start, low, d].join(":")] || 0), 0), played = places.reduce((n, k) => n + plays(k), 0);
+    if (times < cfg.minPasses || played < cfg.minPasses || times < cfg.share * played) continue;
+    for (const k of places) {
+      const note = [k, midi, start].join(":"), old = best.get(note);
+      if (!old || times > old.times) best.set(note, { times, fix: { measure: k, midi, start, low, d } }); // (trilled with a half step, later with a whole one: what is played most)
+    }
   }
-  if (out.size) {
-    const copies = copiesIn(score);
-    for (const f of [...out.values()]) ms.forEach((_, k) => {
-      const key = [k, f.midi, f.start, f.low, f.d].join(":");
-      if (k !== f.measure && !out.has(key) && (evidence.n[k] || 0) < cfg.minPasses && copies(k, f.measure) && noteAt(k, f.midi, f.start)) out.set(key, { ...f, measure: k });
-    });
-  }
-  return [...out.values()].sort((a, b) => a.measure - b.measure || a.start - b.start || a.low - b.low);
+  return [...best.values()].map((x) => x.fix).sort((a, b) => a.measure - b.measure || a.start - b.start || a.low - b.low);
 }
 
 // The score with those trills written out (a copy; the score itself is left alone), over the bars a tied note goes on
@@ -90,15 +100,18 @@ export function applyTrills(score, fixes, cfg = TRILL_SETTINGS) {
   if (!fixes || !fixes.length) return score;
   const measures = score.measures.map((m) => ({ ...m, notes: [...m.notes] }));
   for (const f of fixes) {
-    const first = score.measures[f.measure], note = first && first.notes.find((n) => n.midi === f.midi && Math.abs(n.start - f.start) < 0.01);
+    const note = noteAt(score.measures[f.measure], f.midi, f.start);
     if (!note) continue;
-    let left = note.length, at = note.start;
-    for (let k = f.measure; left > 0.2 && k < measures.length; k++, at = 0) {
-      const m = measures[k], to = Math.min(m.quarters || 4, at + left);
-      m.notes = m.notes.filter((n) => !((n.midi === f.low || n.midi === f.low + f.d) && n.start >= at - 0.01 && n.start < to));
-      for (let i = 0, t = at; t < to - 0.001; i++, t += cfg.step) m.notes.push({ midi: f.low + (i % 2 ? f.d : 0), start: t, length: cfg.step, measure: k, part: note.part, staff: note.staff });
+    let left = lasts(note);
+    for (let k = f.measure; left > 0.2 && k < measures.length; k++) {
+      const m = measures[k], q = m.quarters || 4, first = k === f.measure;
+      const e = first ? at(note) : 0, eLong = Math.min(q - e, left), from = first ? note.start : 0, long = first ? Math.min(q - from, note.length) : eLong;
+      const n = Math.max(1, Math.round(eLong / cfg.step));
+      m.notes = m.notes.filter((x) => !((x.midi === f.low || x.midi === f.low + f.d) && x.start >= from - 0.01 && x.start < from + long));
+      for (let i = 0; i < n; i++) m.notes.push({ midi: f.low + (i % 2 ? f.d : 0), start: from + (i * long) / n, length: long / n, ...(note.even && { even: [e + (i * eLong) / n, eLong / n] }), measure: k, part: note.part, staff: note.staff });
       m.notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
-      left -= to - at;
+      left -= eLong;
+      if (eLong <= 0) break;
     }
   }
   return { ...score, measures };
