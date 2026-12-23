@@ -9,6 +9,26 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Five followers vote, and note listening in real bursts (web app v62, WAITING FOR THE OWNER'S YES; branch `claude/vote`, which contains reader 16 and v61):** roadmap item 1, twice reviewed (20 findings, all fixed).
+  At the pace the owner's iPad really listens, right/wrong bar and right page, three tempo seeds, every number worked out twice:
+  | | live (reader 15, v60) | reader 16, v61 | reader 16, v62 | v61 -> v62 |
+  |---|---|---|---|---|
+  | 23 real scans, with page flips | 80.5/10.1/95.7 | 86.3/7.1/96.7 | **89.0/6.1/97.6** | right +2.7 (95% 1.6 to 4.1), wrong -1.0; 14 pieces up, 1 down |
+  | 23 real scans, without | 74.6/15.3/85.8 | 79.9/12.6/86.7 | **83.3/10.7/88.4** | right +3.5 (2.4 to 4.6), wrong -1.9; 20 up, 1 down |
+  | 36 lab pages, with page flips | | 86.4/7.7/98.2 | **88.7/6.7/98.7** | right +2.3 (1.0 to 2.9), wrong -1.0; 23 up, 2 down |
+  | 36 lab pages, without | | 81.0/12.5/88.2 | **83.2/11.3/88.9** | right +2.3 (1.0 to 3.2), wrong -1.2; 25 up, 4 down |
+  | the owner's six Schumann sessions, three paces | 84.8/7.0/91.8 | 85.6/6.4/92.0 | **87.7/6.8/92.7** | on the screen right/wrong 88.6/10.5 -> 89.6/9.8 (live 88.3/10.7) |
+  (The table gives every piece the same weight, the intervals every second.)
+  *The vote* (`engine/voters.js`): which look-alike one follower falls for is mostly chance: the same follower 1% slower falls for another. So four more listen, at tempos .96, .98, 1.02 and 1.04, lining up the last 2, 3, 3 and 2 seconds of notes; the place most
+  are sure of leads. A page two or more away shows after 0, 0.5, 1, 3 or 5 seconds of playing, the fewer agree the longer; meanwhile the one with most votes still on the page leads. Far pages that flash up in the owner's sessions: 2.9 times in 10 minutes -> 1.2.
+  Alone the vote brings +1.2/+1.4 on scans. Music that comes back note for note can lose with it (Arabeske, Moment Musical 1 on the lab pages): five agree on the wrong copy as easily as one.
+  *The cost:* the whole-piece search keeps its rows (2.3 to 2.7 times cheaper, bit for bit the same), so five cost 235 ms a second of playing on the owner's 541 bars on the lab's computer (one: 48), at most a third of a second at once (over 0.15 s once in 8 s). The app's speed test is level,
+  also at a sixth of the speed; where frames take over 10 ms on average the extra four leave by themselves. They are made in the background after Follow starts (9 s each on 541 bars).
+  *The bursts* (`burstShare` in `notelisten.js`, `engine/notepace.js`): the app listened less often than meant. The pace was made for recognizers that share the processor (at most 35% of the time) and held Transkun, 0.40 s a listen on the owner's iPad, at one listen every 1.55 s also after a restart or while
+  unsure. Transkun has a processor of its own: now one every 0.55 s then (never more than two a second), the calm pace otherwise, when listens slow down (a warm or busy iPad) and after 10 s of quiet. With the vote on: scans +0.6 (could be luck) / +1.9 right bars (14 up, 0 down), wrong -0.4 / -1.5.
+  About half of the owner's listens are in such moments; what it does to the battery isn't measured.
+- **Fifth diagnostic (2026-12-23, 22 scans, v62, reading against a perfect score):** right bars 89.4 against 92.0 with page flips, 82.5 against 85.4 without. So the reading costs 2.6 / 2.9, nearly all of it in steady playing (8 s and more after a restart: 4.0 points missing, 1.5 with a perfect score): bars with their notes
+  right but times wrong 0.8, notes 70 to 90% and times wrong 0.6, missing bars 0.4. What a perfect score still misses with flips: 4.8 of 8.0 in the first 2 seconds; without: 5.9 of 14.6, and copies 3.5.
 - **Reader 16 and web app v61 (WAITING FOR THE OWNER'S YES; branch `claude/next`, reader VERSION 16, patches 32):** roadmap items 1 and 2, twice reviewed. Everything below checked twice; right/wrong bar and right page; public runs with three tempo seeds.
   | | live (reader 15, app v60) | reader 16, app v61 | |
   |---|---|---|---|
