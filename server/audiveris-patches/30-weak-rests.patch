@@ -8,7 +8,7 @@ new file mode 100644
 index 000000000..852a2430c
 --- /dev/null
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,174 @@
 +//------------------------------------------------------------------------------------------------//
 +//                                                                                                //
 +//                                        W e a k R e s t s                                       //
@@ -74,7 +74,11 @@ index 000000000..852a2430c
 +        }
 +
 +        for (Shape shape : List.of(Shape.QUARTER_REST, Shape.EIGHTH_REST, Shape.ONE_16TH_REST, Shape.ONE_32ND_REST)) {
-+            confirm(sheet, shape, kept);
++            try {
++                confirm(sheet, shape, kept);
++            } catch (Exception ex) {
++                logger.warn("Weak rests of {} not looked at, {}", sheet.getId(), ex.toString(), ex); // Never the page for a rest
++            }
 +        }
 +    }
 +
@@ -113,11 +117,17 @@ index 000000000..852a2430c
 +                }
 +
 +                for (Relation rel : new ArrayList<>(sig.getExclusions(rest))) {
-+                    sig.getOppositeInter(rest, rel).remove(); // What else the classifier saw in it
++                    if (sig.containsEdge(rel)) { // Not gone with one removed just before
++                        sig.getOppositeInter(rest, rel).remove(); // What else the classifier saw in it
++                    }
 +                }
 +
 +                rest.setGrade(Grades.intrinsicRatio);
-+                rest.getEnsemble().setGrade(Grades.intrinsicRatio); // Its chord
++
++                if (rest.getEnsemble() != null) {
++                    rest.getEnsemble().setGrade(Grades.intrinsicRatio); // Its chord
++                }
++
 +                kept.add(rest);
 +            }
 +        }

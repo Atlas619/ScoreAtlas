@@ -181,6 +181,9 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   // ... with the widths given: left alone when it is wide, squeezed when it is no wider than the bars around it
   const wide = (w) => fitMeters({ ...d, measures: d.measures.map((m, i) => ({ ...m, width: i === 2 ? w : 300 })) }).fitted;
   check("... with its width: only a wide one", [wide(700), wide(330)], [0, 1]);
+  // (typed page starts put it among other bars: judged by the file's own page, or it would be long in one place and short in another)
+  const moved = withPageStarts({ ...d, measures: d.measures.map((m, i) => ({ ...m, page: 1, width: i === 2 ? 700 : i > 2 ? 900 : 300 })) }, [3]);
+  check("... with typed page starts: still left alone", fitMeters(moved).fitted, 0);
 }
 // Tempo words where no metronome mark was read (off in the app until it measures better; score.js wordTempos)
 {

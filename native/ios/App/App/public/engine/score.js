@@ -486,9 +486,10 @@ export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
     meter.fill(m, a, b);
     if (m) prev = m;
   }
-  // wider than the bars around it on its page, or no telling
+  // wider than the bars around it on its page (the file's own page: typed page starts change nothing), or no telling
+  const page = (m) => m.filePage || m.page;
   const wide = (i) => {
-    const near = ms.slice(Math.max(0, i - 6), i + 7).filter((m) => m !== ms[i] && m.page === ms[i].page && m.width > 0).map((m) => m.width).sort((a, b) => a - b);
+    const near = ms.slice(Math.max(0, i - 6), i + 7).filter((m) => m !== ms[i] && page(m) === page(ms[i]) && m.width > 0).map((m) => m.width).sort((a, b) => a - b);
     return !(ms[i].width > 0 && ms[i].width < 1.5 * near[near.length >> 1]);
   };
   let fitted = 0;
@@ -592,7 +593,7 @@ export function barNumbers(score) {
 export function withPageStarts(score, starts, first = 1) {
   const sorted = starts.filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
   const bars = barNumbers(score);
-  const measures = score.measures.map((m, i) => ({ ...m, page: first + sorted.filter((s) => bars[i] >= s).length, system: 0 }));
+  const measures = score.measures.map((m, i) => ({ ...m, page: first + sorted.filter((s) => bars[i] >= s).length, filePage: m.page, system: 0 }));
   return { ...score, measures, pages: first + sorted.length, pageStarts: sorted };
 }
 
