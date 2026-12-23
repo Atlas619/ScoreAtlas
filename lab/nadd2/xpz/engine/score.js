@@ -114,6 +114,7 @@ export function readScore(input) {
               } else {
                 const note = { midi: Math.round(midi), start: start / divisions, length, measure: mi, part: pi, staff: parseInt(textOf(el, "staff"), 10) || 1 };
                 if (lastX > 0) note.x = lastX; // where it is printed in the bar (its chord's place)
+                if (isGrace) note.grace = true;
                 m.notes.push(note);
                 if (ties.includes("start")) open.set(key, note);
               }
@@ -438,16 +439,16 @@ export function wordTempos(score, defaultTempo = 90) {
   return out;
 }
 
-// Only the notes of the parts the pianist plays (part indices; null or empty keeps every part)
 // When the notes of a bar are played, by where they are printed: notes above each other sound together, and time goes on
 // evenly from the bar's first note (after a rest: at from) to its end. For a bar whose note lengths were misread. Returns
 // place → quarters
 function printedTimes(m, quarters, from) {
-  const xs = [...new Set(m.notes.map((n) => n.x))].sort((a, b) => a - b);
-  if (xs.length < 2 || xs.some((x) => !(x > 0)) || !(m.width > xs[xs.length - 1])) return null;
+  const xs = [...new Set(m.notes.filter((n) => !n.grace).map((n) => n.x))].sort((a, b) => a - b);
+  if (xs.length < 2 || m.notes.some((n) => !(n.x > 0)) || !(m.width > xs[xs.length - 1])) return null;
   const at = new Map();
   let last = xs[0];
   for (const x of xs) { if (x - last > 9) last = x; at.set(x, from + ((quarters - from) * (last - xs[0])) / (m.width - xs[0])); } // (9: almost a notehead)
+  for (const { x } of m.notes) if (!at.has(x)) at.set(x, at.get(xs.find((y) => y > x) ?? last)); // (a grace note: with the note after it)
   return at;
 }
 // Bars read too long, squeezed back to the meter of their stretch of music (stretches cut at double bars and time
@@ -504,6 +505,7 @@ export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
   return { score: fitted ? { ...score, measures } : score, fitted, meter };
 }
 
+// Only the notes of the parts the pianist plays (part indices; null or empty keeps every part)
 export function keepParts(score, parts) {
   if (!parts || !parts.length) return score;
   const keep = new Set(parts);
