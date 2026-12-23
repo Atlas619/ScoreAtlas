@@ -196,7 +196,7 @@ export class PageEditor {
   // tap a page to choose it; hold it (or drag it with a mouse) to move it to another place
   dragging() {
     const grid = this.grid;
-    let g = null; // { it, id, x, y: the finger; dx, dy: where on the page it holds; on: the page is lifted }
+    let g = null; // { it, id, x, y: the finger; dx, dy: where on the page it holds; on: the page is lifted; moved: and carried }
     const carry = () => {
       const c = g.it.card;
       c.style.transform = "";
@@ -224,9 +224,12 @@ export class PageEditor {
     const end = () => {
       if (!g) return;
       clearTimeout(g.timer);
-      const moved = g.on;
+      const { on, moved, it } = g;
       g = null;
-      if (moved) { this.dropped = performance.now(); this.render(); }
+      if (!on) return;
+      if (!moved) it.chosen = !it.chosen; // held, but not moved: a slow tap
+      this.dropped = performance.now();
+      this.render();
     };
     grid.addEventListener("pointerdown", (e) => {
       const card = e.target.closest(".pe-page");
@@ -240,6 +243,7 @@ export class PageEditor {
       if (!g.on && !far) return;
       if (!g.on && !g.mouse) { end(); return; } // a finger that moves at once is scrolling
       g.x = e.clientX; g.y = e.clientY;
+      g.moved ||= far;
       if (g.on) place(); else lift();
     });
     window.addEventListener("pointerup", (e) => { if (g && e.pointerId === g.id) end(); });

@@ -19,9 +19,11 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   await page.route('**/etude.m4a', (r) => { asked++; const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || 'bytes=0-'), a = +m[1], z = m[2] ? +m[2] : wav.length - 1; r.fulfill({ status: 206, headers: { 'content-type': 'audio/wav', 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${z}/${wav.length}` }, body: wav.subarray(a, z + 1) }); });
   await page.goto(`http://localhost:${PORT}/site/index.html`);
   const bar = () => page.$eval('.now', (x) => +x.textContent.slice(4)), front = () => page.$$eval('.sheet', (s) => s.findIndex((x) => !x.matches('.before, .after')) + 1);
-  await page.waitForFunction(() => !document.querySelector('.here').hidden && +document.querySelector('.now').textContent.slice(4) >= 3, null, { timeout: 15000 });
-  check('it moves along by itself, without a sound', asked === 0);
   const tap = async (k) => { const [, x, y, w, h] = BARS[k], r = await (await page.$('.sheet:not(.before):not(.after) img')).boundingBox(); await page.mouse.click(r.x + r.width * (x + w / 2) / 1000, r.y + r.height * (y + h / 2) / 1000); };
+  await page.waitForFunction(() => +document.querySelector('.now').textContent.slice(4) >= 3, null, { timeout: 15000 });
+  await tap(0);
+  check('the very first bar can be tapped', (await page.textContent('.now')) === 'Listening' && (await page.isHidden('.here')));
+  check('it moves along by itself, without a sound', asked === 0);
   const last = BARS.filter((b) => b[0] === 0).length - 1;
   await tap(last);
   check('a tapped bar is gone to', (await bar()) === last + 1, `bar ${await bar()}`);
@@ -35,6 +37,14 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   check('Pause holds the place', (await bar()) === b0 && (await page.textContent('.pause')) === 'Play');
   await page.click('.listen');
   check('Sound off', (await page.textContent('.listen')).trim() === 'Hear it');
+  await page.click('.pause');
+  await tap(BARS.findIndex((b) => b[0] === 1)); // (the first bar of the page shown)
+  await page.waitForTimeout(200);
+  check('the first bar of a page can be tapped', (await bar()) === last + 2, `bar ${await bar()}`);
+  await page.unroute('**/etude.m4a'); await page.route('**/etude.m4a', (r) => r.abort());
+  await page.click('.listen'); await page.waitForTimeout(600);
+  const b1 = await bar(); await page.waitForTimeout(2600);
+  check('without the sound file the page goes on silently', (await page.textContent('.listen')).trim() === 'Hear it' && (await page.textContent('.pause')) === 'Pause' && (await bar()) > b1);
   check('no page errors', !errors.length, errors.join(' | '));
   await browser.close(); server.close();
   console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

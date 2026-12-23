@@ -60,7 +60,7 @@ path = f'{lines}<path class="played" d="{gray}"/><path class="followed" d="{blue
 
 page = open(f"{site}/index.html").read()
 squeeze = lambda x: json.dumps(x, separators=(",", ":"))
-line = [[round(t, 1), p, k] for t, p, k in json.load(open(f"{src}/timeline.json")) if t < 161.7]  # (up to the last chord's end)
+line = [[0, 0, -1]] + [[round(t, 1), p, k] for t, p, k in json.load(open(f"{src}/timeline.json")) if t < 161.7]  # (up to the last chord's end)
 for start, value, stop in (("const BARS = ", squeeze(bars), ";"), ("const LINE = ", squeeze(line), ";"), ("<!-- path -->", path, "<!-- /path -->")):
     i = page.index(start) + len(start)
     page = page[:i] + value + page[page.index(stop, i):]

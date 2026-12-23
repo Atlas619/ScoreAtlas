@@ -2837,9 +2837,9 @@ forgetBtn.addEventListener("click", () => {
     forgetTimer = setTimeout(resetForget, 4000);
     return;
   }
-  const key = state.key, music = scoreSectionOf();
-  state.lesson = null;
-  forgetLesson(key).catch(() => {});
+  const key = state.key, music = scoreSectionOf(), taught = music ? sectionsOf(state.lesson).filter((s) => !s.fromScore && !s.learned) : [];
+  state.lesson = taught.length ? { version: 2, sections: taught } : null;
+  (taught.length ? saveLesson(key, state.lesson) : forgetLesson(key)).catch(() => {});
   updateLessonInfo();
   updateButtons();
   toast(music ? "The sheet music is removed. Your PDF stays; tap Read the music for me to read it again." : "Forgot what you taught. Tap Teach to start again.", 3500);
