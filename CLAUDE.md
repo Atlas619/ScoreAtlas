@@ -102,21 +102,21 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
   following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 and 16; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts.
-- **Waiting for the owner's yes:** the redesign of app and website (asked for 2026-12-23), branch `claude/next`, in ScoreAtlasDev since update 5. The website goes live together with the App Store version that
-  has the new look; the App Store pictures (`tools/make_screenshots.cjs`) are made again then. The look's rules: `docs/code.md` on that branch.
+- **Waiting for the owner's yes**, all on branch `claude/next`: (1) the redesign of app and website (asked for 2026-12-23; the website goes live together with the App Store version that has the new look, and the App Store pictures, `tools/make_screenshots.cjs`, are made again then; the look's rules:
+  `docs/code.md` on that branch); (2) trills learned from playing (`engine/learntrills.js`), like the redesign in ScoreAtlasDev since update 6; (3) reader 17 (patch 33: signs that touch a note). Before publishing: a second `code-review` round, all tests.
 - **To check on the next tester session:** the iPad's warmth and battery with bursts (`listen` events: a listen every 0.55 s after a restart?), far pages flashing up; clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
-### Following roadmap (rebuilt 2026-12-23 after the fourth diagnostic, on 23 real scans of editions from before 1929)
+### Following roadmap (rebuilt 2026-12-23 after the sixth diagnostic)
 
-At the pace the owner's iPad listens, right/wrong bar and right page, three tempo seeds, with page flips / without: reader 16 with web app v62 89.0/6.1/97.6 / 83.3/10.7/88.4 (before: 80.5/10.1/95.7 / 74.6/15.3/85.8). The owner's six sessions 87.7/6.8/92.7, on the screen 89.6/9.8.
-The 10.8 points missing with flips: 5.0 in the first 2 seconds after a restart (its limit: the notes have to be heard first), 1.8 from 2 to 8 s, 4.0 later (far places 2.0, unsure 1.3). A perfect score still misses 8.0, a perfect reading of every bar brings +1.4 / +2.0 there, but +4.5 / +2.7 on the 13 pieces never used for tuning (84.2/10.1/97.0 / 76.3/15.7/84.6), mostly from the notes (corrected 2026-12-23).
+At the pace the owner's iPad listens, with reader 17 and web app v62, right/wrong bar and right page, with page flips / without: 23 scans 89.6/5.4/97.7 / 82.6/11.3/87.1; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 84.3/9.7/97.2 / 75.0/17.4/82.5; 36 lab pages 88.5/6.8/98.3 / 82.5/11.9/87.9.
+The owner's six sessions with learned trills 88.6/6.4/93.4, on the screen 90.4/8.9. What is missing there: 5.0 of the 6.7 points of wrong page are the first 2 seconds after a jump, 0.5 while playing on; stretches of 8 s and more are 0.6%. On the public pieces the first 2 seconds are 5 of 10 to 11 points.
 
-1. **Notes misread in pieces never used for tuning** (`ab/holdout.txt` in the lab, 14; v62 helps there as much): which notes, and why; read new pieces before judging a reader change.
-2. **The places the owner's sessions get wrong again and again:** the trills of the concerto's cadenza (printed bars 434 to 438 and 456 to 460; the reader finds none, and a trill is what tells the theme there from the opening). Learned from playing they bring +0.7 to +1.0 right bars and 0.3 to 0.5 fewer wrong (2026-12-23); next: the public pieces, then into the app.
-3. **Without page flips: copies and far places,** some 10 of the 17 points missing on scans; two pieces whose music comes back note for note (Arabeske, Haydn 48) make up a third of all.
+1. **Hear the notes sooner:** at best +0.7/-0.4 with flips, +0.9/-0.5 without. An 8-second Transkun on the iPad (half the work, so cooler too): are the notes as good, what does a realistic speed-up bring, then the Swift side (needs the owner's Xcode).
+2. **Pieces never used for tuning:** half their gap to the scans is cadenzas in small notes, read badly (Glinka's bar 57: 47 of 116 notes); learned bars repair them in the app, the lab's test of these pieces has none yet. Then the notes still misread (half steps 2.5%).
+3. **Without page flips:** exact copies, little left to win (2026-12-23); only with a new idea.
 
-The first three roadmaps (2026-12-21 and 22) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
+The first four roadmaps (2026-12-21 to 23) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
 ### Tried and dropped (numbers in `docs/history.md`; don't test again without a new reason)
 
