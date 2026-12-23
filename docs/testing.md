@@ -108,6 +108,8 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     partner (the watch's rules; a synthesized duet switches, the solo part alone doesn't).
   - `NODE_PATH="$(npm root -g)" node tests/mark-edit.cjs`: pinch a stamp, finger number or text note to resize it; tap a
     text note with Text or Move to change or delete its words; Undo; kept after a reload.
+  - `NODE_PATH="$(npm root -g)" node tests/quiet.cjs`: the controls step aside while playing and come back; panels, the page dots, marking,
+    zooming, the library's menus and messages keep out of each other's way (the 2026-12-23 review's findings).
   - `NODE_PATH="$(npm root -g)" node tests/mark-dock.cjs`: the Mark toolbar dragged to each side, kept after a reload,
     the handle tapped round the sides, sliding aside while a stroke comes near it.
   - `NODE_PATH="$(npm root -g)" node tests/mic-stall.cjs`: the microphone taken away while following: the notice, Listen

@@ -42,7 +42,7 @@ import { VOTE_SETTINGS, Vote, Steady, place, placeIn } from "./engine/voters.js"
 
 // the reading server's jobs (see "Read the music for me" below); set up first, before anything shows a status
 const reader = new Reader({
-  onChange: () => { rereadFailures(); updateReading(); if (library.isOpen) library.render(); },
+  onChange: () => { rereadFailures(); updateReading(); if (library.isOpen) library.update(); },
   onReady: async (job, files) => {
     // a PDF with several movements comes back as one file per movement: the first is added, the rest kept for later
     const first = files[0];
@@ -112,6 +112,8 @@ const marks = new Marks({
   save: (data) => { if (marksKey) saveLesson(`${marksKey}|marks`, data).catch(() => toast("Couldn't save your markings on this iPad.", 3000)); },
   enabled: () => !locked && mode !== "replay" && !pinch,
 });
+// text notes have a typeface of their own; nothing else on the page asks for it, so it is asked for here, and what was drawn without it is drawn again
+document.fonts?.load('700 16px "Atkinson Hyperlegible"').then(() => { for (const page of marks.layers.keys()) marks.draw(page); }).catch(() => {});
 let setlist = null; // { list: { id, name, items }, index } while playing a setlist
 
 // Settings (kept on this iPad)
@@ -802,6 +804,7 @@ for (const b of $("partnerChoice").querySelectorAll("button")) b.addEventListene
 
 async function startFollow() {
   if (!state.lesson || mode !== "idle") return;
+  closePanels();
   const ready = startMic();
   stopNoteCheck(); // it would slow the listening down
   stopHear();
@@ -942,6 +945,7 @@ window.pageTurner = {
   refuseMic: (on) => { micTestRefuse = !!on; },
   micLost: () => (micLost ? { shown: micLost.shown } : null),
   micTime: () => mic.time,
+  get library() { return library; },
   get audioTime() { return lastFrameTime; },
   get mode() { return mode; },
   get page() { return state.page; },
@@ -1099,6 +1103,7 @@ function updateModebar(st = follower && follower.state()) {
   modebar.hidden = mode === "idle" || mode === "replay" || mode === "hear";
   modebar.dataset.mode = mode;
   $("micAgain").hidden = !lost;
+  if (lost && (locked || marks.markMode)) setQuiet(true); // (the warning in the corner is all that shows then)
   let sure = false;
   if (lost) {
     modeText.textContent = "Not hearing the microphone: another app may be using it";
@@ -2959,13 +2964,13 @@ async function openFromLibrary(key) {
     saveLastFile(piece.name, piece.bytes).catch(() => {});
     const meta = await loadMeta(key);
     if (meta) {
+      if (state.pdf === pdf) fileName.textContent = meta.name;
       meta.opened = Date.now();
       if ((!meta.thumb || meta.wide !== THUMB) && state.pdf === pdf) { // missed when it was added (1.2.6.2), or a small one
         const pic = await thumbnailOf(pdf);
         if (pic) { meta.thumb = pic; meta.wide = THUMB; }
       }
       putMeta(meta).catch(() => {});
-      fileName.textContent = meta.name;
     }
     fixSample();
   }
@@ -3036,6 +3041,8 @@ function setMarkMode(on) {
   document.body.classList.toggle("marking", on);
   markBtn.setAttribute("aria-pressed", String(on));
   fitStage(true);
+  if (on && micLost) updateModebar();
+  if (was && !on) { setQuiet(false); if (mode === "follow") stepAside(2500); }
   if (on) { closePanels(); toast(mode === "follow" ? "Marking: the page stays put while you write. Tap Done to go on following from this page." : "Write with the Pencil or a finger. Tap Done when finished.", 3000); }
   else if (!$("noteInput").hidden) closeNoteInput();
 }
@@ -3388,6 +3395,7 @@ function setLocked(on) {
     if (!reportPanel.hidden) setReport(false);
     toast("Locked: only the pedal turns pages. Hold the lock button to unlock.", 2600);
   } else toast("Unlocked", 1000);
+  if (micLost) updateModebar();
   fitStage(true);
   pager?.update();
   backToMusic();
@@ -3814,6 +3822,7 @@ async function startHear(fromPlayed = null) {
     setStatus(null);
     toast(`Couldn't play the music: ${err.message || err}`, 3000);
     stopHear();
+    if (mode === "hear") { mode = "idle"; updateButtons(); } // (stopped before it began)
   }
 }
 function hearPlayed() {
@@ -4858,7 +4867,7 @@ function fitStage(moving = false) {
   let t = 0, b = 0, l = 0, r = 0;
   if (zoom.z <= 1.01 && w && h) {
     if (marks.markMode) {
-      const dock = markBar.dataset.dock, across = markBar.offsetWidth + 2 * gap, down = markBar.offsetHeight - $("stampRow").offsetHeight + 2 * gap; // (the page stays put when the stamps open)
+      const dock = markBar.dataset.dock, across = markBar.offsetWidth + 2 * gap, down = markBar.offsetHeight - $("stampRow").offsetHeight - $("digitRow").offsetHeight + 2 * gap; // (the page stays put when the stamps or fingers open)
       if (dock === "left") l = across; else if (dock === "right") r = across; else if (dock === "bottom") b = down; else t = down;
     } else if (!quiet && !locked) {
       t = rail.offsetTop + rail.offsetHeight + gap - stage.offsetTop;
@@ -4887,7 +4896,8 @@ function stepAside(wait = 0) {
   clearTimeout(quietTimer);
   if (keepControls()) return;
   quietTimer = setTimeout(() => {
-    if (panelOpen() || hear || mode === "replay") return;
+    if (hear || mode === "replay") return;
+    if (panelOpen() || pager?.drag) { if (mode === "follow" || mode === "teach") stepAside(2500); return; }
     setQuiet(true);
   }, wait);
 }
@@ -4902,7 +4912,7 @@ function applyZoom() {
   sheet.style.transform = on ? `translate(${zoom.x.toFixed(1)}px, ${zoom.y.toFixed(1)}px) scale(${zoom.z.toFixed(3)})` : "";
   sheet.classList.toggle("zoomed", on);
   $("zoomChip").hidden = !on;
-  if (on !== sheet.classList.contains("was-zoomed")) { sheet.classList.toggle("was-zoomed", on); if (on && !keepControls()) setQuiet(true); fitStage(); }
+  if (on !== sheet.classList.contains("was-zoomed")) { sheet.classList.toggle("was-zoomed", on); if (on && !keepControls() && !panelOpen() && !marks.markMode) setQuiet(true); fitStage(); }
   $("zoomText").textContent = `${Math.round(zoom.z * 100)}%`;
   pager?.update();
   if (marks.selected) placeMarkEdit();

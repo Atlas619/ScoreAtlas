@@ -28,6 +28,13 @@ export class LibraryUI {
 
   get isOpen() { return !this.panel.hidden; }
 
+  // drawn again for a reading's progress: not while a piece's menu is open (it would close under the finger)
+  update() {
+    clearTimeout(this.later);
+    if (this.panel.querySelector(".lib-menu:not([hidden])")) this.later = setTimeout(() => this.isOpen && this.update(), 1000);
+    else this.render();
+  }
+
   closeMenus() {
     for (const m of this.panel.querySelectorAll(".lib-menu")) m.hidden = true;
     for (const b of this.panel.querySelectorAll(".lib-more")) b.setAttribute("aria-expanded", "false");

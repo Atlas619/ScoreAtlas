@@ -92,7 +92,6 @@
             <button class="swatch" type="button" data-hl="#6ec6ff" aria-label="Light blue"><i style="background:#6ec6ff"></i></button>
             <label class="swatch wheel"><input id="hlPicker" type="color" value="#ffa94d" aria-label="Any highlighter color"><i id="hlCustom"></i></label>
           </span>
-          <span class="tool-group digits" id="digitRow" role="group" aria-label="Finger" hidden><button class="btn small" type="button" aria-pressed="true">1</button><button class="btn small" type="button">2</button><button class="btn small" type="button">3</button><button class="btn small" type="button">4</button><button class="btn small" type="button">5</button></span>
           <label class="tool-group size-wrap" id="sizeWrap"><span class="size-dot" id="sizeDot" aria-hidden="true"></span><input id="sizeSlider" type="range" min="0.3" max="3" step="0.05" value="1" aria-label="Size"></label>
           <span class="note mark-hint" id="markHint" hidden>Touch a marking to remove it.</span>
         </span>
@@ -101,6 +100,7 @@
           <button id="markClear" class="tool-btn" type="button" aria-label="Clear page" title="Clear this page"><svg class="i"><use href="#i-trash"/></svg></button>
           <button id="markDone" class="btn small primary" type="button">Done</button>
         </span>
+        <span class="tool-group digits" id="digitRow" role="group" aria-label="Finger" hidden><button class="btn small" type="button" aria-pressed="true">1</button><button class="btn small" type="button">2</button><button class="btn small" type="button">3</button><button class="btn small" type="button">4</button><button class="btn small" type="button">5</button></span>
         <span class="tool-group stamps" id="stampRow" role="group" aria-label="Stamp" hidden></span>
       </div>
       <div class="note-input" id="noteInput" hidden>
@@ -161,7 +161,6 @@
       <div class="zoom-chip" id="zoomChip" hidden><span id="zoomText">100%</span><button id="zoomReset" class="btn small plain" type="button" aria-label="Back to the whole page">Whole page</button></div>
       <button id="unlockBtn" class="unlock" type="button" hidden aria-label="Hold to unlock"><svg class="i"><use href="#i-lock"/></svg><span>Hold to unlock</span></button>
       <div class="status" id="status" hidden><span id="statusText"></span></div>
-      <div class="toast" id="toast" hidden></div>
     </main>
 
     <header class="rail">
@@ -577,7 +576,7 @@
         <button id="wnDone" class="btn primary big" type="button">Continue</button>
       </div>
     </div>
-
+    <div class="toast" id="toast" hidden></div>
     <aside class="panel side" id="card" hidden aria-label="This piece">
       <div class="panel-head card-head">
         <h2 id="pieceTitle">ScoreAtlas</h2>

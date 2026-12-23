@@ -29,9 +29,38 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
   check('while following they leave by themselves', await page.waitForFunction(() => window.pageTurner.quiet, null, { timeout: 15000 }).then(() => true, () => false));
   check('... but Stop stays in reach', await page.isVisible('#followBtn'));
   await page.click('#followBtn'); await page.waitForTimeout(500);
+  // a panel left open when Follow starts goes away, and the controls after it
+  await page.click('#helpBtn'); await page.evaluate(() => document.querySelector('#followBtn').click());
+  check('Follow closes an open panel', await page.isHidden('#card'));
+  // a finger on the page dots keeps them there
+  await page.waitForTimeout(500);
+  const dots = await page.locator('.pager-track').boundingBox();
+  await page.mouse.move(dots.x + 5, dots.y + dots.height / 2); await page.mouse.down(); await page.mouse.move(dots.x + dots.width * 0.4, dots.y + dots.height / 2, { steps: 4 });
+  await page.waitForTimeout(3200);
+  check('sliding along the page dots keeps the controls', !(await now()).quiet);
+  await page.mouse.up(); await page.waitForTimeout(300);
+  check('... and goes to the page under the finger', (await now()).page === 2, String((await now()).page));
+  await page.waitForFunction(() => window.pageTurner.quiet, null, { timeout: 15000 });
+  await page.click('#followBtn'); await page.waitForTimeout(500);
   check('Stop brings them back', !(await now()).quiet);
   await page.click('#viewBtn'); await page.check('#keepToggle'); await page.keyboard.press('Escape'); await tap(740);
   check('with "Keep controls on screen" they stay', !(await now()).quiet && (await now()).page === 3);
+  await page.click('#viewBtn'); await page.uncheck('#keepToggle'); await page.keyboard.press('Escape');
+  // marking: the page stays put when the fingers open, and Done brings the controls back, also after zooming in
+  await page.click('#markBtn'); await page.waitForTimeout(600);
+  const at = () => page.evaluate(() => { const p = document.querySelector('.sheet .page').getBoundingClientRect(), f = document.querySelector('#markBar'); return { top: Math.round(p.top), bar: Math.round(f.getBoundingClientRect().bottom), rows: new Set([...document.querySelectorAll('#markBar .tools, #markBar .mark-opts, #markBar .mark-end')].map((e) => Math.round(e.getBoundingClientRect().top / 20))).size }; });
+  const pen = await at(); await page.click('[data-tool="finger"]'); await page.waitForTimeout(600); const finger = await at();
+  check('Fingering keeps the tools in one row and the page where it was', finger.rows === 1 && finger.top === pen.top, JSON.stringify({ pen, finger }));
+  await page.mouse.move(417, 600); await page.keyboard.down('Control'); await page.mouse.wheel(0, -300); await page.keyboard.up('Control'); await page.waitForTimeout(300);
+  check('zoomed in while marking', await page.isVisible('#zoomChip'));
+  await page.click('#zoomChip'); await page.click('#markDone'); await page.waitForTimeout(500);
+  check('Done brings the controls back', !(await now()).quiet && (await page.isVisible('#followBtn')));
+  // messages show over the library
+  await page.click('#libraryBtn'); await page.evaluate(() => { const t = document.querySelector('#toast'); t.textContent = 'Hello'; t.hidden = false; });
+  check('a message shows over the library', await page.evaluate(() => { const t = document.querySelector('#toast'), r = t.getBoundingClientRect(); t.style.pointerEvents = 'auto'; const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); t.style.pointerEvents = ''; return top === t; }));
+  // an open menu in the library stays open while a reading's progress is drawn
+  await page.click('.lib-more'); await page.evaluate(() => window.pageTurner.library.update()); await page.waitForTimeout(200);
+  check('a piece\'s menu stays open while the library is drawn again', await page.isVisible('.lib-menu'));
   check('no page errors', !errors.length, errors.join('; '));
   await b.close(); server.close(); process.exit(failed ? 1 : 0);
 })();

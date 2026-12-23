@@ -38,6 +38,11 @@ const WAV = path.join(__dirname, 'output/scores/warmups_play.wav');
   check('no sound for a few seconds: the follower notices', !!(lost && lost.shown));
   check('... the mode bar says so', /Not hearing the microphone/.test(await page.$eval('#modeText', (e) => e.textContent)));
   check('... with a Listen again button', await page.$eval('#micAgain', (b) => !b.hidden && b.getBoundingClientRect().width > 0));
+  // locked for performing, only the warning shows, and it can be tapped
+  await page.evaluate(() => document.querySelector('#lockBtn').click());
+  await page.waitForTimeout(1500);
+  check('... also when locked for performing, without Stop', (await page.isVisible('#micAgain')) && (await page.isHidden('#followBtn')) && /microphone/.test(await page.textContent('#modeText')));
+  await page.hover('#unlockBtn'); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up();
   await page.waitForTimeout(2000);
   const t1 = await page.evaluate(() => window.pageTurner.audioTime);
   check('... and still Follow, the clock standing still', (await page.evaluate(() => window.pageTurner.mode)) === 'follow' && Math.abs(t1 - t0) < 0.2, `${t0.toFixed(2)} -> ${t1.toFixed(2)}`);

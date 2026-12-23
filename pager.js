@@ -82,6 +82,7 @@ export class Pager {
 
   pageAt(x) {
     const r = this.track.getBoundingClientRect(), n = this.o.count();
+    if (!r.width) return this.o.page(); // (hidden)
     const f = Math.max(0, Math.min(0.99999, (x - r.left) / Math.max(1, r.width)));
     return Math.floor(f * n) + 1;
   }
