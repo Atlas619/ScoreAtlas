@@ -1,142 +1,142 @@
 {
  "jobs": [
   {
-   "name": "lt_Chopin_Ballades_1",
+   "name": "lu_Chopin_Ballades_1",
    "tag": "Chopin_Ballades_1",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Beethoven_Piano_Sonatas_3-1",
+   "name": "lu_Beethoven_Piano_Sonatas_3-1",
    "tag": "Beethoven_Piano_Sonatas_3-1",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Beethoven_Piano_Sonatas_17-2",
+   "name": "lu_Beethoven_Piano_Sonatas_17-2",
    "tag": "Beethoven_Piano_Sonatas_17-2",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Schumann_Arabeske",
+   "name": "lu_Schumann_Arabeske",
    "tag": "Schumann_Arabeske",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Chopin_Ballades_3",
+   "name": "lu_Chopin_Ballades_3",
    "tag": "Chopin_Ballades_3",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Beethoven_Piano_Sonatas_31-1",
+   "name": "lu_Beethoven_Piano_Sonatas_31-1",
    "tag": "Beethoven_Piano_Sonatas_31-1",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Beethoven_Piano_Sonatas_8-1",
+   "name": "lu_Beethoven_Piano_Sonatas_8-1",
    "tag": "Beethoven_Piano_Sonatas_8-1",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Beethoven_Piano_Sonatas_11-1",
+   "name": "lu_Beethoven_Piano_Sonatas_11-1",
    "tag": "Beethoven_Piano_Sonatas_11-1",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Mozart_Piano_Sonatas_12-1",
+   "name": "lu_Mozart_Piano_Sonatas_12-1",
    "tag": "Mozart_Piano_Sonatas_12-1",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Schumann_Toccata",
+   "name": "lu_Schumann_Toccata",
    "tag": "Schumann_Toccata",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Mozart_Piano_Sonatas_12-3",
+   "name": "lu_Mozart_Piano_Sonatas_12-3",
    "tag": "Mozart_Piano_Sonatas_12-3",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Beethoven_Piano_Sonatas_9-1",
+   "name": "lu_Beethoven_Piano_Sonatas_9-1",
    "tag": "Beethoven_Piano_Sonatas_9-1",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Beethoven_Piano_Sonatas_21-2",
+   "name": "lu_Beethoven_Piano_Sonatas_21-2",
    "tag": "Beethoven_Piano_Sonatas_21-2",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Liszt_Concert_Etude_S145_1",
+   "name": "lu_Liszt_Concert_Etude_S145_1",
    "tag": "Liszt_Concert_Etude_S145_1",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Haydn_Keyboard_Sonatas_48-2",
+   "name": "lu_Haydn_Keyboard_Sonatas_48-2",
    "tag": "Haydn_Keyboard_Sonatas_48-2",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Chopin_Etudes_op_25_11",
+   "name": "lu_Chopin_Etudes_op_25_11",
    "tag": "Chopin_Etudes_op_25_11",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Chopin_Etudes_op_25_5",
+   "name": "lu_Chopin_Etudes_op_25_5",
    "tag": "Chopin_Etudes_op_25_5",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Chopin_Etudes_op_10_8",
+   "name": "lu_Chopin_Etudes_op_10_8",
    "tag": "Chopin_Etudes_op_10_8",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Chopin_Etudes_op_10_1",
+   "name": "lu_Chopin_Etudes_op_10_1",
    "tag": "Chopin_Etudes_op_10_1",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Chopin_Etudes_op_10_5",
+   "name": "lu_Chopin_Etudes_op_10_5",
    "tag": "Chopin_Etudes_op_10_5",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Chopin_Sonata_2_4th",
+   "name": "lu_Chopin_Sonata_2_4th",
    "tag": "Chopin_Sonata_2_4th",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Bach_Prelude_bwv_862",
+   "name": "lu_Bach_Prelude_bwv_862",
    "tag": "Bach_Prelude_bwv_862",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   },
   {
-   "name": "lt_Bach_Prelude_bwv_868",
+   "name": "lu_Bach_Prelude_bwv_868",
    "tag": "Bach_Prelude_bwv_868",
    "need": "sound",
-   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.4,NN=1.55,LATS=0.4"
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
   }
  ]
 }
