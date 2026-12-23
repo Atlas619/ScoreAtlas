@@ -1,160 +1,82 @@
 {
  "jobs": [
   {
-   "name": "hl_Balakirev_Islamey",
+   "name": "hg_Balakirev_Islamey",
    "tag": "Balakirev_Islamey",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Beethoven_Piano_Sonatas_22-1",
+   "name": "hg_Beethoven_Piano_Sonatas_22-1",
    "tag": "Beethoven_Piano_Sonatas_22-1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Beethoven_Piano_Sonatas_4-1",
+   "name": "hg_Beethoven_Piano_Sonatas_4-1",
    "tag": "Beethoven_Piano_Sonatas_4-1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Beethoven_Piano_Sonatas_8-3",
+   "name": "hg_Beethoven_Piano_Sonatas_8-3",
    "tag": "Beethoven_Piano_Sonatas_8-3",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Chopin_Polonaises_53",
+   "name": "hg_Chopin_Polonaises_53",
    "tag": "Chopin_Polonaises_53",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Debussy_Images_Book_1_1_Reflets_dans_lEau",
+   "name": "hg_Debussy_Images_Book_1_1_Reflets_dans_lEau",
    "tag": "Debussy_Images_Book_1_1_Reflets_dans_lEau",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Glinka_The_Lark",
+   "name": "hg_Glinka_The_Lark",
    "tag": "Glinka_The_Lark",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Haydn_Keyboard_Sonatas_39-1",
+   "name": "hg_Haydn_Keyboard_Sonatas_39-1",
    "tag": "Haydn_Keyboard_Sonatas_39-1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
+   "name": "hg_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
    "tag": "Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Liszt_Mephisto_Waltz",
+   "name": "hg_Liszt_Mephisto_Waltz",
    "tag": "Liszt_Mephisto_Waltz",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Liszt_Transcendental_Etudes_11",
+   "name": "hg_Liszt_Transcendental_Etudes_11",
    "tag": "Liszt_Transcendental_Etudes_11",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Rachmaninoff_Preludes_op_32_5",
+   "name": "hg_Rachmaninoff_Preludes_op_32_5",
    "tag": "Rachmaninoff_Preludes_op_32_5",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   },
   {
-   "name": "hl_Schubert_Impromptu_op.90_D.899_2",
+   "name": "hg_Schubert_Impromptu_op.90_D.899_2",
    "tag": "Schubert_Impromptu_op.90_D.899_2",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh h35 pubown5-none wtnext:NB=1.55,NN=1.55"
-  },
-  {
-   "name": "hn_Balakirev_Islamey",
-   "tag": "Balakirev_Islamey",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Beethoven_Piano_Sonatas_22-1",
-   "tag": "Beethoven_Piano_Sonatas_22-1",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Beethoven_Piano_Sonatas_4-1",
-   "tag": "Beethoven_Piano_Sonatas_4-1",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Beethoven_Piano_Sonatas_8-3",
-   "tag": "Beethoven_Piano_Sonatas_8-3",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Chopin_Polonaises_53",
-   "tag": "Chopin_Polonaises_53",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "tag": "Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Glinka_The_Lark",
-   "tag": "Glinka_The_Lark",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Haydn_Keyboard_Sonatas_39-1",
-   "tag": "Haydn_Keyboard_Sonatas_39-1",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "tag": "Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Liszt_Mephisto_Waltz",
-   "tag": "Liszt_Mephisto_Waltz",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Liszt_Transcendental_Etudes_11",
-   "tag": "Liszt_Transcendental_Etudes_11",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Rachmaninoff_Preludes_op_32_5",
-   "tag": "Rachmaninoff_Preludes_op_32_5",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
-  },
-  {
-   "name": "hn_Schubert_Impromptu_op.90_D.899_2",
-   "tag": "Schubert_Impromptu_op.90_D.899_2",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh h53 pubown5-none nadd2/xpf:NB=1.55,NN=1.55 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55"
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh h53 pubown5-none nadd2/xpf"
   }
  ]
 }
