@@ -9,18 +9,31 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
-- **Notes of a misread bar placed by where they are printed (WAITING FOR THE OWNER'S YES; branch `claude/next`, web app cache v61):** roadmap item 2. A bar read too long (a missed triplet sign, an extra voice) used to be squeezed
-  evenly to its meter (`engine/score.js` fitMeters); now its notes start where they stand on the page: above each other together, time going on evenly from the first note to the bar's end (`printedTimes`), when the reading says where they stand.
-  *The owner's six Schumann sessions* (reading of reader 15), right/wrong bar and right page: 85.01/6.89/91.96 -> **86.22/6.24/92.29**, at another pace of the pages 84.71/6.95/91.88 -> 85.76/6.59/92.18; on the screen right/wrong 88.45/10.66 -> 89.21/9.70 and
-  88.05/11.02 -> 87.97/10.97. *Public pieces* (35 lab pages and 23 real scans, compressed ones: see the correction under reader 15; three tempo seeds): with page flips right +0.17, wrong +0.15 (luck), without **+0.80** (95% 0.08 to 1.59), wrong -0.52. Checked twice.
-  Not the same as "notes placed by where they are printed in the bar" of 2026-12-22 (dropped), which moved the notes of all bars. Pieces already in the app are fitted again once when they are opened (`METERS` in `app.js`).
+- **Reader 16 and web app v61 (WAITING FOR THE OWNER'S YES; branch `claude/next`, reader VERSION 16, patches 32):** roadmap items 1 and 2, twice reviewed. Everything below checked twice; right/wrong bar and right page; public runs with three tempo seeds.
+  | | live (reader 15, app v60) | reader 16, app v61 | |
+  |---|---|---|---|
+  | 23 real scans, with page flips | 82.9/7.9/96.5 | **87.5/5.9/96.8** | right +4.6 (95% 1.6 to 8.2), wrong -2.0; 13 pieces up, 4 down |
+  | 23 real scans, without | 76.5/13.7/86.3 | **81.1/11.5/87.1** | right +4.6 (2.0 to 8.1), wrong -2.2 |
+  | 35 lab pages, with page flips | 86.9/6.9/97.7 | 87.7/6.5/98.1 | +0.75, could be luck |
+  | 35 lab pages, without | 80.8/12.5/87.6 | 81.3/12.2/88.2 | +0.5, could be luck |
+  | the owner's six Schumann sessions, three paces | 84.8/7.0/91.8 | 85.6/6.4/92.0 | on the screen 88.3/10.7 -> 88.6/10.5 |
+  Of the gain on scans the reader brings +3.2, the app +1.3 to 1.4. Notes read right on the scans 89.2 -> **92.8%** (second way 84.6 -> 90.4), right and at their time 66.6 -> 73.5, bars missing 89 -> 63; lab pages level (94.5).
+  *Reader (patches 26 to 32, `server/clean.mjs`):* patches of false clefs, beams, rests, words and page edges found on the old prints; a line of music near the binding that was cut in two (pages 26 and 30 of the owner's Schumann); the two hands
+  no longer taken apart by one false bar line (17 public scan pages had it).
+  *App:* notes of a bar read too long placed where they stand on the page (`printedTimes` in `engine/score.js`): above each other together, time going on evenly from the first note to the bar's end, instead of squeezed evenly; bars read far too long made
+  as long as the meter says; a key signature missed or misread at a line's start put right from the other hand and the lines around it (`engine/keys.js`): 22 of 22 repairs right on the public readings, none wrong in 147,070 lines of 235 true scores.
+  Not the same as "notes placed by where they are printed in the bar" of 2026-12-22 (dropped), which moved the notes of all bars. Pieces already in the app are made again once when they are opened (`METERS` in `app.js`).
+  *Seen, not a fault of this version:* Beethoven op. 110 bars 25-27 (trills in the left hand) are lost now (-4 points in that piece): the bar used to be read three times too long and, by luck, waited for the pianist.
+- **Dropped 2026-12-23 (nothing in the app):** *the highlight going on at the pianist's tempo while the follower is unsure* (simulated on the owner's six sessions, `ab/coast.py`): on the screen 88.88/10.18 -> 88.91/10.21, nothing. *Accidentals of the owner's bars 32-35 put
+  right by hand* (best case): the screen stays 87.9; learned bars mend such bars already.
+- **What right notes could still bring on real scans** (reader 16, best cases, two seeds, with page flips / without): notes missing today put in **+2.5 / +1.4** right bars, semitones put right +1.2 / +0.5, strange notes taken out +0.9 / +0.5, steps and octaves +0.8 / +0.5.
+  The missing ones have no common cause (`ab/goneclass.mjs`, `ab/goneshape.py`): bars not found 3.1% of all notes, one note of a chord 1.5, single notes 1.05, trills written out in the true score 0.85, a wrong clef 0.7; hollow heads are missed twice as often as black ones (10 and 17% against 5.5%), but there are few.
 - **What a better reading of real scans could bring** (23 pieces, compressed pages, best cases over all bars, with page flips / without): right times alone +0.04 / -0.14 right bars (nothing); right notes alone **+4.4 / +4.0**; both **+6.0 / +6.2**, wrong bars -2.3 / -2.5. So: notes first.
   An earlier run of these best cases covered only the bars read 50 to 90% right (+3.2 with both).
 - **Reader 15, whole pages no longer lost (live 2026-12-23, owner's yes; reader VERSION 15, patches 25):** roadmap item 1, found with the first real scans.
   *Corrected 2026-12-23:* 19 of the 26 scans had been cut out of the Internet Archive's compressed PDFs, where thin lines and stems are broken. Read again from the Archive's original pictures, reader 14 -> 15: notes right 80.9 -> **88.1%**, right and
-  at their time 56.1 -> 65.6%, bars too long 33.5 -> 28.9%, bars missing 392 -> 147, bars at least 90% right 53.7 -> 66.5% (worked out a second way: 77.9 -> 84.1). The gain is real; figures below marked (compressed) are from the faulty pages, and
-  following on real scans is being measured again on the good ones. The owner's own scans and the lab pages were not touched by this mistake.
-  *Following on 22 real scans (compressed), reader 14 -> 15* (three tempo seeds, checked twice): right bars **+12.3** with page flips (95% 5.7 to 20.0), wrong -7.1, right page +4.3; without flips +10.5, -5.3, +2.8; 10 to 11 pieces better, none worse than 1.1 points.
+  at their time 56.1 -> 65.6%, bars too long 33.5 -> 28.9%, bars missing 392 -> 147, bars at least 90% right 53.7 -> 66.5% (worked out a second way: 77.9 -> 84.1). The gain is real; figures below marked (compressed) are from the faulty pages. The owner's own scans and the lab pages were not touched by this mistake.
+  *Following on the good scans* (23 pieces, three tempo seeds, right/wrong bar and right page, checked twice), reader 14 -> 15: with page flips 69.0/16.3/92.5 -> **82.9/7.9/96.5** (right +14.0, 95% 7.2 to 21.6), without 64.0/20.7/82.3 -> 76.5/13.7/86.3.
   The owner's six Schumann sessions stay level: 84.70/6.93/92.08 -> 85.01/6.89/91.96. App tests: 72 of 72.
   *A fault of reader 14, live since 2026-12-22 22:44 UTC:* the search for missed beams (patch 19) ran out of time where a scan shows a dark frame around the page, and the page was lost (3 of 8 pages of Schumann's Arabeske). Only
   first readings suffer: a worse re-reading is refused (`engine/reread.js`).
