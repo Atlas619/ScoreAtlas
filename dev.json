@@ -1,17 +1,16 @@
 {
- "number": 5,
- "cache": 63,
+ "number": 6,
+ "cache": 64,
  "date": "December 23",
  "notes": [
-  "A whole new look, to try before anyone else gets it. The page fills the screen and the controls step aside while you play or turn pages: tap the middle of the page to bring them back (or keep them: ⋯, then Keep controls on screen).",
-  "What was under Piece is now under the piece's name at the top left. What was under View is under the three dots at the top right. Follow and the pages are at the bottom.",
-  "The Library fills the screen; Rename and Remove are under each piece's three dots. The Mark toolbar is one row."
+  "Trills the reader left out are learned from your playing: after you've played one three times, the app writes it into its copy of the music and stops losing its place there (the Schumann's cadenza has several). You can switch it off with the other things learned.",
+  "The new look from update 5 is still in, with the same buttons and the same following."
  ],
- "from": "6904ea6eb20909bfd44f5ed6946668ea5d39cded",
+ "from": "284ff375eed8995d9e0c804fe7335a1a36f6dea7",
  "files": {
-  "app.js": "4e4941150ce8dae3d48e3493008f3ac8c6fc9181211f1e559dc226c0547832f2",
+  "app.js": "9d676f689705e9401bf7e350fe094ffc19b3197028529f7e343bc4961c823357",
   "audio/capture-worklet.js": "816645b854fb91e068e84cb7ebde8582997d3387cdd4d14bfc73646256114b77",
-  "build.json": "5bcb93b7104cd7942c6007eadab6b65ab86e35ca314f247fd2e769bdcf9f9fa9",
+  "build.json": "c363fec38e01bdd67e7db38660ddcf04e1d16fabfcedc6a7459bd54be43cfa80",
   "cordova.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "cordova_plugins.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "doc.css": "9933306fbd728cb37ffcd6bda4f5a971976cb0f688e9975607efe13deb998770",
@@ -26,7 +25,8 @@
   "engine/hindsight.js": "442e428566c989bb538db385896472a5f3d7d8313028d7365b02ad9799117545",
   "engine/keys.js": "b7399b1bf4428a867f95a6187283924b6a788dbdbf333d748c477d586ac0ecdb",
   "engine/layout.js": "6b37d834015b1e494bcc682adea4db13b47b0492c0797f4380ba00bb2d85668e",
-  "engine/learnbars.js": "46bb09809634d9cf7d82a4bd2bf431537865b039be7f44b66807c5475b318d73",
+  "engine/learnbars.js": "5e1e8c203b521b79f40437a1748867f4261767884b55b7472b19eff663c8a1c0",
+  "engine/learntrills.js": "3d52656af75e5edc1b393c9b63fbc343137aff508b5b42cc6839a75d614cfb2c",
   "engine/lref.js": "4f05e1007cc2cab214c43d37a74eb5278586be27288683ed1f5e820e13c080ab",
   "engine/marker.js": "0254bafe4a0d13043abde0e4abb0d54953e1592c131e0bbd406bac31480a4199",
   "engine/notebelief.js": "16edbee3400ba5103c0029b43461d2384ab775273d4ee5e18e495dd39c7f4838",
@@ -51,7 +51,7 @@
   "icons/icon-192.png": "6e9fc2fbbd83ce7c3951a8b52927be98f82285bcaf21ed4e24781af59763a337",
   "icons/icon-512.png": "b4f21791515c4caf7fe5ce93e7c0d23aaead99ff6565fb26cc836edc5da83594",
   "importer.js": "c7e9b5cab2bbfc0622eae65daf3fface47acc9cbed4a305ee560df499811e7e3",
-  "index.html": "d774c25821c96691cce593ed448f25c58cb172fe3244ce48decc46bb24ea7574",
+  "index.html": "230801f7914309b8c48ed212028e06886ec03b3fc99f2f6fbfc9fb04fa61db74",
   "journal.js": "a19b087f5bf53b5e91c9fc8ac291b881a70d8949d7cdc2b839e0e70659569433",
   "library.js": "7b4dd4285618ac66c3f87c9955a6839c1f7668cdb786af3198f0606d32978e33",
   "listen.js": "4f056969605074a80ed49ab0b2292cee4d46e741de74645054ec865b1a8d2911",

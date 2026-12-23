@@ -165,7 +165,7 @@ export function addBarEvidence(evidence, score, spans, notes, cfg = BAR_SETTINGS
 
 // Whether two bars are the same music printed twice: read alike, and the bar before or after too (two different bars can be
 // misread as the same nonsense)
-function copiesIn(score) {
+export function copiesIn(score) {
   const same = sameBars(score), ms = score.measures;
   const next = (i, k, d) => i + d >= 0 && k + d >= 0 && ms[i + d] && ms[i + d].notes.length > 0 && same[i + d] === same[k + d];
   return (i, k) => i === k || (same[i] === same[k] && (next(i, k, -1) || next(i, k, 1)));
