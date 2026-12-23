@@ -42,7 +42,6 @@ const FILES = { aba_dc: ['tests/fixtures/aba_dc.pdf', 2], 'scan-test': ['tests/f
 
   await page.goto(`${ORIGIN}/`);
   await waitNum('1 / 4');
-  await page.click('#cardClose').catch(() => {});
 
   // 1. two PDFs added back to back, the second before the first has finished opening
   await page.setInputFiles('#fileInput', file('aba_dc'));

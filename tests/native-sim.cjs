@@ -36,7 +36,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   const msgs = await page.evaluate(() => window.__native);
   check('the app opens from the copied files (sample piece)', (await page.textContent('#pageNum')) === '1 / 4');
   check('it tells the app it is ready, and asks to keep the screen on', msgs.some((m) => m.ready) && msgs.some((m) => m.keepAwake === true), JSON.stringify(msgs));
-  check('the typefaces are built in', await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px "Atkinson Hyperlegible"') && [...document.fonts].some((f) => f.family.includes('Fraunces') && f.status === 'loaded'); }));
+  check('the typeface for text notes is built in', await page.evaluate(async () => (await document.fonts.load('16px "Atkinson Hyperlegible"')).length > 0));
   // ScoreAtlasDev's own updates (DevUpdate in SceneDelegate.swift tells the page; the page says when to start again with one)
   const uses = () => page.evaluate(() => window.__native.filter((m) => m.dev === 'use').length);
   const tell = (st) => page.evaluate((st) => window.scoreAtlasDev({ checking: false, running: null, builtIn: 58, problem: null, next: null, failed: 0, ...st }), st);

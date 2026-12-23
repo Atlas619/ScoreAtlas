@@ -53,6 +53,7 @@ const waitAudio = (page, t) => page.waitForFunction((t) => window.pageTurner.aud
   // Teach
   const teachT = truth('short_teach');
   let { ctx, page } = await open(profile, path.join(DATA, 'short_teach.wav'));
+  if (await page.isHidden('#card')) await page.click('#helpBtn');
   await page.click('#teachBtn');
   for (const t of teachT.turns) {
     await waitAudio(page, t);
@@ -85,14 +86,13 @@ const waitAudio = (page, t) => page.waitForFunction((t) => window.pageTurner.aud
   await page.screenshot({ path: path.join(__dirname, 'output/following.png') });
   await waitAudio(page, followT.end + 1);
   const turns = await page.evaluate(() => window.pageTurner.turns);
-  const progress = await page.$eval('#progressFill', (e) => parseFloat(e.style.width));
   for (const [i, should] of followT.turns.entries()) {
     const got = turns.find((t) => t.page === i + 2 && t.how === 'auto');
     const err = got ? got.time - should : null;
     check(`turned to page ${i + 2} by itself`, err !== null && err >= -1.5 && err <= 0.3, err === null ? 'never turned' : `${err >= 0 ? '+' : ''}${err.toFixed(2)} s from the right moment`);
   }
   check('no extra turns', turns.length === followT.turns.length, `${turns.length} turns`);
-  check('progress reached the end', progress > 95, `${progress}%`);
+  check('the last page is showing', /^(\d+) \/ \1$/.test(await page.$eval('#pageNum', (e) => e.value)));
   check('ends on the last page', (await page.evaluate(() => window.pageTurner.page)) === 4);
   await ctx.close();
 

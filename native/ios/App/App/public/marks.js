@@ -458,7 +458,7 @@ export class Marks {
   decorate(c, s, handles) {
     const k = c.crop, ctx = c.getContext("2d");
     const W = c.width / (k.x1 - k.x0), H = c.height / (k.y1 - k.y0), dpr = c.width / (parseFloat(c.style.width) || c.width);
-    const g = this.geometry(s, W, H, dpr), brass = "#8a6a1f";
+    const g = this.geometry(s, W, H, dpr), blue = "#0068db";
     ctx.save();
     ctx.translate(-k.x0 * W, -k.y0 * H);
     ctx.lineWidth = 1.5 * dpr;
@@ -475,7 +475,7 @@ export class Marks {
       }
       ctx.stroke();
     }
-    ctx.strokeStyle = brass;
+    ctx.strokeStyle = blue;
     ctx.setLineDash([6 * dpr, 4 * dpr]);
     ctx.beginPath();
     g.corners.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -486,7 +486,7 @@ export class Marks {
       ctx.beginPath(); ctx.moveTo(...g.top); ctx.lineTo(...g.handle); ctx.stroke();
       const knob = (x, y, square) => {
         ctx.fillStyle = "#fffdf8";
-        ctx.strokeStyle = brass;
+        ctx.strokeStyle = blue;
         ctx.lineWidth = 2 * dpr;
         ctx.beginPath();
         if (square) ctx.rect(x - 6 * dpr, y - 6 * dpr, 12 * dpr, 12 * dpr);
@@ -501,7 +501,7 @@ export class Marks {
         ctx.font = `700 ${Math.round(12 * dpr)}px "Atkinson Hyperlegible", Arial, sans-serif`;
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = brass;
+        ctx.fillStyle = blue;
         ctx.fillText(`${deg}°`, g.handle[0] + 12 * dpr, g.handle[1]);
       }
     }

@@ -9,7 +9,7 @@ HERE = os.path.join(ROOT, "site")
 EMAIL = "heart.of.Eitanium@gmail.com"  # published at the owner's request
 UPDATED = "December 2026"
 
-def site_page(title, desc, body, eyebrow="ScoreAtlas"):
+def site_page(title, desc, body):
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -17,28 +17,25 @@ def site_page(title, desc, body, eyebrow="ScoreAtlas"):
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="#14110e">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-itunes-app" content="app-id=6844851225">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<header class="top solid">
-  <div class="wrap">
-    <a class="brand" href="./"><img src="img/icon-192.png" alt="" width="36" height="36">ScoreAtlas</a>
-    <nav aria-label="Site"><a href="./#features">Features</a><a href="support.html">Support</a><a class="pill" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Get the app</a></nav>
-  </div>
-</header>
-<div class="docpage">
-<main class="doc">
-<p class="eyebrow">{eyebrow}</p>
-{body}
-</main>
-</div>
-<footer>
+<header class="top">
   <div class="wrap">
     <a class="brand" href="./"><img src="img/icon-192.png" alt="" width="30" height="30">ScoreAtlas</a>
+    <nav aria-label="Site"><a href="./#practice">Practice</a><a href="privacy.html">Privacy</a><a class="always" href="support.html">Support</a><a class="pill always" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Get the app</a></nav>
+  </div>
+</header>
+<main class="doc">
+{body}
+</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/icon-192.png" alt="" width="24" height="24">ScoreAtlas</a>
     <nav aria-label="More"><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="terms.html">Terms</a><a href="open-source.html">Open source</a></nav>
     <small>© 2026 Ethan Chen</small>
   </div>
@@ -47,7 +44,7 @@ def site_page(title, desc, body, eyebrow="ScoreAtlas"):
 </html>
 """
 
-def app_page(title, body, eyebrow="ScoreAtlas"):
+def app_page(title, body):
     """The app's own copy (styled by doc.css, as before)"""
     return f"""<!doctype html>
 <html lang="en">
@@ -55,12 +52,10 @@ def app_page(title, body, eyebrow="ScoreAtlas"):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="doc.css">
 </head>
 <body>
 <main class="doc">
-<p class="eyebrow">{eyebrow}</p>
 {body}
 </main>
 </body>
@@ -147,7 +142,7 @@ it may download its own updated files. These requests contain no information abo
 
 SUPPORT = f"""<h1>Support</h1>
 <p>ScoreAtlas shows your sheet music on iPad and turns the pages by listening to you play. Get it free on the
-<a href="https://apps.apple.com/us/app/scoreatlas/id6844851225">App Store</a>. Inside the app, tap View and then Help for a full guide.</p>
+<a href="https://apps.apple.com/us/app/scoreatlas/id6844851225">App Store</a>. Inside the app, tap ⋯ at the top right (View in version 1.1), then Help, for a full guide.</p>
 
 <h2>Common questions</h2>
 <details><summary>How do I get a piece ready to follow?</summary>
@@ -155,7 +150,7 @@ SUPPORT = f"""<h1>Support</h1>
 30-page piece) the sheet music is added and Follow is ready. You can keep using the app meanwhile, or close it: the reading carries on and is added
 the next time you open the piece.</p></details>
 <details><summary>The reading failed. Why, and what can I do?</summary>
-<p>When a reading fails, the app says why (tap <b>What can I do?</b> under Piece for the full guide):</p>
+<p>When a reading fails, the app says why (tap the piece's name, then <b>What can I do?</b>, for the full guide; in version 1.1 the button is called Piece):</p>
 <ul>
 <li><b>No staff lines found on a page:</b> a cover, title or text page, a photo, or a very faint scan. Take non-music pages
 out with Edit pages and try again; scan faint pages darker.</li>
@@ -171,14 +166,14 @@ If its pages are laid out differently, the app reads the bar numbers printed on 
 shows each page's corner so you can check. Or add a MusicXML file, or Teach the piece: play it once while turning the pages yourself.</p></details>
 <details><summary>Follow gets lost in some places.</summary>
 <p>The reader can misread a few bars on a difficult scan. If it loses you, press and hold the bar you're playing for half
-a second and it carries on from there; turning to the page you're on yourself also helps. A cleaner copy (Piece → Sheet
+a second and it carries on from there; turning to the page you're on yourself also helps. A cleaner copy (the piece's name → Sheet
 music options → Read the notes again from a cleaner copy) usually helps; Teach is the backup for pieces that won't read
 well. With Learn from my playing on (Settings), the app looks back over each session and keeps the passages it is sure
 of, so following gets better where you practice, and learns the tempo you play the piece at. Listen for notes (beta, on
 unless you turn it off in Settings) also follows the notes you play, which helps most in dense music. Settings → Turn pages earlier or later adjusts the
 timing.</p></details>
 <details><summary>The app doesn't turn pages when I play.</summary>
-<p>Each piece needs its sheet music (read by ScoreAtlas, or a MusicXML file you add) or one taught playthrough. Tap Piece to
+<p>Each piece needs its sheet music (read by ScoreAtlas, or a MusicXML file you add) or one taught playthrough. Tap the piece's name to
 see which it has. Then tap Follow and play.</p></details>
 <details><summary>The microphone doesn't work.</summary>
 <p>Open the iPad's Settings, find ScoreAtlas (or Safari, if you use the website), and allow the microphone. Then try Help →
@@ -186,7 +181,7 @@ Check the microphone and the pedal: the note names should light up as you play.<
 <details><summary>Pages turn too early or too late for me.</summary>
 <p>Open Settings in the app and move Turn pages earlier or later.</p></details>
 <details><summary>I already have the sheet music as a file.</summary>
-<p>Add it with its PDF (Library → Add music, pick both), or open the piece and tap Piece → Add sheet music. MusicXML files
+<p>Add it with its PDF (Library → Add music, pick both), or open the piece, tap its name, then <b>Add a sheet music file</b>. MusicXML files
 (.mxl, .musicxml) from MuseScore, Audiveris, Sibelius, Finale or Dorico work.</p></details>
 <details><summary>Does my music leave my iPad?</summary>
 <p>Only when ScoreAtlas reads the music in a PDF for you: the PDF goes to ScoreAtlas's reader and is deleted as soon as it has
@@ -283,7 +278,7 @@ hear the notes for Check my notes, on the device. Apache 2.0.</li>
 on the iPad's AI chip. MIT.</li>
 <li><a href="https://github.com/101arrowz/fflate">fflate</a>: unzips sheet music files. MIT.</li>
 <li><a href="https://capacitorjs.com">Capacitor</a>: the iPad app around the web app. MIT.</li>
-<li>Typefaces: Atkinson Hyperlegible, Fraunces and IBM Plex Mono. SIL Open Font License.</li>
+<li>Atkinson Hyperlegible (Braille Institute): the typeface of text notes on the page. SIL Open Font License.</li>
 </ul>
 <p>Their license texts are in the app's <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/vendor">vendor folder</a>.</p>
 """

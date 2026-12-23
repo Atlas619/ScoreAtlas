@@ -58,7 +58,7 @@ export class Pager {
     const key = `${n}|${width}|${marks.map((m) => m.page).join(",")}`;
     if (key !== this.drawn) {
       this.drawn = key;
-      // one dot for each page, evenly spaced; bookmarked pages get a brass ring. The dots shrink when the pages are
+      // one dot for each page, evenly spaced; bookmarked pages get a ring. The dots shrink when the pages are
       // many (at least 2 px, at most 5 px; half the space between them)
       const gap = width / n;
       this.el.style.setProperty("--dot", `${Math.max(2, Math.min(5, gap * 0.5)).toFixed(2)}px`);
@@ -73,7 +73,7 @@ export class Pager {
         this.dots.append(i);
       }
     }
-    // the page showing: its dots (two side by side) are brighter under the brass capsule
+    // the page showing: its dots (two side by side) are brighter under the capsule
     for (let p = 1; p <= n; p++) {
       const i = this.dots.children[p - 1];
       if (i) i.classList.toggle("on", p >= first && p < first + span);

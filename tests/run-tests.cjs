@@ -85,7 +85,6 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('held pedal turns once', (await num()) === '2 / 4', await num());
 
   // Taps and swipes
-  await page.click('#cardClose'); // the test steps card covers part of the page
   // Typing in a box is never a pedal press (the library's search box, a type="search" box, once lost every key)
   await page.click('#libraryBtn');
   await page.waitForSelector('.lib-search', { state: 'visible', timeout: 5000 }).catch(() => {});

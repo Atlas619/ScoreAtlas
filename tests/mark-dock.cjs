@@ -71,8 +71,8 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('... and round to the bottom', b.dock === 'bottom', b.dock);
 
   // writing near it: a pen stroke from the music into the toolbar's place
-  await page.click('#markGrip'); // top
-  await page.waitForTimeout(300);
+  for (let i = 0; i < 4 && (await bar()).dock !== 'top'; i++) await page.click('#markGrip'); // to the top
+  await page.waitForTimeout(600);
   b = await bar();
   const n0 = await marks();
   const x0 = b.x + b.w / 2, yTop = b.y + b.h / 2;
@@ -80,10 +80,10 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
     const ev = (type, t, cx, cy, buttons) => t.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'pen', clientX: cx, clientY: cy, pressure: 0.5, buttons, bubbles: true, isPrimary: true }));
     const start = document.elementFromPoint(x, y0);
     ev('pointerdown', start, x, y0, 1);
-    for (let k = 1; k <= 12; k++) { const y = y0 + ((y1 - y0) * k) / 12; ev('pointermove', document.elementFromPoint(x, y) || start, x, y, 1); }
+    for (let k = 1; k <= 12; k++) { const y = y0 + ((y1 - y0) * k) / 12; ev('pointermove', start, x, y, 1); }
     window.__dodged = document.querySelector('#markBar').classList.contains('dodge');
     window.__under = (document.elementFromPoint(x, y1) || {}).id || (document.elementFromPoint(x, y1) || {}).className;
-    ev('pointerup', document.elementFromPoint(x, y1) || start, x, y1, 0);
+    ev('pointerup', start, x, y1, 0); // (a real pen stays with the page it began on: pointer capture)
   }, { x: x0, y0: yTop + b.h / 2 + 120, y1: yTop });
   const dodged = await page.evaluate(() => window.__dodged);
   check('a stroke coming near the toolbar slides it aside', dodged);

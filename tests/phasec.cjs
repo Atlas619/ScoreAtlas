@@ -27,7 +27,6 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 
   await page.goto(`${ORIGIN}/`);
   await waitNum('1 / 4');
-  await page.click('#cardClose');
 
   // ---------- Library ----------
   await page.setInputFiles('#fileInput', path.join(__dirname, 'fixtures/aba_dc.pdf'));
@@ -89,6 +88,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await pen(unit.x + unit.w * 0.3, unit.y + unit.h * 0.3);
   await page.waitForTimeout(200);
   check('with Mark off, the Pencil doesn\'t mark', (await strokes()) === 0, `${await strokes()} strokes`);
+  if (await pt(() => window.pageTurner.quiet)) await page.mouse.click(unit.x + unit.w * 0.47, unit.y + unit.h * 0.5); // (the palm was a tap in the middle: the controls left)
   // Mark on: the Pencil draws, and a hand resting on the screen meanwhile doesn't turn the page
   await page.click('#markBtn');
   const before = await num();
@@ -220,16 +220,16 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.mouse.click(st.x + st.w * 0.8, st.y + st.h * 0.6);
   await page.waitForTimeout(300);
   check('with tap-to-turn off, a tap doesn\'t turn the page', (await num()) === pg);
+  await page.mouse.click(st.x + st.w * 0.8, st.y + st.h * 0.6); // (it showed or hid the controls instead)
   await page.click('#viewBtn'); await page.click('#openSettings'); await page.check('#setTap'); await page.click('#settingsPanel .panel-close');
   await page.click('#helpBtn');
-  await page.click('#cardHelp');
-  check('Help opens from the Piece panel', await page.isVisible('#helpPanel') && !(await page.isVisible('#card')));
+  await page.click('#viewBtn'); await page.click('#openHelp');
+  check('Help opens and the piece\'s panel closes', await page.isVisible('#helpPanel') && !(await page.isVisible('#card')));
   await page.keyboard.press('Escape');
   check('Esc closes Help', await page.isHidden('#helpPanel'));
   await pt(() => window.pageTurner.showTour());
   check('the welcome tour shows', await page.isVisible('#tour'));
-  for (let i = 0; i < 5; i++) await page.click('#tourNext');
-  check('the tour ends with Get started', (await page.textContent('#tourNext')) === 'Get started');
+  check('its one button is Get started', (await page.textContent('#tourNext')) === 'Get started');
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(__dirname, 'output/tour.png') });
   await page.click('#tourNext');

@@ -5,205 +5,189 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ScoreAtlas: sheet music that turns its own pages</title>
 <meta name="description" content="ScoreAtlas shows your sheet music on iPad, reads the notes from your PDFs, listens to you play and turns the pages for you. Free, private, made by a pianist.">
-<meta name="theme-color" content="#14110e">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-itunes-app" content="app-id=6844851225">
 <meta property="og:url" content="https://atlas619.com/">
 <meta property="og:title" content="ScoreAtlas: sheet music that turns its own pages">
 <meta property="og:description" content="Put your iPad on the music stand and play. ScoreAtlas follows you, bar by bar.">
-<meta property="og:image" content="https://atlas619.com/img/hero-landscape.jpg">
+<meta property="og:image" content="https://atlas619.com/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
-<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-<header class="top" id="top">
+<header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img src="img/icon-192.png" alt="" width="36" height="36">ScoreAtlas</a>
+    <a class="brand" href="./"><img src="img/icon-192.png" alt="" width="30" height="30">ScoreAtlas</a>
     <nav aria-label="Site">
-      <a href="#how">How it works</a>
-      <a href="#features">Features</a>
+      <a href="#practice">Practice</a>
       <a href="#privacy">Privacy</a>
-      <a class="pill" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Get the app</a>
+      <a class="always" href="support.html">Support</a>
+      <a class="pill always" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Get the app</a>
     </nav>
   </div>
 </header>
 
 <main>
   <section class="hero">
-    <!-- a faint atlas behind everything: meridians and parallels -->
-    <svg class="atlas" viewBox="0 0 1100 1100" aria-hidden="true" fill="none" stroke="#d8b45f" stroke-width="1">
-      <g opacity=".22">
-        <circle cx="550" cy="550" r="520"/>
-        <ellipse cx="550" cy="550" rx="390" ry="520"/>
-        <ellipse cx="550" cy="550" rx="240" ry="520"/>
-        <ellipse cx="550" cy="550" rx="80" ry="520"/>
-        <path d="M30 550 Q550 610 1070 550"/>
-        <path d="M70 340 Q550 395 1030 340"/>
-        <path d="M70 760 Q550 815 1030 760"/>
-        <path d="M200 170 Q550 210 900 170"/>
-        <path d="M200 930 Q550 970 900 930"/>
-      </g>
-      <ellipse cx="550" cy="560" rx="720" ry="180" transform="rotate(-12 550 560)" opacity=".14"/>
-    </svg>
     <div class="wrap">
-      <p class="eyebrow reveal">For pianists · on iPad</p>
-      <h1 class="reveal">Sheet music that <em>turns its own pages.</em></h1>
-      <p class="lede reveal">Put your iPad on the music stand and play. ScoreAtlas reads your music, listens as you play, and turns the page just before you need it.</p>
-      <div class="cta reveal">
-        <a class="btn gold" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">
-          <svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5.1c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>
-          Download on the App Store
-        </a>
-        <a class="btn ghost" href="https://godisgood-code.github.io/ScoreAtlas/">Try it in Safari</a>
+      <div>
+        <h1>Sheet music that turns its own pages</h1>
+        <p class="lede">Put your iPad on the music stand and play. ScoreAtlas listens, keeps your place, and turns the page just before you need it.</p>
+        <div class="cta">
+          <a class="btn" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Download on the App Store</a>
+          <a class="more" href="https://godisgood-code.github.io/ScoreAtlas/">Try it in Safari</a>
+        </div>
+        <p class="small">Free for iPad. No account, no ads.</p>
       </div>
-      <p class="meta reveal"><span>Free</span><span>No account</span><span>Works offline</span></p>
-      <figure class="stage reveal">
-        <div class="ipad" id="heroIpad"><img src="img/hero-landscape.jpg" width="1800" height="1350" alt="ScoreAtlas on an iPad showing Chopin's Revolutionary Étude, two pages side by side, with the bar being played highlighted in gold" fetchpriority="high"></div>
+      <figure class="demo" id="demo">
+        <div class="ipad"><div class="screen">
+          <div class="sheet"><img src="img/etude-1.webp" width="1240" height="1754" alt="The first page of Chopin's Revolutionary Étude. The bar being played is highlighted in blue, and the highlight moves along with the music." fetchpriority="high"></div>
+          <div class="sheet"><img src="img/etude-2.webp" width="1240" height="1754" alt=""></div>
+          <div class="now" aria-hidden="true">Bar 1</div>
+        </div></div>
+        <figcaption><span>Tap any bar to start there, the way you would when you practice.</span><button class="pause" type="button">Pause</button></figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="after-stage" style="padding-bottom:90px">
+  <section class="soft">
+    <div class="wrap split">
+      <div>
+        <h2>Use the PDFs you already have</h2>
+        <p class="lede">Scans, downloads, photos of a page: ScoreAtlas reads the notes and the bars in a minute or two, and the piece is ready to follow. Keep practicing meanwhile.</p>
+      </div>
+      <div class="crop"><img src="img/read.webp" width="1400" height="1050" loading="lazy" alt="Two lines of music from the étude, with a thin blue frame around every bar the reader found"></div>
+    </div>
+  </section>
+
+  <section id="practice">
     <div class="wrap">
-      <p class="caption reveal">Chopin, Étude in C minor, Op. 10 No. 12: read by ScoreAtlas from a PDF, and followed bar by bar.</p>
-      <ul class="promises reveal" style="margin-top:56px">
-        <li>Reads scans and PDFs</li>
-        <li>Follows the way you practice</li>
-        <li>Turns a little early</li>
-        <li>Stays on your iPad</li>
-      </ul>
+      <h2>Practice the way you practice</h2>
+      <p class="lede">Slow down, stop, play four bars ten times, go back to the top, skip to the coda. ScoreAtlas follows you, not a clock.</p>
+      <div class="facts">
+        <div><h3>It finds you again</h3><p>Start anywhere on the page you see. After a jump it usually knows where you are within a couple of seconds.</p></div>
+        <div><h3>It knows the way through</h3><p>Repeats, first and second endings, D.C., D.S. and codas come in the order you play them.</p></div>
+        <div><h3>It learns your playing</h3><p>Your tempo and the passages it is sure of, from one session to the next. It stays on your iPad.</p></div>
+      </div>
     </div>
   </section>
 
-  <section class="paper" id="how">
+  <section class="soft">
+    <div class="wrap split flip">
+      <div>
+        <h2>See what to work on tomorrow</h2>
+        <p class="lede">After you stop, look back at the session: the bars you worked on, where you hesitated, and your tempo bar by bar.</p>
+        <ul class="plain">
+          <li>Trouble spots loop with the metronome, a little faster after each clean time.</li>
+          <li>Practice hands separately, or hear the music at any speed.</li>
+          <li>Listen back with the pages following, and keep the good takes.</li>
+        </ul>
+      </div>
+      <div class="ipad"><div class="screen"><img src="img/history.webp" width="1251" height="1791" loading="lazy" alt="The practice history beside the music: minutes for each day, bars getting faster, and bars that are still tricky"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap split">
+      <div>
+        <h2>Mark it like paper</h2>
+        <p class="lede">Fingerings, circles and reminders with Apple Pencil, in any color. Over forty stamps for dynamics, accents, ornaments and pedaling. Pinch in to write small, and move a marking whenever you change your mind.</p>
+      </div>
+      <div class="crop"><img src="img/marks.webp" width="1400" height="1050" loading="lazy" alt="The top of a page with fingerings in blue, a crescendo, a red circle around a bar and the note “Listen for the left hand”, under the Mark toolbar"></div>
+    </div>
+  </section>
+
+  <section class="night">
     <div class="wrap">
-      <div class="head reveal">
-        <p class="eyebrow">How it works</p>
-        <h2>From a PDF to page turns, <em>in a minute or two.</em></h2>
-        <p class="intro">Use the music you already have. ScoreAtlas finds every note and bar for you, so there's nothing to set up and nothing to teach.</p>
-      </div>
-      <ol class="steps">
-        <li class="reveal"><h3>Add your PDF</h3><p>From Files, AirDrop, Mail or iCloud Drive. Scans and phone photos of music work. Every piece is kept in your library.</p></li>
-        <li class="reveal"><h3>ScoreAtlas reads it</h3><p>The notes, the bars, the repeats and the D.S. Keep practicing meanwhile: the music is ready in a minute or two.</p></li>
-        <li class="reveal"><h3>Play</h3><p>Tap Follow. The bar you're playing glows gold and the pages turn by themselves, even when you stop, repeat or skip around.</p></li>
-      </ol>
+      <h2>Ready for the stage</h2>
+      <p class="lede">Dark pages for a dim hall, two pages side by side, setlists for a service or a recital, and a lock, so only your pedal turns the page.</p>
+      <div class="ipad wide"><img src="img/stage.webp" width="1791" height="1251" loading="lazy" alt="Two pages side by side on an iPad held sideways, light notes on dark paper, with the bar being played highlighted"></div>
     </div>
   </section>
 
-  <section id="features">
+  <section id="privacy">
     <div class="wrap">
-      <div class="head center reveal">
-        <p class="eyebrow">Made for real practice</p>
-        <h2>Not a metronome. <em>A page turner that listens.</em></h2>
-        <p class="intro">ScoreAtlas follows you, not a clock. Rubato, a breath, a wrong note, a passage played ten times over: it keeps its place.</p>
-      </div>
-
-      <div class="feature">
-        <div class="reveal">
-          <p class="num">i. Following</p>
-          <h3>It knows where you are.</h3>
-          <p>Speed up, slow down, pause. Start anywhere, go back a few bars, jump ahead: ScoreAtlas finds you again in about a second.</p>
-          <ul><li>Repeats, endings, D.C., D.S. and codas, in the order you play them</li><li>Turns a little early, the way your eyes read ahead</li><li>Learns from your own playing and your tempo, and ignores talking</li><li>Listen for notes (beta, on by default): follows the notes you play, too</li><li>Hold a bar to say where you are</li><li>Your Bluetooth page-turn pedal works too</li></ul>
-        </div>
-        <div class="device reveal"><div class="ipad portrait"><img src="img/hero-portrait.jpg" width="900" height="1200" loading="lazy" alt="Chopin's Revolutionary Étude with the bar being played highlighted"></div></div>
-      </div>
-
-      <div class="feature">
-        <div class="reveal">
-          <p class="num">ii. Practice</p>
-          <h3>See how your practice went.</h3>
-          <p>After each session: the bars you worked on, where you hesitated, and your tempo bar by bar.</p>
-          <ul><li>Trouble spots, looped with the metronome, a little faster each clean time</li><li>Hands separately, and hear the music at any speed</li><li>Listen back, and keep the good takes</li></ul>
-        </div>
-        <div class="device reveal"><div class="ipad portrait"><img src="img/2-practice-history.jpg" width="900" height="1200" loading="lazy" alt="Practice history with a tempo graph and the practiced bars tinted"></div></div>
-      </div>
-
-      <div class="feature">
-        <div class="reveal">
-          <p class="num">iii. Pencil</p>
-          <h3>Mark it like paper.</h3>
-          <p>Fingerings, reminders and circles with Apple Pencil: pens in any color, highlighters, text notes and over forty stamps for dynamics, accents, ornaments and pedaling. Pinch to zoom in and write small; drag a marking to move it.</p>
-        </div>
-        <div class="device reveal"><div class="ipad portrait"><img src="img/3-markings.jpg" width="900" height="1200" loading="lazy" alt="Pencil markings on a page: fingerings, dynamics and a circled bar"></div></div>
-      </div>
-
-      <div class="feature">
-        <div class="reveal">
-          <p class="num">iv. On stage</p>
-          <h3>Your whole music stand.</h3>
-          <p>A library of every piece, setlists for a service or a recital, two pages side by side when the iPad is sideways, half-page turns, a scroll bar with a picture of each page for long pieces, dark pages for a dim stage, and a lock so a stray touch can't turn the page.</p>
-        </div>
-        <div class="device wide reveal"><div class="ipad flat"><img src="img/4-two-pages-landscape.jpg" width="1400" height="1050" loading="lazy" alt="Two pages side by side on an iPad held sideways"></div></div>
+      <h2>Your music stays yours</h2>
+      <p class="lede">No account, no ads, no tracking. <a href="privacy.html">Read the privacy policy</a></p>
+      <div class="facts">
+        <div><h3>Kept on your iPad</h3><p>Your library, markings, recordings and practice history live only on your device, and work without Wi-Fi.</p></div>
+        <div><h3>Read, then deleted</h3><p>A PDF you ask ScoreAtlas to read goes to our own reader over a secure connection and is deleted as soon as its notes are read, also when it is read again because the reader improved (you can turn that off). So are the small pictures of printed bar numbers it uses to match an edition to your pages.</p></div>
+        <div><h3>Heard on the device</h3><p>The microphone is used only to follow your playing, on the iPad, while Follow is on.</p></div>
       </div>
     </div>
   </section>
 
-  <section class="quote">
-    <div class="staff" aria-hidden="true"></div>
-    <div class="wrap reveal">
-      <blockquote>For the moment your hands can't let go of the keys.</blockquote>
-      <cite>ScoreAtlas · made by a pianist</cite>
-    </div>
-  </section>
-
-  <section class="paper" id="privacy">
+  <section class="closing soft">
     <div class="wrap">
-      <div class="head center reveal">
-        <p class="eyebrow">Private by design</p>
-        <h2>Your music <em>stays yours.</em></h2>
-        <p class="intro">No account, no ads, no tracking. Nothing to sign up for.</p>
-      </div>
-      <div class="points">
-        <div class="reveal"><span class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M10 18.5h4"/></svg></span><b>Stays on your iPad</b><span>Your library, markings, recordings and practice history live only on your device.</span></div>
-        <div class="reveal"><span class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/></svg></span><b>Read, then deleted</b><span>A PDF you ask ScoreAtlas to read goes to our own reader over a secure connection and is deleted as soon as its notes are read, also when it is read again because the reader improved (you can turn that off). So are the small pictures of printed bar numbers it uses to match an edition to your pages.</span></div>
-        <div class="reveal"><span class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4"/></svg></span><b>Listens on the device</b><span>The microphone is used only to follow your playing, on the iPad, while Follow is on.</span></div>
-      </div>
-      <p class="reveal"><a href="privacy.html">Read the privacy policy</a></p>
-    </div>
-  </section>
-
-  <section class="closing">
-    <div class="wrap reveal">
-      <p class="eyebrow">ScoreAtlas</p>
-      <h2>Play the music. <em>Leave the pages to us.</em></h2>
+      <img src="img/icon-192.png" alt="" width="104" height="104" loading="lazy">
+      <h2>Keep both hands on the keys</h2>
       <div class="cta">
-        <a class="btn gold" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Download on the App Store</a>
-        <a class="btn ghost" href="support.html">Questions? Support</a>
+        <a class="btn" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Download on the App Store</a>
+        <a class="more" href="support.html">Questions? Support</a>
       </div>
+      <p class="small">Made by a pianist. Free for iPad.</p>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="./"><img src="img/icon-192.png" alt="" width="30" height="30">ScoreAtlas</a>
+    <a class="brand" href="./"><img src="img/icon-192.png" alt="" width="24" height="24">ScoreAtlas</a>
     <nav aria-label="More">
       <a href="privacy.html">Privacy</a>
       <a href="support.html">Support</a>
       <a href="terms.html">Terms</a>
       <a href="open-source.html">Open source</a>
     </nav>
-    <small>© 2026 Ethan Chen. Score image: Chopin's Étude Op. 10 No. 12 in the Mutopia Project edition by Roland Goretzki, public domain.</small>
+    <small>© 2026 Ethan Chen. The music shown is Chopin's Étude Op. 10 No. 12 in the Mutopia Project edition by Roland Goretzki, public domain.</small>
   </div>
 </footer>
 
 <script>
-  // the header turns solid once the page scrolls; things fade in as they arrive; the iPad settles flat
+  // The page at the top is followed and turned as in the app: every bar's place comes from ScoreAtlas's own reading of
+  // this PDF ([page, left, top, width, height] in thousandths of the page). Tap a bar to go on from there.
   (() => {
-    const top = document.getElementById("top"), ipad = document.getElementById("heroIpad");
-    const onScroll = () => {
-      top.classList.toggle("solid", scrollY > 24);
-      if (ipad) ipad.classList.toggle("flat", scrollY > 80);
+    const BARS = [[0,109,122,475,118],[0,584,122,366,118],[0,38,305,338,103],[0,376,305,256,103],[0,633,305,317,103],[0,37,472,351,119],[0,389,472,285,119],[0,674,472,276,119],[0,38,656,357,115],[0,395,656,275,115],[0,670,656,280,115],[0,38,836,350,114],[0,388,836,276,114],[0,664,836,286,114],[1,38,48,506,110],[1,545,48,405,110],[1,38,206,508,98],[1,546,206,404,98],[1,38,352,359,114],[1,397,352,273,114],[1,670,352,280,114],[1,38,513,348,115],[1,386,513,275,115],[1,661,513,289,115],[1,37,675,352,118],[1,390,675,285,118],[1,675,675,275,118],[1,38,841,477,110],[1,515,841,435,110]];
+    const BAR = 1750, EARLY = 420; // milliseconds: a bar, and how early the page turns
+    const demo = document.getElementById("demo"), screen = demo.querySelector(".screen"), sheets = [...demo.querySelectorAll(".sheet")];
+    const now = demo.querySelector(".now"), button = demo.querySelector(".pause");
+    const here = document.createElement("div"); here.className = "here";
+    let bar = 0, timer = 0, turn = 0, playing = false, wanted = !matchMedia("(prefers-reduced-motion: reduce)").matches, inView = false;
+    const show = () => {
+      const [page, x, y, w, h] = BARS[bar], image = sheets[page].querySelector("img");
+      const k = image.offsetHeight / sheets[page].offsetHeight, top = (1 - k) / 2;
+      sheets[page].append(here);
+      here.style.cssText = `left:${x / 10}%;width:${w / 10}%;top:${(top + k * y / 1000) * 100}%;height:${k * h / 10}%`;
+      screen.classList.toggle("second", page === 1);
+      now.textContent = `Bar ${bar + 1}`;
     };
-    addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    const items = document.querySelectorAll(".reveal");
-    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) { items.forEach((e) => e.classList.add("in")); return; }
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
-    items.forEach((e, i) => { e.style.transitionDelay = `${Math.min(i % 4, 3) * 70}ms`; io.observe(e); });
+    const step = () => {
+      clearTimeout(timer); clearTimeout(turn);
+      if (!playing) return;
+      const next = (bar + 1) % BARS.length;
+      if (BARS[next][0] !== BARS[bar][0]) turn = setTimeout(() => screen.classList.toggle("second", BARS[next][0] === 1), BAR - EARLY);
+      timer = setTimeout(() => { bar = next; show(); step(); }, BAR);
+    };
+    const update = () => {
+      const on = wanted && inView && !document.hidden;
+      button.textContent = wanted ? "Pause" : "Play";
+      if (on !== playing) { playing = on; step(); }
+    };
+    button.addEventListener("click", () => { wanted = !wanted; update(); });
+    screen.addEventListener("click", (e) => {
+      const page = sheets.findIndex((s) => s.contains(e.target)); if (page < 0) return;
+      const r = sheets[page].querySelector("img").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, y = (e.clientY - r.top) / r.height * 1000;
+      const hit = BARS.findIndex(([p, l, t, w, h]) => p === page && x >= l && x <= l + w && y >= t - 20 && y <= t + h + 20);
+      if (hit >= 0) { bar = hit; show(); step(); }
+    });
+    document.addEventListener("visibilitychange", update);
+    addEventListener("resize", show);
+    new IntersectionObserver((e) => { inView = e[0].isIntersecting; update(); }, { threshold: .25 }).observe(screen);
+    const first = sheets[0].querySelector("img");
+    if (first.complete) show(); else first.addEventListener("load", show);
+    update();
   })();
 </script>
 </body>

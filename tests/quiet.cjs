@@ -1,0 +1,37 @@
+// The controls step aside while the music is played or read, and come back with a tap in the middle of the page.
+const { chromium } = require('playwright');
+const path = require('path'), { serve } = require('./serve.cjs');
+let failed = 0;
+const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d ? ` (${d})` : ''}`); if (!ok) failed++; };
+(async () => {
+  const server = await serve(path.join(__dirname, '..'));
+  const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const page = await b.newPage({ viewport: { width: 834, height: 1194 }, permissions: ['microphone'], hasTouch: true });
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => { localStorage.setItem('pt-test-quiet', '1'); localStorage.setItem('pt-test-sample', '1'); });
+  await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
+  await page.waitForFunction(() => /\d \/ \d/.test(document.querySelector('#pageNum').value));
+  await page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
+  if (await page.isVisible('#tour')) await page.click('#tourNext');
+  const now = () => page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), p = r('.sheet .page'), t = r('.rail'), f = r('#player'); return { quiet: window.pageTurner.quiet, page: window.pageTurner.page, w: Math.round(p.width), clear: p.top >= t.bottom - 1 && p.bottom <= f.top + 1 }; });
+  const tap = async (x) => { await page.touchscreen.tap(x, 600); await page.waitForTimeout(600); };
+  await page.waitForTimeout(600);
+  const start = await now();
+  check('at the start the controls show, and cover none of the page', !start.quiet && start.clear, JSON.stringify(start));
+  await tap(740);
+  const read = await now();
+  check('a tap on the right turns the page, the controls leave and the page grows', read.quiet && read.page === 2 && read.w > start.w, JSON.stringify(read));
+  await tap(417);
+  check('a tap in the middle brings them back, the page stays', !(await now()).quiet && (await now()).page === 2);
+  await page.click('#viewBtn'); await tap(300);
+  check('a tap beside an open menu closes it and nothing else', (await page.isHidden('#viewMenu')) && (await now()).page === 2 && !(await now()).quiet);
+  await page.click('#followBtn');
+  check('while following they leave by themselves', await page.waitForFunction(() => window.pageTurner.quiet, null, { timeout: 15000 }).then(() => true, () => false));
+  check('... but Stop stays in reach', await page.isVisible('#followBtn'));
+  await page.click('#followBtn'); await page.waitForTimeout(500);
+  check('Stop brings them back', !(await now()).quiet);
+  await page.click('#viewBtn'); await page.check('#keepToggle'); await page.keyboard.press('Escape'); await tap(740);
+  check('with "Keep controls on screen" they stay', !(await now()).quiet && (await now()).page === 3);
+  check('no page errors', !errors.length, errors.join('; '));
+  await b.close(); server.close(); process.exit(failed ? 1 : 0);
+})();

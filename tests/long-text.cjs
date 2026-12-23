@@ -28,6 +28,7 @@ function audit(rootSels) {
   const inter = (a, b, tol = 2) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > tol && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > tol;
   const inside = (a, b, tol = 1.5) => a.left >= b.left - tol && a.right <= b.right + tol && a.top >= b.top - tol && a.bottom <= b.bottom + tol;
   const W = innerWidth;
+  const onTop = (el) => el.closest('.lib-menu, .panel-head'); // an open menu, and a heading that stays while its panel scrolls: they lie over the rest
   for (const sel of rootSels) {
     for (const root of document.querySelectorAll(sel)) {
       if (!shown(root)) continue;
@@ -81,6 +82,7 @@ function audit(rootSels) {
         // runs into another button or picture
         for (const { b, r } of boxes) {
           if (b.contains(t.el) || t.el.contains(b)) continue;
+          if (onTop(b) !== onTop(t.el)) continue;
           if (t.el.closest('label') && t.el.closest('label').contains(b)) continue; // a field's own label
           if (t.el.closest('button') && b.matches('.lib-open')) continue; // a library card's buttons sit in room kept for them (the words are checked against them below)
           if (t.rects.some((q) => inter(q, r))) { say(`overlaps ${describe(b)}`); break; }
@@ -89,7 +91,7 @@ function audit(rootSels) {
       // text over text
       for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
         const a = texts[i], b = texts[j];
-        if (a.el === b.el) continue;
+        if (a.el === b.el || onTop(a.el) !== onTop(b.el)) continue;
         if (a.rects.some((q) => b.rects.some((p) => inter(q, p, 3)))) problems.push(`${sel} · “${a.text}” (${describe(a.el)}) overlaps “${b.text}” (${describe(b.el)})`);
       }
     }
@@ -98,7 +100,7 @@ function audit(rootSels) {
   return [...new Set(problems)];
 }
 
-const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#helpPanel', '#readAsk', '#barsAsk', '#toast', '#modebar', '#replayBar', '#hearBar', '#metroBar', '#markBar', '#gotoMenu', '#practiceMenu', '#viewMenu', '#status', '#zoomChip', '#pagesPanel', '#tour', '#whatsNew'];
+const ROOTS = ['.rail', '#player', '#library', '#card', '#report', '#settingsPanel', '#helpPanel', '#readAsk', '#barsAsk', '#toast', '#modebar', '#replayBar', '#hearBar', '#metroBar', '#markBar', '#gotoMenu', '#practiceMenu', '#viewMenu', '#status', '#zoomChip', '#pagesPanel', '#tour', '#whatsNew'];
 
 (async () => {
   const server = await serve(ROOT);
@@ -119,7 +121,7 @@ const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#help
     const i = document.querySelector('#fileInput'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true }));
   }, files);
   await give([['tests/fixtures/scan-test.pdf', `${NOSPACE}.pdf`]]);
-  await page.waitForFunction((n) => document.querySelector('#libraryBtn').textContent.includes(n.slice(0, 20)), NOSPACE, { timeout: 30000 });
+  await page.waitForFunction((n) => document.querySelector('#fileName').textContent.includes(n.slice(0, 20)), NOSPACE, { timeout: 30000 });
   await give([['tests/fixtures/aba_dc.pdf', `${LONG}.pdf`], ['tests/fixtures/aba_dc.mxl', `${LONG}.mxl`]]);
   await page.waitForFunction(() => /Sheet music: 16 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 30000 });
   // readings in progress and failed, a long setlist, a long bookmark and a kept take, all seeded in storage
@@ -143,7 +145,7 @@ const ROOTS = ['.rail', '#library', '#card', '#report', '#settingsPanel', '#help
   const screens = {
     'Top bar': async () => { await esc(); },
     'Library': async () => { await esc(); await page.click('#libraryBtn'); await page.click('.lib-tab[data-tab="pieces"]'); await page.waitForSelector('.lib-piece'); },
-    'Library, confirming a removal': async () => { await page.click('.lib-piece[data-piece^="Schumann"] .lib-actions button:has-text("Remove")'); await page.waitForTimeout(100); },
+    'Library, confirming a removal': async () => { await page.click('.lib-piece[data-piece^="Schumann"] .lib-more'); await page.click('.lib-piece[data-piece^="Schumann"] .lib-menu button:has-text("Remove")'); await page.waitForTimeout(100); },
     'Library, setlists': async () => { await page.click('.lib-tab[data-tab="setlists"]'); await page.waitForTimeout(150); },
     'Library, editing a setlist': async () => { const b = await page.$('#library .lib-list li button'); if (b) await b.click(); await page.waitForTimeout(150); },
     'Setlist playing (chip)': async () => {

@@ -63,6 +63,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.waitForFunction(() => /Sheet music: 16 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 30000 });
   if (await page.isVisible('#card')) await page.click('#cardClose');
   await page.click('#markBtn');
+  await page.waitForTimeout(500); // (the page steps clear of the toolbar)
   let u = await unitBox();
 
   // ---------- a stamp: picked, recolored, turned, resized ----------
@@ -70,7 +71,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.click('#stampRow [data-stamp="mf"]');
   await page.mouse.click(u.x + u.w * 0.4, u.y + u.h * 0.5);
   await page.click('[data-tool="move"]');
-  check('the tool is called Select', (await page.textContent('[data-tool="move"] .tl')).trim() === 'Select');
+  check('the tool is called Select', (await page.getAttribute('[data-tool="move"]', 'title')) === 'Select');
   await page.mouse.click(u.x + u.w * 0.4, u.y + u.h * 0.5);
   check('a tap on a stamp with Select picks it: its panel shows', await panelShown());
   check('... at 0°', (await page.textContent('#meAngle')) === '0°');

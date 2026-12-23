@@ -29,7 +29,6 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 
   await page.goto(`${ORIGIN}/`);
   await waitNum('1 / 4');
-  await page.click('#cardClose');
   await page.setInputFiles('#fileInput', path.join(__dirname, 'fixtures/aba_dc.pdf'));
   await waitNum('1 / 2');
   await page.setInputFiles('#fileInput', path.join(__dirname, 'fixtures/scan-test.pdf'));
@@ -135,8 +134,8 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   // remove a piece, then restore
   await page.keyboard.press('Escape');
   await page.click('#libraryBtn');
-  const rm = '.lib-piece[data-piece="scan-test"] >> text=Remove';
-  await page.click(rm); await page.click('.lib-piece[data-piece="scan-test"] >> text=Tap again to remove');
+  const piece = '.lib-piece[data-piece="scan-test"]';
+  await page.click(`${piece} .lib-more`); await page.click(`${piece} .lib-menu >> text=Remove`); await page.click('.lib-piece[data-piece="scan-test"] >> text=Tap again to remove');
   await page.waitForTimeout(500);
   check('a piece removed', (await page.$$('.lib-piece')).length === 1);
   await page.keyboard.press('Escape');

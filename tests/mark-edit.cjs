@@ -41,6 +41,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   // ---------- a stamp, pinched bigger ----------
   await page.click('[data-tool="stamp"]');
   await page.click('#stampRow [data-stamp="mf"]');
+  await page.waitForTimeout(500); // (the page steps clear of the toolbar)
   let u = await unitBox();
   await page.mouse.click(u.x + u.w * 0.4, u.y + u.h * 0.5);
   const stamp = (await allMarks()).find((s) => s.t === 'stamp');
