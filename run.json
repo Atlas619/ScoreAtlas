@@ -1,46 +1,28 @@
 {
  "jobs": [
   {
-   "name": "ul_Beethoven_Piano_Sonatas_31-1",
+   "name": "us_Beethoven_Piano_Sonatas_3-1",
+   "tag": "Beethoven_Piano_Sonatas_3-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m u v x y\" bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
+  },
+  {
+   "name": "us_Beethoven_Piano_Sonatas_31-1",
    "tag": "Beethoven_Piano_Sonatas_31-1",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
+   "cmd": "PAGESET=scan SEEDS=\"b p m u v x y\" bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   },
   {
-   "name": "ul_Chopin_Ballades_1",
+   "name": "us_Chopin_Ballades_1",
    "tag": "Chopin_Ballades_1",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
+   "cmd": "PAGESET=scan SEEDS=\"b p m u v x y\" bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   },
   {
-   "name": "ul_Haydn_Keyboard_Sonatas_50-1_no_repeat",
-   "tag": "Haydn_Keyboard_Sonatas_50-1_no_repeat",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
-  },
-  {
-   "name": "ul_Liszt_Concert_Etude_S145_1",
-   "tag": "Liszt_Concert_Etude_S145_1",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
-  },
-  {
-   "name": "ul_Schubert_Impromptu_op.90_D.899_3",
-   "tag": "Schubert_Impromptu_op.90_D.899_3",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
-  },
-  {
-   "name": "ul_Schumann_Toccata",
+   "name": "us_Schumann_Toccata",
    "tag": "Schumann_Toccata",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
-  },
-  {
-   "name": "ul_Scriabin_Sonatas_5",
-   "tag": "Scriabin_Sonatas_5",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
+   "cmd": "PAGESET=scan SEEDS=\"b p m u v x y\" bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   }
  ]
 }
