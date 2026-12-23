@@ -1,94 +1,46 @@
 {
  "jobs": [
   {
-   "name": "units",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh --units"
+   "name": "ul_Beethoven_Piano_Sonatas_31-1",
+   "tag": "Beethoven_Piano_Sonatas_31-1",
+   "need": "sound",
+   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   },
   {
-   "name": "tester",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh tester.cjs"
+   "name": "ul_Chopin_Ballades_1",
+   "tag": "Chopin_Ballades_1",
+   "need": "sound",
+   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   },
   {
-   "name": "notes-follow",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh notes-follow.cjs"
+   "name": "ul_Haydn_Keyboard_Sonatas_50-1_no_repeat",
+   "tag": "Haydn_Keyboard_Sonatas_50-1_no_repeat",
+   "need": "sound",
+   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   },
   {
-   "name": "learn-takes",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh learn-takes.cjs"
+   "name": "ul_Liszt_Concert_Etude_S145_1",
+   "tag": "Liszt_Concert_Etude_S145_1",
+   "need": "sound",
+   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   },
   {
-   "name": "tempo-learn",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh tempo-learn.cjs"
+   "name": "ul_Schubert_Impromptu_op.90_D.899_3",
+   "tag": "Schubert_Impromptu_op.90_D.899_3",
+   "need": "sound",
+   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   },
   {
-   "name": "score-follow",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh score-follow.cjs"
+   "name": "ul_Schumann_Toccata",
+   "tag": "Schumann_Toccata",
+   "need": "sound",
+   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   },
   {
-   "name": "tempo-tries",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh tempo-tries.cjs native-sim.cjs"
-  },
-  {
-   "name": "partner-auto",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh partner-auto.cjs barnumbers-app.cjs"
-  },
-  {
-   "name": "teach-follow",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh teach-follow.cjs run-tests.cjs test16.cjs"
-  },
-  {
-   "name": "im-here",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh im-here.cjs a11y.cjs mark-dock.cjs"
-  },
-  {
-   "name": "loop-turn",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh loop-turn.cjs pager.cjs endings.cjs mark-edit.cjs"
-  },
-  {
-   "name": "long-text",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh long-text.cjs test17.cjs extras.cjs pages-locked.cjs"
-  },
-  {
-   "name": "mark-hold",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh mark-hold.cjs reader-app.cjs partner.cjs mark-transform.cjs"
-  },
-  {
-   "name": "clefs",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh clefs.cjs update-reread.cjs phasec.cjs meters.cjs"
-  },
-  {
-   "name": "quiet",
-   "tag": "app",
-   "need": "app claude/next 59aab634dfe4875ab35673f29a3b9ed93f81d2c5",
-   "cmd": "bash jobs/app.sh quiet.cjs learnbars.cjs mic-stall.cjs open-race.cjs"
+   "name": "ul_Scriabin_Sonatas_5",
+   "tag": "Scriabin_Sonatas_5",
+   "need": "sound",
+   "cmd": "SEEDS=\"b p m u v x y\" bash jobs/eng.sh m51k pubown5-m51k nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=0 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,TRILLPUB=1"
   }
  ]
 }
