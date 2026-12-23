@@ -65,7 +65,7 @@ Moved out of `CLAUDE.md` word for word on 2026-12-22 (the short table is there).
   - `reread.js`: pieces read again with today's reader (App Store 1.1): `REREAD` limits, `rereadReason`, `clearlyWorse`,
     `readingSize`, `mapParts`, `sameBars`, the daily budget (`withinBudget`, `spend`), `due`.
   - `keys.js`: key signatures the reader misread on single lines, put right from the lines around them (2026-12-23).
-  - `clefs.js`, `learnbars.js`: the reading put right from the notes played (missed clefs, badly read bars; 2026-12-22).
+  - `clefs.js`, `learnbars.js`, `learntrills.js`: the reading put right from the notes played (missed clefs, badly read bars; 2026-12-22; trills, 2026-12-23).
   - `hindsight.js`: Learn from my playing since 1.1 (takes by hindsight, `keepTakes`). `autocorrect.js`, `notes.js` (tests only): see 0.8.
   - `notecheck.js`: wrong-note detection. `expectedNotes(bars, measures)` times the written notes from the bar entry
     times; `checkNotes(expected, heard)`: written and heard chords lined up by dynamic programming (`alignTimes`, so

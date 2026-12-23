@@ -98,7 +98,7 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   if (process.env.VERBOSE) console.log(JSON.stringify(store));
   check('the evidence is kept on the device', store && store.n >= 8, JSON.stringify(store && store.n));
   // as after two more sessions like it
-  const once = await a.page.evaluate(async () => { const s = await import('./store.js'); const k = `${window.pageTurner.clefs.key}|clefs`, x = await s.loadLesson(k); const had = Object.keys(x.bars).map((b) => +b + 1); for (const e of Object.values(x.bars)) { e.n *= 3; for (const h of Object.values(e.h)) { h[0] *= 3; h[1] *= 3; } } await s.saveLesson(k, x); window.__kept = x; return had; });
+  const once = await a.page.evaluate(async () => { const s = await import('./store.js'); const k = `${window.pageTurner.clefs.key}|clefs`, x = await s.loadLesson(k); const had = Object.keys(x.bars).map((b) => +b + 1); for (const e of Object.values(x.bars)) { e.n *= 3; for (const h of Object.values(e.h)) { h[0] *= 3; h[1] *= 3; } } await s.saveLesson(k, x); window.__kept = structuredClone(x); x.trills = { n: { 7: 3 }, h: { '7:55:2:55:2': 3, '7:43:2:43:2': 1 } }; await s.saveLesson(k, x); return had; });
   const rests = await a.page.evaluate(() => window.__kept); // (what two more sessions would leave: used again in 4)
   check('what was played in the misread bars is kept', once.includes(6) && once.includes(7), `bars ${once}`);
 
@@ -113,10 +113,11 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   if (process.env.VERBOSE) console.log(JSON.stringify(await a.page.evaluate(async () => { const s = await import('./store.js'); const x = await s.loadLesson(`${window.pageTurner.clefs.key}|clefs`); return { last: window.pageTurner.clefs.last, heard: window.pageTurner.clefs.heard, tag: x && x.tag, line: x && Object.entries(x.evidence).filter(([k]) => +k.split('|')[0] >= 3 && +k.split('|')[0] <= 8 && k.includes('|0.1|')) }; })));
   c = await clefs(a.page);
   check('the two misread bars are learned, and only they', bars(c).join() === '6,7' && c.fixes.length === 0, `bars ${bars(c).join(', ')}`);
+  check('so is the trill the reader left out (engine/learntrills.js), and no other', c.trills.map((t) => `${t.measure}:${t.low}`).join() === '7:55', JSON.stringify(c.trills));
   const right = await a.page.evaluate(async () => { const { readScore } = await import('./engine/score.js'); const ok = readScore(new Uint8Array(await (await fetch('/samples/warm-ups.musicxml?real=1')).arrayBuffer())); return window.pageTurner.clefs.bars.map((f) => { const W = new Set(ok.measures[f.measure].notes.map((n) => n.midi)), H = new Set(f.notes.map((n) => n.midi)); let k = 0; for (const x of H) if (W.has(x)) k++; return Math.round((200 * k) / (W.size + H.size)); }); });
   check('with the notes that are printed there', right.length === 2 && right.every((x) => x >= 75), `${right}% match`);
   const said = await a.page.evaluate(() => [...document.querySelectorAll('#toast, .toast')].map((e) => e.textContent).join(' '));
-  check('a message says so', /Learned 2 bars the reader got wrong/.test(said), said.trim());
+  check('a message says so', /Learned 2 bars the reader got wrong/.test(said) && /Learned the trills you play in bar 8/.test(said), said.trim());
   const info = await a.page.evaluate(() => ({ text: document.querySelector('#lessonInfo').textContent, at: window.pageTurner.tempo.taughtAt, forget: !document.querySelector('#forgetLearnedBtn').hidden, takes: window.pageTurner.takes.takes }));
   check('the sheet music was made again with the same bars', /64 measures/.test(info.text) && info.at !== before, info.text.slice(0, 60));
   errors.push(...a.errors);
@@ -126,10 +127,12 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   // 3. still there after closing the app; Forget undoes it
   a = await open(dir);
   c = await clefs(a.page);
-  check('kept after closing the app', bars(c).length === 2);
+  check('kept after closing the app', bars(c).length === 2 && c.trills.length === 1);
   // the four other followers that vote go by the same notes on the same pages, or they would outvote what was learned
   await a.page.click('#followBtn');
   await a.page.waitForFunction(() => window.pageTurner.followers.length === 5, null, { timeout: 60000 }).catch(() => {});
+  const trill = await a.page.evaluate(() => window.pageTurner.followers.map((F) => Array.from(F.lesson.written.midi).filter((m) => m === 57).length));
+  check('and the trill, written out', trill.length === 5 && trill.every((n) => n >= 8), `${trill} notes`);
   const music = await a.page.evaluate(() => window.pageTurner.followers.map((F) => JSON.stringify([Array.from(F.lesson.written.midi).sort(), [...new Set(Array.from(F.lesson.played, (p, j) => `${p}:${F.pageAt[j]}`))]])));
   check('all five followers have the learned bars', music.length === 5 && music.every((m) => m === music[0]), `${music.length} followers, ${new Set(music).size} kinds of music`);
   await a.page.click('#followBtn');
@@ -157,7 +160,7 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   await a.page.waitForFunction(() => window.pageTurner.clefs.bars.length === 0, null, { timeout: 120000 }).catch(() => {});
   c = await clefs(a.page);
   const left = await a.page.evaluate(async () => { const s = await import('./store.js'); return !!(await s.loadLesson(`${window.pageTurner.clefs.key}|clefs`)); });
-  check('Forget what it learned undoes it', c.bars.length === 0 && !left);
+  check('Forget what it learned undoes it', c.bars.length === 0 && c.trills.length === 0 && !left);
   await a.page.evaluate(async (bars) => { const s = await import('./store.js'), k = window.pageTurner.clefs.key, l = await s.loadLesson(k), sec = l.sections.find((x) => x.fromScore); sec.options = { ...sec.options, printedCounts: {}, bars }; await s.saveLesson(k, l); }, learned);
   await a.page.reload();
   await a.page.waitForFunction(() => window.pageTurner.clefs.bars.length === 2, null, { timeout: 60000 });
