@@ -1,7 +1,8 @@
 // check.mjs: is the material of a big test right? Runs before the test starts; anything wrong: says what, and the test doesn't start (exit 1).
-//   node ab/check.mjs [--pages mu6] [--readings mu6r13,mu6r14] [--logs nadd2/pubown5] [--keys DIR]      (the first 36 pieces of mu-order.txt)
+//   node ab/check.mjs [--pages mu6] [--readings mu6r13,mu6r14] [--before SET] [--logs nadd2/pubown5] [--keys DIR]      (the first 36 pieces of mu-order.txt)
 // pages: pagecheck.py (all notes printed, nothing over them, the right size). readings: made from these pages, in one piece, complete, all by the same reader with the
 // live server's settings. logs: the learning recordings' logs are all there and come from the first reading. keys: never hop to the same place of a twin passage in the middle of playing.
+// --before SET: a reading whose faults (bars and pages lost) are what the test measures: shown, no reason to stop. known-gaps.json: pieces of the real editions whose missing bars were looked at.
 import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto"; import { execFileSync } from "node:child_process"; import { compare } from "./omrcmp.mjs";
 const S = "/tmp/claude-0/s/336006528899/scratchpad", { readScore, keepParts, suggestParts, fitMeters } = await import("/home/user/scoreatlas/engine/score.js");
 const omr = process.env.OMR || `${S}/ab/omr`, arg = (k) => { const i = process.argv.indexOf("--" + k); return i < 0 ? null : process.argv[i + 1]; }, bad = [], say = (m) => bad.push(m), sha = (f) => createHash("sha1").update(fs.readFileSync(f)).digest("hex").slice(0, 10);
@@ -10,6 +11,7 @@ if (!arg("keys") || R.length) try { execFileSync("python3", pages === "scans" ? 
 
 const src = fs.readFileSync("/home/user/scoreatlas/server/reader.mjs", "utf8"), [VER, PAT] = [/const VERSION = "(\d+)"/, /const PATCHES = (\d+)/].map((r) => src.match(r)[1]);
 const live = [...src.matchAll(/"-constant", "([^"]+)"/g)].map((m) => `-constant ${m[1]}`).join(" ");
+const gaps = pages === "scans" ? JSON.parse(fs.readFileSync(`${S}/ab/known-gaps.json`)) : {}, gap = (v, t, m) => v === arg("before") || gaps[t] ? console.log(`(known) ${v} ${t}: ${m}`) : say(`${v} ${t}: ${m}`);
 for (const v of R) { const how = {}, d = `${omr}/${v}`;
   for (const t of T) { const f = `${d}/${t}.mxl`, mv = fs.existsSync(d) ? fs.readdirSync(d).filter((n) => n.startsWith(t + ".mvt")) : [];
     if (mv.length) say(`${v} ${t}: read as ${mv.length + fs.existsSync(f)} separate pieces (${mv.join(", ")})`);
@@ -19,8 +21,8 @@ for (const v of R) { const how = {}, d = `${omr}/${v}`;
       if (m.args !== live) say(`${v} ${t}: read with other settings than the live reader (${m.args || "none"})`); if (m.page !== (pages === "scans" ? createHash("sha1").update(JSON.stringify(SC[t]) + "\n").digest("hex").slice(0, 10) : sha(`${S}/ab/${pages}/${t}.pdf`))) say(`${v} ${t}: read from another print of the page`); if (m.look !== sha(`${S}/ab/${pages === "scans" ? "scancut.py" : "degrade2.py"}`)) say(`${v} ${t}: read from another scan look (degrade2.py has changed since)`); if (m.tries > 1) say(`${v} ${t}: the reader crashed ${m.tries - 1} time(s) on it`); }
     const full = readScore(fs.readFileSync(f)), s = fitMeters(keepParts(full, suggestParts(full.parts).mine)).score, truth = readScore(fs.readFileSync(`${S}/asap/${P.find((p) => p.folder.replace(/\//g, "_") === t).xml_score}`)), { r2t } = compare(truth, s);
     const got = new Set([...r2t.values()]), all = truth.measures.map((m, i) => m.notes.length ? i : -1).filter((i) => i >= 0), have = all.filter((i) => got.has(i)).length, miss = all.filter((i, k) => all.slice(Math.max(0, k - 19), k + 1).filter((j) => !got.has(j)).length >= 8); // (a lost page comes out as every other bar missing, not as a gap)
-    const lost = fs.existsSync(`${d}/${t}.log`) && fs.readFileSync(`${d}/${t}.log`, "utf8").match(/exporting the (\d+) sheets? done/); if (lost) say(`${v} ${t}: the reader lost a page (${lost[1]} read)`);
-    if (have < .85 * all.length) say(`${v} ${t}: only ${have} of ${all.length} bars found in the reading`); else if (miss.length) say(`${v} ${t}: 8 or more of 20 bars are missing, between bars ${Math.max(1, miss[0] - 18)} and ${miss.at(-1) + 1} of ${truth.measures.length}`); }
+    const lost = fs.existsSync(`${d}/${t}.log`) && fs.readFileSync(`${d}/${t}.log`, "utf8").match(/exporting the (\d+) sheets? done/); if (lost) v === arg("before") ? gap(v, t, `the reader lost a page (${lost[1]} read)`) : say(`${v} ${t}: the reader lost a page (${lost[1]} read)`);
+    if (have < .85 * all.length) gap(v, t, `only ${have} of ${all.length} bars found in the reading`); else if (miss.length) gap(v, t, `8 or more of 20 bars are missing, between bars ${Math.max(1, miss[0] - 18)} and ${miss.at(-1) + 1} of ${truth.measures.length}`); }
   if (Object.keys(how).length > 1) say(`${v}: not all pieces read alike: ${Object.entries(how).map(([k, l]) => `${l.length} by ${k}`).join("; ")}`); }
 
 if (arg("logs")) for (const t of T) { const own = `${S}/nadd2/pub/${t}.json`; if (!fs.existsSync(own)) continue; const d = path.resolve(S, arg("logs")), j = JSON.parse(fs.readFileSync(own)), n = (Array.isArray(j) ? j : j.recs || j.takes || Object.values(j)).length, have = fs.readdirSync(d).filter((f) => f.startsWith(t + ".") && /\.\d\.json$/.test(f)).length;
