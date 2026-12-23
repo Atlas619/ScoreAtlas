@@ -25,22 +25,27 @@ export function loadScore(file) {
 
 const pcVec = (m) => {
   const v = new Float64Array(12);
-  for (const n of m.notes) v[((n.midi % 12) + 12) % 12] += Math.min(n.length || 0.25, 4) + 0.25;
+  for (const n of m.notes) v[((n.midi % 12) + 12) % 12]++;
   return v;
 };
+const midis = (ms) => { const c = new Map(); let k = 0; for (const m of ms) for (const n of m.notes) { c.set(n.midi, (c.get(n.midi) || 0) + 1); k++; } return [c, k]; };
+const same = ([a, x], [b, y]) => { if (!x && !y) return 1; let k = 0; for (const [p, n] of a) k += Math.min(n, b.get(p) || 0); return (2 * k) / (x + y); }; // share of the notes (exact pitches) two bars have in common
 const cos = (a, b) => {
   let ab = 0, aa = 0, bb = 0;
   for (let i = 0; i < 12; i++) { ab += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i]; }
   return aa && bb ? ab / Math.sqrt(aa * bb) : aa || bb ? 0 : 1;
 };
 
+// How alike two bars are goes by their notes (pitch classes and exact pitches, half each), hardly by their lengths: lengths are what
+// a reader gets wrong in a cadenza, and until 2026-12-23 that paired whole passages one bar off (Glinka 56-72).
 // Align measure sequences (score order). Steps: 1:1, skip a truth measure (missed), skip a read one (extra),
 // 1:2 / 2:1 (split / merged). Returns pairs [ti, [ri...]] and the read measures each truth measure got.
 export function alignMeasures(T, R) {
   const tv = T.measures.map(pcVec), rv = R.measures.map(pcVec);
   const tl = T.measures.map((m) => m.quarters || 0), rl = R.measures.map((m) => m.quarters || 0);
   const n = tv.length, m = rv.length;
-  const cost = (i, j) => (1 - cos(tv[i], rv[j])) + 0.3 * Math.min(1, Math.abs(tl[i] - rl[j]) / Math.max(1, tl[i]));
+  const tm = T.measures.map((m) => midis([m])), rm = R.measures.map((m) => midis([m])), LEN = 0.1;
+  const cost = (i, j) => 1 - (cos(tv[i], rv[j]) + same(tm[i], rm[j])) / 2 + LEN * Math.min(1, Math.abs(tl[i] - rl[j]) / Math.max(1, tl[i]));
   const merge = (a, b) => a.map((x, k) => x + b[k]);
   const SKIP = 0.9;
   const D = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(Infinity));
@@ -53,11 +58,11 @@ export function alignMeasures(T, R) {
     if (i > 0 && D[i - 1][j] + SKIP < best) { best = D[i - 1][j] + SKIP; bk = 2; }
     if (j > 0 && D[i][j - 1] + SKIP < best) { best = D[i][j - 1] + SKIP; bk = 3; }
     if (i > 0 && j > 1) { // truth i-1 read as two measures
-      const c = (1 - cos(tv[i - 1], merge(rv[j - 2], rv[j - 1]))) + 0.3 * Math.min(1, Math.abs(tl[i - 1] - rl[j - 2] - rl[j - 1]) / Math.max(1, tl[i - 1])) + 0.15;
+      const c = 1 - (cos(tv[i - 1], merge(rv[j - 2], rv[j - 1])) + same(tm[i - 1], midis([R.measures[j - 2], R.measures[j - 1]]))) / 2 + LEN * Math.min(1, Math.abs(tl[i - 1] - rl[j - 2] - rl[j - 1]) / Math.max(1, tl[i - 1])) + 0.15;
       if (D[i - 1][j - 2] + c < best) { best = D[i - 1][j - 2] + c; bk = 4; }
     }
     if (i > 1 && j > 0) { // two truth measures read as one
-      const c = (1 - cos(merge(tv[i - 2], tv[i - 1]), rv[j - 1])) + 0.3 * Math.min(1, Math.abs(tl[i - 2] + tl[i - 1] - rl[j - 1]) / Math.max(1, tl[i - 1] + tl[i - 2])) + 0.15;
+      const c = 1 - (cos(merge(tv[i - 2], tv[i - 1]), rv[j - 1]) + same(midis([T.measures[i - 2], T.measures[i - 1]]), rm[j - 1])) / 2 + LEN * Math.min(1, Math.abs(tl[i - 2] + tl[i - 1] - rl[j - 1]) / Math.max(1, tl[i - 1] + tl[i - 2])) + 0.15;
       if (D[i - 2][j - 1] + c < best) { best = D[i - 2][j - 1] + c; bk = 5; }
     }
     D[i][j] = best; B[i][j] = bk;
