@@ -17,7 +17,7 @@ const { Follower, FOLLOW_SETTINGS } = await import(ENG + "/follower.js");
 const FS = process.env.FS ? JSON.parse(process.env.FS) : null;
 // VOTE="0.98,1.02" (lab, 2026-12-23): more followers at these tempos beside the first, and the place most of them name is shown (engine/voters.js); VCOUPLE=1: the others are told every page shown; VFIRST=1: no two agree -> back to the first
 const VOTE = process.env.VOTE ? process.env.VOTE.split(/[,_]/).map(Number) : null, VM = VOTE ? await import(process.env.ENGINE + "/voters.js") : null; let VL = null;
-// how the voters differ besides their tempo: VWIN=2_3_2_3 the seconds of notes each lines up, VOFF=.25_.5 how much older the notes are that each goes by, VBAG=4 each leaves out another 4th of the notes
+// how the voters differ besides their tempo (written down by prov.mjs: process.env.VWIN, process.env.VOFF): VWIN=2_3_2_3 the seconds of notes each lines up, VOFF=.25_.5 how much older the notes are that each goes by, VBAG=4 each leaves out another 4th of the notes
 const vl = (k, i) => (process.env[k] ? +process.env[k].split("_")[i - 1] : 0), vset = (st, i) => (vl("VWIN", i) ? { ...st, notes: { ...st.notes, match: { ...(st.notes.match || {}), window: vl("VWIN", i) } } } : st);
 const vhear = (F, i, q, upTo) => { const up = upTo - vl("VOFF", i), n = +process.env.VBAG || 0; F.hearNotes(q.filter((x) => x.t <= up && !(n && (Math.round(x.t * 1000) + x.midi) % n === i % n)), up); };
 const SETTINGS = FS ? Object.fromEntries(Object.entries({ ...FOLLOW_SETTINGS, ...FS }).map(([k, v]) => [k, FS[k] && typeof FS[k] === "object" && FOLLOW_SETTINGS[k] && typeof FOLLOW_SETTINGS[k] === "object" ? { ...FOLLOW_SETTINGS[k], ...FS[k] } : v])) : FOLLOW_SETTINGS;

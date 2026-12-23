@@ -1,220 +1,142 @@
 {
  "jobs": [
   {
-   "name": "y_Scriabin_Sonatas_5",
-   "tag": "Scriabin_Sonatas_5",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Chopin_Ballades_1",
+   "name": "z_Chopin_Ballades_1",
    "tag": "Chopin_Ballades_1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Schubert_Piano_Sonatas_894-2",
-   "tag": "Schubert_Piano_Sonatas_894-2",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Beethoven_Piano_Sonatas_3-1",
+   "name": "z_Beethoven_Piano_Sonatas_3-1",
    "tag": "Beethoven_Piano_Sonatas_3-1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Beethoven_Piano_Sonatas_17-2",
+   "name": "z_Beethoven_Piano_Sonatas_17-2",
    "tag": "Beethoven_Piano_Sonatas_17-2",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Schumann_Arabeske",
+   "name": "z_Schumann_Arabeske",
    "tag": "Schumann_Arabeske",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Chopin_Ballades_3",
+   "name": "z_Chopin_Ballades_3",
    "tag": "Chopin_Ballades_3",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Beethoven_Piano_Sonatas_31-1",
+   "name": "z_Beethoven_Piano_Sonatas_31-1",
    "tag": "Beethoven_Piano_Sonatas_31-1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Beethoven_Piano_Sonatas_8-1",
+   "name": "z_Beethoven_Piano_Sonatas_8-1",
    "tag": "Beethoven_Piano_Sonatas_8-1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Schubert_Moment_Musical_no_1",
-   "tag": "Schubert_Moment_Musical_no_1",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Haydn_Keyboard_Sonatas_50-1_no_repeat",
-   "tag": "Haydn_Keyboard_Sonatas_50-1_no_repeat",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Beethoven_Piano_Sonatas_11-1",
+   "name": "z_Beethoven_Piano_Sonatas_11-1",
    "tag": "Beethoven_Piano_Sonatas_11-1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Schubert_Impromptu_op.90_D.899_3",
-   "tag": "Schubert_Impromptu_op.90_D.899_3",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Mozart_Piano_Sonatas_12-1",
+   "name": "z_Mozart_Piano_Sonatas_12-1",
    "tag": "Mozart_Piano_Sonatas_12-1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Schumann_Toccata",
+   "name": "z_Schumann_Toccata",
    "tag": "Schumann_Toccata",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Scriabin_Etudes_op_8_11",
-   "tag": "Scriabin_Etudes_op_8_11",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Mozart_Piano_Sonatas_12-3",
+   "name": "z_Mozart_Piano_Sonatas_12-3",
    "tag": "Mozart_Piano_Sonatas_12-3",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Beethoven_Piano_Sonatas_9-1",
+   "name": "z_Beethoven_Piano_Sonatas_9-1",
    "tag": "Beethoven_Piano_Sonatas_9-1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Beethoven_Piano_Sonatas_21-2",
+   "name": "z_Beethoven_Piano_Sonatas_21-2",
    "tag": "Beethoven_Piano_Sonatas_21-2",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Liszt_Concert_Etude_S145_1",
+   "name": "z_Liszt_Concert_Etude_S145_1",
    "tag": "Liszt_Concert_Etude_S145_1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Haydn_Keyboard_Sonatas_48-2",
+   "name": "z_Haydn_Keyboard_Sonatas_48-2",
    "tag": "Haydn_Keyboard_Sonatas_48-2",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Chopin_Etudes_op_25_11",
+   "name": "z_Chopin_Etudes_op_25_11",
    "tag": "Chopin_Etudes_op_25_11",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Chopin_Etudes_op_25_5",
+   "name": "z_Chopin_Etudes_op_25_5",
    "tag": "Chopin_Etudes_op_25_5",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Liszt_Concert_Etude_S145_2",
-   "tag": "Liszt_Concert_Etude_S145_2",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Rachmaninoff_Preludes_op_23_6",
-   "tag": "Rachmaninoff_Preludes_op_23_6",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Bach_Prelude_bwv_893",
-   "tag": "Bach_Prelude_bwv_893",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Chopin_Etudes_op_10_8",
+   "name": "z_Chopin_Etudes_op_10_8",
    "tag": "Chopin_Etudes_op_10_8",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Bach_Fugue_bwv_846",
-   "tag": "Bach_Fugue_bwv_846",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Bach_Fugue_bwv_875",
-   "tag": "Bach_Fugue_bwv_875",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Chopin_Etudes_op_10_1",
+   "name": "z_Chopin_Etudes_op_10_1",
    "tag": "Chopin_Etudes_op_10_1",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Schubert_Moment_musical_no_3",
-   "tag": "Schubert_Moment_musical_no_3",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Chopin_Etudes_op_10_5",
+   "name": "z_Chopin_Etudes_op_10_5",
    "tag": "Chopin_Etudes_op_10_5",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Chopin_Sonata_2_4th",
+   "name": "z_Chopin_Sonata_2_4th",
    "tag": "Chopin_Sonata_2_4th",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Bach_Prelude_bwv_862",
+   "name": "z_Bach_Prelude_bwv_862",
    "tag": "Bach_Prelude_bwv_862",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   },
   {
-   "name": "y_Bach_Fugue_bwv_884",
-   "tag": "Bach_Fugue_bwv_884",
-   "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
-  },
-  {
-   "name": "y_Bach_Prelude_bwv_868",
+   "name": "z_Bach_Prelude_bwv_868",
    "tag": "Bach_Prelude_bwv_868",
    "need": "sound",
-   "cmd": "bash jobs/eng.sh m51k pubown5-m51k nadd2/xpv nadd2/xpv:VOTE=0.98_0.99_1.01_1.02 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VOFF=.25_.5_.25_.5 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=0.98_0.99_1.01_1.02,VBAG=4 nadd2/xpv:VOTE=0.96_0.98_1.02_1.04 nadd2/xpv:VOTE=0.97_1.03,VWIN=2_3,VOFF=.25_.5"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25 nadd2/xpv:VOTE=1_1_1_1,VBAG=4 nadd2/xpv:VOTE=1_1_1_1,VWIN=2_3_2_3,VOFF=.25_.5_.5_.25,VBAG=4 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5 nadd2/xpv:VOTE=1_1,VWIN=2_3,VOFF=.25_.5,VBAG=3 nadd2/xpv:VOTE=1_1_1_1,VOFF=.2_.4_.6_.8"
   }
  ]
 }
