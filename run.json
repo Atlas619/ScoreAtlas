@@ -1,82 +1,82 @@
 {
  "jobs": [
   {
-   "name": "sh_Balakirev_Islamey",
+   "name": "sb_Balakirev_Islamey",
    "tag": "Balakirev_Islamey",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Beethoven_Piano_Sonatas_22-1",
+   "name": "sb_Beethoven_Piano_Sonatas_22-1",
    "tag": "Beethoven_Piano_Sonatas_22-1",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Beethoven_Piano_Sonatas_4-1",
+   "name": "sb_Beethoven_Piano_Sonatas_4-1",
    "tag": "Beethoven_Piano_Sonatas_4-1",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Beethoven_Piano_Sonatas_8-3",
+   "name": "sb_Beethoven_Piano_Sonatas_8-3",
    "tag": "Beethoven_Piano_Sonatas_8-3",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Chopin_Polonaises_53",
+   "name": "sb_Chopin_Polonaises_53",
    "tag": "Chopin_Polonaises_53",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Debussy_Images_Book_1_1_Reflets_dans_lEau",
+   "name": "sb_Debussy_Images_Book_1_1_Reflets_dans_lEau",
    "tag": "Debussy_Images_Book_1_1_Reflets_dans_lEau",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Glinka_The_Lark",
+   "name": "sb_Glinka_The_Lark",
    "tag": "Glinka_The_Lark",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Haydn_Keyboard_Sonatas_39-1",
+   "name": "sb_Haydn_Keyboard_Sonatas_39-1",
    "tag": "Haydn_Keyboard_Sonatas_39-1",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
+   "name": "sb_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
    "tag": "Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Liszt_Mephisto_Waltz",
+   "name": "sb_Liszt_Mephisto_Waltz",
    "tag": "Liszt_Mephisto_Waltz",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Liszt_Transcendental_Etudes_11",
+   "name": "sb_Liszt_Transcendental_Etudes_11",
    "tag": "Liszt_Transcendental_Etudes_11",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Rachmaninoff_Preludes_op_32_5",
+   "name": "sb_Rachmaninoff_Preludes_op_32_5",
    "tag": "Rachmaninoff_Preludes_op_32_5",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   },
   {
-   "name": "sh_Schubert_Impromptu_op.90_D.899_2",
+   "name": "sb_Schubert_Impromptu_op.90_D.899_2",
    "tag": "Schubert_Impromptu_op.90_D.899_2",
    "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.75 nadd2/xsm:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,SEMI=0.5"
+   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h53 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=semi,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01"
   }
  ]
 }
