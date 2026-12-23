@@ -303,7 +303,7 @@ function run(tag) {
       now = f.time;
       while (k < flips.length && flips[k].t <= now) { if ((k > 0 && !process.env.NOFLIP) || FLIP) { fol.pianistTurned(flips[k].page); if (V) { for (const F of V) if (F !== fol) F.pianistTurned(flips[k].page); vpage = flips[k].page; } if (CUR) CUR.flipT = now; if (ONEON) { CUR.one.flip(flips[k].page); if (CUR.two) CUR.two.flip(flips[k].page); CUR.show.flipped(flips[k].page); if (CUR.shown) CUR.shown = { ...CUR.shown, page: flips[k].page }; } } k++; }
       fol.push(f);
-      if (V) { for (const F of V) if (F !== fol) F.push(f); const r = vote.step(V, lead, vpage, now); lead = r.lead; if (r.page !== vpage) vshow(r.page); }
+      if (V) { for (const F of V) if (F !== fol) F.push(f); const r = vote.step(V, lead, vpage, (fol.clock || 0) / 50); lead = r.lead; if (r.page !== vpage) vshow(r.page); }
       if (perfNotes && now >= nextNote) {
         const upTo = now - LAT;
         while (lo < sn.length && sn[lo].t < upTo - 4) lo++;
