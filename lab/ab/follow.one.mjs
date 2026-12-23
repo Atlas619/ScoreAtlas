@@ -17,6 +17,9 @@ const { Follower, FOLLOW_SETTINGS } = await import(ENG + "/follower.js");
 const FS = process.env.FS ? JSON.parse(process.env.FS) : null;
 // VOTE="0.98,1.02" (lab, 2026-12-23): more followers at these tempos beside the first, and the place most of them name is shown (engine/voters.js); VCOUPLE=1: the others are told every page shown; VFIRST=1: no two agree -> back to the first
 const VOTE = process.env.VOTE ? process.env.VOTE.split(/[,_]/).map(Number) : null, VM = VOTE ? await import(process.env.ENGINE + "/voters.js") : null; let VL = null;
+// how the voters differ besides their tempo: VWIN=2_3_2_3 the seconds of notes each lines up, VOFF=.25_.5 how much older the notes are that each goes by, VBAG=4 each leaves out another 4th of the notes
+const vl = (k, i) => (process.env[k] ? +process.env[k].split("_")[i - 1] : 0), vset = (st, i) => (vl("VWIN", i) ? { ...st, notes: { ...st.notes, match: { ...(st.notes.match || {}), window: vl("VWIN", i) } } } : st);
+const vhear = (F, i, q, upTo) => { const up = upTo - vl("VOFF", i), n = +process.env.VBAG || 0; F.hearNotes(q.filter((x) => x.t <= up && !(n && (Math.round(x.t * 1000) + x.midi) % n === i % n)), up); };
 const SETTINGS = FS ? Object.fromEntries(Object.entries({ ...FOLLOW_SETTINGS, ...FS }).map(([k, v]) => [k, FS[k] && typeof FS[k] === "object" && FOLLOW_SETTINGS[k] && typeof FOLLOW_SETTINGS[k] === "object" ? { ...FOLLOW_SETTINGS[k], ...FS[k] } : v])) : FOLLOW_SETTINGS;
 const { FeatureExtractor } = await import(ENG + "/features.js");
 // ONE=1 (one follower, stage 2): OneBelief + OneShow (from ONEREPO, default onef/one: dropped from the app on 2026-12-22) run on the follower's own evidence
@@ -271,7 +274,7 @@ function run(tag) {
     // segs: [{ a, b, off }] stretches of the stream (seconds) where audio time = stream time - a + off
     let now = 0, k = 0;
     const fol = new Follower(lesson, { page: flips.length ? flips[0].page : 1, settings: SETTINGS });
-    const V = VL ? [fol, ...VL.map((l) => new Follower(l, { page: flips.length ? flips[0].page : 1, settings: SETTINGS }))] : null; let lead = fol, vpage = fol.page;
+    const V = VL ? [fol, ...VL.map((l, i) => new Follower(l, { page: flips.length ? flips[0].page : 1, settings: vset(SETTINGS, i + 1) }))] : null; let lead = fol, vpage = fol.page;
     const vshow = (pg) => { vpage = pg; if (process.env.VCOUPLE) for (const F of V) if (F !== lead && F.page !== pg) { F.page = pg; if (F.belief) F.belief.setPage(pg); if (F.noteBelief) F.noteBelief.setPage(pg); } };
     if (V) for (const F of V) F.onTurn = (pg) => { if (F === lead) vshow(pg); else if (process.env.VCOUPLE) F.page = vpage; };
     SH = process.env.ONESHADOW ? new OneShadow(fol, flips.length ? flips[0].page : 1, process.env.SHJ ? JSON.parse(process.env.SHJ) : {}) : null;
@@ -300,13 +303,13 @@ function run(tag) {
       now = f.time;
       while (k < flips.length && flips[k].t <= now) { if ((k > 0 && !process.env.NOFLIP) || FLIP) { fol.pianistTurned(flips[k].page); if (V) { for (const F of V) if (F !== fol) F.pianistTurned(flips[k].page); vpage = flips[k].page; } if (CUR) CUR.flipT = now; if (ONEON) { CUR.one.flip(flips[k].page); if (CUR.two) CUR.two.flip(flips[k].page); CUR.show.flipped(flips[k].page); if (CUR.shown) CUR.shown = { ...CUR.shown, page: flips[k].page }; } } k++; }
       fol.push(f);
-      if (V) { for (const F of V) if (F !== fol) F.push(f); const l2 = process.env.VFIRST && V.map(VM.sureBar).every((b, i, a) => !a.some((x, j) => j !== i && x >= 0 && b >= 0 && Math.abs(x - b) <= 1)) ? fol : VM.voteFor(V, lead); if (l2 !== lead) { lead = l2; if (lead.page !== vpage) vshow(lead.page); } }
+      if (V) { for (const F of V) if (F !== fol) F.push(f); const l2 = process.env.VFIRST && V.map(VM.sureBar).every((b, i, a) => !a.some((x, j) => j !== i && x >= 0 && b >= 0 && Math.abs(x - b) <= 1)) ? fol : VM.voteFor(V, lead); if (l2 !== lead) { lead = l2; const pg = VM.pageFor(lead, vpage); lead.page = pg; if (pg !== vpage) vshow(pg); } }
       if (perfNotes && now >= nextNote) {
         const upTo = now - LAT;
         while (lo < sn.length && sn[lo].t < upTo - 4) lo++;
         const q = [];
         for (let j = lo; j < sn.length && sn[j].t <= upTo; j++) q.push(sn[j]);
-        fol.hearNotes(q, upTo); if (V) for (const F of V) if (F !== fol) F.hearNotes(q, upTo);
+        fol.hearNotes(q, upTo); if (V) V.forEach((F, i) => i && vhear(F, i, q, upTo));
         nextNote = now + ((V ? lead : fol).needsNotes() === "burst" ? 0.5 : 1.0);
       }
       if (rec) rec.push({ t: now, pos: fol.status === "following" && !fol.unsure ? fol.position : -1 }); // every frame, as the app logs
