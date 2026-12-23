@@ -39,10 +39,10 @@ if (live) {
   check(`the cache version is raised when the web app changes (${changed.length} files differ from what is live)`, changed.length && cache(sw) <= cache(live) ? `still v${cache(sw)}` : "");
 }
 
-// recordings and sheet music only where our own samples and test pieces are
+// recordings and sheet music only where our own samples and test pieces are (and the website's Étude: Edward Neeman for Musopen, public domain)
 const own = /^(samples|tests\/fixtures|native\/ios\/App\/App\/public\/samples)\//;
 const tracked = String(git("ls-files", "--cached", "--others", "--exclude-standard") || "").split("\n");
-check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && f !== "mac/ScoreAtlas-Reader.zip"));
+check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && f !== "site/img/etude.m4a" && f !== "mac/ScoreAtlas-Reader.zip"));
 check("CLAUDE.md stays short (history goes to docs/history.md)", fs.statSync(at("CLAUDE.md")).size > 24000 ? `${fs.statSync(at("CLAUDE.md")).size} bytes` : "");
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exitCode = fails ? 1 : 0;
