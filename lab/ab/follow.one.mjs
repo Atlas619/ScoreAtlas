@@ -310,7 +310,7 @@ function run(tag) {
         const q = [];
         for (let j = lo; j < sn.length && sn[j].t <= upTo; j++) q.push(sn[j]);
         fol.hearNotes(q, upTo); if (V) V.forEach((F, i) => i && vhear(F, i, q, upTo));
-        nextNote = now + ((V ? lead : fol).needsNotes() === "burst" ? 0.5 : 1.0);
+        nextNote = now + ((V ? lead : fol).needsNotes() === "burst" ? +(process.env.NB || 0.5) : +(process.env.NN || 1)); // (NB, NN: seconds between listens in a burst and else; the owner's iPad on 2026-12-22: 1.55 both)
       }
       if (rec) rec.push({ t: now, pos: fol.status === "following" && !fol.unsure ? fol.position : -1 }); // every frame, as the app logs
       // TRACK=1 (with VOTE and RAWLOG): every 0.1 s, each follower's own bar (true count), state (2 sure) and page, with the truth -> RAWLOG.trk, for trying vote rules afterwards (ab/voterule.py)
