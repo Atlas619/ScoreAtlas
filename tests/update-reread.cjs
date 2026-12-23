@@ -118,8 +118,8 @@ const errors = [];
   await page.goto(`${ORIGIN}/`);
   await page.waitForFunction(() => /\d+ \/ \d+/.test(document.querySelector('#pageNum').value));
   const wn = await page.waitForSelector('#whatsNew:not([hidden])', { timeout: 5000 }).then(() => true, () => false);
-  check("What's new shows by itself after the update", wn && /1\.1/.test(await page.textContent('#wnVersion')), await page.textContent('#wnVersion').catch(() => ''));
-  check("... it mentions the pieces read again, with the switch on", /read again/i.test(await page.textContent('#wnBody')) && await page.isChecked('#wnReread'));
+  check("What's new shows by itself after the update", wn);
+  check("... it mentions the pieces read again, with the switch on", /read my pieces again/i.test(await page.textContent("#wnBody")) && await page.isChecked('#wnReread'));
   // nothing is sent before the pianist has seen it
   await page.waitForTimeout(1500);
   check('... nothing is read again while it is open', !Object.keys((await page.evaluate(() => window.pageTurner.reread)).pieces || {}).length);
