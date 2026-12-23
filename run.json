@@ -1,142 +1,142 @@
 {
  "jobs": [
   {
-   "name": "g_Chopin_Ballades_1",
+   "name": "e_Chopin_Ballades_1",
    "tag": "Chopin_Ballades_1",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Beethoven_Piano_Sonatas_3-1",
+   "name": "e_Beethoven_Piano_Sonatas_3-1",
    "tag": "Beethoven_Piano_Sonatas_3-1",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Beethoven_Piano_Sonatas_17-2",
+   "name": "e_Beethoven_Piano_Sonatas_17-2",
    "tag": "Beethoven_Piano_Sonatas_17-2",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Schumann_Arabeske",
+   "name": "e_Schumann_Arabeske",
    "tag": "Schumann_Arabeske",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Chopin_Ballades_3",
+   "name": "e_Chopin_Ballades_3",
    "tag": "Chopin_Ballades_3",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Beethoven_Piano_Sonatas_31-1",
+   "name": "e_Beethoven_Piano_Sonatas_31-1",
    "tag": "Beethoven_Piano_Sonatas_31-1",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Beethoven_Piano_Sonatas_8-1",
+   "name": "e_Beethoven_Piano_Sonatas_8-1",
    "tag": "Beethoven_Piano_Sonatas_8-1",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Beethoven_Piano_Sonatas_11-1",
+   "name": "e_Beethoven_Piano_Sonatas_11-1",
    "tag": "Beethoven_Piano_Sonatas_11-1",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Mozart_Piano_Sonatas_12-1",
+   "name": "e_Mozart_Piano_Sonatas_12-1",
    "tag": "Mozart_Piano_Sonatas_12-1",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Schumann_Toccata",
+   "name": "e_Schumann_Toccata",
    "tag": "Schumann_Toccata",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Mozart_Piano_Sonatas_12-3",
+   "name": "e_Mozart_Piano_Sonatas_12-3",
    "tag": "Mozart_Piano_Sonatas_12-3",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Beethoven_Piano_Sonatas_9-1",
+   "name": "e_Beethoven_Piano_Sonatas_9-1",
    "tag": "Beethoven_Piano_Sonatas_9-1",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Beethoven_Piano_Sonatas_21-2",
+   "name": "e_Beethoven_Piano_Sonatas_21-2",
    "tag": "Beethoven_Piano_Sonatas_21-2",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Liszt_Concert_Etude_S145_1",
+   "name": "e_Liszt_Concert_Etude_S145_1",
    "tag": "Liszt_Concert_Etude_S145_1",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Haydn_Keyboard_Sonatas_48-2",
+   "name": "e_Haydn_Keyboard_Sonatas_48-2",
    "tag": "Haydn_Keyboard_Sonatas_48-2",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Chopin_Etudes_op_25_11",
+   "name": "e_Chopin_Etudes_op_25_11",
    "tag": "Chopin_Etudes_op_25_11",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Chopin_Etudes_op_25_5",
+   "name": "e_Chopin_Etudes_op_25_5",
    "tag": "Chopin_Etudes_op_25_5",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Chopin_Etudes_op_10_8",
+   "name": "e_Chopin_Etudes_op_10_8",
    "tag": "Chopin_Etudes_op_10_8",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Chopin_Etudes_op_10_1",
+   "name": "e_Chopin_Etudes_op_10_1",
    "tag": "Chopin_Etudes_op_10_1",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Chopin_Etudes_op_10_5",
+   "name": "e_Chopin_Etudes_op_10_5",
    "tag": "Chopin_Etudes_op_10_5",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Chopin_Sonata_2_4th",
+   "name": "e_Chopin_Sonata_2_4th",
    "tag": "Chopin_Sonata_2_4th",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Bach_Prelude_bwv_862",
+   "name": "e_Bach_Prelude_bwv_862",
    "tag": "Bach_Prelude_bwv_862",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   },
   {
-   "name": "g_Bach_Prelude_bwv_868",
+   "name": "e_Bach_Prelude_bwv_868",
    "tag": "Bach_Prelude_bwv_868",
    "need": "sound",
-   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 NB=0.55 NN=1.55 bash jobs/diag.sh j51 pubown5-j51 nadd2/xpf"
+   "cmd": "PAGESET=scan bash jobs/eng.sh j51 pubown5-j51 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=time,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=notes,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=miss,OMIN=0,OMAX=1.01 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.55,NN=1.55,OREAD=both,OMIN=0,OMAX=0.9"
   }
  ]
 }
