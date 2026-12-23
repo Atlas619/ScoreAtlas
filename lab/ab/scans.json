@@ -1,31 +1,4 @@
 {
- "Bach_Fugue_bwv_846": {
-  "book": "TheWellTemperedClavierBook1",
-  "file": "TheWellTemperedClavierBook1.pdf",
-  "pages": [
-   17,
-   18
-  ],
-  "sha1": "3f5d89e0dbf6c6ebfde589ed4b910f6cf19213ea"
- },
- "Bach_Fugue_bwv_875": {
-  "book": "TheWellTemperedClavierBook2",
-  "file": "TheWellTemperedClavierBook2.pdf",
-  "pages": [
-   41,
-   42
-  ],
-  "sha1": "24ad1336095f0d6f1e4275d47168227d11a766b9"
- },
- "Bach_Fugue_bwv_884": {
-  "book": "TheWellTemperedClavierBook2",
-  "file": "TheWellTemperedClavierBook2.pdf",
-  "pages": [
-   91,
-   92
-  ],
-  "sha1": "24ad1336095f0d6f1e4275d47168227d11a766b9"
- },
  "Bach_Prelude_bwv_862": {
   "book": "TheWellTemperedClavierBook1",
   "file": "TheWellTemperedClavierBook1.pdf",
@@ -43,15 +16,6 @@
    134
   ],
   "sha1": "3f5d89e0dbf6c6ebfde589ed4b910f6cf19213ea"
- },
- "Bach_Prelude_bwv_893": {
-  "book": "TheWellTemperedClavierBook2",
-  "file": "TheWellTemperedClavierBook2.pdf",
-  "pages": [
-   141,
-   142
-  ],
-  "sha1": "24ad1336095f0d6f1e4275d47168227d11a766b9"
  },
  "Beethoven_Piano_Sonatas_11-1": {
   "book": "libraryofmusical00unse_0",
