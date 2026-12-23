@@ -276,7 +276,7 @@ function run(tag) {
     const fol = new Follower(lesson, { page: flips.length ? flips[0].page : 1, settings: SETTINGS });
     const V = VL ? [fol, ...(process.env.VSTRETCH ? VOTE.map((v) => ({ version: 2, sections: lesson.sections.map((s) => (s.fromScore ? VM.atTempo(s, v) : s)) })) : VL).map((l, i) => new Follower(l, { page: flips.length ? flips[0].page : 1, settings: vset(SETTINGS, i + 1) }))] : null; let lead = fol, vpage = fol.page; if (V && process.env.VSTAG) V.forEach((F, i) => { F.sinceLookup = i * +process.env.VSTAG; });
     const vshow = (pg) => { vpage = pg; if (process.env.VCOUPLE) for (const F of V) if (F !== lead && F.page !== pg) { F.page = pg; if (F.belief) F.belief.setPage(pg); if (F.noteBelief) F.noteBelief.setPage(pg); } };
-    if (V) for (const F of V) F.onTurn = (pg) => { if (F === lead) vshow(pg); else if (process.env.VCOUPLE) F.page = vpage; };
+    const vote = V && new VM.Vote(); if (V) for (const F of V) F.onTurn = (pg, why) => { if (F === lead) { if (why !== "jump" || Math.abs(pg - vpage) < 2) vshow(pg); } else if (process.env.VCOUPLE) F.page = vpage; }; // (a jump two or more pages away waits for the vote)
     SH = process.env.ONESHADOW ? new OneShadow(fol, flips.length ? flips[0].page : 1, process.env.SHJ ? JSON.parse(process.env.SHJ) : {}) : null;
     if (ONEON) { const one = new OneBelief(fol.searcher, fol.lesson, ONEJ), p0 = flips.length ? flips[0].page : 1; one.flip(p0); let two = null; if (process.env.ONE2J) { two = new OneBelief(fol.searcher, fol.lesson, JSON.parse(process.env.ONE2J)); two.flip(p0); } if (process.env.PCOPIES) { const g = copyGroups(fol, lesson); if (g.t) one.setCopies(g.t); if (two && g.f) two.setCopies(g.f); } CUR = { fol, one, two, show: new OneShow(two || one, p0, SHOWJ), shown: null, pending: null, agLinks: process.env.AGREECOPY ? pageLinks(fol, lesson) : null }; }
     const js = [];
@@ -303,7 +303,7 @@ function run(tag) {
       now = f.time;
       while (k < flips.length && flips[k].t <= now) { if ((k > 0 && !process.env.NOFLIP) || FLIP) { fol.pianistTurned(flips[k].page); if (V) { for (const F of V) if (F !== fol) F.pianistTurned(flips[k].page); vpage = flips[k].page; } if (CUR) CUR.flipT = now; if (ONEON) { CUR.one.flip(flips[k].page); if (CUR.two) CUR.two.flip(flips[k].page); CUR.show.flipped(flips[k].page); if (CUR.shown) CUR.shown = { ...CUR.shown, page: flips[k].page }; } } k++; }
       fol.push(f);
-      if (V) { for (const F of V) if (F !== fol) F.push(f); const l2 = process.env.VFIRST && V.map(VM.sureBar).every((b, i, a) => !a.some((x, j) => j !== i && x >= 0 && b >= 0 && Math.abs(x - b) <= 1)) ? fol : VM.voteFor(V, lead); if (l2 !== lead) { lead = l2; const pg = VM.pageFor(lead, vpage); lead.page = pg; if (pg !== vpage) vshow(pg); } }
+      if (V) { for (const F of V) if (F !== fol) F.push(f); const r = vote.step(V, lead, vpage, now); lead = r.lead; if (r.page !== vpage) vshow(r.page); }
       if (perfNotes && now >= nextNote) {
         const upTo = now - LAT;
         while (lo < sn.length && sn[lo].t < upTo - 4) lo++;
@@ -329,7 +329,7 @@ function run(tag) {
       if (SH) { const c = SH.current(now); shownPage = c ? c.page : (flips.length ? flips[0].page : 1); if (c && c.measure >= 0) got = S.toTruth(c.measure); }
       else if (ONEON) { const sh = CUR.shown; shownPage = sh ? sh.page : (flips.length ? flips[0].page : 1); if (sh && sh.sure && sh.coarse >= 0) { let f0 = fol.searcher.endFrame[sh.coarse]; if (process.env.XTRA && CUR.tU !== undefined) f0 = Math.min(fol.lesson.endOf[f0] - 1, f0 + Math.max(0, Math.round((now - CUR.tU) * 50 * (CUR.tempo || 1)))); const m = fol.lesson.measure[f0]; got = m >= 0 ? S.toTruth(m) : -1; } }
       else if (fol.status === "following" && !fol.unsure) { const m = fol.lesson.measure[fol.position]; got = m >= 0 ? S.toTruth(m) : -1; }
-      if (V) { const b = VM.sureBar(lead); got = b >= 0 ? S.toTruth(b) : -1; }
+      if (V) { const b = Math.abs(lead.page - vpage) > 1 ? -1 : VM.sureBar(lead); got = b >= 0 ? S.toTruth(b) : -1; }
       // the page shown (lab, 2026-12-13): right when it is the true bar's page or the next bar's (a turn a little early)
       if (process.env.HYBB) { const cPage = shownPage, cGot = got; shownPage = fol.page; if (fol.status === "following" && !fol.unsure) { const mm = fol.lesson.measure[fol.position]; got = mm >= 0 ? S.toTruth(mm) : -1; } else got = cPage === fol.page ? cGot : -1; } // HYBB (lab): today's page always; C's bar on it while today is unsure
       if (process.env.HYB && fol.status === "following" && !fol.unsure) { shownPage = fol.page; const mm = fol.lesson.measure[fol.position]; got = mm >= 0 ? S.toTruth(mm) : -1; } // HYB (lab): today's display while it is sure
