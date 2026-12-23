@@ -44,7 +44,7 @@ export function alignMeasures(T, R) {
   const tv = T.measures.map(pcVec), rv = R.measures.map(pcVec);
   const tl = T.measures.map((m) => m.quarters || 0), rl = R.measures.map((m) => m.quarters || 0);
   const n = tv.length, m = rv.length;
-  const tm = T.measures.map((m) => midis([m])), rm = R.measures.map((m) => midis([m])), LEN = 0.1;
+  const tm = T.measures.map((m) => midis([m])), rm = R.measures.map((m) => midis([m])), LEN = 0.1, MERGE = 0.75; // (ab/pairtest.mjs: at 0.15 a merge beside a split was cheaper than the truth, 67 times in three sets; at 0.75 once, and no bar on a wrong page)
   const cost = (i, j) => 1 - (cos(tv[i], rv[j]) + same(tm[i], rm[j])) / 2 + LEN * Math.min(1, Math.abs(tl[i] - rl[j]) / Math.max(1, tl[i]));
   const merge = (a, b) => a.map((x, k) => x + b[k]);
   const SKIP = 0.9;
@@ -58,11 +58,11 @@ export function alignMeasures(T, R) {
     if (i > 0 && D[i - 1][j] + SKIP < best) { best = D[i - 1][j] + SKIP; bk = 2; }
     if (j > 0 && D[i][j - 1] + SKIP < best) { best = D[i][j - 1] + SKIP; bk = 3; }
     if (i > 0 && j > 1) { // truth i-1 read as two measures
-      const c = 1 - (cos(tv[i - 1], merge(rv[j - 2], rv[j - 1])) + same(tm[i - 1], midis([R.measures[j - 2], R.measures[j - 1]]))) / 2 + LEN * Math.min(1, Math.abs(tl[i - 1] - rl[j - 2] - rl[j - 1]) / Math.max(1, tl[i - 1])) + 0.15;
+      const c = 1 - (cos(tv[i - 1], merge(rv[j - 2], rv[j - 1])) + same(tm[i - 1], midis([R.measures[j - 2], R.measures[j - 1]]))) / 2 + LEN * Math.min(1, Math.abs(tl[i - 1] - rl[j - 2] - rl[j - 1]) / Math.max(1, tl[i - 1])) + MERGE;
       if (D[i - 1][j - 2] + c < best) { best = D[i - 1][j - 2] + c; bk = 4; }
     }
     if (i > 1 && j > 0) { // two truth measures read as one
-      const c = 1 - (cos(merge(tv[i - 2], tv[i - 1]), rv[j - 1]) + same(midis([T.measures[i - 2], T.measures[i - 1]]), rm[j - 1])) / 2 + LEN * Math.min(1, Math.abs(tl[i - 2] + tl[i - 1] - rl[j - 1]) / Math.max(1, tl[i - 1] + tl[i - 2])) + 0.15;
+      const c = 1 - (cos(merge(tv[i - 2], tv[i - 1]), rv[j - 1]) + same(midis([T.measures[i - 2], T.measures[i - 1]]), rm[j - 1])) / 2 + LEN * Math.min(1, Math.abs(tl[i - 2] + tl[i - 1] - rl[j - 1]) / Math.max(1, tl[i - 1] + tl[i - 2])) + MERGE;
       if (D[i - 2][j - 1] + c < best) { best = D[i - 2][j - 1] + c; bk = 5; }
     }
     D[i][j] = best; B[i][j] = bk;
