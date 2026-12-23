@@ -1548,6 +1548,7 @@ export class Follower {
   // (a pause, a jump, a page flip) and while searching or unsure, "normal" while following steadily
   needsNotes() {
     const now = this.clock || 0, burst = Math.round((this.cfg.notes?.burstFor ?? 4) * FRAME_RATE);
+    if (this.silentRun > 10 * FRAME_RATE) return "normal"; // (nobody is playing: Follow was left on)
     if (this.status !== "following" || this.unsure || !this.trackingWell()) return "burst";
     if (this.lastRestart !== undefined && now - this.lastRestart < burst) return "burst";
     if (this.noteFlip !== undefined && now - this.noteFlip < burst) return "burst";
