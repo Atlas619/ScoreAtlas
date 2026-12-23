@@ -1,172 +1,94 @@
 {
  "jobs": [
   {
-   "name": "h35_Balakirev_Islamey",
-   "tag": "Balakirev_Islamey",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "units",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh --units"
   },
   {
-   "name": "h53_Balakirev_Islamey",
-   "tag": "Balakirev_Islamey",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "tester",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh tester.cjs"
   },
   {
-   "name": "h35_Beethoven_Piano_Sonatas_22-1",
-   "tag": "Beethoven_Piano_Sonatas_22-1",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "notes-follow",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh notes-follow.cjs"
   },
   {
-   "name": "h53_Beethoven_Piano_Sonatas_22-1",
-   "tag": "Beethoven_Piano_Sonatas_22-1",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "learn-takes",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh learn-takes.cjs"
   },
   {
-   "name": "h35_Beethoven_Piano_Sonatas_4-1",
-   "tag": "Beethoven_Piano_Sonatas_4-1",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "tempo-learn",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh tempo-learn.cjs"
   },
   {
-   "name": "h53_Beethoven_Piano_Sonatas_4-1",
-   "tag": "Beethoven_Piano_Sonatas_4-1",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "score-follow",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh score-follow.cjs"
   },
   {
-   "name": "h35_Beethoven_Piano_Sonatas_8-3",
-   "tag": "Beethoven_Piano_Sonatas_8-3",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "tempo-tries",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh tempo-tries.cjs"
   },
   {
-   "name": "h53_Beethoven_Piano_Sonatas_8-3",
-   "tag": "Beethoven_Piano_Sonatas_8-3",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "partner-auto",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh partner-auto.cjs"
   },
   {
-   "name": "h35_Chopin_Etudes_op_10_2",
-   "tag": "Chopin_Etudes_op_10_2",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "teach-follow",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh teach-follow.cjs endings.cjs meters.cjs"
   },
   {
-   "name": "h53_Chopin_Etudes_op_10_2",
-   "tag": "Chopin_Etudes_op_10_2",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "im-here",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh im-here.cjs partner.cjs open-race.cjs"
   },
   {
-   "name": "h35_Chopin_Polonaises_53",
-   "tag": "Chopin_Polonaises_53",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "loop-turn",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh loop-turn.cjs mic-stall.cjs test16.cjs barnumbers-app.cjs"
   },
   {
-   "name": "h53_Chopin_Polonaises_53",
-   "tag": "Chopin_Polonaises_53",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "long-text",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh long-text.cjs pager.cjs phasec.cjs mark-dock.cjs"
   },
   {
-   "name": "h35_Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "tag": "Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "mark-hold",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh mark-hold.cjs test17.cjs run-tests.cjs pages-locked.cjs mark-edit.cjs"
   },
   {
-   "name": "h53_Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "tag": "Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "clefs",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh clefs.cjs reader-app.cjs extras.cjs mark-transform.cjs"
   },
   {
-   "name": "h35_Glinka_The_Lark",
-   "tag": "Glinka_The_Lark",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h53_Glinka_The_Lark",
-   "tag": "Glinka_The_Lark",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h35_Haydn_Keyboard_Sonatas_39-1",
-   "tag": "Haydn_Keyboard_Sonatas_39-1",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h53_Haydn_Keyboard_Sonatas_39-1",
-   "tag": "Haydn_Keyboard_Sonatas_39-1",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h35_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "tag": "Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h53_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "tag": "Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h35_Liszt_Mephisto_Waltz",
-   "tag": "Liszt_Mephisto_Waltz",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h53_Liszt_Mephisto_Waltz",
-   "tag": "Liszt_Mephisto_Waltz",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h35_Liszt_Transcendental_Etudes_11",
-   "tag": "Liszt_Transcendental_Etudes_11",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h53_Liszt_Transcendental_Etudes_11",
-   "tag": "Liszt_Transcendental_Etudes_11",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h35_Rachmaninoff_Preludes_op_32_5",
-   "tag": "Rachmaninoff_Preludes_op_32_5",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h53_Rachmaninoff_Preludes_op_32_5",
-   "tag": "Rachmaninoff_Preludes_op_32_5",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h35_Schubert_Impromptu_op.90_D.899_2",
-   "tag": "Schubert_Impromptu_op.90_D.899_2",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p35 $PWD/lab/clean4 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
-  },
-  {
-   "name": "h53_Schubert_Impromptu_op.90_D.899_2",
-   "tag": "Schubert_Impromptu_op.90_D.899_2",
-   "need": "read",
-   "cmd": "bash jobs/read.sh inst-p53 $PWD/lab/clean7 -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false"
+   "name": "learnbars",
+   "tag": "app",
+   "need": "app claude/vote cc83bdc97d70b0c33c1c2d71c6364d12774ba58e",
+   "cmd": "bash jobs/app.sh learnbars.cjs update-reread.cjs a11y.cjs native-sim.cjs"
   }
  ]
 }
