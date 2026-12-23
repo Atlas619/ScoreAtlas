@@ -1213,6 +1213,9 @@ function updateLessonInfo() {
   chip.hidden = !state.pdf;
   chip.classList.toggle("ready", ready);
   chip.textContent = ready ? "Ready to follow" : "Not ready yet";
+  // ways to get sheet music: in plain sight until the piece has some, folded away after
+  const more = $("musicMore");
+  if (more.classList.contains("bare") !== !ready) { more.classList.toggle("bare", !ready); more.open = !ready; }
   // the note under the buttons: how to get going, or (once ready) what to do now
   $("turnNote").textContent = ready
     ? "Tap Follow and play, from wherever you like."
@@ -2824,22 +2827,22 @@ scoreInput.addEventListener("change", () => {
 let forgetTimer = 0;
 function resetForget() {
   clearTimeout(forgetTimer);
-  forgetBtn.textContent = "Forget";
+  forgetBtn.textContent = scoreSectionOf() ? "Remove the sheet music" : "Forget what I taught";
   forgetBtn.dataset.armed = "";
 }
 forgetBtn.addEventListener("click", () => {
   if (!forgetBtn.dataset.armed) {
-    forgetBtn.textContent = "Tap again to forget";
+    forgetBtn.textContent = scoreSectionOf() ? "Tap again to remove" : "Tap again to forget";
     forgetBtn.dataset.armed = "1";
     forgetTimer = setTimeout(resetForget, 4000);
     return;
   }
-  const key = state.key;
+  const key = state.key, music = scoreSectionOf();
   state.lesson = null;
   forgetLesson(key).catch(() => {});
   updateLessonInfo();
   updateButtons();
-  toast("Forgot everything this piece learned. Tap Teach to start again.", 3000);
+  toast(music ? "The sheet music is removed. Your PDF stays; tap Read the music for me to read it again." : "Forgot what you taught. Tap Teach to start again.", 3500);
 });
 
 // How fast this device's note recognizer runs (Help, under the microphone check): following by the notes heard would
@@ -3428,7 +3431,7 @@ $("openHelp").addEventListener("click", () => openPanel("helpPanel"));
 makeMovable($("settingsPanel"), $("settingsPanel").querySelector(".panel-head"), "pt-settings-place");
 makeMovable($("helpPanel"), $("helpPanel").querySelector(".panel-head"), "pt-help-place");
 
-const shiftText = (v) => (Math.abs(v) < 0.01 ? "as now" : `${Math.abs(v)} s ${v > 0 ? "earlier" : "later"}`);
+const shiftText = (v) => (Math.abs(v) < 0.01 ? "Standard" : `${Math.abs(v)} s ${v > 0 ? "earlier" : "later"}`);
 function showSettings() {
   $("turnShift").value = String(settings.turnShift);
   $("turnShiftText").textContent = shiftText(settings.turnShift);

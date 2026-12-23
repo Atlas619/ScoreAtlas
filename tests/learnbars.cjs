@@ -142,7 +142,8 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
     await a.page.waitForTimeout(700);
   }
   await a.page.waitForFunction(() => document.querySelectorAll('.pe-page img').length === 4, null, { timeout: 15000 }).catch(() => {});
-  await a.page.click('.pe-page:nth-child(4) [aria-label="Move earlier"]');
+  await a.page.click('.pe-page:nth-child(4)');
+  await a.page.click('.pe-tools [aria-label="Move earlier"]');
   await a.page.click('.pe-save');
   const saved = await a.page.waitForFunction(() => /Saved: 4 pages/.test(document.querySelector('#toast').textContent), null, { timeout: 60000 }).then(() => true, () => false);
   const moved = await a.page.evaluate(async () => { const s = await import('./store.js'), c = window.pageTurner.clefs, x = await s.loadLesson(`${c.key}|clefs`); return { key: c.key, bars: c.bars.length, kept: x && x.bars ? Object.keys(x.bars).map((b) => +b + 1) : [] }; });

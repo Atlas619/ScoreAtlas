@@ -301,11 +301,17 @@
       <div class="lib-row">
         <button class="btn small pe-add" type="button"><svg class="i"><use href="#i-plus"/></svg><span>Add pages from a PDF</span></button>
         <button class="btn small pe-blank" type="button">Take out blank pages</button>
-        <span class="note pe-info"></span>
+        <span class="note pe-info" role="status"></span>
         <input class="pe-file" type="file" accept="application/pdf,.pdf" multiple hidden>
       </div>
       <div class="caveat pe-locked" hidden><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div><p><b>This PDF is locked against changes</b> by whoever made it, so its pages can't be saved as they are. ScoreAtlas can make an editable copy: each page becomes a picture that looks the same. Your markings, sheet music and practice history stay with the piece.</p><button class="btn small primary pe-unlock" type="button">Make an editable copy</button></div></div>
       <div class="pe-grid"></div>
+      <div class="pe-tools floatbar" role="group" aria-label="The chosen pages" hidden>
+        <button class="btn small icon" type="button" data-do="-1" aria-label="Move earlier"><svg class="i"><use href="#i-left"/></svg></button>
+        <button class="btn small icon" type="button" data-do="1" aria-label="Move later"><svg class="i"><use href="#i-right"/></svg></button>
+        <button class="btn small" type="button" data-do="turn"><svg class="i"><use href="#i-turnr"/></svg><span>Turn</span></button>
+        <button class="btn small" type="button" data-do="out"><svg class="i"><use href="#i-trash"/></svg><span>Take out</span></button>
+      </div>
       <p class="note">Markings move with their pages, and sheet music is matched again. A taught playthrough needs teaching again.</p>
       <div class="actions pe-actions">
         <button class="btn pe-cancel" type="button">Cancel</button>
@@ -452,7 +458,7 @@
         <p><b>Still not readable?</b> Add a MusicXML file from elsewhere (MuseScore.com, or a notation program), or <b>Teach</b> the piece: play it once while turning the pages yourself.</p>
       </details>
       <details><summary>Teaching a piece</summary>
-        <p>Tap the piece's name, then <b>Teach</b>. Play the piece (or any section) while turning pages yourself with the pedal or a tap. Tap <b>Done</b> at the bottom when finished. Teach more sections any time; they add up. <b>Forget</b> clears what a piece learned.</p>
+        <p>Tap the piece's name, then <b>Teach</b>. Play the piece (or any section) while turning pages yourself with the pedal or a tap. Tap <b>Done</b> at the bottom when finished. Teach more sections any time; they add up. <b>Forget what I taught</b> starts over.</p>
       </details>
       <details><summary>Following and practicing</summary>
         <ul>
@@ -480,7 +486,7 @@
       </details>
       <details><summary>Library and setlists</summary>
         <p>Every PDF you open is kept in the Library. In <b>Setlists</b>, make a list, add pieces in order and tap <b>Play</b>: at the end of a piece, the forward pedal opens the next one, and Follow carries on. <b>Share</b> sends a setlist with its music as one file; on the other iPad, <b>Library → Add music</b> opens it.</p>
-        <p><b>Edit pages</b> (under the piece's name): take out blank pages, change the order, turn sideways scans, or add pages from another PDF. Markings move with their pages.</p>
+        <p><b>Edit pages</b> (under the piece's name): take out blank pages, change the order, turn sideways scans, or add pages from another PDF. Tap pages to choose them; to move one, hold it and drag. Markings move with their pages.</p>
       </details>
       <details><summary>Apple Pencil</summary>
         <p>Tap <b>Mark</b> first (so nothing is marked by accident), then write with the Pencil or a finger. Tools: <b>Pen</b> (black, red, blue, or any color from the wheel), <b>Highlight</b>, <b>Text</b> (tap where the note goes, then type), <b>Stamps</b> (dynamics, hairpins, accents, fermata, breath and pedal marks; slide the row for more), fingering <b>1–5</b> and the <b>Eraser</b>. The slider sets the size. With <b>Select</b>, touch any marking (pen lines and highlights too) to pick it: drag it to a new place (it lines up with another marking's middle when it comes close, with a blue line to show it), turn it by its round knob (it lands on 0°, 90°, 180° or 270° when it comes near one), or resize it by its square corner. The panel beside it changes its color and size, turns it a quarter turn either way, <b>Straighten</b>s it onto the nearest right angle, changes a text note's words, or deletes it; Undo takes back each change. Two fingers on a picked marking (or on any text note, stamp or finger number) pinch it bigger or smaller and turn it as they twist. Tap a text note with <b>Text</b> to change its words. Pinch elsewhere to zoom in for small notes; with Select, one finger moves around the zoomed page. If the toolbar is in the way, drag its handle (the short bar at its start) to the top, bottom, left or right of the music, or tap the handle to move it to the next side; it stays there next time, and it slides aside by itself while you write near it. Tap <b>Done</b> when finished. Markings stay with the piece. While following, the page stays put as you mark (your pedal still turns it); after Done, following goes on from the page showing.</p>
@@ -612,16 +618,7 @@
 
       <section class="group">
         <h3>Sheet music</h3>
-        <div class="cells rows">
-          <button id="cleanBtn" class="row-btn" type="button">Read a cleaner copy of this piece</button>
-          <button id="scoreBtn" class="row-btn" type="button">Add a sheet music file</button>
-          <button id="teachBtn" class="row-btn" type="button" aria-pressed="false">Teach</button>
-          <button id="forgetLearnedBtn" class="row-btn" type="button" hidden>Forget what it learned</button>
-          <button id="forgetBtn" class="row-btn danger" type="button" hidden>Forget</button>
-          <input id="scoreInput" type="file" accept=".mxl,.musicxml,.xml,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden>
-          <input id="cleanInput" type="file" accept="application/pdf,.pdf" hidden>
-        </div>
-        <p class="note">Teach: play the piece once and turn the pages yourself.</p>
+        <div class="cells">
         <details class="score-opts cells pad" id="scoreOpts" hidden>
           <summary>Sheet music options</summary>
           <fieldset id="partsBox" hidden>
@@ -636,6 +633,18 @@
           <div class="actions"><button id="applyBtn" class="btn small primary" type="button">Apply</button></div>
           <p class="note">Not read well? <button id="readAgain" class="link-btn inline" type="button">Read this PDF again</button> or <button id="cleanAgain" class="link-btn inline" type="button">read the notes from a cleaner copy</button>.</p>
         </details>
+        <details class="cells rows" id="musicMore" open>
+          <summary class="row-btn">Change the sheet music</summary>
+          <button id="cleanBtn" class="row-btn" type="button">Read a cleaner copy of this piece</button>
+          <button id="scoreBtn" class="row-btn" type="button">Add a sheet music file</button>
+          <button id="teachBtn" class="row-btn" type="button" aria-pressed="false">Teach</button>
+          <button id="forgetLearnedBtn" class="row-btn" type="button" hidden>Forget what it learned</button>
+          <button id="forgetBtn" class="row-btn danger" type="button" hidden>Remove the sheet music</button>
+          <input id="scoreInput" type="file" accept=".mxl,.musicxml,.xml,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden>
+          <input id="cleanInput" type="file" accept="application/pdf,.pdf" hidden>
+        </details>
+        </div>
+        <p class="note">Teach: play the piece once and turn the pages yourself.</p>
       </section>
 
       <section class="group">

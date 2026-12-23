@@ -145,6 +145,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   if (await page.isHidden('#card')) await page.click('#helpBtn');
   check('teaching a section is stored', /Taught: 1 section/.test(await page.textContent('#lessonInfo')), await page.textContent('#lessonInfo'));
   check('Follow is ready after teaching a section', (await page.getAttribute('#followBtn', 'data-ready')) === 'true');
+  await page.click('#musicMore > summary');
   await page.click('#forgetBtn');
   check('Forget asks for a second tap', (await page.textContent('#forgetBtn')) === 'Tap again to forget');
   await page.click('#forgetBtn');

@@ -62,19 +62,26 @@ export function renderJournal(el, sessions, barName) {
     return;
   }
   const j = journal(sessions);
-  el.append(make("p", "report-sum", `This week: ${j.weekSeconds ? minutes(j.weekSeconds) : "no practice yet"}${j.weekDays ? ` on ${j.weekDays} day${j.weekDays === 1 ? "" : "s"}` : ""} · ${j.total} session${j.total === 1 ? "" : "s"} in all`));
+  const stats = make("div", "stats");
+  for (const [value, what] of [[j.weekSeconds ? minutes(j.weekSeconds) : "0 min", "this week"], [j.weekDays, j.weekDays === 1 ? "day this week" : "days this week"], [j.total, j.total === 1 ? "session in all" : "sessions in all"]]) {
+    const s = make("p");
+    s.append(make("b", null, String(value)), make("span", null, what));
+    stats.append(s);
+  }
+  el.append(stats);
+  const row = (what, value) => { const li = make("li"); li.append(make("b", null, what), make("span", null, value)); return li; };
   el.append(make("h3", null, "Minutes a day, last two weeks"));
   el.append(dayChart(j.days, make));
   if (j.better.length) {
     el.append(make("h3", null, "Getting faster"));
     const ul = make("ul", "report-list");
-    for (const b of j.better) ul.append(make("li", null, `Bar ${barName(b.measure)}: ♩ ${Math.round(b.from)} → ♩ ${Math.round(b.to)}`));
+    for (const b of j.better) ul.append(row(`Bar ${barName(b.measure)}`, `♩ ${Math.round(b.from)} → ♩ ${Math.round(b.to)}`));
     el.append(ul);
   }
   if (j.tricky.length) {
     el.append(make("h3", null, "Still tricky (last five sessions)"));
     const ul = make("ul", "report-list");
-    for (const t of j.tricky) ul.append(make("li", null, `Bar ${barName(t.measure)}: ${t.count} hesitation${t.count === 1 ? "" : "s"}`));
+    for (const t of j.tricky) ul.append(row(`Bar ${barName(t.measure)}`, `${t.count} hesitation${t.count === 1 ? "" : "s"}`));
     el.append(ul);
   }
   const n = j.notes;
@@ -87,19 +94,19 @@ export function renderJournal(el, sessions, barName) {
     if (n.points.length > 1) el.append(rateChart(n.points, make));
     if (n.stuck.length) {
       const ul = make("ul", "report-list");
-      for (const x of n.stuck) ul.append(make("li", null, `Bar ${barName(x.measure)}: wrong notes in ${x.times} of ${x.of} checks`));
+      for (const x of n.stuck) ul.append(row(`Bar ${barName(x.measure)}`, `wrong notes in ${x.times} of ${x.of} checks`));
       el.append(make("p", "note", "Still tripping you up:"), ul);
     }
     if (n.fixed.length) el.append(make("p", "note", `Fixed: bar${n.fixed.length === 1 ? "" : "s"} ${n.fixed.map((x) => barName(x.measure)).join(", ")} had wrong notes before and were clean in your latest check.`));
   }
   el.append(make("h3", null, "Recent sessions"));
-  const ul = make("ul", "report-list journal-sessions");
+  const ul = make("ul", "report-list");
   for (const s of j.recent) {
     const bars = (s.plays || []).length, h = (s.hesitations || []).reduce((n, [, c]) => n + c, 0);
     const when = new Date(s.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
     const wrong = s.notes ? ` · ${s.notes.missed + s.notes.wrong} of ${s.notes.checked} notes off` : "";
     const hand = s.hand && s.hand !== "both" ? ` · ${s.hand} hand` : "";
-    ul.append(make("li", null, `${when} · ${minutes(s.seconds)} · ${bars} bars${hand}${h ? ` · ${h} hesitation${h === 1 ? "" : "s"}` : ""}${s.loopReps && s.loopReps.length ? ` · loop ×${s.loopReps.length}` : ""}${wrong}`));
+    ul.append(row(when, `${minutes(s.seconds)} · ${bars} bars${hand}${h ? ` · ${h} hesitation${h === 1 ? "" : "s"}` : ""}${s.loopReps && s.loopReps.length ? ` · loop ×${s.loopReps.length}` : ""}${wrong}`));
   }
   el.append(ul);
 }
