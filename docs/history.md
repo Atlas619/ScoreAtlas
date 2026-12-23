@@ -15,7 +15,7 @@ see the correction under the following roadmap.
   *Real scans* (lab: `ab/scans.json`): 26 of the public pieces in editions printed before 1929 (Internet Archive), and 48 chunks of 12 pages of the same books read only to find lost pages.
   *Repaired:* 22 and 25: lost pages (the dark frame, a long false stem through 50 to 90 heads whose combinations were all listed, a clef box without room, a metronome mark without a note, a line where one part has no bar); 23: beams
   0.6 to 0.85 of a staff space thick, as heavy old prints have them; 24: the paper's edge taken for the bar line that joins two lines of music, which were then played at the same time.
-  *Pages lost:* 7 of 182 -> 0 of the 468 pages checked on GitHub. *Lines glued together:* 7 -> 1 of 174.
+  *Pages lost:* on the 175 pages of the 26 scans 6 -> 0; also none on 468 more pages of the same books and none on the 267 lab pages. *Lines glued together:* 7 -> 1 of 174.
   *Readings,* reader 13 -> 14 -> 15, 26 real scans: notes right 78.4 -> 80.2 -> 87.0%, right and at their time 51.6 -> 56.5 -> 64.6%, bars too long 33.3 -> 32.1 -> 28.7%, bars missing 389 -> 418 -> 158, bars at least 90% right 48.9 -> 52.5 -> 64.9%
   (worked out a second way, 14 -> 15: 75.4 -> 83.4). The 36 lab pages: unchanged (94.7/80.4). The owner's Schumann: 530 of 546 bars the same, the six sessions level (84.70/6.93/92.08 -> 85.01/6.89/91.96).
   *A mistake of mine on the way:* the first rule for the paper's edge cut lines of the owner's Schumann in two; it now asks for blank paper between the edge and a staff. Two code reviews: three findings fixed; the second found nothing.
