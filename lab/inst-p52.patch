@@ -1,0 +1,2127 @@
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+index b0493c232..ce68353b5 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+@@ -253,9 +253,21 @@ public class ScaleBuilder
+         // Setting quorum for blackFinder here is just for the potential plot
+         histoKeeper.blackFinder.setQuorum(new Quorum(quorum, minHeight, maxHeight));
+ 
+-        final List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
++        // Heavy ink (old editions) makes beams nearly as thick as the space they are printed in, past maxHeight:
++        // the strongest peak counts, wherever it is (a small one below it is often noise)
++        List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(
++                minHeight,
++                1 + (int) Math.rint(constants.beamSearchFraction.getValue() * largerInterline)); // + 1: to see the fall
+ 
+         if (!peaks.isEmpty()) {
++            // ... unless one up to maxHeight is at least half as strong (heads are thicker than that, too)
++            final double half = histoKeeper.blackFunction.getValue(peaks.get(0)) / 2.0;
++            final List<Integer> usual = peaks.stream().filter(p -> p <= maxHeight).toList();
++
++            if (!usual.isEmpty() && histoKeeper.blackFunction.getValue(usual.get(0)) >= half) {
++                peaks = usual;
++            }
++
+             int peak = peaks.get(0);
+ 
+             // Beams are about half an interline thick. A thinner peak is often something else (beams of
+@@ -292,14 +304,7 @@ public class ScaleBuilder
+                                 (int) Math.rint(quorumRatio * 100)));
+             }
+ 
+-            // Quorum reached or measured value close to guess?
+-            final int diff = Math.abs(peak - beamGuess);
+-
+-            // A clear local maximum at half the quorum is real beams, not noise:
+-            // falling back to the guess there made thick scanned beams look too thick
+-            // to be beams, and their notes were read without beams.
+-            if ((quorumRatio >= constants.beamMinQuorumRatio.getValue())
+-                    || (diff <= constants.beamMaxDiff.getValue())) {
++            if (isReliable(peak, quorum)) {
+                 beamKey = peak;
+             }
+ 
+@@ -318,6 +323,28 @@ public class ScaleBuilder
+         }
+     }
+ 
++    //------------//
++    // isReliable //
++    //------------//
++    /**
++     * Check whether the provided height is really the one of beams.
++     *
++     * @param peak   a peak in the histogram of black runs
++     * @param quorum the needed quorum
++     * @return true if (half the) quorum is reached or the value is close to the guess
++     */
++    private boolean isReliable (int peak,
++                                int quorum)
++    {
++        // A clear local maximum at half the quorum is real beams, not noise:
++        // falling back to the guess there made thick scanned beams look too thick
++        // to be beams, and their notes were read without beams.
++        final double quorumRatio = (double) histoKeeper.blackFunction.getValue(peak) / quorum;
++
++        return (quorumRatio >= constants.beamMinQuorumRatio.getValue())
++                || (Math.abs(peak - beamGuess) <= constants.beamMaxDiff.getValue());
++    }
++
+     //--------------//
+     // displayChart //
+     //--------------//
+@@ -521,6 +548,10 @@ public class ScaleBuilder
+                 0.85,
+                 "Maximum ratio between beam height and interline");
+ 
++        private final Constant.Ratio beamSearchFraction = new Constant.Ratio(
++                0.92,
++                "End of the second search for a beam height, as ratio of interline (black heads begin at 1)");
++
+         private final Constant.Ratio beamMinCountRatio = new Constant.Ratio(
+                 0.01,
+                 "Minimum ratio of runs for beam height measurement (quorum)");
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
+index 22200492b..380ed6ef8 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamStructure.java
+@@ -810,59 +810,42 @@ public class BeamStructure
+     /**
+      * Look for several beams stuck in a single line and split them if necessary.
+      */
+-    public void splitLines ()
++    public void splitLines (double minHeight)
+     {
+-        final double meanHeight = glyph.getMeanThickness(Orientation.HORIZONTAL);
+-        final double ratio = meanHeight / params.typicalHeight;
+-        final int targetCount = (int) Math.rint(ratio);
+-
+-        // Typical case: 2 beams are stuck (beamCount = 1, targetCount = 2)
+-        // TODO: what if beamCount = 1 and targetCount = 3 or more?
+-        // TODO: what if beamCount = 2 and targetCount = 3 or more?
+-        if ((lines.size() > 1) || (targetCount <= lines.size())) {
+-            return;
+-        }
++        final double typical = params.typicalHeight;
++        final double gap = constants.stuckGapRatio.getValue(); // White or ink between two beams
+ 
+-        // Create the middle lines with proper vertical gap
+-        BeamLine line = lines.get(0);
+-        double gutter = line.height - (2 * params.typicalHeight);
++        for (BeamLine line : new ArrayList<>(lines)) {
++            final int count = (int) Math.rint(((line.height / typical) + gap) / (1 + gap));
++            final Line2D median = line.median;
++            final double width = (median.getX2() - median.getX1()) + 1;
+ 
+-        if (gutter < 0) {
+-            if (glyph.isVip()) {
+-                logger.info("VIP glyph#{} not enough room for 2 beams", glyph.getId());
++            // Not black heads, alone or side by side
++            if ((count < 2) || (line.height < minHeight) || (width < params.minStuckWidthLow)
++                    || ((width < params.minStuckWidthHigh) && (line.height < params.minStuckHeight))) {
++                continue;
+             }
+ 
+-            return;
++            // Beams with no white at all between them may be a bit thinner than usual
++            final double newHeight = Math.min(typical, line.height / count);
++            final double step = (line.height - newHeight) / (count - 1);
++            final int index = lines.indexOf(line);
++            lines.remove(index);
++
++            for (int i = 0; i < count; i++) {
++                final double dy = (i * step) - ((line.height - newHeight) / 2);
++                final BeamLine newLine = new BeamLine(
++                        new Line2D.Double(
++                                median.getX1(),
++                                median.getY1() + dy,
++                                median.getX2(),
++                                median.getY2() + dy),
++                        newHeight);
++                retrieveItems(newLine); // A line without items gives no beam
++                lines.add(index + i, newLine);
++            }
+         }
+ 
+-        double newHeight = (line.height - gutter) / 2;
+-        final Line2D median = line.median;
+-
+-        if (logger.isDebugEnabled()) {
+-            logger.debug(
+-                    String.format(
+-                            "Stuck beams #%d %d vs %.2f, gutter:%.1f",
+-                            glyph.getId(),
+-                            lines.size(),
+-                            ratio,
+-                            gutter));
+-        }
+-
+-        // Insert new lines
+-        double dy = (newHeight + gutter) / 2;
+-        Line2D topMedian = new Line2D.Double(
+-                median.getX1(),
+-                median.getY1() - dy,
+-                median.getX2(),
+-                median.getY2() - dy);
+-        Line2D botMedian = new Line2D.Double(
+-                median.getX1(),
+-                median.getY1() + dy,
+-                median.getX2(),
+-                median.getY2() + dy);
+-        lines.clear();
+-        lines.add(new BeamLine(topMedian, newHeight));
+-        lines.add(new BeamLine(botMedian, newHeight));
+         logger.debug("Adjusted {}", this);
+     }
+ 
+@@ -902,6 +885,10 @@ public class BeamStructure
+         private final Constant.Boolean allowBorderCreation = new Constant.Boolean(
+                 false,
+                 "Allow the creation of non-found border");
++
++        private final Constant.Ratio stuckGapRatio = new Constant.Ratio(
++                0.5,
++                "Gap between two stuck beams, specified as ratio of typical beam height");
+     }
+ 
+     //---------------//
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+index c3eea433f..35247687f 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+@@ -308,7 +308,9 @@ public class BeamsBuilder
+     {
+         final int minWidth = sheet.getScale().toPixels(constants.minFittedWidth);
+ 
+-        if (glyph.getWidth() < minWidth) {
++        // Taller than a system: a frame around the page, not beams (trying every line in it took minutes, and the page was lost)
++        if ((glyph.getWidth() < minWidth)
++                || (glyph.getHeight() > sheet.getScale().toPixels(constants.maxFittedHeight))) {
+             return false;
+         }
+ 
+@@ -453,7 +455,10 @@ public class BeamsBuilder
+         structure.extendMiddleLines();
+ 
+         // Check stuck beams and split them if necessary
+-        structure.splitLines();
++        // (not one usual beam taken for two small ones, nor one beam for two of a thickness that is only a guess)
++        structure.splitLines(
++                itemParams == smallParams ? 1.25 * stdParams.typicalHeight
++                        : system.getSheet().getScale().isBeamExtrapolated() ? 2 * stdParams.typicalHeight : 0);
+ 
+         // Compute items grade and create Inter instances when acceptable
+         if (isCue) {
+@@ -1806,6 +1811,18 @@ public class BeamsBuilder
+                 1.6,
+                 "Minimum width for a beam fitted in a refused spot (a black head is 1.4)");
+ 
++        private final Scale.Fraction minStuckWidth = new Scale.Fraction(
++                3.0,
++                "Minimum width for beams stuck together, whatever their height (two heads side by side are 2.8)");
++
++        private final Scale.Fraction minStuckHeight = new Scale.Fraction(
++                1.25,
++                "Minimum height for narrower beams stuck together (two heads side by side are 1.2)");
++
++        private final Scale.Fraction maxFittedHeight = new Scale.Fraction(
++                30.0,
++                "Maximum height for a refused spot to look for beams in (the tallest with beams were 20)");
++
+         private final Constant.Double maxBeamSlope = new Constant.Double(
+                 "tangent",
+                 1.0,
+@@ -2222,6 +2239,12 @@ public class BeamsBuilder
+ 
+         final int coreSectionWidth;
+ 
++        final double minStuckWidthLow;
++
++        final double minStuckWidthHigh;
++
++        final double minStuckHeight;
++
+         /**
+          * Create an ItemParameters object
+          *
+@@ -2250,6 +2273,10 @@ public class BeamsBuilder
+ 
+             // We need at least 2 points to be able to compute the line slope
+             coreSectionWidth = Math.max(2, scale.toPixels(constants.coreSectionWidth));
++
++            minStuckWidthLow = scale.toPixelsDouble(constants.minFittedWidth);
++            minStuckWidthHigh = scale.toPixelsDouble(constants.minStuckWidth);
++            minStuckHeight = scale.toPixelsDouble(constants.minStuckHeight);
+         }
+     }
+ 
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
+index 1829d0823..e2f8b0bcc 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/clef/ClefBuilder.java
+@@ -356,6 +356,10 @@ public class ClefBuilder
+     {
+         final Rectangle rect = isFirstPass ? outerRect : innerRect;
+ 
++        if (rect.isEmpty()) {
++            return new ArrayList<>(); // Staff too short, or too close to its neighbors
++        }
++
+         // Grab pixels out of staff-free source
+         ByteProcessor source = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
+         ByteProcessor buf = new ByteProcessor(rect.width, rect.height);
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/grid/BarsRetriever.java b/app/src/main/java/org/audiveris/omr/sheet/grid/BarsRetriever.java
+index c3e5365fb..51782eac3 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/grid/BarsRetriever.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/grid/BarsRetriever.java
+@@ -1758,7 +1758,7 @@ public class BarsRetriever
+      * Check whether the provided group corresponds to a 1-instrument part
+      * (such as a piano part).
+      * Braced staves represent a single part when the count of braced staves is 2 (to be improved?)
+-     * and they are internally connected but not connected to external staves.
++     * and they are internally connected but not (or hardly) connected to external staves.
+      *
+      * @param pg the brace PartGroup to check
+      * @return true if check is positive
+@@ -1780,9 +1780,16 @@ public class BarsRetriever
+         final Staff firstStaff = staffManager.getStaff(firstId - 1);
+         final Staff lastStaff = staffManager.getStaff(lastId - 1);
+ 
+-        return !isPartConnected(firstStaff, TOP) // Not connected above
+-                && isPartConnected(firstStaff, BOTTOM) // Internally connected
+-                && !isPartConnected(lastStaff, BOTTOM); // Not connected below
++        // A brace around all the staves of a system: one instrument, even if its bar lines were missed
++        if (firstStaff.getSystem().getStaves().size() == 2) {
++            return true;
++        }
++
++        // A stem or a mark between two parts may look like one bar line through both: real ones show at most bars
++        final int inside = getConnections(firstStaff, BOTTOM).size();
++
++        return ((2 * getConnections(firstStaff, TOP).size()) < inside)
++                && ((2 * getConnections(lastStaff, BOTTOM).size()) < inside);
+     }
+ 
+     //------------------//
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java b/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
+index c868c0508..86482601b 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
+@@ -292,6 +292,9 @@ public class PeakGraph
+         watch.start("splitMergedGroups");
+         splitMergedGroups(); // Split thick peaks that result from merged peaks
+ 
++        watch.start("purgePageEdge");
++        purgePageEdge(); // Purge the edge of the paper, seen as a line that connects staves
++
+         watch.start("purgeAlignments");
+         purgeAlignments(); // Purge conflicting connections & alignments
+ 
+@@ -351,7 +354,11 @@ public class PeakGraph
+         double diffRight = Math.abs(rSlope - sheetVertSlope);
+         double minSlope = Math.min(diffLeft, diffRight);
+ 
+-        if (checkSlope && (minSlope > params.maxAlignmentSlope)) {
++        // Near the binding the page curves, and the line at the left of a system slants more than the rest
++        final double maxSlope = (isLeftEnd(topPeak) && isLeftEnd(botPeak)) ? params.maxLeftSlope
++                : params.maxAlignmentSlope;
++
++        if (checkSlope && (minSlope > maxSlope)) {
+             if (topPeak.isVip() && botPeak.isVip()) {
+                 logger.info("VIP large slope {} between {} & {}", minSlope, topPeak, botPeak);
+             }
+@@ -366,7 +373,7 @@ public class PeakGraph
+             return null;
+         }
+ 
+-        final double alignImpact = 1 - (Math.abs(minSlope) / params.maxAlignmentSlope);
++        final double alignImpact = 1 - (Math.abs(minSlope) / maxSlope);
+         final double widthImpact = 1 - (Math.abs(dWidth) / params.maxAlignmentDeltaWidth);
+ 
+         return new BarAlignment(
+@@ -1131,6 +1138,20 @@ public class PeakGraph
+         return all.subList(iMin, iMax + 1);
+     }
+ 
++    //-----------//
++    // isLeftEnd //
++    //-----------//
++    /**
++     * Report whether the peak is right where the lines of its staff start.
++     *
++     * @param peak the peak to check
++     * @return true if so
++     */
++    private boolean isLeftEnd (StaffPeak peak)
++    {
++        return Math.abs(peak.getStart() - peak.getStaff().getAbscissa(LEFT)) <= params.maxLeftEndDx;
++    }
++
+     //-------------//
+     // projectorOf //
+     //-------------//
+@@ -1218,6 +1239,55 @@ public class PeakGraph
+         }
+     }
+ 
++    //---------------//
++    // purgePageEdge //
++    //---------------//
++    /**
++     * A scan often shows the edge of the paper: a line on the left of all staves, connecting them, so that
++     * systems were taken together and their music for played at the same time.
++     */
++    private void purgePageEdge ()
++    {
++        final Set<StaffPeak> toRemove = new LinkedHashSet<>();
++
++        for (BarConnection connection : getConnections()) {
++            final StaffPeak p1 = connection.topPeak;
++            final StaffPeak p2 = connection.bottomPeak;
++
++            // Far from both staves: where one of them starts may be wrong. Without blank paper in between,
++            // it's the bar line of staves whose first lines are broken.
++            if (isFarLeft(p1) && isFarLeft(p2) && (isBeforeBlank(p1) || isBeforeBlank(p2))) {
++                toRemove.add(p1);
++                toRemove.add(p2);
++            }
++        }
++
++        for (StaffPeak peak : toRemove) {
++            projectorOf(peak.getStaff()).removePeak(peak);
++        }
++    }
++
++    //-----------//
++    // isFarLeft //
++    //-----------//
++    private boolean isFarLeft (StaffPeak peak)
++    {
++        final Staff staff = peak.getStaff();
++
++        return !staff.isOneLineStaff() //
++                && ((staff.getAbscissa(LEFT) - peak.getStop()) > params.maxFirstConnectionXOffset);
++    }
++
++    //---------------//
++    // isBeforeBlank //
++    //---------------//
++    private boolean isBeforeBlank (StaffPeak peak)
++    {
++        final Staff staff = peak.getStaff();
++
++        return projectorOf(staff).hasStandardBlank(peak.getStop(), staff.getAbscissa(LEFT));
++    }
++
+     //----------------------//
+     // purgeCrossAlignments //
+     //----------------------//
+@@ -1421,6 +1491,14 @@ public class PeakGraph
+                 0.06,
+                 "Max slope for bar alignment");
+ 
++        private final Constant.Ratio maxLeftSlope = new Constant.Ratio(
++                0.12,
++                "Max slope for the line at the left of a system");
++
++        private final Scale.Fraction maxLeftEndDx = new Scale.Fraction(
++                0.5,
++                "Max distance between the start of a staff and the line at the left of its system");
++
+         private final Scale.Fraction maxAlignmentDeltaWidth = new Scale.Fraction(
+                 0.6,
+                 "Max delta width for bar alignment");
+@@ -1473,6 +1551,10 @@ public class PeakGraph
+     {
+         final double maxAlignmentSlope;
+ 
++        final double maxLeftSlope;
++
++        final int maxLeftEndDx;
++
+         final int maxAlignmentDeltaWidth;
+ 
+         final int maxAlignmentBraceDx;
+@@ -1503,6 +1585,8 @@ public class PeakGraph
+         Parameters (Scale scale)
+         {
+             maxAlignmentSlope = constants.maxAlignmentSlope.getValue();
++            maxLeftSlope = constants.maxLeftSlope.getValue();
++            maxLeftEndDx = scale.toPixels(constants.maxLeftEndDx);
+             maxAlignmentDeltaWidth = scale.toPixels(constants.maxAlignmentDeltaWidth);
+             maxAlignmentBraceDx = scale.toPixels(constants.maxAlignmentBraceDx);
+             minBarCurvature = scale.toPixels(constants.minBarCurvature);
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java
+index fd9a0d132..d147d317e 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java
+@@ -150,7 +150,9 @@ public class LedgersFilter
+         final SystemManager systemManager = sheet.getSystemManager();
+ 
+         for (SystemInfo system : systemManager.getSystems()) {
+-            final List<Inter> beams = system.getSig().inters(AbstractBeamInter.class);
++            // Only good beams: a ledger under the black part of a head can look like a poor one
++            final List<Inter> beams = system.getSig().inters(
++                    inter -> (inter instanceof AbstractBeamInter) && inter.isGood());
+             final List<Section> discarded = new ArrayList<>();
+             final List<Section> candidates = sectionMap.get(system);
+ 
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java
+index 2b39065c1..1a5e29b3e 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java
+@@ -145,6 +145,18 @@ public class LedgersPostAnalysis
+                                 middle.getY() - LineUtil.yAtX(
+                                         prevLedger.getMedian(),
+                                         middle.getX()));
++
++                        // The rim of a black head on the previous ledger: too close, and hardly wider than the head
++                        final Line2D prev = prevLedger.getMedian();
++                        final double prevWidth = Math.min(
++                                prev.getX2() - prev.getX1(),
++                                constants.oneHeadWidth.getValue() * il); // (Chords side by side may share it)
++
++                        if (delta < constants.rimDelta.getValue() * il && (median.getX2() - median
++                                .getX1()) < constants.rimWidth.getValue() * prevWidth) {
++                            discard(ledger);
++                            continue;
++                        }
+                     } else {
+                         delta = staff.doubleDistanceTo(middle);
+                     }
+@@ -233,17 +245,19 @@ public class LedgersPostAnalysis
+         Double maxHeightRatio = null;
+ 
+         if (popDeltaAbove.getCardinality() > 0) {
+-            minDeltaAboveRatio = popDeltaAbove.getMeanValue() + constants.minDeltaSigmaCoeff
+-                    .getValue() * popDeltaAbove.getStandardDeviation();
+-            maxDeltaAboveRatio = popDeltaAbove.getMeanValue() + constants.maxDeltaSigmaCoeff
+-                    .getValue() * popDeltaAbove.getStandardDeviation();
++            final double mean = popDeltaAbove.getMeanValue();
++            final double maxOff = constants.maxDeltaOff.getValue() * mean;
++            final double sigma = popDeltaAbove.getStandardDeviation();
++            minDeltaAboveRatio = mean + Math.max(constants.minDeltaSigmaCoeff.getValue() * sigma, -maxOff);
++            maxDeltaAboveRatio = mean + Math.min(constants.maxDeltaSigmaCoeff.getValue() * sigma, maxOff);
+         }
+ 
+         if (popDeltaBelow.getCardinality() > 0) {
+-            minDeltaBelowRatio = popDeltaBelow.getMeanValue() + constants.minDeltaSigmaCoeff
+-                    .getValue() * popDeltaBelow.getStandardDeviation();
+-            maxDeltaBelowRatio = popDeltaBelow.getMeanValue() + constants.maxDeltaSigmaCoeff
+-                    .getValue() * popDeltaBelow.getStandardDeviation();
++            final double mean = popDeltaBelow.getMeanValue();
++            final double maxOff = constants.maxDeltaOff.getValue() * mean;
++            final double sigma = popDeltaBelow.getStandardDeviation();
++            minDeltaBelowRatio = mean + Math.max(constants.minDeltaSigmaCoeff.getValue() * sigma, -maxOff);
++            maxDeltaBelowRatio = mean + Math.min(constants.maxDeltaSigmaCoeff.getValue() * sigma, maxOff);
+         }
+ 
+         if (popHeight.getCardinality() > 0) {
+@@ -341,22 +355,38 @@ public class LedgersPostAnalysis
+ 
+         private final Constant.Double minDeltaSigmaCoeff = new Constant.Double(
+                 "none",
+-                -1,
++                -3,
+                 "Coeff for standard deviation on minDelta");
+ 
+         private final Constant.Double maxDeltaSigmaCoeff = new Constant.Double(
+                 "none",
+-                1,
++                3,
+                 "Coeff for standard deviation on maxDelta");
+ 
++        private final Constant.Ratio maxDeltaOff = new Constant.Ratio(
++                0.25,
++                "Maximum difference with the mean delta, whatever the deviation (the rim of a head next to a ledger is no ledger)");
++
++        private final Constant.Ratio rimDelta = new Constant.Ratio(
++                0.9,
++                "Maximum delta, as ratio of interline, for the rim of a head to be taken for a ledger");
++
++        private final Constant.Ratio oneHeadWidth = new Constant.Ratio(
++                2.2,
++                "Maximum width of a ledger for one head, as ratio of interline");
++
++        private final Constant.Ratio rimWidth = new Constant.Ratio(
++                0.75,
++                "Maximum width of such a rim, as ratio of the width of the previous ledger");
++
+         private final Constant.Double minHeightSigmaCoeff = new Constant.Double(
+                 "none",
+-                -1,
++                -3,
+                 "Coeff for standard deviation on minHeight");
+ 
+         private final Constant.Double maxHeightSigmaCoeff = new Constant.Double(
+                 "none",
+-                1,
++                3,
+                 "Coeff for standard deviation on maxHeight");
+     }
+ 
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java b/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
+index 658d72812..68521bf15 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
+@@ -427,6 +427,11 @@ public abstract class Voices
+             for (MeasureStack stack : system.getStacks()) {
+                 final Measure measure = stack.getMeasureAt(part);
+ 
++                if (measure == null) {
++                    prevMeasure = null;
++                    continue; // No measure of this part in this stack
++                }
++
+                 measure.purgeVoices();
+                 measure.sortVoices();
+                 measure.renameVoices();
+@@ -445,7 +450,8 @@ public abstract class Voices
+ 
+                         final AbstractChordInter ch2 = voice.getFirstChord();
+ 
+-                        if (ch2 != null) {
++                        // (a rest may have been removed since)
++                        if ((ch2 != null) && !ch2.isRemoved()) {
+                             // BeamGroup-based voice link
+                             final BeamGroupInter beamGroup = ch2.getBeamGroup();
+                             if ((beamGroup != null) && beamGroup.getMeasures().contains(
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/stem/HeadLinker.java b/app/src/main/java/org/audiveris/omr/sheet/stem/HeadLinker.java
+index be7be0b32..0a95af8b6 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/stem/HeadLinker.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/stem/HeadLinker.java
+@@ -249,6 +249,37 @@ public class HeadLinker
+         return head.getGrade() >= Grades.ratherGoodHeadGrade;
+     }
+ 
++    //----------------//
++    // linkBrokenStem //
++    //----------------//
++    /**
++     * Last attempt for a clear head left without a stem: accept wider gaps in the stem.
++     *
++     * @param stemProfile profile level for the gaps in stem
++     * @param linkProfile global profile for links
++     * @param any         true for a head in the middle of its stem as well
++     */
++    public void linkBrokenStem (int stemProfile,
++                                int linkProfile,
++                                boolean any)
++    {
++        // Standard corners first
++        for (HeadCorner corner : new HeadCorner[] { HeadCorner.BOTTOM_LEFT, HeadCorner.TOP_RIGHT,
++                HeadCorner.BOTTOM_RIGHT, HeadCorner.TOP_LEFT }) {
++            final SLinker sLinker = sLinkers.get(corner.hSide);
++            final CLinker cl = sLinker.getCornerLinker(corner.vSide);
++            final CLinker opposite = sLinker.getCornerLinker(corner.vSide.opposite());
++            cl.inspect(stemProfile);
++            opposite.inspect(stemProfile);
++
++            if (cl.canLink(stemProfile, true) //
++                    && (any || !opposite.canLink(stemProfile, true))
++                    && cl.link(stemProfile, linkProfile, true)) {
++                return;
++            }
++        }
++    }
++
+     //-----------//
+     // linkSides //
+     //-----------//
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/stem/StemsRetriever.java b/app/src/main/java/org/audiveris/omr/sheet/stem/StemsRetriever.java
+index 57a28952d..c1b124960 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/stem/StemsRetriever.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/stem/StemsRetriever.java
+@@ -688,6 +688,26 @@ public class StemsRetriever
+         for (HeadInter head : unlinkedHeads) {
+             head.getLinker().linkSides(Profiles.STRICT, system.getProfile(), undefs, true);
+         }
++
++        // Clear heads still without a stem: thin print leaves stems in pieces.
++        // First the heads at the end of a stem, which bring the other heads of their chord along, then the others.
++        watch.start("Heads linking phase 3");
++        final List<Inter> byGrade = new ArrayList<>(systemHeads);
++        Collections.sort(systemHeads, Inters.byAbscissa); // As needed to look up the other heads of a chord
++
++        for (int profile = Profiles.POOR; profile <= Profiles.RATHER_GOOD_HEAD; profile++) {
++            for (boolean any : new boolean[] { false, true }) {
++                for (Inter h : byGrade) {
++                    final HeadInter head = (HeadInter) h;
++
++                    if ((head.getGrade() >= constants.minBrokenStemHeadGrade.getValue()) //
++                            && !head.getShape().isSmallHead() //
++                            && !sig.hasRelation(head, HeadStemRelation.class)) {
++                        head.getLinker().linkBrokenStem(profile, system.getProfile(), any);
++                    }
++                }
++            }
++        }
+     }
+ 
+     //---------//
+@@ -995,6 +1015,10 @@ public class StemsRetriever
+                 0.85,
+                 "Minimum concrete length for a linker");
+ 
++        private final Constant.Ratio minBrokenStemHeadGrade = new Constant.Ratio(
++                0.5,
++                "Minimum grade of a head whose stem is looked for in pieces");
++
+         private final Constant.Ratio artificialStemGrade = new Constant.Ratio(
+                 0.4,
+                 "Default grade for an artificial stem");
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
+index f3a73be33..c3c3c2e5c 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
+@@ -27,12 +27,14 @@ import org.audiveris.omr.sheet.SystemInfo;
+ import org.audiveris.omr.sig.SIGraph;
+ import org.audiveris.omr.sig.inter.AbstractBeamInter;
+ import org.audiveris.omr.sig.inter.ClefInter;
++import org.audiveris.omr.sig.inter.ClefInter.ClefKind;
+ import org.audiveris.omr.sig.inter.HeadInter;
+ import org.audiveris.omr.sig.inter.Inter;
+ import org.audiveris.omr.sig.inter.SlurInter;
+ import org.audiveris.omr.sig.inter.StemInter;
+ import org.audiveris.omr.sig.relation.HeadStemRelation;
+ import org.audiveris.omr.sig.relation.Relation;
++import org.audiveris.omr.math.LineUtil;
+ import org.audiveris.omr.util.HorizontalSide;
+ 
+ import org.slf4j.Logger;
+@@ -111,13 +113,7 @@ public class ClefFinder
+      */
+     public void process ()
+     {
+-        final double minDice = constants.minDice.getValue();
+-
+-        if (minDice <= 0) {
+-            return;
+-        }
+-
+-        for (Found f : find(minDice)) {
++        for (Found f : find()) {
+             final SystemInfo system = f.staff.getSystem();
+             final Glyph glyph = inkIn(f.box);
+ 
+@@ -181,6 +177,41 @@ public class ClefFinder
+         }
+     }
+ 
++    //---------//
++    // isNotes //
++    //---------//
++    /**
++     * Tell whether the box lies on a beam that goes on beside it, or on the head of a stem that goes on above or below it:
++     * these look like a small bass clef in heavy print.
++     */
++    private boolean isNotes (Rectangle box,
++                             SIGraph sig)
++    {
++        for (Inter beam : sig.inters(AbstractBeamInter.class)) {
++            final Rectangle b = beam.getBounds();
++            final double y = LineUtil.yAtX(((AbstractBeamInter) beam).getMedian(), box.getCenterX());
++
++            if ((b.intersection(box).width >= (0.5 * box.width)) && (b.width > (1.5 * box.width))
++                    && (y > box.y) && (y < (box.y + box.height))) {
++                return true;
++            }
++        }
++
++        for (Inter head : sig.inters(HeadInter.class)) {
++            if (box.contains(head.getCenter())) {
++                for (Relation rel : sig.getRelations(head, HeadStemRelation.class)) {
++                    final Rectangle stem = sig.getOppositeInter(head, rel).getBounds();
++
++                    if ((stem.height - stem.intersection(box).height) >= (0.5 * box.height)) {
++                        return true;
++                    }
++                }
++            }
++        }
++
++        return false;
++    }
++
+     //-------//
+     // inkIn //
+     //-------//
+@@ -212,10 +243,9 @@ public class ClefFinder
+     /**
+      * Report the clef changes of the sheet.
+      *
+-     * @param minDice minimum likeness
+      * @return the places found
+      */
+-    private List<Found> find (double minDice)
++    private List<Found> find ()
+     {
+         final double minScale = constants.minScale.getValue();
+         final double maxScale = constants.maxScale.getValue();
+@@ -224,7 +254,7 @@ public class ClefFinder
+         for (SystemInfo system : sheet.getSystems()) {
+             for (Staff staff : system.getStaves()) {
+                 if (!staff.isTablature() && !staff.isOneLineStaff()) {
+-                    found.addAll(findInStaff(staff, minDice, minScale, maxScale));
++                    found.addAll(findInStaff(staff, minScale, maxScale));
+                 }
+             }
+         }
+@@ -233,7 +263,6 @@ public class ClefFinder
+     }
+ 
+     private List<Found> findInStaff (Staff staff,
+-                                     double minDice,
+                                      double minScale,
+                                      double maxScale)
+     {
+@@ -243,6 +272,8 @@ public class ClefFinder
+         final int il = staff.getSpecificInterline();
+ 
+         for (ClefTemplates.Template t : models.getTemplates()) {
++            final double minDice = ((t.kind == ClefKind.TREBLE) ? constants.minTreble : constants.minBass).getValue();
++
+             for (double r = minScale; r <= (maxScale + 0.001); r += 0.05) {
+                 final int w = (int) Math.rint(t.width * il * r);
+                 final int h = (int) Math.rint(t.height * il * r);
+@@ -279,10 +310,12 @@ public class ClefFinder
+         all.sort(Comparator.comparingDouble((Found f) -> -f.dice));
+ 
+         final List<Found> kept = new ArrayList<>();
++        final List<Found> notes = new ArrayList<>(); // (these hide no clef of the other kind)
+ 
+         for (Found f : all) {
+-            if (kept.stream().noneMatch(k -> k.box.intersects(f.box))) {
+-                kept.add(f);
++            if (kept.stream().noneMatch(k -> k.box.intersects(f.box))
++                    && notes.stream().noneMatch(n -> (n.shape == f.shape) && n.box.intersects(f.box))) {
++                (isNotes(f.box, staff.getSystem().getSig()) ? notes : kept).add(f);
+             }
+         }
+ 
+@@ -295,9 +328,15 @@ public class ClefFinder
+     private static class Constants
+             extends ConstantSet
+     {
+-        private final Constant.Ratio minDice = new Constant.Ratio(
+-                0.74,
+-                "Minimum likeness of a clef change to a line-start clef of the sheet (0: off)");
++        // Seen on 28 pages of old prints: treble clefs from 0.67 on, and nothing else from 0.68 on; bass
++        // clefs from 0.73 on, and notes up to 0.80 (isNotes)
++        private final Constant.Ratio minTreble = new Constant.Ratio(
++                0.68,
++                "Minimum likeness of a clef change to a line-start treble clef of the sheet");
++
++        private final Constant.Ratio minBass = new Constant.Ratio(
++                0.73,
++                "Minimum likeness of a clef change to a line-start bass clef of the sheet");
+ 
+         private final Constant.Ratio minScale = new Constant.Ratio(
+                 0.55,
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
+new file mode 100644
+index 000000000..23ef9da05
+--- /dev/null
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/OctaveLines.java
+@@ -0,0 +1,670 @@
++//------------------------------------------------------------------------------------------------//
++//                                                                                                //
++//                                     O c t a v e L i n e s                                      //
++//                                                                                                //
++//------------------------------------------------------------------------------------------------//
++// <editor-fold defaultstate="collapsed" desc="hdr">
++//
++//  Copyright © Audiveris 2025. All rights reserved.
++//
++//  This program is free software: you can redistribute it and/or modify it under the terms of the
++//  GNU Affero General Public License as published by the Free Software Foundation, either version
++//  3 of the License, or (at your option) any later version.
++//
++//  This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
++//  without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
++//  See the GNU Affero General Public License for more details.
++//
++//  You should have received a copy of the GNU Affero General Public License along with this
++//  program.  If not, see <http://www.gnu.org/licenses/>.
++//------------------------------------------------------------------------------------------------//
++// </editor-fold>
++package org.audiveris.omr.sheet.symbol;
++
++
++import org.audiveris.omr.glyph.Glyph;
++import org.audiveris.omr.glyph.Shape;
++import org.audiveris.omr.run.Orientation;
++import org.audiveris.omr.run.RunTableFactory;
++import org.audiveris.omr.sheet.Picture;
++import org.audiveris.omr.sheet.Sheet;
++import org.audiveris.omr.sheet.Staff;
++import org.audiveris.omr.sheet.SystemInfo;
++import org.audiveris.omr.sig.inter.Inter;
++import org.audiveris.omr.sig.inter.OctaveShiftInter;
++import org.audiveris.omr.util.HorizontalSide;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import ij.process.ByteProcessor;
++
++import java.awt.Point;
++import java.awt.Rectangle;
++import java.util.ArrayDeque;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Comparator;
++import java.util.Deque;
++import java.util.List;
++import java.util.stream.IntStream;
++
++/**
++ * Class <code>OctaveLines</code> looks for the octave lines (8......) of a sheet by their dotted line, not by their 8.
++ * <p>
++ * The 8 of many old prints is unknown to the classifier, touches a ledger line or an accidental, or is worn; the line
++ * is unlike anything else: many short dashes at one height, evenly spaced and close together, nothing beside them.
++ * What stands at its left end is the 8.
++ */
++public class OctaveLines
++{
++    private static final Logger logger = LoggerFactory.getLogger(OctaveLines.class);
++
++    /** From this many dashes on, a line is an octave line whatever its 8 looks like. */
++    private static final int LONG = 10;
++
++    private final Sheet sheet;
++
++    private final ByteProcessor buf;
++
++    private final int width;
++
++    private final int height;
++
++    /** Interline. */
++    private final int il;
++
++    /** One octave line: where its 8 is, where it ends, and its staff. */
++    static class Sign
++    {
++        Glyph glyph;
++        Point end;
++        int hookDir;
++        Staff staff;
++    }
++
++    /** Dashes at one height. */
++    private static class Line
++    {
++        int x1;
++        int x2;
++        double y1;
++        double y2;
++        int count;
++    }
++
++    private OctaveLines (Sheet sheet)
++    {
++        this.sheet = sheet;
++        buf = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
++        width = buf.getWidth();
++        height = buf.getHeight();
++        il = sheet.getScale().getInterline();
++    }
++
++    /**
++     * Find the octave lines of a sheet.
++     */
++    static List<Sign> find (Sheet sheet)
++    {
++        try {
++            return new OctaveLines(sheet).findSigns();
++        } catch (Exception ex) {
++            logger.warn("Octave lines not looked for: " + ex, ex);
++            return new ArrayList<>();
++        }
++    }
++
++    /**
++     * Put the octave lines found into a system, in place of what the classifier made of them.
++     */
++    static void apply (SystemInfo system,
++                       List<Sign> signs)
++    {
++        for (Sign sign : signs) {
++            final Rectangle box = sign.glyph.getBounds();
++            OctaveShiftInter known = null;
++
++            for (Inter inter : system.getSig().inters(OctaveShiftInter.class)) {
++                if (box.intersects(inter.getGlyph().getBounds())) {
++                    if (known == null && inter.getStaff() == sign.staff) {
++                        known = (OctaveShiftInter) inter;
++                    } else {
++                        inter.remove(); // A line of another staff, or a second reading of this one
++                    }
++                }
++            }
++
++            if (sign.staff.getSystem() == system) {
++                if (known != null) {
++                    known.extendTo(sign.end.x);
++                } else {
++                    system.getSig().addVertex(
++                            OctaveShiftInter.createLined(sign.glyph, sign.end, sign.hookDir, sign.staff));
++                }
++            }
++        }
++
++        // Between the staves of a piano line, a c of "cresc." and a dash make no octave line
++        final int il = system.getSheet().getScale().getInterline();
++
++        for (Inter inter : system.getSig().inters(OctaveShiftInter.class)) {
++            final Point center = inter.getGlyph().getCenter();
++
++            if (!inter.canStayAbnormal() && inter.getShape() == Shape.OTTAVA //
++                    && system.getFirstStaff().getLastLine().yAt(center.x) < center.y //
++                    && system.getLastStaff().getFirstLine().yAt(center.x) > center.y) {
++                final ByteProcessor buf = inter.getGlyph().getBuffer();
++
++                if (holes(buf, new Rectangle(0, 0, buf.getWidth(), buf.getHeight()), il).isEmpty()) {
++                    inter.remove();
++                }
++            }
++        }
++    }
++
++    private List<Sign> findSigns ()
++    {
++        final List<Sign> signs = new ArrayList<>();
++
++        for (Line line : findLines()) {
++            final Sign sign = new Sign();
++            sign.end = new Point(line.x2, (int) Math.rint(line.y2));
++            sign.hookDir = hookDirection(sign.end);
++
++            // The staves above and below
++            Staff above = null, below = null;
++            boolean inside = false;
++
++            for (Staff staff : sheet.getStaffManager().getStaves()) {
++                if (line.x2 < staff.getAbscissa(HorizontalSide.LEFT) || line.x1 > staff.getAbscissa(
++                        HorizontalSide.RIGHT)) {
++                    continue;
++                }
++
++                if (staff.getLastLine().yAt(line.x1) < line.y1 - 0.3 * il) {
++                    above = staff;
++                } else if (staff.getFirstLine().yAt(line.x1) > line.y1 + 0.3 * il) {
++                    below = (below == null) ? staff : below;
++                } else {
++                    inside = true;
++                }
++            }
++
++            if (inside || (above == null && below == null)) {
++                continue;
++            }
++
++            final Point start = new Point(line.x1, (int) Math.rint(line.y1));
++            final double fromAbove = (above == null) ? Double.MAX_VALUE : above.distanceTo(start);
++            final double fromBelow = (below == null) ? Double.MAX_VALUE : below.distanceTo(start);
++            sign.staff = (above == null) ? below
++                    : (below == null) ? above
++                            : OctaveShiftInter.isForStaffBelow(sign.hookDir, fromAbove, fromBelow) ? below : above;
++
++            // (Below the last staff stand footnotes, whose letters have dashes of their own)
++            if ((sign.staff == above ? fromAbove : fromBelow) > 12 * il || (sign.staff == above
++                    && (sign.hookDir >= 0 || line.count < LONG))) {
++                continue;
++            }
++
++            // Between the two staves of a piano line stand "cresc....." and the like
++            final boolean plain = below != null && (above == null || above.getSystem() != below.getSystem());
++            Rectangle box = findEight(line);
++
++            if (box == null) {
++                if (!plain || line.count < LONG) {
++                    continue;
++                }
++
++                box = findInk(line);
++
++                if (box == null) {
++                    // The rest of a line something crosses?
++                    final Sign before = signs.stream().filter(
++                            s -> s.staff == sign.staff && s.end.x < line.x1 && s.hookDir == 0 && Math.abs(
++                                    s.end.y - line.y1) <= 0.6 * il).reduce((a, b) -> b).orElse(null);
++
++                    if (before != null) {
++                        before.end = sign.end;
++                        before.hookDir = sign.hookDir;
++                    }
++
++                    continue;
++                }
++            }
++
++            sign.glyph = isWord(line) ? null : glyphOf(box);
++
++            if (sign.glyph != null) {
++                signs.add(sign);
++                logger.info("Octave line of staff {} from {} to {}, {} dashes", sign.staff.getId(), box, line.x2, line.count);
++            }
++        }
++
++        return signs;
++    }
++
++    private boolean ink (int x,
++                         int y)
++    {
++        return ink(buf, x, y);
++    }
++
++    private static boolean ink (ByteProcessor buf,
++                                int x,
++                                int y)
++    {
++        return x >= 0 && y >= 0 && x < buf.getWidth() && y < buf.getHeight() && buf.get(x, y) == 0;
++    }
++
++    /**
++     * Lines of dashes, from left to right.
++     */
++    private List<Line> findLines ()
++    {
++        // Thin ink
++        final int thick = Math.max(3, (int) (0.35 * il));
++        final boolean[] thin = new boolean[width * height];
++
++        for (int x = 0; x < width; x++) {
++            for (int y = 0; y < height; y++) {
++                if (buf.get(x, y) == 0) {
++                    int y2 = y;
++
++                    while (y2 < height && buf.get(x, y2) == 0) {
++                        y2++;
++                    }
++
++                    if (y2 - y <= thick) {
++                        for (int yy = y; yy < y2; yy++) {
++                            thin[yy * width + x] = true;
++                        }
++                    }
++
++                    y = y2;
++                }
++            }
++        }
++
++        // Dashes
++        final List<Rectangle> dashes = new ArrayList<>();
++
++        for (int p = 0; p < thin.length; p++) {
++            if (thin[p]) {
++                final Rectangle r = piece(thin, width, height, p, true);
++
++                if (r.height <= thick && r.width >= 0.08 * il && r.width <= 4 * il) { // (Some touch each other)
++                    dashes.add(r);
++                }
++            }
++        }
++
++        dashes.sort(Comparator.comparingInt((Rectangle r) -> r.x).thenComparingInt(r -> r.y));
++
++        // Rows of them, even and with nothing beside
++        final List<Line> rows = new ArrayList<>();
++        final boolean[] used = new boolean[dashes.size()];
++
++        for (int i = 0; i < used.length; i++) {
++            if (used[i]) {
++                continue;
++            }
++
++            final List<Rectangle> row = new ArrayList<>(List.of(dashes.get(i)));
++            final List<Integer> ids = new ArrayList<>(List.of(i));
++            int xEnd = dashes.get(i).x + dashes.get(i).width;
++            double y = midY(dashes.get(i));
++
++            for (int j = i + 1; j < used.length && dashes.get(j).x <= xEnd + il; j++) {
++                final Rectangle r = dashes.get(j);
++
++                if (!used[j] && r.x >= xEnd && Math.abs(midY(r) - y) <= Math.max(1.5, 0.12 * il)) {
++                    row.add(r);
++                    ids.add(j);
++                    xEnd = r.x + r.width;
++                    y = 0.7 * y + 0.3 * midY(r);
++                }
++            }
++
++            if (row.size() < 6 || xEnd - row.get(0).x < 2.2 * il) {
++                continue;
++            }
++
++            ids.forEach(id -> used[id] = true);
++
++            if (isEven(row, il) && isLone(row)) {
++                final Line line = new Line();
++                line.x1 = row.get(0).x;
++                line.x2 = xEnd;
++                line.y1 = midY(row.get(0));
++                line.y2 = midY(row.get(row.size() - 1));
++                line.count = row.size();
++                rows.add(line);
++            }
++        }
++
++        // Pieces of one line put together
++        final List<Line> lines = new ArrayList<>();
++
++        for (Line row : rows) {
++            final Line before = lines.stream().filter(
++                    l -> row.x1 >= l.x2 - 1 && row.x1 - l.x2 <= 6 * il && Math.abs(row.y1 - l.y2) <= 0.25 * il)
++                    .findFirst().orElse(null);
++
++            if (before != null) {
++                before.x2 = row.x2;
++                before.y2 = row.y2;
++                before.count += row.count;
++            } else {
++                lines.add(row);
++            }
++        }
++
++        // Worn dashes before the first even ones
++        for (Line line : lines) {
++            for (int i = dashes.size() - 1; i >= 0; i--) {
++                final Rectangle r = dashes.get(i);
++                final int gap = line.x1 - r.x - r.width;
++
++                if (gap >= 0 && gap <= 2.5 * il && Math.abs(midY(r) - line.y1) <= 0.2 * il && isLone(List.of(r))) {
++                    line.x1 = r.x;
++                    line.y1 = midY(r);
++                }
++            }
++        }
++
++        return lines;
++    }
++
++    private static double midY (Rectangle r)
++    {
++        return r.y + (r.height - 1) / 2.0;
++    }
++
++    private static double median (double[] values)
++    {
++        final double[] v = values.clone();
++        Arrays.sort(v);
++
++        return (v[(v.length - 1) / 2] + v[v.length / 2]) / 2;
++    }
++
++    private static boolean isEven (List<Rectangle> row,
++                                   int il)
++    {
++        // From one dash to the next, where both are single
++        final double width = median(row.stream().mapToDouble(r -> r.width).toArray());
++        final List<Double> steps = new ArrayList<>();
++
++        for (int i = 0; i < row.size() - 1; i++) {
++            if (row.get(i).width <= 1.6 * width && row.get(i + 1).width <= 1.6 * width) {
++                steps.add((double) row.get(i + 1).x - row.get(i).x);
++            }
++        }
++
++        if (width > 0.9 * il || steps.size() < 4) {
++            return false;
++        }
++
++        final double step = median(steps.stream().mapToDouble(s -> s).toArray());
++
++        // The strokes of small letters are thinner than dashes, and less alike
++        final long regular = IntStream.range(1, row.size()).filter(
++                i -> Math.abs(row.get(i).x - row.get(i - 1).x - step) <= 0.25 * step).count();
++        final long alike = row.stream().filter(r -> Math.abs(r.width - width) <= 0.4 * width).count();
++
++        return regular >= (width < 0.25 * il ? 0.9 : 0.65) * (row.size() - 1) && alike >= 0.7 * row.size()
++                && median(steps.stream().mapToDouble(s -> Math.abs(s - step)).toArray()) <= 0.13 * step;
++    }
++
++    private boolean isLone (List<Rectangle> row)
++    {
++        int lone = 0;
++
++        for (Rectangle r : row) {
++            final int y = (int) midY(r);
++            boolean free = true;
++
++            for (int d = 4; d <= il / 2 && free; d++) {
++                for (int x = r.x; x < r.x + r.width && free; x++) {
++                    free = !ink(x, y - d) && !ink(x, y + d);
++                }
++            }
++
++            if (free) {
++                lone++;
++            }
++        }
++
++        return lone >= 0.75 * row.size();
++    }
++
++    /**
++     * The box of the piece (8-connected; background: 4-connected) around a start point; the piece is cleared.
++     */
++    private static Rectangle piece (boolean[] map,
++                                    int w,
++                                    int h,
++                                    int start,
++                                    boolean diagonals)
++    {
++        final Deque<Integer> todo = new ArrayDeque<>();
++        int x1 = w, y1 = h, x2 = -1, y2 = -1;
++        map[start] = false;
++        todo.push(start);
++
++        while (!todo.isEmpty()) {
++            final int p = todo.pop();
++            final int x = p % w;
++            final int y = p / w;
++            x1 = Math.min(x1, x);
++            x2 = Math.max(x2, x);
++            y1 = Math.min(y1, y);
++            y2 = Math.max(y2, y);
++
++            for (int dx = -1; dx <= 1; dx++) {
++                for (int dy = -1; dy <= 1; dy++) {
++                    final int nx = x + dx;
++                    final int ny = y + dy;
++
++                    if ((diagonals || dx == 0 || dy == 0) && nx >= 0 && ny >= 0 && nx < w && ny < h && map[ny * w
++                            + nx]) {
++                        map[ny * w + nx] = false;
++                        todo.push(ny * w + nx);
++                    }
++                }
++            }
++        }
++
++        return new Rectangle(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
++    }
++
++    /**
++     * The 8 at the left end of a line: as large as one, at its height, with a hole.
++     */
++    private Rectangle findEight (Line line)
++    {
++        final int reach = (int) ((line.count >= LONG ? 4 : 1.3) * il);
++        final int y = (int) Math.rint(line.y1);
++
++        return piecesBefore(line, reach + 2 * il).stream().filter(
++                r -> r.width >= 0.5 * il && r.width <= 2 * il && r.height >= il && r.height <= 2.2 * il
++                        && y - r.y >= 0.1 * il && y - r.y <= 1.1 * il && line.x1 - r.x - r.width <= reach
++                        && !holes(buf, r, il).isEmpty()).max(Comparator.comparingInt(r -> r.x)).orElse(null);
++    }
++
++    /**
++     * Whether a word ("rit.", "cresc.") stands before a line, not an 8 or 8va: letters side by side, none with the two
++     * holes of an 8.
++     */
++    private boolean isWord (Line line)
++    {
++        final List<Rectangle> word = new ArrayList<>(); // From its end
++
++        for (Rectangle r : piecesBefore(line, 8 * il)) {
++            if (r.height < 0.5 * il || r.height > 2.4 * il || r.width > 2.2 * il) {
++                continue;
++            }
++
++            final Rectangle next = word.isEmpty() ? null : word.get(word.size() - 1);
++
++            if (next == null ? line.x1 - r.x - r.width <= 2 * il && r.y <= line.y1 + 0.3 * il //
++                    && r.y + r.height >= line.y1 - 0.3 * il
++                    : next.x - r.x - r.width <= 0.6 * il && Math.abs(r.y + r.height - next.y - next.height) <= 0.3 * il) {
++                word.add(r);
++            }
++        }
++
++        if (word.size() >= 2 && word.stream().noneMatch(r -> holes(buf, r, il).size() >= 2)) {
++            logger.info("Word before dashes: {}", word);
++            return true;
++        }
++
++        return false;
++    }
++
++    /**
++     * The pieces of ink left of a line, around its height, from right to left.
++     */
++    private List<Rectangle> piecesBefore (Line line,
++                                          int reach)
++    {
++        final Rectangle win = new Rectangle(line.x1 - reach, (int) Math.rint(line.y1) - 2 * il, reach, 5 * il);
++        final boolean[] map = new boolean[win.width * win.height];
++
++        for (int p = 0; p < map.length; p++) {
++            map[p] = ink(win.x + p % win.width, win.y + p / win.width);
++        }
++
++        final List<Rectangle> pieces = new ArrayList<>();
++
++        for (int p = 0; p < map.length; p++) {
++            if (map[p]) {
++                final Rectangle r = piece(map, win.width, win.height, p, true);
++                r.translate(win.x, win.y);
++                pieces.add(r);
++            }
++        }
++
++        pieces.sort(Comparator.comparingInt(r -> -r.x - r.width));
++
++        return pieces;
++    }
++
++    /**
++     * The holes in the ink of a box, within the box.
++     */
++    private static List<Rectangle> holes (ByteProcessor buf,
++                                          Rectangle r,
++                                          int il)
++    {
++        final int w = r.width + 2;
++        final int h = r.height + 2;
++        final boolean[] white = new boolean[w * h];
++
++        for (int p = 0; p < white.length; p++) {
++            final int x = p % w - 1;
++            final int y = p / w - 1;
++            white[p] = x < 0 || y < 0 || x >= r.width || y >= r.height || !ink(buf, r.x + x, r.y + y);
++        }
++
++        piece(white, w, h, 0, false); // All around
++
++        final List<Rectangle> holes = new ArrayList<>();
++
++        for (int p = 0; p < white.length; p++) {
++            if (white[p]) {
++                final Rectangle hole = piece(white, w, h, p, false);
++
++                if (hole.width * hole.height >= 0.015 * il * il) {
++                    hole.translate(-1, -1);
++                    holes.add(hole);
++                }
++            }
++        }
++
++        return holes;
++    }
++
++    /**
++     * Whatever stands at the left end of a long line: an 8 that is worn or touches something. The part next to the
++     * line, no larger than an 8.
++     */
++    private Rectangle findInk (Line line)
++    {
++        final int y = (int) Math.rint(line.y1);
++        final int top = y - (int) (0.8 * il);
++        final int bottom = y + (int) (1.3 * il);
++
++        for (int x = line.x1 - 1; x >= line.x1 - 1.3 * il; x--) {
++            int count = 0;
++
++            for (int yy = top; yy <= bottom; yy++) {
++                count += ink(x, yy) ? 1 : 0;
++            }
++
++            if (count >= 0.2 * il) {
++                final int w = (int) (1.6 * il);
++
++                return new Rectangle(x - w + 1, top, w, bottom - top + 1);
++            }
++        }
++
++        return null;
++    }
++
++    private Glyph glyphOf (Rectangle box)
++    {
++        final Rectangle in = box.intersection(new Rectangle(0, 0, width, height));
++        int x1 = width, y1 = height, x2 = -1, y2 = -1;
++
++        for (int y = in.y; y < in.y + in.height; y++) {
++            for (int x = in.x; x < in.x + in.width; x++) {
++                if (ink(x, y)) {
++                    x1 = Math.min(x1, x);
++                    x2 = Math.max(x2, x);
++                    y1 = Math.min(y1, y);
++                    y2 = Math.max(y2, y);
++                }
++            }
++        }
++
++        if (x2 < 0) {
++            return null;
++        }
++
++        buf.setRoi(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
++        final ByteProcessor crop = (ByteProcessor) buf.crop();
++        buf.resetRoi();
++
++        return sheet.getGlyphIndex().registerOriginal(
++                new Glyph(x1, y1, new RunTableFactory(Orientation.VERTICAL).createTable(crop)));
++    }
++
++    /**
++     * Where the hook at the end of the line points: 1 for down, -1 for up, 0 for no hook. (It may be dotted.)
++     */
++    private int hookDirection (Point end)
++    {
++        int up = 0, down = 0;
++        final int from = Math.max(3, (int) (0.3 * il));
++        final int to = (int) (1.5 * il);
++
++        for (int d = from; d <= to; d++) {
++            boolean u = false, n = false;
++
++            for (int x = end.x - (int) (0.25 * il); x <= end.x + 0.4 * il; x++) {
++                u |= ink(x, end.y - d);
++                n |= ink(x, end.y + d);
++            }
++
++            up += u ? 1 : 0;
++            down += n ? 1 : 0;
++        }
++
++        final double min = 0.35 * (to - from + 1);
++
++        return (down >= min && up < down / 2) ? 1 : (up >= min && down < up / 2) ? -1 : 0;
++    }
++}
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+index 8de0c6d46..f375b9483 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+@@ -89,6 +89,17 @@ public class SymbolsStep
+         }
+     }
+ 
++    //----------//
++    // doEpilog //
++    //----------//
++    @Override
++    protected void doEpilog (Sheet sheet,
++                             Context context)
++        throws StepException
++    {
++        WeakRests.confirm(sheet);
++    }
++
+     //----------//
+     // doProlog //
+     //----------//
+@@ -104,6 +115,7 @@ public class SymbolsStep
+ 
+         final Context context = new Context();
+         new SymbolsFilter(sheet).process(context.optionalsMap);
++        context.octaveLines = OctaveLines.find(sheet);
+ 
+         return context;
+     }
+@@ -124,6 +136,7 @@ public class SymbolsStep
+         // Retrieve symbols inters
+         watch.start("buildSymbols");
+         new SymbolsBuilder(system, factory).buildSymbols(context.optionalsMap);
++        OctaveLines.apply(system, context.octaveLines);
+ 
+         // Allocate rest-based chords
+         watch.start("buildRestChords");
+@@ -161,5 +174,8 @@ public class SymbolsStep
+     {
+         /** Map of optional (weak) glyphs per system. */
+         public final Map<SystemInfo, List<Glyph>> optionalsMap = new TreeMap<>();
++
++        /** The octave lines of the sheet. */
++        public List<OctaveLines.Sign> octaveLines;
+     }
+ }
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java
+new file mode 100644
+index 000000000..852a2430c
+--- /dev/null
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java
+@@ -0,0 +1,164 @@
++//------------------------------------------------------------------------------------------------//
++//                                                                                                //
++//                                        W e a k R e s t s                                       //
++//                                                                                                //
++//------------------------------------------------------------------------------------------------//
++// <editor-fold defaultstate="collapsed" desc="hdr">
++//
++//  Copyright © Audiveris 2025. All rights reserved.
++//
++//  This program is free software: you can redistribute it and/or modify it under the terms of the
++//  GNU Affero General Public License as published by the Free Software Foundation, either version
++//  3 of the License, or (at your option) any later version.
++//
++//  This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
++//  without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
++//  See the GNU Affero General Public License for more details.
++//
++//  You should have received a copy of the GNU Affero General Public License along with this
++//  program.  If not, see <http://www.gnu.org/licenses/>.
++//------------------------------------------------------------------------------------------------//
++// </editor-fold>
++package org.audiveris.omr.sheet.symbol;
++
++import org.audiveris.omr.glyph.Grades;
++import org.audiveris.omr.glyph.Shape;
++import org.audiveris.omr.sheet.Sheet;
++import org.audiveris.omr.sheet.SystemInfo;
++import org.audiveris.omr.sig.SIGraph;
++import org.audiveris.omr.sig.inter.Inter;
++import org.audiveris.omr.sig.inter.RestInter;
++import org.audiveris.omr.sig.relation.Relation;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import ij.process.ByteProcessor;
++
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.List;
++import java.util.Map;
++import java.util.stream.Collectors;
++
++/**
++ * Class <code>WeakRests</code> confirms the weak rests of a sheet that look like its clear ones.
++ * <p>
++ * The classifier is unsure about the rests of old prints: the same sign gets 0.2 here and 0.7 there. Within a
++ * sheet they all come from one punch, so a clear one tells what the others look like.
++ */
++abstract class WeakRests
++{
++    private static final Logger logger = LoggerFactory.getLogger(WeakRests.class);
++
++    /** Minimum common ink, as ratio of the ink of both (seen: rests 0.65 and more, other signs 0.59 and less). */
++    private static final double ALIKE = 0.6;
++
++    static void confirm (Sheet sheet)
++    {
++        final List<Inter> kept = new ArrayList<>(); // Clear rests of all kinds
++
++        for (SystemInfo system : sheet.getSystems()) {
++            kept.addAll(system.getSig().inters(i -> i instanceof RestInter && i.getGrade() >= Grades.minContextualGrade));
++        }
++
++        for (Shape shape : List.of(Shape.QUARTER_REST, Shape.EIGHTH_REST, Shape.ONE_16TH_REST, Shape.ONE_32ND_REST)) {
++            confirm(sheet, shape, kept);
++        }
++    }
++
++    private static void confirm (Sheet sheet,
++                                 Shape shape,
++                                 List<Inter> kept)
++    {
++        final List<Inter> rests = new ArrayList<>();
++
++        for (SystemInfo system : sheet.getSystems()) {
++            rests.addAll(system.getSig().inters(i -> i instanceof RestInter && i.getShape() == shape));
++        }
++
++        final List<Inter> clear = rests.stream().filter(r -> r.getGrade() >= Grades.minContextualGrade).collect(
++                Collectors.toList());
++
++        // The largest group of clear ones that look alike (a 4 above a 1 is taken for a rest now and then)
++        final List<Inter> models = clear.stream().map(
++                r -> clear.stream().filter(o -> likeness(o, r) >= ALIKE).collect(Collectors.toList())).max(
++                        Comparator.comparingInt(List::size)).orElse(List.of());
++        rests.removeAll(clear);
++        final Map<Inter, Double> likeness = rests.stream().collect(Collectors.toMap(r -> r, r -> best(r, models)));
++        rests.sort(Comparator.comparingDouble((Inter r) -> -likeness.get(r)));
++
++        for (Inter rest : rests) {
++            final double alike = likeness.get(rest);
++            logger.debug("{} {} grade {} alike {} of {}", shape, rest.getBounds(), rest.getGrade(), alike, models.size());
++
++            if (models.size() >= 2 && alike >= ALIKE && kept.stream().noneMatch(k -> k.getBounds().intersects(rest.getBounds()))) {
++                final SIGraph sig = rest.getSig();
++
++                if (sig.getExclusions(rest).stream().anyMatch(
++                        rel -> sig.getOppositeInter(rest, rel).getGrade() >= Grades.minContextualGrade)) {
++                    logger.info("Rest at {} not kept: {}", rest.getBounds(), sig.getExclusions(rest).stream().map(rel -> sig.getOppositeInter(rest, rel)).toList());
++                    continue; // The classifier is sure about something else there
++                }
++
++                for (Relation rel : new ArrayList<>(sig.getExclusions(rest))) {
++                    sig.getOppositeInter(rest, rel).remove(); // What else the classifier saw in it
++                }
++
++                rest.setGrade(Grades.intrinsicRatio);
++                rest.getEnsemble().setGrade(Grades.intrinsicRatio); // Its chord
++                kept.add(rest);
++            }
++        }
++    }
++
++    private static double best (Inter rest,
++                                List<Inter> models)
++    {
++        return models.stream().mapToDouble(m -> likeness(rest, m)).max().orElse(0);
++    }
++
++    /**
++     * Ink two signs have in common, laid over each other as well as possible, as ratio of the ink of both.
++     */
++    private static double likeness (Inter a,
++                                    Inter b)
++    {
++        final ByteProcessor p = a.getGlyph().getBuffer();
++        final ByteProcessor q = b.getGlyph().getBuffer();
++        final int dw = p.getWidth() - q.getWidth();
++        final int dh = p.getHeight() - q.getHeight();
++
++        if (Math.abs(dh) > 0.2 * q.getHeight() || Math.abs(dw) > 0.4 * q.getWidth()) {
++            return 0;
++        }
++
++        double best = 0;
++
++        for (int dx = Math.min(0, dw) - 1; dx <= Math.max(0, dw) + 1; dx++) {
++            for (int dy = Math.min(0, dh) - 1; dy <= Math.max(0, dh) + 1; dy++) {
++                int both = 0, any = 0;
++
++                for (int y = Math.min(0, dy); y < Math.max(p.getHeight(), q.getHeight() + dy); y++) {
++                    for (int x = Math.min(0, dx); x < Math.max(p.getWidth(), q.getWidth() + dx); x++) {
++                        final boolean i = ink(p, x, y);
++                        final boolean j = ink(q, x - dx, y - dy);
++                        both += (i && j) ? 1 : 0;
++                        any += (i || j) ? 1 : 0;
++                    }
++                }
++
++                best = Math.max(best, (double) both / any);
++            }
++        }
++
++        return best;
++    }
++
++    private static boolean ink (ByteProcessor buf,
++                                int x,
++                                int y)
++    {
++        return x >= 0 && y >= 0 && x < buf.getWidth() && y < buf.getHeight() && buf.get(x, y) == 0;
++    }
++}
+diff --git a/app/src/main/java/org/audiveris/omr/sig/SIGraph.java b/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
+index 590e251c7..3ae1e6253 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
++++ b/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
+@@ -56,8 +56,10 @@ import java.awt.geom.Area;
+ import java.lang.reflect.InvocationTargetException;
+ import java.util.ArrayList;
+ import java.util.Arrays;
++import java.util.BitSet;
+ import java.util.Collection;
+ import java.util.Collections;
++import java.util.Comparator;
+ import java.util.HashMap;
+ import java.util.Iterator;
+ import java.util.LinkedHashSet;
+@@ -271,20 +273,62 @@ public class SIGraph
+         }
+ 
+         // Check for mutual exclusion between partners
+-        final List<List<Inter>> seqs = getPartitions(inter, partners);
+-        double bestCg = 0;
++        // (by ordinate, partners in conflict are close to each other in the list)
++        partners.sort(Comparator.comparingInt(partner -> partner.getBounds().y));
+ 
+-        for (List<Inter> seq : seqs) {
+-            double contribution = 0;
++        final double[] contribs = partners.stream().mapToDouble(partnerContrib::get).toArray();
++        final BitSet all = new BitSet();
++        all.set(0, contribs.length);
+ 
+-            for (Inter partner : seq) {
+-                contribution += partnerContrib.get(partner);
++        return GradeUtil.contextual(
++                inter.getGrade(),
++                bestContribution(all, contribs, getConcurrents(inter, partners), new HashMap<>()));
++    }
++
++    //------------------//
++    // bestContribution //
++    //------------------//
++    /**
++     * Report the best total contribution of partners with no conflict between them.
++     * <p>
++     * Listing all the partitions instead took all the memory for a long stem across many heads.
++     *
++     * @param left        indices of the partners still possible
++     * @param contribs    contribution per partner
++     * @param concurrents for each partner, the conflicting ones that appear later
++     * @param known       the results found so far
++     * @return the best total contribution
++     */
++    private static double bestContribution (BitSet left,
++                                            double[] contribs,
++                                            List<Set<Integer>> concurrents,
++                                            Map<BitSet, Double> known)
++    {
++        final int i = left.nextSetBit(0);
++
++        if (i == -1) {
++            return 0;
++        }
++
++        Double best = known.get(left);
++
++        if (best == null) {
++            final BitSet others = (BitSet) left.clone();
++            others.clear(i);
++
++            final BitSet compatibles = (BitSet) others.clone();
++            concurrents.get(i).forEach(compatibles::clear);
++
++            best = contribs[i] + bestContribution(compatibles, contribs, concurrents, known);
++
++            if (!compatibles.equals(others)) {
++                best = Math.max(best, bestContribution(others, contribs, concurrents, known));
+             }
+ 
+-            bestCg = Math.max(bestCg, GradeUtil.contextual(inter.getGrade(), contribution));
++            known.put(left, best);
+         }
+ 
+-        return bestCg;
++        return best;
+     }
+ 
+     //-----------------//
+@@ -583,49 +627,11 @@ public class SIGraph
+         Collections.sort(inters, Inters.byReverseGrade);
+ 
+         final int n = inters.size();
+-        final List<Inter> stems = (focus instanceof HeadInter) ? stemsOf(inters) : null;
+         final List<List<Inter>> result = new ArrayList<>();
+-
+-        // Map inter -> concurrents of inter (that appear later within the provided list)
+-        List<Set<Integer>> concurrentSets = new ArrayList<>();
+-        boolean conflictDetected = false;
+-
+-        for (int i = 0; i < n; i++) {
+-            Inter inter = inters.get(i);
+-            Set<Integer> concurrents = new LinkedHashSet<>();
+-            concurrentSets.add(concurrents);
+-
+-            for (Relation rel : getExclusions(inter)) {
+-                Inter concurrent = getOppositeInter(inter, rel);
+-
+-                // Check whether this concurrent belongs to (and appears later in) the inters list
+-                int ic = inters.indexOf(concurrent);
+-
+-                if (ic > i) {
+-                    concurrents.add(ic);
+-                    conflictDetected = true;
+-                }
+-            }
+-
+-            //TODO: this is a hack that should be removed when
+-            // multiple stems for a head are correctly filtered out.
+-            // We assume that the various stems are potential partners of the focused head
+-            // and thus all stems are concurrent of one another
+-            if (focus instanceof HeadInter && inter instanceof StemInter) {
+-                // Flag all other stems, if any, as concurrents of this one
+-                for (Inter stem : stems) {
+-                    int ic = inters.indexOf(stem);
+-
+-                    if (ic > i) {
+-                        concurrents.add(ic);
+-                        conflictDetected = true;
+-                    }
+-                }
+-            }
+-        }
++        final List<Set<Integer>> concurrentSets = getConcurrents(focus, inters);
+ 
+         // If no conflict was detected, the provided collection is a single partition
+-        if (!conflictDetected) {
++        if (concurrentSets.stream().allMatch(Set::isEmpty)) {
+             result.add(inters);
+ 
+             return result;
+@@ -675,6 +681,58 @@ public class SIGraph
+         return result;
+     }
+ 
++    //----------------//
++    // getConcurrents //
++    //----------------//
++    /**
++     * Report, for each of the provided inters, the conflicting ones that appear later in the list.
++     *
++     * @param focus  the inter instance, if any, for which partners are looked up
++     * @param inters the provided list of interpretations
++     * @return the indices of concurrents, parallel to the provided list
++     */
++    private List<Set<Integer>> getConcurrents (Inter focus,
++                                               List<Inter> inters)
++    {
++        final int n = inters.size();
++        final List<Inter> stems = (focus instanceof HeadInter) ? stemsOf(inters) : null;
++        final List<Set<Integer>> concurrentSets = new ArrayList<>();
++
++        for (int i = 0; i < n; i++) {
++            Inter inter = inters.get(i);
++            Set<Integer> concurrents = new LinkedHashSet<>();
++            concurrentSets.add(concurrents);
++
++            for (Relation rel : getExclusions(inter)) {
++                Inter concurrent = getOppositeInter(inter, rel);
++
++                // Check whether this concurrent belongs to (and appears later in) the inters list
++                int ic = inters.indexOf(concurrent);
++
++                if (ic > i) {
++                    concurrents.add(ic);
++                }
++            }
++
++            //TODO: this is a hack that should be removed when
++            // multiple stems for a head are correctly filtered out.
++            // We assume that the various stems are potential partners of the focused head
++            // and thus all stems are concurrent of one another
++            if (focus instanceof HeadInter && inter instanceof StemInter) {
++                // Flag all other stems, if any, as concurrents of this one
++                for (Inter stem : stems) {
++                    int ic = inters.indexOf(stem);
++
++                    if (ic > i) {
++                        concurrents.add(ic);
++                    }
++                }
++            }
++        }
++
++        return concurrentSets;
++    }
++
+     //-------------//
+     // getRelation //
+     //-------------//
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java
+index 2da5f37e6..63248edc1 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java
+@@ -288,6 +288,10 @@ public abstract class AbstractChordInter
+ 
+                         if (count != 0) {
+                             for (Relation dn : sig.getRelations(note, AugmentationRelation.class)) {
++                                if (!sig.containsEdge(dn)) {
++                                    continue; // Gone with the dot removed just before
++                                }
++
+                                 Inter dot = sig.getOppositeInter(note, dn);
+ 
+                                 if (!dot.isManual()) {
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java
+index 34ecc6411..a564d7bcc 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java
+@@ -171,6 +171,10 @@ public class ArticulationInter
+         final Point pt = getCenter();
+         final List<Staff> stavesAround = system.getStavesAround(pt);
+ 
++        if (stavesAround.isEmpty()) {
++            return null;
++        }
++
+         // Adjustment for MARCATO/STACCATISSIMO (above): look for chord only *below* the sign
+         // Adjustment for MARCATO_BELOW/STACCATISSIMO_BELOW: look for chord only *above* the sign
+         final int minY;
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
+index 53c2a2de7..ffe29814a 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/MetronomeInter.java
+@@ -1293,6 +1293,10 @@ public class MetronomeInter
+             }
+         }
+ 
++        if (noteBox == null) {
++            return null;
++        }
++
+         final List<Glyph> glyphs = glyphIndex.getContainedEntities(noteBox);
+ 
+         if (glyphs.isEmpty()) {
+@@ -1347,8 +1351,7 @@ public class MetronomeInter
+                 0.0,
+                 null);
+ 
+-        for (int i = 0; i < evalNb; i++) {
+-            final Evaluation eval = evals[i];
++        for (Evaluation eval : evals) {
+             final Note note = noteOf(eval.shape);
+ 
+             if (note != null) {
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
+index 2c89abc68..7c6a37d70 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/OctaveShiftInter.java
+@@ -173,6 +173,12 @@ public class OctaveShiftInter
+     /** Where the hook printed at the end of the line points: 1 down (8va), -1 up (8vb), 0 none seen. */
+     private int hookDir;
+ 
++    /** The line itself was found: the sign stays even if the chords at its ends change and their links get lost. */
++    private boolean lineFound;
++
++    /** Whether the line ends where its dashes were followed to, not at a default length. */
++    private boolean followed;
++
+     //~ Constructors -------------------------------------------------------------------------------
+ 
+     /**
+@@ -270,6 +276,15 @@ public class OctaveShiftInter
+         }
+     }
+ 
++    //-----------------//
++    // canStayAbnormal //
++    //-----------------//
++    @Override
++    public boolean canStayAbnormal ()
++    {
++        return lineFound;
++    }
++
+     //---------------//
+     // checkAbnormal //
+     //---------------//
+@@ -936,6 +951,7 @@ public class OctaveShiftInter
+         // ScoreAtlas: follow the dashed (or dotted) line drawn after the value, so the shift covers every chord
+         // under it instead of a fixed short length.
+         if (end != null) {
++            os.followed = end.x >= endX;
+             endX = Math.max(endX, end.x);
+ 
+             // A sign with its line is no word: the text step often reads the same "8" slightly surer
+@@ -952,6 +968,53 @@ public class OctaveShiftInter
+         return os;
+     }
+ 
++    //-------------//
++    // createLined //
++    //-------------//
++    /**
++     * Create an octave shift whose line was found first (see OctaveLines).
++     *
++     * @param glyph   the 8
++     * @param end     right end of the line
++     * @param hookDir where its hook points
++     * @param staff   the staff it is for
++     * @return the created instance
++     */
++    public static OctaveShiftInter createLined (Glyph glyph,
++                                                Point end,
++                                                int hookDir,
++                                                Staff staff)
++    {
++        final OctaveShiftInter os = new OctaveShiftInter(glyph, Shape.OTTAVA, null, 0.95);
++        final Point center = glyph.getCenter();
++        os.hookDir = hookDir;
++        os.lineFound = true;
++        os.line = new Line2D.Double(center, new Point(end.x, center.y));
++        os.setStaff(staff);
++
++        return os;
++    }
++
++    //----------//
++    // extendTo //
++    //----------//
++    /**
++     * Let the line end where it was seen to end.
++     *
++     * @param x right end of its even dashes (without a hook there, a line followed further keeps its end)
++     */
++    public void extendTo (int x)
++    {
++        if (followed && hookDir == 0) {
++            x = (int) Math.max(x, line.getX2());
++        }
++
++        line = new Line2D.Double(line.getP1(), new Point2D.Double(x, line.getY2()));
++        determineKindAndHook(line, staff);
++        lineFound = true;
++        setGrade(Math.max(getGrade(), 0.95));
++    }
++
+     //-------------//
+     // findLineEnd //
+     //-------------//
+@@ -1057,9 +1120,9 @@ public class OctaveShiftInter
+      * @param fromBelow distance to the staff below
+      * @return true for the staff below
+      */
+-    private static boolean isForStaffBelow (int hookDir,
+-                                            double fromAbove,
+-                                            double fromBelow)
++    public static boolean isForStaffBelow (int hookDir,
++                                           double fromAbove,
++                                           double fromBelow)
+     {
+         return (hookDir != 0) ? hookDir > 0 : fromBelow <= 3 * fromAbove;
+     }
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java
+index 48438a201..1bbd524b1 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java
+@@ -201,7 +201,21 @@ public class RestInter
+         });
+ 
+         for (Inter chord : measureChords) {
+-            if (fatBox.intersects(chord.getBounds())) {
++            final Rectangle chordBox = chord.getBounds();
++            final Rectangle common = chordBox.intersection(glyphBox);
++
++            if ((grade >= constants.minClearGrade.getValue()) && !common.isEmpty()
++                    && ((common.width * common.height) >= (0.75 * chordBox.width * chordBox.height))) {
++                continue; // The rest's own dots and stroke taken for a note: the better of the two will stay
++            }
++
++            // A clear quarter rest stands beside the stem of another voice, but never on a head
++            final boolean stuck = (shape == Shape.QUARTER_REST && grade >= constants.minClearGrade.getValue())
++                    ? ((AbstractChordInter) chord).getNotes().stream().anyMatch(
++                            note -> fatBox.intersects(note.getBounds()))
++                    : fatBox.intersects(chord.getBounds());
++
++            if (stuck) {
+                 double dx = chord.getCenter2D().getX() - restCenter.getX();
+ 
+                 if (Math.abs(dx) < minDx) {
+@@ -236,6 +250,10 @@ public class RestInter
+                 2.0,
+                 "Maximum absolute pitch position for a rest to avoid additional checks");
+ 
++        private final Constant.Ratio minClearGrade = new Constant.Ratio(
++                0.5,
++                "Minimum grade for a rest to be accepted beside a stem (quarter rest) or on a false note");
++
+         private final Scale.Fraction minInterChordDx = new Scale.Fraction(
+                 0.5,
+                 "Minimum horizontal delta between two chords");
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java
+index 44bb43d60..b0fee4ec8 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java
+@@ -1065,6 +1065,11 @@ public class SlurInter
+             return false;
+         }
+ 
++        // Outside any measure: no clef, so no step
++        if ((h1.getChord().getMeasure() == null) || (h2.getChord().getMeasure() == null)) {
++            return false;
++        }
++
+         // NoteStep
+         if (h1.getStep() != h2.getStep()) {
+             return false;
