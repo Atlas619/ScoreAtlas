@@ -1,82 +1,94 @@
 {
  "jobs": [
   {
-   "name": "lv_Balakirev_Islamey",
-   "tag": "Balakirev_Islamey",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "units",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh --units"
   },
   {
-   "name": "lv_Beethoven_Piano_Sonatas_22-1",
-   "tag": "Beethoven_Piano_Sonatas_22-1",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "tester",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh tester.cjs"
   },
   {
-   "name": "lv_Beethoven_Piano_Sonatas_4-1",
-   "tag": "Beethoven_Piano_Sonatas_4-1",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "notes-follow",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh notes-follow.cjs"
   },
   {
-   "name": "lv_Beethoven_Piano_Sonatas_8-3",
-   "tag": "Beethoven_Piano_Sonatas_8-3",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "learn-takes",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh learn-takes.cjs"
   },
   {
-   "name": "lv_Chopin_Polonaises_53",
-   "tag": "Chopin_Polonaises_53",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "tempo-learn",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh tempo-learn.cjs"
   },
   {
-   "name": "lv_Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "tag": "Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "score-follow",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh score-follow.cjs"
   },
   {
-   "name": "lv_Glinka_The_Lark",
-   "tag": "Glinka_The_Lark",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "tempo-tries",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh tempo-tries.cjs open-race.cjs"
   },
   {
-   "name": "lv_Haydn_Keyboard_Sonatas_39-1",
-   "tag": "Haydn_Keyboard_Sonatas_39-1",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "partner-auto",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh partner-auto.cjs mark-transform.cjs"
   },
   {
-   "name": "lv_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "tag": "Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "teach-follow",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh teach-follow.cjs phasec.cjs mark-dock.cjs"
   },
   {
-   "name": "lv_Liszt_Mephisto_Waltz",
-   "tag": "Liszt_Mephisto_Waltz",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "im-here",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh im-here.cjs mic-stall.cjs endings.cjs mark-edit.cjs"
   },
   {
-   "name": "lv_Liszt_Transcendental_Etudes_11",
-   "tag": "Liszt_Transcendental_Etudes_11",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "loop-turn",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh loop-turn.cjs test17.cjs run-tests.cjs native-sim.cjs"
   },
   {
-   "name": "lv_Rachmaninoff_Preludes_op_32_5",
-   "tag": "Rachmaninoff_Preludes_op_32_5",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "long-text",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh long-text.cjs reader-app.cjs extras.cjs test16.cjs"
   },
   {
-   "name": "lv_Schubert_Impromptu_op.90_D.899_2",
-   "tag": "Schubert_Impromptu_op.90_D.899_2",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-none nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,NB=0.33,NN=1.15,LATS=0.3"
+   "name": "mark-hold",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh mark-hold.cjs update-reread.cjs partner.cjs pages-locked.cjs"
+  },
+  {
+   "name": "clefs",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh clefs.cjs site-demo.cjs a11y.cjs meters.cjs"
+  },
+  {
+   "name": "quiet",
+   "tag": "app",
+   "need": "app claude/ui cf86ed9c0f1f6ff713833742a5bb4a7449e082f7",
+   "cmd": "bash jobs/app.sh quiet.cjs learnbars.cjs pager.cjs barnumbers-app.cjs"
   }
  ]
 }
