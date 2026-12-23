@@ -30,7 +30,9 @@ export class Vote {
     const votes = new Map(list.map((F, i) => [F, bars[i] < 0 ? 0 : bars.filter((b) => b >= 0 && Math.abs(b - bars[i]) <= near).length]));
     const most = (L) => L.reduce((a, F) => (votes.get(F) > votes.get(a) ? F : a)); // (the first of L stays when equal)
     const far = (F) => Math.abs(F.page - showing) > 1;
-    const top = most([lead, ...list]), want = votes.get(top) < 2 ? lead : top;
+    const top = most([lead, ...list]), n = votes.get(top);
+    // (nobody agrees: the one in charge stays, but one that is sure of a place far away gets its wait when the one in charge isn't)
+    const want = n > 1 || (n === 1 && !votes.get(lead) && far(top)) ? top : lead;
     let go = !far(want);
     if (go) this.wait = null;
     else {
@@ -48,12 +50,29 @@ export class Vote {
 }
 
 // The page to show once F leads: the page showing stays when it is the page of F's bar or of the next one (the one in
-// charge before may have turned a beat early)
+// charge before may have turned a beat early, and so may F)
 export function pageFor(F, showing) {
-  const L = F.lesson, j = F.position;
+  const L = F.lesson, j = F.position, turned = L.turns[F.turnIndex - 1];
+  if (turned && turned.frame > j && turned.page === F.page) return F.page;
   let k = j;
   while (k < L.endOf[j] - 1 && L.played[k] === L.played[j]) k++;
   return L.pageAt[j] === showing || L.pageAt[k] === showing ? showing : F.page;
+}
+
+// The places for the practice log while followers take turns leading: a new one in charge a little behind the last one
+// doesn't mean that the pianist went back
+export class Steady {
+  at = -1; moves = 0; lead = null; waits = false;
+  // F: the one in charge; p: its place in the first one's lesson, -1 when unsure; moves: how often the place has jumped
+  step(F, p, moves) {
+    if (moves !== this.moves) this.waits = false;
+    else if (F !== this.lead) this.waits = true;
+    this.moves = moves;
+    this.lead = F;
+    if (p < 0) return -1;
+    if (p >= this.at) this.waits = false;
+    return this.waits ? this.at : (this.at = p);
+  }
 }
 
 // The same place in another follower's lesson (the same music, at another tempo): the same bar in played order, as far into it
