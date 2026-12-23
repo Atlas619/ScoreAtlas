@@ -107,14 +107,13 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 
 ### Following roadmap (rebuilt 2026-12-23 after the fourth diagnostic, on 23 real scans of editions from before 1929)
 
-Practice with page flips, right/wrong bar and right page, three tempo seeds: live (reader 15) 82.9/7.9/96.5; reader 16 with web app v61 (branch `claude/next`, waits for the owner's yes) 87.5/5.9/96.8.
-With the vote (1) 10.9 points are missing: 4.8 in the first 2 seconds after a restart (its limit: the notes have to be heard first), 2.0 from 2 to 8 s, 4.1 later (far places 1.9, unsure 1.6).
+At the pace the owner's iPad listens, right/wrong bar and right page, three tempo seeds, with page flips / without: live (reader 15) 80.5/10.1/95.7 / 74.6/15.3/85.8; reader 16 with web app v62 (branch `claude/vote`, waits for the owner's yes) 89.0/6.1/97.6 / 83.3/10.7/88.4.
+The 10.8 points then missing with flips: 5.0 in the first 2 seconds after a restart (its limit: the notes have to be heard first), 1.8 from 2 to 8 s, 4.0 later (far places 2.0, unsure 1.3).
 
-1. **Five followers vote on the place** (branch `claude/vote`): which look-alike one follower falls for is mostly chance (1% of tempo changes it), so four more at tempos 2 and 4% apart listen too and most votes win;
-   a page two or more away waits until enough agree. Also ends most of the far pages that flash up. Built, tested, reviewed; then the owner's yes.
+1. **Five followers vote on the place, and the iPad listens for notes in real bursts** (branch `claude/vote`): which look-alike one follower falls for is mostly chance, so four more listen and most votes win. Built, tested, reviewed; waits for the owner's yes.
 2. **Notes and bars missing from the reading of real scans:** best case +2.5 right bars with flips, +1.4 without. No common cause: bars not found, one note of a chord, single notes, a wrong clef.
-3. **Without page flips: copies and far places,** 9.9 of the 17.3 points missing on scans; two pieces whose music comes back note for note (Arabeske, Haydn 48) make up a third of all.
-4. **2 to 8 seconds after a restart:** 2.0 points with flips, 4.4 without.
+3. **Without page flips: copies and far places,** some 10 of the 17 points missing on scans; two pieces whose music comes back note for note (Arabeske, Haydn 48) make up a third of all.
+4. **2 to 8 seconds after a restart:** 1.8 points with flips, 4.5 without.
 
 The first three roadmaps (2026-12-21 and 22) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
