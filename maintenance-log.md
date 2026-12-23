@@ -236,3 +236,14 @@ anything personal here. Only versions, numbers, pass/fail, and decisions.
 - Tests: all pass.
 - Bills: nothing.
 - Audiveris: newest release still 5.11.0 (already tested); nothing to do.
+
+### 2026-12-23
+- Feedback: none. App Store (1.1 live): no ratings or reviews yet (us, gb, ca, au, de). GitHub issues/comments: none.
+  Gmail: only GitHub's notices about failed lab runs (branch `lab-runs`, not the app). Web search: nothing about this app.
+- Server: version 15, patches 25, 0.19-0.59 s, queued 0, reading 0. Live Warm-ups reading 54 s, 59 of 64 bars. `/v1/numbers` → "185".
+- Site and web app (cache v60): all 200, www redirects. Pages deploys: all succeeded.
+- Tests: all pass (reader-server after installing tesseract-ocr in the fresh container).
+- Bills: nothing.
+- Audiveris: newest release still 5.11.0 (already tested); nothing to do.
+- Lab copy to Drive: **not made**. The session had no access to the private lab repository and no `add_repo` tool. The
+  newest copy on Drive is from 2026-12-22 19:41 UTC; the next copy that works holds everything since then.
