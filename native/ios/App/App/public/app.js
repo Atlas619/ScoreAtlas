@@ -5019,6 +5019,9 @@ async function refitMeters(key) {
     const read = readScore(sec.scoreFile);
     if (!read.keysMended && !fitMeters(keepParts(read, sec.options && sec.options.parts)).fitted) { sec.meters = METERS; return; }
     await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp });
+    // (a key signature put right gives the reading another tag: what the learned clefs and bars rest on goes along, or the next session would take them back)
+    const kept = sec.options && (sec.options.clefs || sec.options.bars) && (await loadLesson(`${key}|clefs`));
+    if (kept) await saveLesson(`${key}|clefs`, { ...kept, tag: readingTag(scoreAsFollowed(sec, false, true)) });
   } catch { /* stays as it was */ }
 }
 
