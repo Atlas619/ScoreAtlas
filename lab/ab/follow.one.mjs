@@ -103,7 +103,7 @@ function pageLinks(fol, lesson) {
 const FLIP = args.includes("--flip");
 const DEBUG = args.includes("--debug");
 const GAPNOISE = +opt("--gapnoise", 2e-4);
-const NOTES = opt("--notes"), LAT = +opt("--lat", 0.6);
+const NOTES = opt("--notes"), LAT = +(process.env.LATS || opt("--lat", 0.6)); // (LATS: seconds between a note and its arrival at the follower; the iPad: 0.15 trimmed + 0.4 a listen)
 const perfs = JSON.parse(fs.readFileSync(path.join(HERE, "perfs.json"), "utf8"));
 const ann = JSON.parse(fs.readFileSync(path.join(HERE, "ann.json"), "utf8"));
 let tags = perfs.map((p) => p.folder.replace(/\//g, "_"));
