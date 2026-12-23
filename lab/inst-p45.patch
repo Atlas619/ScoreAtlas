@@ -529,7 +529,7 @@ index 57a28952d..c1b124960 100644
                  0.4,
                  "Default grade for an artificial stem");
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
-index f3a73be33..3577b985c 100644
+index f3a73be33..264261370 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
 +++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/ClefFinder.java
 @@ -27,12 +27,14 @@ import org.audiveris.omr.sheet.SystemInfo;
@@ -654,7 +654,7 @@ index f3a73be33..3577b985c 100644
 -        private final Constant.Ratio minDice = new Constant.Ratio(
 -                0.74,
 -                "Minimum likeness of a clef change to a line-start clef of the sheet (0: off)");
-+        // Seen on 59 pages of old prints and 36 modern ones: treble clefs from 0.67 on, and nothing else from 0.68 on; bass
++        // Seen on 28 pages of old prints: treble clefs from 0.67 on, and nothing else from 0.68 on; bass
 +        // clefs from 0.73 on, and notes up to 0.80 (isNotes)
 +        private final Constant.Ratio minTreble = new Constant.Ratio(
 +                0.68,
@@ -1297,15 +1297,62 @@ index 000000000..4545f3df0
 +        return (down >= min && up < down / 2) ? 1 : (up >= min && down < up / 2) ? -1 : 0;
 +    }
 +}
-diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/QuarterRests.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/QuarterRests.java
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+index 8de0c6d46..f375b9483 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
+@@ -89,6 +89,17 @@ public class SymbolsStep
+         }
+     }
+ 
++    //----------//
++    // doEpilog //
++    //----------//
++    @Override
++    protected void doEpilog (Sheet sheet,
++                             Context context)
++        throws StepException
++    {
++        WeakRests.confirm(sheet);
++    }
++
+     //----------//
+     // doProlog //
+     //----------//
+@@ -104,6 +115,7 @@ public class SymbolsStep
+ 
+         final Context context = new Context();
+         new SymbolsFilter(sheet).process(context.optionalsMap);
++        context.octaveLines = OctaveLines.find(sheet);
+ 
+         return context;
+     }
+@@ -124,6 +136,7 @@ public class SymbolsStep
+         // Retrieve symbols inters
+         watch.start("buildSymbols");
+         new SymbolsBuilder(system, factory).buildSymbols(context.optionalsMap);
++        OctaveLines.apply(system, context.octaveLines);
+ 
+         // Allocate rest-based chords
+         watch.start("buildRestChords");
+@@ -161,5 +174,8 @@ public class SymbolsStep
+     {
+         /** Map of optional (weak) glyphs per system. */
+         public final Map<SystemInfo, List<Glyph>> optionalsMap = new TreeMap<>();
++
++        /** The octave lines of the sheet. */
++        public List<OctaveLines.Sign> octaveLines;
+     }
+ }
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java
 new file mode 100644
-index 000000000..6a129ea43
+index 000000000..b0b165a06
 --- /dev/null
-+++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/QuarterRests.java
-@@ -0,0 +1,144 @@
++++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/WeakRests.java
+@@ -0,0 +1,152 @@
 +//------------------------------------------------------------------------------------------------//
 +//                                                                                                //
-+//                                     Q u a r t e r R e s t s                                     //
++//                                        W e a k R e s t s                                       //
 +//                                                                                                //
 +//------------------------------------------------------------------------------------------------//
 +// <editor-fold defaultstate="collapsed" desc="hdr">
@@ -1347,24 +1394,32 @@ index 000000000..6a129ea43
 +import java.util.stream.Collectors;
 +
 +/**
-+ * Class <code>QuarterRests</code> confirms the weak quarter rests of a sheet that look like its clear ones.
++ * Class <code>WeakRests</code> confirms the weak rests of a sheet that look like its clear ones.
 + * <p>
-+ * The classifier is unsure about the quarter rests of old prints: the same sign gets 0.2 here and 0.7 there. Within a
++ * The classifier is unsure about the rests of old prints: the same sign gets 0.2 here and 0.7 there. Within a
 + * sheet they all come from one punch, so a clear one tells what the others look like.
 + */
-+abstract class QuarterRests
++abstract class WeakRests
 +{
-+    private static final Logger logger = LoggerFactory.getLogger(QuarterRests.class);
++    private static final Logger logger = LoggerFactory.getLogger(WeakRests.class);
 +
-+    /** Minimum common ink, as ratio of the ink of both (seen: rests 0.76 and more, other signs 0.49 and less). */
++    /** Minimum common ink, as ratio of the ink of both (seen: rests 0.65 and more, other signs 0.59 and less). */
 +    private static final double ALIKE = 0.6;
 +
 +    static void confirm (Sheet sheet)
 +    {
++        for (Shape shape : List.of(Shape.QUARTER_REST, Shape.EIGHTH_REST, Shape.ONE_16TH_REST, Shape.ONE_32ND_REST)) {
++            confirm(sheet, shape);
++        }
++    }
++
++    private static void confirm (Sheet sheet,
++                                 Shape shape)
++    {
 +        final List<Inter> rests = new ArrayList<>();
 +
 +        for (SystemInfo system : sheet.getSystems()) {
-+            rests.addAll(system.getSig().inters(i -> i instanceof RestInter && i.getShape() == Shape.QUARTER_REST));
++            rests.addAll(system.getSig().inters(i -> i instanceof RestInter && i.getShape() == shape));
 +        }
 +
 +        final List<Inter> clear = rests.stream().filter(r -> r.getGrade() >= Grades.minContextualGrade).collect(
@@ -1381,9 +1436,9 @@ index 000000000..6a129ea43
 +
 +        for (Inter rest : rests) {
 +            final double alike = likeness.get(rest);
-+            logger.debug("REST {} grade {} alike {} of {}", rest.getBounds(), rest.getGrade(), alike, models.size());
++            logger.debug("{} {} grade {} alike {} of {}", shape, rest.getBounds(), rest.getGrade(), alike, models.size());
 +
-+            if (alike >= ALIKE && kept.stream().noneMatch(k -> k.getBounds().intersects(rest.getBounds()))) {
++            if (models.size() >= 2 && alike >= ALIKE && kept.stream().noneMatch(k -> k.getBounds().intersects(rest.getBounds()))) {
 +                final SIGraph sig = rest.getSig();
 +
 +                for (Relation rel : new ArrayList<>(sig.getExclusions(rest))) {
@@ -1447,53 +1502,6 @@ index 000000000..6a129ea43
 +        return x >= 0 && y >= 0 && x < buf.getWidth() && y < buf.getHeight() && buf.get(x, y) == 0;
 +    }
 +}
-diff --git a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
-index 8de0c6d46..1d1a987e5 100644
---- a/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
-+++ b/app/src/main/java/org/audiveris/omr/sheet/symbol/SymbolsStep.java
-@@ -89,6 +89,17 @@ public class SymbolsStep
-         }
-     }
- 
-+    //----------//
-+    // doEpilog //
-+    //----------//
-+    @Override
-+    protected void doEpilog (Sheet sheet,
-+                             Context context)
-+        throws StepException
-+    {
-+        QuarterRests.confirm(sheet);
-+    }
-+
-     //----------//
-     // doProlog //
-     //----------//
-@@ -104,6 +115,7 @@ public class SymbolsStep
- 
-         final Context context = new Context();
-         new SymbolsFilter(sheet).process(context.optionalsMap);
-+        context.octaveLines = OctaveLines.find(sheet);
- 
-         return context;
-     }
-@@ -124,6 +136,7 @@ public class SymbolsStep
-         // Retrieve symbols inters
-         watch.start("buildSymbols");
-         new SymbolsBuilder(system, factory).buildSymbols(context.optionalsMap);
-+        OctaveLines.apply(system, context.octaveLines);
- 
-         // Allocate rest-based chords
-         watch.start("buildRestChords");
-@@ -161,5 +174,8 @@ public class SymbolsStep
-     {
-         /** Map of optional (weak) glyphs per system. */
-         public final Map<SystemInfo, List<Glyph>> optionalsMap = new TreeMap<>();
-+
-+        /** The octave lines of the sheet. */
-+        public List<OctaveLines.Sign> octaveLines;
-     }
- }
 diff --git a/app/src/main/java/org/audiveris/omr/sig/SIGraph.java b/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
 index 590e251c7..3ae1e6253 100644
 --- a/app/src/main/java/org/audiveris/omr/sig/SIGraph.java
@@ -1840,14 +1848,22 @@ index 2c89abc68..6f85a5edc 100644
          return (hookDir != 0) ? hookDir > 0 : fromBelow <= 3 * fromAbove;
      }
 diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java
-index 48438a201..a6bf36e23 100644
+index 48438a201..1bbd524b1 100644
 --- a/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java
 +++ b/app/src/main/java/org/audiveris/omr/sig/inter/RestInter.java
-@@ -201,7 +201,13 @@ public class RestInter
+@@ -201,7 +201,21 @@ public class RestInter
          });
  
          for (Inter chord : measureChords) {
 -            if (fatBox.intersects(chord.getBounds())) {
++            final Rectangle chordBox = chord.getBounds();
++            final Rectangle common = chordBox.intersection(glyphBox);
++
++            if ((grade >= constants.minClearGrade.getValue()) && !common.isEmpty()
++                    && ((common.width * common.height) >= (0.75 * chordBox.width * chordBox.height))) {
++                continue; // The rest's own dots and stroke taken for a note: the better of the two will stay
++            }
++
 +            // A clear quarter rest stands beside the stem of another voice, but never on a head
 +            final boolean stuck = (shape == Shape.QUARTER_REST && grade >= constants.minClearGrade.getValue())
 +                    ? ((AbstractChordInter) chord).getNotes().stream().anyMatch(
@@ -1858,13 +1874,13 @@ index 48438a201..a6bf36e23 100644
                  double dx = chord.getCenter2D().getX() - restCenter.getX();
  
                  if (Math.abs(dx) < minDx) {
-@@ -236,6 +242,10 @@ public class RestInter
+@@ -236,6 +250,10 @@ public class RestInter
                  2.0,
                  "Maximum absolute pitch position for a rest to avoid additional checks");
  
 +        private final Constant.Ratio minClearGrade = new Constant.Ratio(
 +                0.5,
-+                "Minimum grade for a quarter rest to be accepted beside a stem");
++                "Minimum grade for a rest to be accepted beside a stem (quarter rest) or on a false note");
 +
          private final Scale.Fraction minInterChordDx = new Scale.Fraction(
                  0.5,
