@@ -313,6 +313,8 @@ function run(tag) {
         nextNote = now + ((V ? lead : fol).needsNotes() === "burst" ? 0.5 : 1.0);
       }
       if (rec) rec.push({ t: now, pos: fol.status === "following" && !fol.unsure ? fol.position : -1 }); // every frame, as the app logs
+      // TRACK=1 (with VOTE and RAWLOG): every 0.1 s, each follower's own bar (true count), state (2 sure) and page, with the truth -> RAWLOG.trk, for trying vote rules afterwards (ab/voterule.py)
+      if (V && process.env.TRACK && segs.length > 1 && now >= (V.next || 0)) { V.next = now + 0.1; const sg = segs.find((s) => now >= s.a && now < s.b), tr0 = sg ? tr.at(now - sg.a + sg.off) : -1; TRK.push(JSON.stringify([segs.indexOf(sg), +now.toFixed(2), sg ? +(now - sg.a).toFixed(2) : -1, tr0, tr0 >= 0 ? S.pageOfTruth(tr0) : 0, tr0 >= 0 ? S.pageOfTruth(tr0 + 1) : 0, vpage, V.flatMap((F) => { const m = F.lesson.measure[F.position]; return [m >= 0 ? S.toTruth(m) : -1, F.status === "following" ? (F.unsure ? 1 : 2) : 0, F.page]; })])); }
       if (now < next) continue;
       next = now + 0.5;
       if (noodles.length) { let pgN = fol.page; if (SH) { const c = SH.current(now); if (c) pgN = c.page; } const nd = noodles.find((x) => now >= x.a && now < x.b + 1);
@@ -506,6 +508,7 @@ function run(tag) {
 
 const results = [];
 const RAW = []; if (process.env.RAWLOG) process.on("exit", () => fs.writeFileSync(process.env.RAWLOG, RAW.join("\n") + "\n"));
+const TRK = []; if (process.env.TRACK) process.on("exit", () => fs.writeFileSync(process.env.RAWLOG + ".trk", TRK.join("\n") + "\n"));
 let run0; { const { stamp } = await import("./prov.mjs"), skip = new Set(["--part", "--par", "--out"]); // what this run ran with, for verdict.mjs
   console.log(JSON.stringify({ run: run0 = stamp(import.meta.url, { engine: process.env.ENGINE || "/home/user/scoreatlas/engine", args: args.filter((a, i) => i > 0 && !skip.has(a) && !skip.has(args[i - 1])), inputs: { reading: fs.existsSync(SCORE) ? SCORE : path.join(HERE, SCORE) } }) })); }
 for (const tag of tags) {
