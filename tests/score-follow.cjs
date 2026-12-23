@@ -53,7 +53,7 @@ const PERF = path.join(__dirname, 'output/perf');
     await page.waitForTimeout(100);
   }
   check('the measure being played is highlighted', marks >= 8, `${marks}/10 checks showed it`);
-  check('the four other followers have joined', (await page.evaluate(() => window.pageTurner.voters)) === 4, String(await page.evaluate(() => window.pageTurner.voters)));
+  check('the four other followers have joined', (await page.evaluate(() => window.pageTurner.followers.length)) === 5);
   fs.mkdirSync(path.join(__dirname, 'output'), { recursive: true });
   await page.screenshot({ path: path.join(__dirname, 'output/score-following.png') });
   await page.waitForFunction((t) => window.pageTurner.audioTime >= t, at(124), { timeout: 120000, polling: 100 });

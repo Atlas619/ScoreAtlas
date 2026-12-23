@@ -976,7 +976,7 @@ window.pageTurner = {
   get partnerChoice() { return partnerCan() ? partnerChoice() : null; }, // "auto", "alone" or "partner"
   get partnerLeads() { return partnerLeads(); }, // following: the partner's follower is in charge
   get partnerReady() { return !!partnerLesson(); },
-  get voters() { return voters.length; }, // following: the followers that vote beside the first
+  get followers() { return followers(); }, // following: the first one, those that vote beside it, the partner's
   get heldTurns() { return heldTurns; }, // automatic turns held while marking (since Mark was turned on)
   setMarkMode: (on) => setMarkMode(!!on),
   get partnerHeard() { return partnerWatch ? (partnerWatch.heard ? partnerWatch.at : false) : null; },

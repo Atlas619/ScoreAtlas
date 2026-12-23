@@ -127,6 +127,13 @@ const bars = (c) => c.bars.map((f) => f.measure + 1);
   a = await open(dir);
   c = await clefs(a.page);
   check('kept after closing the app', bars(c).length === 2);
+  // the four other followers that vote go by the same notes on the same pages, or they would outvote what was learned
+  await a.page.click('#followBtn');
+  await a.page.waitForFunction(() => window.pageTurner.followers.length === 5, null, { timeout: 60000 }).catch(() => {});
+  const music = await a.page.evaluate(() => window.pageTurner.followers.map((F) => JSON.stringify([Array.from(F.lesson.written.midi).sort(), [...new Set(Array.from(F.lesson.played, (p, j) => `${p}:${F.pageAt[j]}`))]])));
+  check('all five followers have the learned bars', music.length === 5 && music.every((m) => m === music[0]), `${music.length} followers, ${new Set(music).size} kinds of music`);
+  await a.page.click('#followBtn');
+  await a.page.waitForFunction(() => window.pageTurner.mode === 'idle');
   // Edit pages gives the piece a new key: what the learned bars rest on goes along, or the next session would take them back
   const oldKey = c.key, learned = c.bars;
   for (let i = 0; i < 8 && (await a.page.isHidden('#pagesPanel')); i++) {
