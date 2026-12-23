@@ -2686,7 +2686,7 @@ async function addScore(bytes, name, options = {}) {
       readerVersion: options.readerVersion !== undefined ? options.readerVersion : sameFile ? before0.readerVersion : undefined,
       source: options.source !== undefined ? options.source : sameFile ? before0.source : undefined,
       layoutVersion: LAYOUT_VERSION,
-      meters: 1, // bar lengths fitted to the meter (1.2.1)
+      meters: METERS, // bar lengths fitted to the meter (1.2.1)
       endings: PLAY_ORDER, // the play order's version (see reorder)
       partList: full.parts.map((p) => ({ name: p.name, staves: p.staves, notes: p.notes, bars: p.bars, along: p.along })),
       // bar numbers as printed on the pianist's pages (they differ from another edition's)
@@ -5009,12 +5009,14 @@ async function relayout(key) {
 }
 
 // Sheet music added before 1.2.1 kept the bars the reader made too long: made again with them fitted to the meter
-// (when that changes any bar), keeping what was learned from the pianist's playing
+// (when that changes any bar), keeping what was learned from the pianist's playing. Version 2 (2026-12-23): the notes of
+// those bars placed by where they are printed
+const METERS = 2;
 async function refitMeters(key) {
   const sec = scoreSectionOf();
-  if (!sec || !sec.scoreFile || sec.meters || mode !== "idle" || state.key !== key) return;
+  if (!sec || !sec.scoreFile || (sec.meters || 0) >= METERS || mode !== "idle" || state.key !== key) return;
   try {
-    if (!fitMeters(keepParts(readScore(sec.scoreFile), sec.options && sec.options.parts)).fitted) { sec.meters = 1; return; }
+    if (!fitMeters(keepParts(readScore(sec.scoreFile), sec.options && sec.options.parts)).fitted) { sec.meters = METERS; return; }
     await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp });
   } catch { /* stays as it was */ }
 }

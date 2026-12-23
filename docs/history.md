@@ -9,7 +9,16 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Notes of a misread bar placed by where they are printed (WAITING FOR THE OWNER'S YES; branch `claude/next`, web app cache v61):** roadmap item 2. A bar read too long (a missed triplet sign, an extra voice) used to be squeezed
+  evenly to its meter (`engine/score.js` fitMeters); now its notes start where they stand on the page: above each other together, time going on evenly from the first note to the bar's end (`printedTimes`), when the reading says where they stand.
+  *The owner's six Schumann sessions* (reading of reader 15), right/wrong bar and right page: 85.01/6.89/91.96 -> **86.22/6.24/92.29**, at another pace of the pages 84.71/6.95/91.88 -> 85.76/6.59/92.18; on the screen right/wrong 88.45/10.66 -> 89.21/9.70 and
+  88.05/11.02 -> 87.97/10.97. *Public pieces* (35 lab pages and 23 real scans, three tempo seeds): with page flips right +0.17, wrong +0.15 (luck), without **+0.80** (95% 0.08 to 1.59), wrong -0.52. Checked twice.
+  Not the same as "notes placed by where they are printed in the bar" of 2026-12-22 (dropped), which moved the notes of all bars. Pieces already in the app are fitted again once when they are opened (`METERS` in `app.js`).
+- **What a better reading of real scans could bring** (23 pieces, best cases over all bars, with page flips / without): right times alone +0.04 / -0.14 right bars (nothing); right notes alone **+4.4 / +4.0**; both **+6.0 / +6.2**, wrong bars -2.3 / -2.5. So: notes first.
+  An earlier run of these best cases covered only the bars read 50 to 90% right (+3.2 with both).
 - **Reader 15, whole pages no longer lost (WAITING FOR THE OWNER'S YES; branch `claude/next`, reader VERSION 15, patches 25):** roadmap item 1, found with the first real scans.
+  *Following on 22 real scans, reader 14 -> 15* (three tempo seeds, checked twice): right bars **+12.3** with page flips (95% 5.7 to 20.0), wrong -7.1, right page +4.3; without flips +10.5, -5.3, +2.8; 10 to 11 pieces better, none worse than 1.1 points.
+  The owner's six Schumann sessions stay level: 84.70/6.93/92.08 -> 85.01/6.89/91.96. App tests: 72 of 72.
   *A fault of reader 14, live since 2026-12-22 22:44 UTC:* the search for missed beams (patch 19) ran out of time where a scan shows a dark frame around the page, and the page was lost (3 of 8 pages of Schumann's Arabeske). Only
   first readings suffer: a worse re-reading is refused (`engine/reread.js`).
   *Real scans* (lab: `ab/scans.json`): 26 of the public pieces in editions printed before 1929 (Internet Archive), and 48 chunks of 12 pages of the same books read only to find lost pages.

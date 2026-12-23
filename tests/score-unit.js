@@ -145,6 +145,11 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   const fa = fitMeters(a);
   check("4/4 with a bar too long: squeezed to 4", [fa.fitted, fa.score.measures[1].quarters, fa.score.measures[1].notes.map((n) => Math.round(n.start * 300) / 300)], [1, 4, [0, 0.6667, 1.3333, 2, 2.6667, 3.3333].map((x) => Math.round(x * 300) / 300)]);
   check("... the others left alone, and fitting again changes nothing", [fa.score.measures[0] === a.measures[0], fitMeters(fa.score).fitted], [true, 0]);
+  // the same bar with the printed places given: two notes above each other sound together, the rest by their places
+  const at = [100, 104, 200, 300, 400, 450];
+  const e = readScore(xml([{}, { notes: long }, {}, {}, {}, {}, {}, {}, {}, {}]).replace(/<measure number="2">.*?<\/measure>/, (m) => { let i = 0; return m.replace('number="2"', 'number="2" width="500"').replace(/<note>/g, () => `<note default-x="${at[i++]}">`); }));
+  check("... with the printed places: above each other together, the others by their place", fitMeters(e).score.measures[1].notes.map((n) => n.start), [0, 0, 1, 2, 3, 3.5]);
+  check("... a note without a place: in proportion, as before", fitMeters({ ...e, measures: e.measures.map((m) => ({ ...m, notes: m.notes.map((n, j) => (j === 3 ? { ...n, x: undefined } : n)) })) }).score.measures[1].notes[1].start.toFixed(3), "0.667");
   // many bars read short (3 quarters) in 4/4 don't make it 3/4: the printed meter holds while its bars are common
   const b = readScore(xml([{}, { notes: "C4 C4 C4" }, { notes: "C4 C4 C4" }, { notes: "C4 C4 C4" }, {}, { notes: long }, {}, {}]));
   check("4/4 with short bars stays 4/4", [fitMeters(b).meter[0], fitMeters(b).fitted], [4, 1]);

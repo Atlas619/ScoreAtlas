@@ -63,9 +63,9 @@ export function readScore(input) {
       const m = measures[mi];
       if (pi === 0) {
         m.number = mx.attrs.number || String(mi + 1);
-        m.width = parseFloat(mx.attrs.width) || 0;
       }
-      let cursor = 0, longest = 0, lastStart = 0;
+      m.width = Math.max(m.width, parseFloat(mx.attrs.width) || 0); // (often given with one part only)
+      let cursor = 0, longest = 0, lastStart = 0, lastX = 0;
       for (const el of mx.children) {
         switch (el.name) {
           case "print":
@@ -101,7 +101,7 @@ export function readScore(input) {
             const dur = parseFloat(textOf(el, "duration")) || 0;
             const isChord = !!child(el, "chord"), isGrace = !!child(el, "grace");
             const start = isChord ? lastStart : cursor;
-            if (!isChord) lastStart = cursor;
+            if (!isChord) { lastStart = cursor; lastX = parseFloat(el.attrs["default-x"]); }
             const pitch = child(el, "pitch");
             if (pitch && !child(el, "rest")) {
               const midi = 12 * (parseInt(textOf(pitch, "octave"), 10) + 1) + STEPS[textOf(pitch, "step")] + (parseFloat(textOf(pitch, "alter")) || 0);
@@ -113,6 +113,7 @@ export function readScore(input) {
                 if (!ties.includes("start")) open.delete(key);
               } else {
                 const note = { midi: Math.round(midi), start: start / divisions, length, measure: mi, part: pi, staff: parseInt(textOf(el, "staff"), 10) || 1 };
+                if (lastX > 0) note.x = lastX; // where it is printed in the bar (its chord's place)
                 m.notes.push(note);
                 if (ties.includes("start")) open.set(key, note);
               }
@@ -438,6 +439,16 @@ export function wordTempos(score, defaultTempo = 90) {
 }
 
 // Only the notes of the parts the pianist plays (part indices; null or empty keeps every part)
+// When the notes of a bar are played, by where they are printed: notes above each other sound together, and time goes on
+// evenly from the bar's first note to its end. For a bar whose note lengths were misread. Returns place → quarters
+function printedTimes(m, quarters) {
+  const xs = [...new Set(m.notes.map((n) => n.x))].sort((a, b) => a - b);
+  if (xs.length < 2 || xs.some((x) => !(x > 0)) || !(m.width > xs[xs.length - 1])) return null;
+  const at = new Map();
+  let from = xs[0];
+  for (const x of xs) { if (x - from > 9) from = x; at.set(x, (quarters * (from - xs[0])) / (m.width - xs[0])); } // (9: almost a notehead)
+  return at;
+}
 // Bars read too long, squeezed back to the meter of their stretch of music (stretches cut at double bars and time
 // signatures). A reader that misreads rhythm (a missed triplet mark, an extra voice) mostly makes a bar too long. The
 // meter of a stretch is the time signature in force (the one printed at its start, else the previous stretch's meter)
@@ -446,7 +457,9 @@ export function wordTempos(score, defaultTempo = 90) {
 // Schumann reading that gives 4, 6, 4, 2 as printed, also where the reader missed the change back to 4/4 (bar 185:
 // the following 268 bars were read as "6/4"). Bars over most times the meter (a cadenza written as one bar) are left
 // as they are. Following on the owner's memos: by sound 64.6 -> 67.0, with Basic Pitch's notes 70.1 -> 72.2 (all
-// four memos better), with Transkun's 74.3 -> 73.8. Returns the score (the same object when nothing changes), how
+// four memos better), with Transkun's 74.3 -> 73.8. Since 2026-12-23 the notes of such a bar are placed by where they are
+// printed, when the file says so (printedTimes): the owner's six sessions 85.0 -> 86.2, the public pieces without page
+// flips +0.8, with flips the same. Returns the score (the same object when nothing changes), how
 // many bars were squeezed and the meter of each bar.
 export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
   const ms = score.measures, meter = new Array(ms.length).fill(0);
@@ -474,8 +487,11 @@ export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
     const t = meter[i];
     if (!t || !(m.quarters > t + 0.01) || m.quarters > most * t) return m;
     fitted++;
-    const k = t / m.quarters;
-    return { ...m, quarters: t, notes: m.notes.map((n) => ({ ...n, start: n.start * k, length: n.length * k })) };
+    const k = t / m.quarters, at = printedTimes(m, t);
+    return { ...m, quarters: t, notes: m.notes.map((n) => {
+      const start = at ? at.get(n.x) : n.start * k, length = n.length * k;
+      return { ...n, start, length: at ? Math.max(0.05, Math.min(length, t - start)) : length };
+    }) };
   });
   return { score: fitted ? { ...score, measures } : score, fitted, meter };
 }
