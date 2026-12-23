@@ -1,0 +1,74 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 23-thick-beams): the edge of the paper. A scan often shows it as a dark line at the side of the page. Where it ran
+past two lines of music, it was taken for the bar line that joins them, and both lines were played at the same time (7 of 182 pages of real scans). A line that joins
+staves is now dropped when it is more than 2 staff spaces left of both, with blank paper in between.
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java b/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
+index c868c0508..99b01d4db 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/grid/PeakGraph.java
+@@ -292,6 +292,9 @@ public class PeakGraph
+         watch.start("splitMergedGroups");
+         splitMergedGroups(); // Split thick peaks that result from merged peaks
+ 
++        watch.start("purgePageEdge");
++        purgePageEdge(); // Purge the edge of the paper, seen as a line that connects staves
++
+         watch.start("purgeAlignments");
+         purgeAlignments(); // Purge conflicting connections & alignments
+ 
+@@ -1218,6 +1221,55 @@ public class PeakGraph
+         }
+     }
+ 
++    //---------------//
++    // purgePageEdge //
++    //---------------//
++    /**
++     * A scan often shows the edge of the paper: a line on the left of all staves, connecting them, so that
++     * systems were taken together and their music for played at the same time.
++     */
++    private void purgePageEdge ()
++    {
++        final Set<StaffPeak> toRemove = new LinkedHashSet<>();
++
++        for (BarConnection connection : getConnections()) {
++            final StaffPeak p1 = connection.topPeak;
++            final StaffPeak p2 = connection.bottomPeak;
++
++            // Far from both staves: where one of them starts may be wrong. Without blank paper in between,
++            // it's the bar line of staves whose first lines are broken.
++            if (isFarLeft(p1) && isFarLeft(p2) && (isBeforeBlank(p1) || isBeforeBlank(p2))) {
++                toRemove.add(p1);
++                toRemove.add(p2);
++            }
++        }
++
++        for (StaffPeak peak : toRemove) {
++            projectorOf(peak.getStaff()).removePeak(peak);
++        }
++    }
++
++    //-----------//
++    // isFarLeft //
++    //-----------//
++    private boolean isFarLeft (StaffPeak peak)
++    {
++        final Staff staff = peak.getStaff();
++
++        return !staff.isOneLineStaff() //
++                && ((staff.getAbscissa(LEFT) - peak.getStop()) > params.maxFirstConnectionXOffset);
++    }
++
++    //---------------//
++    // isBeforeBlank //
++    //---------------//
++    private boolean isBeforeBlank (StaffPeak peak)
++    {
++        final Staff staff = peak.getStaff();
++
++        return projectorOf(staff).hasStandardBlank(peak.getStop(), staff.getAbscissa(LEFT));
++    }
++
+     //----------------------//
+     // purgeCrossAlignments //
+     //----------------------//

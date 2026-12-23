@@ -1,0 +1,91 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 21-lost-pages): whole pages lost on scans of old printed editions (7 of 182 pages).
+1. Where a scan shows a dark frame around the page, patch 19 tried to fit beams into that frame, as large as the page: the step ran out of time
+   and the page was lost (3 of 8 pages of one piece). Spots higher than 30 staff spaces are no beams (real ones were at most 20 high).
+2. A dot, a chord or a tie removed a moment before was asked for its place once more; a mark with no staff around it as well.
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+index c3eea433f..354596286 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/beam/BeamsBuilder.java
+@@ -308,7 +308,9 @@ public class BeamsBuilder
+     {
+         final int minWidth = sheet.getScale().toPixels(constants.minFittedWidth);
+ 
+-        if (glyph.getWidth() < minWidth) {
++        // Taller than a system: a frame around the page, not beams (trying every line in it took minutes, and the page was lost)
++        if ((glyph.getWidth() < minWidth)
++                || (glyph.getHeight() > sheet.getScale().toPixels(constants.maxFittedHeight))) {
+             return false;
+         }
+ 
+@@ -1806,6 +1808,10 @@ public class BeamsBuilder
+                 1.6,
+                 "Minimum width for a beam fitted in a refused spot (a black head is 1.4)");
+ 
++        private final Scale.Fraction maxFittedHeight = new Scale.Fraction(
++                30.0,
++                "Maximum height for a refused spot to look for beams in (the tallest with beams were 20)");
++
+         private final Constant.Double maxBeamSlope = new Constant.Double(
+                 "tangent",
+                 1.0,
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java b/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
+index 658d72812..01e0f68fb 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
+@@ -445,7 +445,8 @@ public abstract class Voices
+ 
+                         final AbstractChordInter ch2 = voice.getFirstChord();
+ 
+-                        if (ch2 != null) {
++                        // (a rest may have been removed since)
++                        if ((ch2 != null) && !ch2.isRemoved()) {
+                             // BeamGroup-based voice link
+                             final BeamGroupInter beamGroup = ch2.getBeamGroup();
+                             if ((beamGroup != null) && beamGroup.getMeasures().contains(
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java
+index 2da5f37e6..63248edc1 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/AbstractChordInter.java
+@@ -288,6 +288,10 @@ public abstract class AbstractChordInter
+ 
+                         if (count != 0) {
+                             for (Relation dn : sig.getRelations(note, AugmentationRelation.class)) {
++                                if (!sig.containsEdge(dn)) {
++                                    continue; // Gone with the dot removed just before
++                                }
++
+                                 Inter dot = sig.getOppositeInter(note, dn);
+ 
+                                 if (!dot.isManual()) {
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java
+index 34ecc6411..a564d7bcc 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/ArticulationInter.java
+@@ -171,6 +171,10 @@ public class ArticulationInter
+         final Point pt = getCenter();
+         final List<Staff> stavesAround = system.getStavesAround(pt);
+ 
++        if (stavesAround.isEmpty()) {
++            return null;
++        }
++
+         // Adjustment for MARCATO/STACCATISSIMO (above): look for chord only *below* the sign
+         // Adjustment for MARCATO_BELOW/STACCATISSIMO_BELOW: look for chord only *above* the sign
+         final int minY;
+diff --git a/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java b/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java
+index 44bb43d60..b0fee4ec8 100644
+--- a/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java
++++ b/app/src/main/java/org/audiveris/omr/sig/inter/SlurInter.java
+@@ -1065,6 +1065,11 @@ public class SlurInter
+             return false;
+         }
+ 
++        // Outside any measure: no clef, so no step
++        if ((h1.getChord().getMeasure() == null) || (h2.getChord().getMeasure() == null)) {
++            return false;
++        }
++
+         // NoteStep
+         if (h1.getStep() != h2.getStep()) {
+             return false;

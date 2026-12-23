@@ -1,0 +1,81 @@
+ScoreAtlas fix for Audiveris 5.9.0 (on top of 22-lost-pages-again): thick beams. In old, heavily inked editions beams are 0.6 to 0.85 of a staff space
+thick. The search for their thickness ended just before, a much too small value was guessed, and most beams of the page were missed, with the
+length of all their notes (27 of about 175 pages of real scans; on one page the right notes at the right time went from 48 to 90%).
+
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+index b0493c232..e3f6db3b5 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ScaleBuilder.java
+@@ -253,7 +253,15 @@ public class ScaleBuilder
+         // Setting quorum for blackFinder here is just for the potential plot
+         histoKeeper.blackFinder.setQuorum(new Quorum(quorum, minHeight, maxHeight));
+ 
+-        final List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
++        List<Integer> peaks = histoKeeper.blackFunction.getLocalMaxima(minHeight, maxHeight);
++
++        if (peaks.isEmpty() || !isReliable(peaks.get(0), quorum)) {
++            // Heavy ink (old editions) makes beams nearly as thick as the space they are printed in: a peak at the
++            // end of the range above, or just past it, would not be seen, and the page's beams would be lost
++            peaks = histoKeeper.blackFunction.getLocalMaxima(
++                    minHeight,
++                    (int) Math.rint(constants.beamSearchFraction.getValue() * largerInterline));
++        }
+ 
+         if (!peaks.isEmpty()) {
+             int peak = peaks.get(0);
+@@ -292,14 +300,7 @@ public class ScaleBuilder
+                                 (int) Math.rint(quorumRatio * 100)));
+             }
+ 
+-            // Quorum reached or measured value close to guess?
+-            final int diff = Math.abs(peak - beamGuess);
+-
+-            // A clear local maximum at half the quorum is real beams, not noise:
+-            // falling back to the guess there made thick scanned beams look too thick
+-            // to be beams, and their notes were read without beams.
+-            if ((quorumRatio >= constants.beamMinQuorumRatio.getValue())
+-                    || (diff <= constants.beamMaxDiff.getValue())) {
++            if (isReliable(peak, quorum)) {
+                 beamKey = peak;
+             }
+ 
+@@ -318,6 +319,28 @@ public class ScaleBuilder
+         }
+     }
+ 
++    //------------//
++    // isReliable //
++    //------------//
++    /**
++     * Check whether the provided height is really the one of beams.
++     *
++     * @param peak   a peak in the histogram of black runs
++     * @param quorum the needed quorum
++     * @return true if (half the) quorum is reached or the value is close to the guess
++     */
++    private boolean isReliable (int peak,
++                                int quorum)
++    {
++        // A clear local maximum at half the quorum is real beams, not noise:
++        // falling back to the guess there made thick scanned beams look too thick
++        // to be beams, and their notes were read without beams.
++        final double quorumRatio = (double) histoKeeper.blackFunction.getValue(peak) / quorum;
++
++        return (quorumRatio >= constants.beamMinQuorumRatio.getValue())
++                || (Math.abs(peak - beamGuess) <= constants.beamMaxDiff.getValue());
++    }
++
+     //--------------//
+     // displayChart //
+     //--------------//
+@@ -521,6 +544,10 @@ public class ScaleBuilder
+                 0.85,
+                 "Maximum ratio between beam height and interline");
+ 
++        private final Constant.Ratio beamSearchFraction = new Constant.Ratio(
++                0.92,
++                "End of the second search for a beam height, as ratio of interline (black heads begin at 1)");
++
+         private final Constant.Ratio beamMinCountRatio = new Constant.Ratio(
+                 0.01,
+                 "Minimum ratio of runs for beam height measurement (quorum)");
