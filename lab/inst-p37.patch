@@ -186,6 +186,52 @@ index c868c0508..99b01d4db 100644
      //----------------------//
      // purgeCrossAlignments //
      //----------------------//
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java
+index fd9a0d132..d147d317e 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersFilter.java
+@@ -150,7 +150,9 @@ public class LedgersFilter
+         final SystemManager systemManager = sheet.getSystemManager();
+ 
+         for (SystemInfo system : systemManager.getSystems()) {
+-            final List<Inter> beams = system.getSig().inters(AbstractBeamInter.class);
++            // Only good beams: a ledger under the black part of a head can look like a poor one
++            final List<Inter> beams = system.getSig().inters(
++                    inter -> (inter instanceof AbstractBeamInter) && inter.isGood());
+             final List<Section> discarded = new ArrayList<>();
+             final List<Section> candidates = sectionMap.get(system);
+ 
+diff --git a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java
+index 2b39065c1..a99a93fe4 100644
+--- a/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java
++++ b/app/src/main/java/org/audiveris/omr/sheet/ledger/LedgersPostAnalysis.java
+@@ -341,22 +341,22 @@ public class LedgersPostAnalysis
+ 
+         private final Constant.Double minDeltaSigmaCoeff = new Constant.Double(
+                 "none",
+-                -1,
++                -3,
+                 "Coeff for standard deviation on minDelta");
+ 
+         private final Constant.Double maxDeltaSigmaCoeff = new Constant.Double(
+                 "none",
+-                1,
++                3,
+                 "Coeff for standard deviation on maxDelta");
+ 
+         private final Constant.Double minHeightSigmaCoeff = new Constant.Double(
+                 "none",
+-                -1,
++                -3,
+                 "Coeff for standard deviation on minHeight");
+ 
+         private final Constant.Double maxHeightSigmaCoeff = new Constant.Double(
+                 "none",
+-                1,
++                3,
+                 "Coeff for standard deviation on maxHeight");
+     }
+ 
 diff --git a/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java b/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
 index 658d72812..68521bf15 100644
 --- a/app/src/main/java/org/audiveris/omr/sheet/rhythm/Voices.java
