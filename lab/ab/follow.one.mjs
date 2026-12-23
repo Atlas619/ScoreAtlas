@@ -280,7 +280,7 @@ function run(tag) {
     SH = process.env.ONESHADOW ? new OneShadow(fol, flips.length ? flips[0].page : 1, process.env.SHJ ? JSON.parse(process.env.SHJ) : {}) : null;
     if (ONEON) { const one = new OneBelief(fol.searcher, fol.lesson, ONEJ), p0 = flips.length ? flips[0].page : 1; one.flip(p0); let two = null; if (process.env.ONE2J) { two = new OneBelief(fol.searcher, fol.lesson, JSON.parse(process.env.ONE2J)); two.flip(p0); } if (process.env.PCOPIES) { const g = copyGroups(fol, lesson); if (g.t) one.setCopies(g.t); if (two && g.f) two.setCopies(g.f); } CUR = { fol, one, two, show: new OneShow(two || one, p0, SHOWJ), shown: null, pending: null, agLinks: process.env.AGREECOPY ? pageLinks(fol, lesson) : null }; }
     const js = [];
-    let next = 0, nextNote = 1;
+    let next = 0, nextNote = 1, lastNote = 0;
     // the notes heard, on the stream's clock
     const sn = [];
     if (perfNotes) for (const sg of segs) for (const [t, midi, vel] of perfNotes) if (t >= sg.off && t < sg.off + (sg.b - sg.a)) sn.push({ t: sg.a + t - sg.off, midi, vel });
@@ -304,7 +304,7 @@ function run(tag) {
       while (k < flips.length && flips[k].t <= now) { if ((k > 0 && !process.env.NOFLIP) || FLIP) { fol.pianistTurned(flips[k].page); if (V) { for (const F of V) if (F !== fol) F.pianistTurned(flips[k].page); vpage = flips[k].page; } if (CUR) CUR.flipT = now; if (ONEON) { CUR.one.flip(flips[k].page); if (CUR.two) CUR.two.flip(flips[k].page); CUR.show.flipped(flips[k].page); if (CUR.shown) CUR.shown = { ...CUR.shown, page: flips[k].page }; } } k++; }
       fol.push(f);
       if (V) { for (const F of V) if (F !== fol) F.push(f); const r = vote.step(V, lead, vpage, (fol.clock || 0) / 50); lead = r.lead; if (r.page !== vpage) vshow(r.page); }
-      if (perfNotes && now >= nextNote) {
+      if (perfNotes && (now >= nextNote || (process.env.HURRY && now >= lastNote + +(process.env.NB || 0.5) && (V ? lead : fol).needsNotes() === "burst"))) { lastNote = now; // (HURRY=1: a burst starts at once, not at the next listen)
         const upTo = now - LAT;
         while (lo < sn.length && sn[lo].t < upTo - 4) lo++;
         const q = [];
