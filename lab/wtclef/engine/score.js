@@ -8,6 +8,7 @@
 // playOrder(score) -> the indices of the measures in the order they're played
 
 import { parseXml, child, children, textOf } from "./xml.js";
+import { mendKeys } from "./keys.js";
 import { unzipSync, strFromU8 } from "../vendor/fflate/fflate.js";
 
 const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -46,6 +47,7 @@ export function readScore(input) {
   // instead of shifting the pages after it. Other programs' page numbers may be printed ones, so only Audiveris's.
   const software = textOf(child(child(root, "identification"), "encoding"), "software") || "";
   const sheetNumbers = /audiveris/i.test(software);
+  const keysMended = sheetNumbers && mendKeys(parts).some((m) => m.notes);
 
   const count = Math.max(...parts.map((p) => children(p, "measure").length));
   const measures = Array.from({ length: count }, () => ({
@@ -63,9 +65,9 @@ export function readScore(input) {
       const m = measures[mi];
       if (pi === 0) {
         m.number = mx.attrs.number || String(mi + 1);
-        m.width = parseFloat(mx.attrs.width) || 0;
       }
-      let cursor = 0, longest = 0, lastStart = 0;
+      m.width = Math.max(m.width, parseFloat(mx.attrs.width) || 0); // (often given with one part only)
+      let cursor = 0, longest = 0, lastStart = 0, lastX = 0;
       for (const el of mx.children) {
         switch (el.name) {
           case "print":
@@ -101,7 +103,7 @@ export function readScore(input) {
             const dur = parseFloat(textOf(el, "duration")) || 0;
             const isChord = !!child(el, "chord"), isGrace = !!child(el, "grace");
             const start = isChord ? lastStart : cursor;
-            if (!isChord) lastStart = cursor;
+            if (!isChord) { lastStart = cursor; lastX = parseFloat(el.attrs["default-x"]); }
             const pitch = child(el, "pitch");
             if (pitch && !child(el, "rest")) {
               const midi = 12 * (parseInt(textOf(pitch, "octave"), 10) + 1) + STEPS[textOf(pitch, "step")] + (parseFloat(textOf(pitch, "alter")) || 0);
@@ -113,6 +115,8 @@ export function readScore(input) {
                 if (!ties.includes("start")) open.delete(key);
               } else {
                 const note = { midi: Math.round(midi), start: start / divisions, length, measure: mi, part: pi, staff: parseInt(textOf(el, "staff"), 10) || 1 };
+                if (lastX > 0) note.x = lastX; // where it is printed in the bar (its chord's place)
+                if (isGrace) note.grace = true;
                 m.notes.push(note);
                 if (ties.includes("start")) open.set(key, note);
               }
@@ -174,7 +178,7 @@ export function readScore(input) {
     const has = [...new Set(m.notes.map((n) => n.part))];
     for (const i of has) { partInfo[i].bars++; for (const j of has) if (j !== i) partInfo[i].along[j]++; }
   }
-  return { title, measures, parts: partInfo, pages: measures.length ? measures[measures.length - 1].page : 0, stavesPerSystem };
+  return { title, measures, keysMended, parts: partInfo, pages: measures.length ? measures[measures.length - 1].page : 0, stavesPerSystem };
 }
 
 function markSound(m, s) {
@@ -437,16 +441,29 @@ export function wordTempos(score, defaultTempo = 90) {
   return out;
 }
 
-// Only the notes of the parts the pianist plays (part indices; null or empty keeps every part)
+// When the notes of a bar are played, by where they are printed: notes above each other sound together, and time goes on
+// evenly from the bar's first note (after a rest: at from) to its end. For a bar whose note lengths were misread. Returns
+// place → quarters
+function printedTimes(m, quarters, from) {
+  const xs = [...new Set(m.notes.filter((n) => !n.grace).map((n) => n.x))].sort((a, b) => a - b);
+  if (xs.length < 2 || m.notes.some((n) => !(n.x > 0)) || !(m.width > xs[xs.length - 1])) return null;
+  const at = new Map();
+  let last = xs[0];
+  for (const x of xs) { if (x - last > 9) last = x; at.set(x, from + ((quarters - from) * (last - xs[0])) / (m.width - xs[0])); } // (9: almost a notehead)
+  for (const { x } of m.notes) if (!at.has(x)) at.set(x, at.get(xs.find((y) => y > x) ?? last)); // (a grace note: with the note after it)
+  return at;
+}
 // Bars read too long, squeezed back to the meter of their stretch of music (stretches cut at double bars and time
 // signatures). A reader that misreads rhythm (a missed triplet mark, an extra voice) mostly makes a bar too long. The
 // meter of a stretch is the time signature in force (the one printed at its start, else the previous stretch's meter)
 // while at least rare of its bars have that length; otherwise the reader probably missed a time signature, and the
 // meter is the shortest length held by at least half as many bars as the most common one. On the owner's Henle
 // Schumann reading that gives 4, 6, 4, 2 as printed, also where the reader missed the change back to 4/4 (bar 185:
-// the following 268 bars were read as "6/4"). Bars over most times the meter (a cadenza written as one bar) are left
-// as they are. Following on the owner's memos: by sound 64.6 -> 67.0, with Basic Pitch's notes 70.1 -> 72.2 (all
-// four memos better), with Transkun's 74.3 -> 73.8. Returns the score (the same object when nothing changes), how
+// the following 268 bars were read as "6/4"). Bars over most times the meter that are also wide (a cadenza written as one
+// bar, several bars read as one) are left as they are. Following on the owner's memos: by sound 64.6 -> 67.0, with Basic Pitch's notes 70.1 -> 72.2 (all
+// four memos better), with Transkun's 74.3 -> 73.8. Since 2026-12-23 the notes of such a bar are placed by where they are
+// printed, when the file says so (printedTimes): the owner's six sessions 85.0 -> 86.2, the public pieces without page
+// flips +0.8, with flips the same. Returns the score (the same object when nothing changes), how
 // many bars were squeezed and the meter of each bar.
 export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
   const ms = score.measures, meter = new Array(ms.length).fill(0);
@@ -469,17 +486,29 @@ export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
     meter.fill(m, a, b);
     if (m) prev = m;
   }
+  // wider than the bars around it on its page (the file's own page: typed page starts change nothing), or no telling
+  const page = (m) => m.filePage || m.page;
+  const wide = (i) => {
+    const near = ms.slice(Math.max(0, i - 6), i + 7).filter((m) => m !== ms[i] && page(m) === page(ms[i]) && m.width > 0).map((m) => m.width).sort((a, b) => a - b);
+    return !(ms[i].width > 0 && ms[i].width < 1.5 * near[near.length >> 1]);
+  };
   let fitted = 0;
   const measures = ms.map((m, i) => {
     const t = meter[i];
-    if (!t || !(m.quarters > t + 0.01) || m.quarters > most * t) return m;
+    if (!t || !(m.quarters > t + 0.01) || (m.quarters > most * t && wide(i))) return m;
     fitted++;
-    const k = t / m.quarters;
-    return { ...m, quarters: t, notes: m.notes.map((n) => ({ ...n, start: n.start * k, length: n.length * k })) };
+    const k = t / m.quarters, at = printedTimes(m, t, Math.min(...m.notes.map((n) => n.start)) * k);
+    return { ...m, quarters: t, notes: m.notes.map((n) => {
+      const even = n.start * k, length = n.length * k;
+      if (!at) return { ...n, start: even, length };
+      const start = at.get(n.x); // (a note held over the bar's end keeps its length)
+      return { ...n, start, length: even + length > t + 0.01 ? length : Math.max(0.05, Math.min(length, t - start)), even: [even, length] };
+    }) };
   });
   return { score: fitted ? { ...score, measures } : score, fitted, meter };
 }
 
+// Only the notes of the parts the pianist plays (part indices; null or empty keeps every part)
 export function keepParts(score, parts) {
   if (!parts || !parts.length) return score;
   const keep = new Set(parts);
@@ -564,7 +593,7 @@ export function barNumbers(score) {
 export function withPageStarts(score, starts, first = 1) {
   const sorted = starts.filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
   const bars = barNumbers(score);
-  const measures = score.measures.map((m, i) => ({ ...m, page: first + sorted.filter((s) => bars[i] >= s).length, system: 0 }));
+  const measures = score.measures.map((m, i) => ({ ...m, page: first + sorted.filter((s) => bars[i] >= s).length, filePage: m.page, system: 0 }));
   return { ...score, measures, pages: first + sorted.length, pageStarts: sorted };
 }
 
@@ -590,7 +619,8 @@ export function sameBars(score) {
     out[i] = i;
     if (!m.notes.length) return;
     const r = (x) => Math.round(x * 48);
-    const key = `${r(m.quarters || 0)}|${m.notes.map((n) => `${n.midi}:${r(n.start)}:${r(n.length)}`).sort().join(",")}`;
+    const time = (n) => n.even || [n.start, n.length]; // (two printings of a misread bar are never spaced quite alike: fitMeters)
+    const key = `${r(m.quarters || 0)}|${m.notes.map((n) => `${n.midi}:${time(n).map(r).join(":")}`).sort().join(",")}`;
     if (first.has(key)) out[i] = first.get(key);
     else first.set(key, i);
   });
