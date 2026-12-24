@@ -76,6 +76,19 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('... and the setlist moves on', (await page.textContent('#setlistText')) === 'Sunday · 2/2');
   await page.keyboard.press('ArrowLeft');
   check('back on the first page goes to the previous piece, at its end', await waitNum('2 / 2'), await num());
+  // the setlist changed while it is played: the pedal goes by the new order
+  await page.click('#libraryBtn'); await page.click('.lib-tab[data-tab="setlists"]'); await page.click('.lib-list >> text=Edit');
+  await page.click('button[aria-label="Add warm-ups"]'); await page.click('.lib-order li:nth-child(3) button[aria-label="Move up"]');
+  await page.click('#library .lib-close');
+  await page.waitForFunction(() => document.querySelector('#setlistText').textContent === 'Sunday · 1/3', null, { timeout: 3000 }).catch(() => {});
+  check('a piece added while the setlist is played counts at once', (await page.textContent('#setlistText')) === 'Sunday · 1/3', await page.textContent('#setlistText'));
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('#fileName').textContent === 'warm-ups', null, { timeout: 4000 }).catch(() => {});
+  check('... and the pedal goes on to it', (await page.textContent('#fileName')) === 'warm-ups', await page.textContent('#fileName'));
+  await page.click('#libraryBtn'); await page.click('.lib-tab[data-tab="setlists"]'); await page.click('.lib-list >> text=Edit'); // (the second piece is on, and taken out)
+  await page.click('.lib-order li:nth-child(2) button[aria-label="Take out of the setlist"]'); await page.click('#library .lib-close');
+  for (let i = 0; i < 12 && (await page.textContent('#fileName')) === 'warm-ups'; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(250); }
+  check('the piece being played taken out: the pedal goes to the one after it', (await page.textContent('#setlistText')) === 'Sunday · 2/2' && (await page.textContent('#fileName')) === 'scan-test', `${await page.textContent('#setlistText')}, ${await page.textContent('#fileName')}`);
   await page.click('#setlistEnd');
   check('the setlist can be ended', await page.isHidden('#setlistChip'));
   // carry on with the three-page scan
