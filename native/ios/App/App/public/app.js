@@ -12,7 +12,7 @@ import * as marksModule from "./marks.js"; // read loosely: an old copy has no M
 import { LibraryUI, keepKeys, empty } from "./library.js";
 import { Metronome, TempoLadder, tempoName } from "./metronome.js";
 import { PageEditor, remapMarks } from "./pages.js";
-import { kindOf, pairFiles } from "./importer.js";
+import { pairFiles } from "./importer.js";
 import { Reader, readingText, readingShare, readNumbers, READER_URL } from "./reader.js";
 import { troubleSpots, troubleText } from "./engine/trouble.js";
 import { synthesize } from "./engine/synth.js";
@@ -3031,7 +3031,6 @@ const library = new LibraryUI($("library"), {
   reading: (key) => { const r = reader.of(key); return r ? { text: readingText(r), failed: r.state === "failed" } : null; },
   onOpen: (key, thumb, pages) => { setlist = null; showSetlistChip(); growing(thumb, pages, openFromLibrary(key)); },
   onAdd: () => fileInput.click(),
-  onPhotos: () => $("photoInput").click(),
   onShare: async (sl) => {
     toast("Packing the setlist…", 1500);
     try {
@@ -4181,21 +4180,10 @@ function addFiles(files) {
   return run;
 }
 async function addFilesNow(files) {
-  // photos of printed pages: chosen together, they are the pages of one piece
-  const photos = files.filter((f) => kindOf(f.name) === "photo"), failed = [];
-  if (photos.length) {
-    if (photos.length > 1) setStatus(`Putting ${photos.length} photos together…`);
-    const { photosToPdf } = await import("./pages.js"), { bytes, bad } = await photosToPdf(photos);
-    setStatus(null);
-    const own = photos.map((f) => f.name.replace(/\.\w+$/, "")).find((n) => !/\d{3}|^(image|photo|img)/i.test(n)); // (not a camera's IMG_2043)
-    files = files.filter((f) => !photos.includes(f));
-    if (bytes) files.push(new File([bytes], `${own || `Photos, ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}.pdf`));
-    if (bad.length) failed.push(`Couldn’t open ${bad.join(", ")}: not a photo this device can show.`);
-  }
   const metas = await listMeta();
   const plan = pairFiles(files, metas.map((m) => m.name));
   const read = async (f) => new Uint8Array(await f.arrayBuffer());
-  const added = new Set();
+  const added = new Set(), failed = [];
   let scores = 0;
   const unread = []; // pieces added without sheet music: offer to read them
   // (a file that can't be read doesn't keep the others out)
@@ -4265,10 +4253,6 @@ window.scoreAtlasOpen = async (url, name) => {
     return false;
   }
 };
-// Photos of pages. An iPad app built before 2026-12-24 may not use the camera, and iPadOS would close it at "Take Photo": there
-// they stay hidden until the app itself says that it may (SceneDelegate.swift)
-window.scoreAtlasCamera = () => { document.querySelector(".lib-photos").hidden = false; document.querySelector(".pe-file").accept += ",image/*"; };
-if (!NATIVE) window.scoreAtlasCamera();
 if (NATIVE) native({ ready: true });
 
 /* ---------- Read the music for me (the reading server, reader.js) ---------- */
@@ -5392,9 +5376,9 @@ window.addEventListener("keydown", (e) => {
   else if (marks.markMode) setMarkMode(false);
   else if (!card.hidden) setCard(false);
 });
-for (const input of [fileInput, $("photoInput")]) input.addEventListener("change", async () => {
-  const files = [...(input.files || [])];
-  input.value = "";
+fileInput.addEventListener("change", async () => {
+  const files = [...(fileInput.files || [])];
+  fileInput.value = "";
   backToMusic();
   if (files.length) await addFiles(files);
 });

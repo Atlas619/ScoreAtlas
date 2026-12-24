@@ -53,7 +53,6 @@
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 13.5L4 9l4.5-4.5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6l11-6.8z" fill="currentColor"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></g></symbol>
-    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.5 7.5h3L9.2 5h5.6l1.7 2.5h3a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.4"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-metro" viewBox="0 0 24 24"><path d="M9.2 3.5h5.6L19 20.5H5z"/><path d="M12 15.5l5.5-9"/><path d="M6.5 15.5h11"/></symbol>
     <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V20l-5-3.8L7 20z"/></symbol>
@@ -188,7 +187,6 @@
       <button id="helpBtn" class="title-btn" type="button" aria-expanded="false" aria-controls="card" title="This piece: sheet music, pages, sharing"><span class="file" id="fileName">Loading…</span><svg class="i"><use href="#i-down"/></svg></button>
       <span class="setlist-chip" id="setlistChip" hidden><span id="setlistText"></span><button id="setlistEnd" class="chip-x" type="button" aria-label="End the setlist"><svg class="i"><use href="#i-x"/></svg></button></span>
       <input id="fileInput" type="file" accept="application/pdf,.pdf,.mxl,.musicxml,.xml,.scoreatlas,.zip" multiple hidden>
-      <input id="photoInput" type="file" accept="image/*" multiple hidden>
       <span class="controls">
         <span class="view-wrap capsule">
           <button id="practiceBtn" class="cap-btn words" type="button" aria-expanded="false" aria-controls="practiceMenu"><svg class="i"><use href="#i-practice"/></svg><span class="lbl">Practice</span><span class="tool-dot" id="practiceDot" hidden></span></button>
@@ -272,8 +270,7 @@
       <div class="lib-head">
         <h2>Library</h2>
         <span class="lib-buttons">
-          <button class="btn lib-photos" type="button" aria-label="Add photos of pages" hidden><svg class="i"><use href="#i-camera"/></svg><span>Photos</span></button>
-          <button class="btn primary lib-add" type="button" aria-label="Add music"><svg class="i"><use href="#i-plus"/></svg><span>Add music</span></button>
+          <button class="btn primary lib-add" type="button"><svg class="i"><use href="#i-plus"/></svg><span>Add music</span></button>
           <button class="round lib-close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
         </span>
       </div>
@@ -321,7 +318,7 @@
         <button class="round small pe-close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
       </div>
       <div class="lib-row">
-        <button class="btn small pe-add" type="button"><svg class="i"><use href="#i-plus"/></svg><span>Add pages</span></button>
+        <button class="btn small pe-add" type="button"><svg class="i"><use href="#i-plus"/></svg><span>Add pages from a PDF</span></button>
         <button class="btn small pe-blank" type="button">Take out blank pages</button>
         <span class="note pe-info" role="status"></span>
         <input class="pe-file" type="file" accept="application/pdf,.pdf" multiple hidden>
@@ -444,7 +441,7 @@
       </div>
       <details open><summary>Getting started</summary>
         <ol>
-          <li>Open your <b>Library</b> (the books at the top left) and tap <b>Add music</b>: a PDF (scans work too). Only have it on paper? Tap <b>Photos</b>: photograph each page flat, straight from above, in even light, holding still, and choose them together; they become one piece.</li>
+          <li>Open your <b>Library</b> (the books at the top left) and tap <b>Add music</b>: a PDF (scans work too).</li>
           <li>Tap <b>Read the music</b> when ScoreAtlas offers. In a minute or two the piece is ready to follow (you can keep using the app meanwhile). Or tap the piece’s name to add a sheet music file you already have, or to <b>Teach</b> it.</li>
           <li>Tap <b>Follow</b> and play. The first time, allow the microphone.</li>
           <li>To try it straight away: the sample piece, <b>Warm-ups</b>, already has its sheet music. Open it from the Library, tap Follow and play from any page.</li>
@@ -508,7 +505,7 @@
       </details>
       <details><summary>Library and setlists</summary>
         <p>Every PDF you open is kept in the Library. In <b>Setlists</b>, make a list, add pieces in order and tap <b>Play</b>: at the end of a piece, the forward pedal opens the next one, and Follow carries on. <b>Share</b> sends a setlist with its music as one file; on the other iPad, <b>Library → Add music</b> opens it.</p>
-        <p><b>Edit pages</b> (under the piece’s name): take out blank pages, change the order, turn sideways scans, or add pages from another PDF or from photos. Tap pages to choose them; to move one, hold it and drag. Markings move with their pages.</p>
+        <p><b>Edit pages</b> (under the piece’s name): take out blank pages, change the order, turn sideways scans, or add pages from another PDF. Tap pages to choose them; to move one, hold it and drag. Markings move with their pages.</p>
       </details>
       <details><summary>Apple Pencil</summary>
         <p>Tap <b>Mark</b> first (so nothing is marked by accident), then write with the Pencil or a finger. Tools: <b>Pen</b> (black, red, blue, or any color from the wheel), <b>Highlight</b>, <b>Text</b> (tap where the note goes, then type), <b>Stamps</b> (dynamics, hairpins, accents, fermata, breath and pedal marks; slide the row for more), fingering <b>1–5</b> and the <b>Eraser</b>. The slider sets the size. With <b>Select</b>, touch any marking (pen lines and highlights too) to pick it: drag it to a new place (it lines up with another marking’s middle when it comes close, with a blue line to show it), turn it by its round knob (it lands on 0°, 90°, 180° or 270° when it comes near one), or resize it by its square corner. The panel beside it changes its color and size, turns it a quarter turn either way, <b>Straighten</b>s it onto the nearest right angle, changes a text note’s words, or deletes it; Undo takes back each change. Two fingers on a picked marking (or on any text note, stamp or finger number) pinch it bigger or smaller and turn it as they twist. Tap a text note with <b>Text</b> to change its words. Pinch elsewhere to zoom in for small notes; with Select, one finger moves around the zoomed page. If the toolbar is in the way, drag its handle (the short bar at its start) to the top, bottom, left or right of the music, or tap the handle to move it to the next side; it stays there next time, and it slides aside by itself while you write near it. Tap <b>Done</b> when finished. Markings stay with the piece. While following, the page stays put as you mark (your pedal still turns it); after Done, following goes on from the page showing.</p>
@@ -580,7 +577,7 @@
         <img class="sign" src="icons/icon-192.png" width="84" height="84" alt="">
         <h2 id="tourTitle">Welcome to ScoreAtlas</h2>
         <ul class="intro">
-          <li><svg class="i"><use href="#i-library"/></svg><span><b>Add your music</b>PDFs, scans and photos all work.</span></li>
+          <li><svg class="i"><use href="#i-library"/></svg><span><b>Add your music</b>PDFs and scans both work.</span></li>
           <li><svg class="i"><use href="#i-pages"/></svg><span><b>Have it read</b>In a minute or two ScoreAtlas knows every bar of the piece.</span></li>
           <li><svg class="i"><use href="#i-here"/></svg><span><b>Tap Follow and play</b>The bar you’re playing lights up, and the page turns just before you need it. Stop, repeat, skip around: it keeps up.</span></li>
           <li><svg class="i"><use href="#i-pen"/></svg><span><b>Practice and mark</b>Loops, trouble spots, a metronome, and fingerings with Apple Pencil.</span></li>

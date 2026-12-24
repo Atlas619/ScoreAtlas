@@ -46,7 +46,7 @@ FOLLOWS YOUR PLAYING, NOT A METRONOME
 • Listen for notes (beta, on by default): ScoreAtlas also hears the notes you play, on the iPad's own AI chip, to find you faster in busy music.
 
 IT READS YOUR MUSIC FOR YOU
-• Add a PDF (scans and phone photos of music work) and tap Read the music. In a minute or two, ScoreAtlas knows every note and bar, and can follow you. Keep practicing meanwhile.
+• Add a PDF (scans work too) and tap Read the music. In a minute or two, ScoreAtlas knows every note and bar, and can follow you. Keep practicing meanwhile.
 • Have the sheet music as MusicXML (MuseScore, Sibelius, Finale, Dorico)? Add it and ScoreAtlas follows straight away, even with a choir or orchestra part, listening only for the parts you play.
 • A scan it can't read? It tells you why, and can read the notes from a cleaner copy while your own marked-up pages stay on screen. Your pieces are read again when the reader improves.
 • Or teach it: play the piece once (or just a section) while turning pages yourself, and ScoreAtlas remembers where to turn.
@@ -85,15 +85,14 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. If they go in (the owner decides), add
-under FOLLOWING "• Finds you sooner after you start somewhere else: listening for notes takes half the time it did." and
-under READING YOUR MUSIC "• Only have it on paper? Take photos of the pages, and ScoreAtlas reads them." 1702 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. Photos of pages are not in it (owner, 2026-12-24: they come with the scanner). 1,783 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
 
 FOLLOWING
 • Steadier in busy music and when you jump around: five followers now vote on where you are.
+• Hears the notes you play sooner: listening to them takes half the time it did.
 • Hears you better: soft notes after loud ones, a fan or air conditioner in the room, a piano that is a little out of tune, and a clicking metronome no longer throw it off.
 • Playing with a partner: ScoreAtlas notices a second pianist by itself, or you choose Alone or With a partner.
 • Second endings, D.S. and coda are followed more reliably.

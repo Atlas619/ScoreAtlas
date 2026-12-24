@@ -34,10 +34,6 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
             let files = waiting
             waiting = []
             for (url, name) in files { hand(url, name) }
-            // the page offers photos only when this app may use the camera (iPadOS closes an app that asks without saying why)
-            if Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil {
-                bridge?.webView?.evaluateJavaScript("window.scoreAtlasCamera && window.scoreAtlasCamera()", completionHandler: nil)
-            }
             #if DEBUG
             // ScoreAtlasDev (Xcode's Run button, app ID ending in ".dev") is the tester build: it may send its sessions to
             // the private test box (Settings → Testing). An archived build for the App Store is a Release build with the
