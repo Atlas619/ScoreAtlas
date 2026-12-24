@@ -5382,3 +5382,5 @@ clearEar();
   }
 })();
 keepAwake();
+
+window.pageTurner.started = true; // the last line: a version that breaks before it is replaced by the next at once (index.html)

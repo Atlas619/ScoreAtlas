@@ -20,7 +20,7 @@
       const sw = navigator.serviceWorker, updating = !!sw.controller;
       let touched = false;
       for (const ev of ["pointerdown", "keydown", "click", "input"]) addEventListener(ev, () => { touched = true; }, { once: true, capture: true });
-      const free = () => updating && (!window.pageTurner || !(touched || window.pageTurner.busy));
+      const free = () => updating && (!window.pageTurner?.started || !(touched || window.pageTurner.busy));
       sw.addEventListener("controllerchange", () => { if (free()) location.reload(); });
       addEventListener("load", () => sw.register("sw.js").then((reg) => {
         const use = () => { if (reg.waiting && free()) reg.waiting.postMessage("now"); };

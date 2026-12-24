@@ -30,7 +30,7 @@ const optional = ["engine/lrefmodel.js"]; // the learned sound's model, only loa
 check(`all ${seen.size} files the app loads are kept offline (sw.js)`, [...seen].filter((f) => !files.includes(f) && !optional.includes(f)));
 
 const head = (f) => git("show", `HEAD:${f}`), same = (f) => { const o = head(f); return o && o.equals(fs.readFileSync(at(f))); };
-check("sw.js is committed with the files it describes", files.every(same) && !same("sw.js") ? "commit sw.js too" : "");
+check("sw.js is committed together with the files it describes", files.every(same) !== same("sw.js") ? `commit ${same("sw.js") ? files.filter((f) => !same(f)).join(", ") : "sw.js"} too` : "");
 const pub = "native/ios/App/App/public/";
 check("the iPad app has today's files (cd native && npm run build)", files.filter((f) => !f.endsWith("sw.js") && fs.existsSync(at(f)) && !(fs.existsSync(at(pub + f)) && fs.readFileSync(at(f)).equals(fs.readFileSync(at(pub + f))))));
 check("server/layout.js is the app's layout.js", read("engine/layout.js") === read("server/layout.js") ? "" : "copy engine/layout.js to server/");
