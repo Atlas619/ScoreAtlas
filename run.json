@@ -3,104 +3,110 @@
   {
    "name": "units",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh --units"
   },
   {
    "name": "tester",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh tester.cjs"
   },
   {
    "name": "notes-follow",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh notes-follow.cjs"
   },
   {
    "name": "learn-takes",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh learn-takes.cjs"
   },
   {
    "name": "tempo-learn",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh tempo-learn.cjs"
   },
   {
    "name": "score-follow",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh score-follow.cjs meters.cjs"
   },
   {
    "name": "tempo-tries",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh tempo-tries.cjs a11y.cjs open-race.cjs"
   },
   {
    "name": "partner-auto",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh partner-auto.cjs mic-stall.cjs mark-transform.cjs"
   },
   {
    "name": "teach-follow",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh teach-follow.cjs reader-app.cjs test16.cjs mark-edit.cjs"
   },
   {
    "name": "im-here",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh im-here.cjs trouble.cjs run-tests.cjs barnumbers-app.cjs"
   },
   {
    "name": "loop-turn",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh loop-turn.cjs site-demo.cjs phasec.cjs mark-dock.cjs"
   },
   {
    "name": "long-text",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh long-text.cjs learnbars.cjs pager.cjs extras.cjs"
   },
   {
    "name": "mark-hold",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh mark-hold.cjs motion.cjs test17.cjs endings.cjs native-sim.cjs"
   },
   {
    "name": "clefs",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh clefs.cjs quiet.cjs update-reread.cjs pages-locked.cjs"
   },
   {
    "name": "update",
    "tag": "app",
-   "need": "app motion 53d326dc8ecd1d1be207cf3117b7cd52a001dae3",
+   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
    "cmd": "bash jobs/app.sh update.cjs site-play.cjs site-links.cjs partner.cjs"
   },
   {
    "name": "wk-motion",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 53d326dc8ecd1d1be207cf3117b7cd52a001dae3 motion extras pager test16"
+   "cmd": "bash jobs/webkit.sh tests 55edff7a4eba2742773b902c0ac1db05becbc01c motion extras pager test16 site-play site-links"
+  },
+  {
+   "name": "wk-main",
+   "tag": "app",
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh tests 18567c968f4bf4afb959ec29e803befb8365f249 test16"
   },
   {
    "name": "wk-monkeys",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh brk 53d326dc8ecd1d1be207cf3117b7cd52a001dae3 \"monkey 11 150\" \"monkey 21 150\" \"monkey 22 150\" \"monkey 23 150\""
+   "cmd": "bash jobs/webkit.sh brk 55edff7a4eba2742773b902c0ac1db05becbc01c \"monkey 24 150\" \"monkey 25 150\" \"monkey 26 150\""
   }
  ]
 }
