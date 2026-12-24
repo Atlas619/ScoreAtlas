@@ -1050,7 +1050,7 @@ window.pageTurner = {
   get played() { const sec = scoreSectionOf(); return sec && sec.order ? { length: sec.order.length, endings: sec.endings || 0, taughtAt: sec.taughtAt || 0 } : null; },
   get meters() { const sec = scoreSectionOf(); return sec ? { fitted: !!sec.meters, taughtAt: sec.taughtAt || 0, quarters: (sec.barInfo || []).map((b) => b.quarters) } : null; },
   get scoreVoiceTag() { const sec = scoreSectionOf(); return sec ? sec.voiceTag || 0 : null; },
-  get followBar() { return follower && follower.status === "following" && follower.lesson.played[follower.position] >= 0 ? follower.lesson.measure[follower.position] : null; },
+  get followBar() { const p = follower ? playedNow() : -1; return p >= 0 ? follower.lesson.order[p] : null; },
   get lastPlace() { return lastPlace ? { ...lastPlace } : null; },
   get tempoTries() { return tempoTried ? { ...tempoTried } : null; }, // the last tempo tries (1.2.5)
   get tempoTrying() { return !!tempoTry; },
