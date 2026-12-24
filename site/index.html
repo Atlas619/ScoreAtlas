@@ -169,14 +169,15 @@
     const LINE = [[0,0,-1],[2.9,0,1],[4.2,0,2],[5.9,0,3],[7.5,0,4],[9.6,0,5],[10.9,0,6],[12.5,0,7],[14.2,0,8],[16.8,0,9],[17.7,0,10],[19.6,0,11],[21.3,0,12],[23.1,0,13],[23.6,1,-1],[24.6,1,14],[26.5,1,15],[28.4,1,16],[30.2,1,17],[32.0,1,18],[34.0,1,19],[35.5,1,20],[37.5,1,21],[39.4,1,22],[41.5,1,23],[43.3,1,24],[45.0,1,25],[46.5,1,26],[48.8,1,27],[50.9,1,28],[51.2,2,-1],[52.6,2,29],[54.6,2,30],[56.5,2,31],[58.4,2,32],[60.0,2,33],[61.8,2,34],[63.5,2,35],[65.6,2,36],[67.6,2,37],[70.3,2,38],[71.2,2,39],[72.1,3,-1],[73.5,3,40],[75.3,3,41],[76.8,3,42],[78.5,3,43],[80.2,3,44],[81.8,3,45],[83.9,3,46],[85.5,3,47],[87.2,3,48],[89.7,3,49],[91.1,3,50],[92.9,3,51],[94.8,3,52],[96.5,3,53],[98.2,3,54],[98.8,4,-1],[100.0,4,55],[102.3,4,56],[104.4,4,57],[106.2,4,58],[108.0,4,59],[109.6,4,60],[111.2,4,61],[113.5,4,62],[115.5,4,63],[117.3,4,64],[119.5,4,65],[121.5,4,66],[123.3,4,67],[126.0,4,68],[127.5,4,69],[129.9,4,70],[130.8,5,-1],[132.0,5,71],[134.9,5,72],[136.3,5,73],[137.3,5,72],[137.7,5,73],[138.8,5,74],[140.5,5,75],[142.6,5,76],[144.9,5,77],[146.6,5,78],[147.4,5,79],[148.3,5,80],[149.2,5,81],[150.7,5,82],[150.9,5,79],[152.6,5,80],[155.3,5,81],[156.7,5,82],[158.9,5,83]];
     const END = 162; // seconds
     const demo = document.getElementById("demo"), $ = (q) => demo.querySelector(q), sheets = [...demo.querySelectorAll(".sheet")];
-    const stage = $(".stage"), ipad = $(".ipad"), screen = $(".screen"), opening = $(".opening"), arrived = $(".arrived"), player = $(".player"), now = $(".now"), button = $(".pause"), listen = $(".listen");
+    const stage = $(".stage"), ipad = $(".ipad"), screen = $(".screen"), opening = $(".opening"), arrived = $(".arrived"), cta = $(".cta"), player = $(".player"), now = $(".now"), button = $(".pause"), listen = $(".listen");
     const here = document.createElement("div"); here.className = "here"; here.hidden = true;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let at = LINE[1][0], since = 0, playing = false, wanted = !still, inView = false, audio = null, shown = null;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; let still = reduced;
+    let at = LINE[1][0], since = 0, playing = false, wanted = !reduced, inView = false, audio = null, shown = null, timer = 0;
     const load = (p) => { const i = sheets[p] && sheets[p].querySelector("img[data-src]"); if (i) { i.src = i.dataset.src; i.removeAttribute("data-src"); } };
     const time = () => (audio && audio.readyState ? audio.currentTime : audio ? at : playing ? at + (performance.now() - since) / 1000 : at);
     const seek = (t) => { at = t; since = performance.now(); if (audio && audio.readyState) audio.currentTime = t; show(); go(); };
     const show = () => {
+      if (!audio && time() >= END) { at = LINE[1][0]; since = performance.now(); } // from the beginning again
       const t = time();
       let entry = LINE[0]; for (const x of LINE) { if (x[0] > t) break; entry = x; }
       if (entry === shown) return;
@@ -197,24 +198,36 @@
     const cam = { x: 0, y: 0 }; // where the bar is on the iPad, eased
     let tall = 1, top0 = 0, far = null, near = null, fresh = true, running = false, last = 0, toured = false;
     const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k);
+    const rest = () => { // no camera: with reduced motion, and in windows too low for it (a phone held sideways)
+      demo.classList.remove("live"); for (const e of [ipad, player, opening, arrived]) e.removeAttribute("style"); cta.inert = false;
+      tall = (screen.clientWidth * 3508 / 2481) / screen.clientHeight; top0 = (1 - tall) / 2; shown = null; show();
+    };
     const measure = () => {
-      if (still) { tall = (screen.clientWidth * 3508 / 2481) / screen.clientHeight; top0 = (1 - tall) / 2; shown = null; show(); return; }
+      still = reduced || !camera(); if (still) rest();
+      clearInterval(timer); if (playing && still) timer = setInterval(show, 100);
+    };
+    const camera = () => { // false: no room for it
+      if (reduced) return false;
+      demo.classList.add("live");
       const W = stage.clientWidth, H = stage.clientHeight, wide = W > 860, page = W * (wide ? 1.12 : 2.3); // (the page's width up close)
       ipad.style.width = `${page / .952}px`;
       tall = (screen.clientWidth * 3508 / 2481) / screen.clientHeight; top0 = (1 - tall) / 2;
       const text = opening.offsetTop + opening.offsetHeight, line = page * 3508 / 2481 * .1; // (a line of music)
+      if (text + line + 60 > H || (!wide && H - arrived.offsetHeight - 190 < 200)) return false;
       near = { x: W / 2, y: Math.max(text + 44 + line / 2, Math.min(H * .62, H - 96 - line / 2)) };
       stage.style.setProperty("--a", `${near.y - line * .62}px`); stage.style.setProperty("--b", `${near.y + line * .7}px`);
       const h = ipad.offsetHeight, w = ipad.offsetWidth, room = wide ? H - 150 : H - arrived.offsetHeight - 190, k = Math.min(room / h, (wide ? W * .44 : W - 48) / w);
-      far = { k, x: wide ? W / 2 + Math.min(W * .21, 330) - w * k / 2 : (W - w * k) / 2, y: wide ? 60 + (H - 60 - h * k) / 2 : 84 + arrived.offsetHeight + 20 };
+      far = { k, x: wide ? Math.max(W / 2 + Math.min(W * .21, 330) - w * k / 2, arrived.offsetLeft + arrived.offsetWidth + 48) : (W - w * k) / 2, y: wide ? 60 + (H - 60 - h * k) / 2 : 84 + arrived.offsetHeight + 20 };
       far.px = wide ? arrived.offsetLeft - player.offsetLeft : 0; far.py = wide ? arrived.offsetTop + arrived.offsetHeight / 2 + 28 - player.offsetTop : 0;
       fresh = true; shown = null; show(); go();
+      return true;
     };
     const draw = (t) => {
+      if (still) { running = false; return; }
       const dt = Math.min(.1, (t - last) / 1000); last = t;
       show();
       const box = demo.getBoundingClientRect(), p = clamp(-box.top / (box.height - stage.clientHeight), 0, 1), k = ease(clamp((p - .06) / .62, 0, 1));
-      const bar = BARS[Math.max(0, shown[2])], sx = screen.offsetLeft, sy = screen.offsetTop, w = screen.clientWidth, h = screen.clientHeight;
+      const bar = shown[2] < 0 ? BARS.find((b) => b[0] === shown[1]) : BARS[shown[2]], sx = screen.offsetLeft, sy = screen.offsetTop, w = screen.clientWidth, h = screen.clientHeight;
       const system = BARS.filter((b) => b[0] === bar[0] && Math.abs(b[2] - bar[2]) < 30), mid = system[0][2] + system[0][4] / 2;
       const want = { x: sx + w * (bar[1] + bar[3] / 2) / 1000, y: sy + h * (top0 + tall * mid / 1000) }, soft = fresh ? 1 : 1 - Math.exp(-dt / .28);
       cam.x += (want.x - cam.x) * soft; cam.y += (want.y - cam.y) * soft; fresh = false;
@@ -223,12 +236,11 @@
       ipad.style.transform = `translate3d(${mix(x, far.x, k)}px, ${mix(y, far.y, k)}px, 0) scale(${1 / mix(1, 1 / far.k, k)}) translate(${w0}px, ${h0}px) rotateX(${Math.sin(k * Math.PI) * 16}deg) translate(${-w0}px, ${-h0}px)`;
       stage.style.setProperty("--open", clamp(k * 3.4, 0, 1));
       player.style.transform = `translate(${far.px * k}px, ${far.py * k}px)`;
-      opening.style.opacity = 1 - clamp(p * 6, 0, 1); opening.style.transform = `translateY(${-p * 260}px)`; opening.inert = p > .16;
-      const there = clamp((p - .63) * 8, 0, 1); arrived.style.opacity = there; arrived.style.transform = `translateY(${(1 - there) * 24}px)`; arrived.inert = !there;
+      opening.style.opacity = 1 - clamp(p * 6, 0, 1); opening.style.transform = `translateY(${-p * 260}px)`; cta.inert = p > .16;
+      const there = clamp((p - .63) * 8, 0, 1); arrived.style.opacity = there; arrived.style.transform = `translateY(${(1 - there) * 24}px)`;
       // the first time the whole page is in view, the music goes on just before a page turn: that is what it is all about
       if (p > .7 && !toured && !audio) { toured = true; const turn = LINE.find((l) => l[0] > time() && l[1] > shown[1]); if (turn && turn[0] - time() > 5 && playing) seek(turn[0] - 3.2); }
       const moving = Math.abs(want.x - cam.x) + Math.abs(want.y - cam.y) > .5;
-      if (time() >= END && !audio) seek(LINE[1][0]);
       if (inView && (playing || moving)) requestAnimationFrame(draw); else running = false;
     };
     const go = () => { if (still) return; if (!running) { running = true; last = performance.now(); requestAnimationFrame(draw); } };
@@ -246,7 +258,6 @@
       }
       go();
     };
-    let timer = 0;
     const silent = (mine) => { if (!mine || mine !== audio) return; const t = time(); mine.pause(); audio = null; at = t; since = performance.now(); update(); }; // the page goes on without the sound
     button.addEventListener("click", () => { wanted = !wanted; update(); });
     listen.addEventListener("click", () => {
@@ -268,7 +279,6 @@
     document.addEventListener("visibilitychange", update);
     addEventListener("scroll", go, { passive: true });
     addEventListener("resize", measure);
-    if (!still) demo.classList.add("live");
     measure();
     if (document.fonts) document.fonts.ready.then(measure);
     new IntersectionObserver((e) => { inView = e[0].isIntersecting; update(); }).observe(stage);

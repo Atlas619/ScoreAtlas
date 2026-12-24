@@ -66,6 +66,8 @@ h3 { font-size: 19px; line-height: 1.35; font-weight: 600; }
 .live .veil::before, .live .veil::after { content: ""; position: absolute; left: 0; right: 0; pointer-events: none; }
 .live .veil::before { top: 0; height: calc(var(--a) + 40px); background: linear-gradient(#fff calc(100% - 76px), rgba(255, 255, 255, 0)); transform: translateY(calc(var(--open, 0) * -100%)); }
 .live .veil::after { top: calc(var(--b) - 30px); bottom: 0; background: linear-gradient(rgba(255, 255, 255, 0), #fff 110px); transform: translateY(calc(var(--open, 0) * 100%)); }
+.live .opening, .live .arrived { pointer-events: none; }
+.live .cta { pointer-events: auto; }
 .live .opening { position: absolute; inset: clamp(72px, 11svh, 128px) 24px auto; }
 .live .opening .cta { margin-top: clamp(18px, 3svh, 30px); }
 .live .arrived { position: absolute; left: max(24px, 50vw - 580px); top: 50%; width: min(25em, 40vw); translate: 0 -50%; }
