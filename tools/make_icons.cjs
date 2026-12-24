@@ -1,6 +1,7 @@
 // Every icon from one sign (two joined notes carry the world, its lines drawn like slurs; the shapes are made by atlas.py and
 // globe.py in the lab): icons/logo.svg by day, logo-night.svg for a dark Home Screen, logo-tinted.svg for a tinted one,
-// logo-tiny.svg with fewer, bolder lines up to 48 pixels, mark.svg without its tile. Rendered by Chromium for smooth edges.
+// logo-tiny.svg with fewer, bolder lines up to 48 pixels, mark.svg without its tile. (The website's large one, site/img/sign.svg, comes
+// from the lab too: sign5.mjs, every line from the pole on its own, so that site/play.js can turn them.) Rendered by Chromium for smooth edges.
 //   NODE_PATH="$(npm root -g)" node tools/make_icons.cjs
 // --dev makes only ScoreAtlasDev's icon (AppIconDev.appiconset: the same drawing with a "DEV" band), which Xcode uses for
 // Run builds once their "Primary App Icon Set Name" is AppIconDev (see native/README.md); the App Store icon is untouched.
@@ -47,9 +48,6 @@ const SPLASH = path.join(ROOT, 'native/ios/App/App/Assets.xcassets/Splash.images
   await render(path.join(ROOT, 'site/img/icon-192.png'), 192, { round: 0.225 });
   await render(path.join(ROOT, 'site/favicon.png'), 48, { round: 0.225, from: 'logo-tiny' });
   await render(path.join(ROOT, 'site/img/icon-64.png'), 90, { from: 'mark' });
-  // the website's large sign: cut to the figure, names of its own, the four lines through the poles named (site/play.js turns them)
-  let n = 0; fs.writeFileSync(path.join(ROOT, 'site/img/sign.svg'), svg('mark').replace('viewBox="0 0 1024 1024"', 'viewBox="151 99 662 836"').replace(/<linearGradient id="g".*?<\/linearGradient>/, '').replace(/id="([a-z]\w*)"/g, 'id="sign-$1"').replace(/url\(#(\w+)\)/g, 'url(#sign-$1)')
-    .replace(/<style>.*?<\/style>/, '').replaceAll('class="b"', 'fill="url(#sign-s)"').replaceAll('class="k"', 'fill="url(#sign-n)"').replace(/<path class="l"/g, () => (++n > 3 ? `<path fill="#fff" data-lon="${(n - 4) * 45}"` : '<path fill="#fff"')));
   if (fs.existsSync(APPICON)) {
     await render(path.join(APPICON, 'AppIcon-1024.png'), 1024, { bg: '#fff' }); // (no see-through layer: the App Store refuses it)
     await render(path.join(APPICON, 'AppIcon-dark-1024.png'), 1024, { from: 'logo-night', bg: '#fff' });
