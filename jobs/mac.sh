@@ -18,7 +18,7 @@ native) app $ref
   for k in pad phone; do boot $k; for v in new ${2:+old}; do B=$A; [ $v = old ] && { B=$HOME/old/App.app; [ -d $B ] || { mkdir -p $HOME/old; cp -R $A $B; rm -rf $B/public; git archive $2 native/ios/App/App/public | tar x -C $HOME/old; mv $HOME/old/native/ios/App/App/public $B/public; }; }
     xcrun simctl uninstall $u $ID; xcrun simctl install $u "$B"; xcrun simctl privacy $u grant microphone $ID; xcrun simctl ui $u appearance light
     (xcrun simctl launch --console-pty $u $ID > $O/$k-$v.log 2>&1 &); say "$k $v started"; a=0; for s in 10 30 60 120; do sleep $((s-a)); a=$s; see $k-$v-$s; done
-    xcrun simctl ui $u appearance dark; sleep 6; see $k-$v-dark; xcrun simctl ui $u appearance light; xcrun simctl terminate $u $ID; done; xcrun simctl shutdown $u; done ;;
+    xcrun simctl ui $u appearance dark; sleep 6; see $k-$v-dark; xcrun simctl terminate $u $ID; sleep 4; see $k-$v-home-dark; (xcrun simctl launch $u $ID > /dev/null 2>&1 &); for s in 1 2 3 4 5 6; do see $k-$v-begin-$s; done; xcrun simctl terminate $u $ID; xcrun simctl ui $u appearance light; sleep 4; see $k-$v-home; done; xcrun simctl shutdown $u; done ;;
 safari) boot $ref; sudo safaridriver --enable; xcrun simctl openurl $u https://atlas619.com/; sleep 40; see $ref-first; (safaridriver -p 4444 > $O/safaridriver.log 2>&1 &); sleep 3
   T 1500 node $J/safari.mjs $u $ref $O 2>&1 | tee -a $O/summary.txt ;;
 tests) app $ref; shift; npm i -g --silent playwright@1.63.0 axe-core@4.10.3; T 900 npx -y playwright@1.63.0 install webkit > /dev/null 2>&1; export NODE_PATH=$(npm root -g) AXE=$(npm root -g)/axe-core/axe.min.js

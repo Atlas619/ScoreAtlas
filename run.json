@@ -1,18 +1,7 @@
 {
  "jobs": [
-  {
-   "name": "mac-site",
-   "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh tests claude/site site-demo site-play"
-  },
-  {
-   "name": "mac-bars",
-   "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh tests main bars mark-hold"
-  }
+  { "name": "mac-native", "tag": "app", "need": "mac", "on": "macos-26", "cmd": "bash jobs/mac.sh native claude/site" },
+  { "name": "mac-site", "tag": "app", "need": "mac", "on": "macos-26", "cmd": "bash jobs/mac.sh tests claude/site site-demo site-play" },
+  { "name": "mac-bars", "tag": "app", "need": "mac", "on": "macos-26", "cmd": "bash jobs/mac.sh tests main bars mark-hold" }
  ]
 }
