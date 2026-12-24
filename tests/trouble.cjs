@@ -162,6 +162,14 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       const had = await kept();
       const restore = (bytes) => p.evaluate(async (b) => { try { return (await (await import('./share.js')).restoreBackup(new Uint8Array(b))).pieces; } catch (e) { return e.message; } }, [...bytes]);
       check('a damaged backup says so and changes nothing', /damaged/.test(await restore(less)) && (await kept()) === had);
+      const partner = await p.evaluate(async () => {
+        const { makeBackup, restoreBackup } = await import('./share.js'), k = 'pt-partner', was = localStorage.getItem(k);
+        localStorage.setItem(k, '{"one":"alone"}'); const b = new Uint8Array(await (await makeBackup()).file.arrayBuffer());
+        localStorage.setItem(k, '{"two":"partner"}'); await restoreBackup(b); const both = localStorage.getItem(k);
+        localStorage.removeItem(k); await restoreBackup(b); const alone = localStorage.getItem(k);
+        if (was) localStorage.setItem(k, was); else localStorage.removeItem(k); return both + alone;
+      });
+      check('with a partner or alone: in the backup, for every piece', partner === '{"two":"partner","one":"alone"}{"one":"alone"}', partner);
       check('half a backup isn’t taken for one', /isn’t a ScoreAtlas backup/.test(await restore(whole.slice(0, whole.length / 2))) && (await kept()) === had);
       check('a whole one puts everything back as it was', (await restore(whole)) === 2 && (await kept()) === had);
     },

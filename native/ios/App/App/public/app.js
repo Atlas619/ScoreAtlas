@@ -4872,7 +4872,16 @@ $("shareRecording").addEventListener("click", async () => {
 
 /* ---------- Offline: the app keeps itself on the iPad (see sw.js) ---------- */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(async () => {
+  const sw = navigator.serviceWorker, updating = !!sw.controller;
+  let untouched = true;
+  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { untouched = false; }, { once: true, capture: true });
+  sw.addEventListener("controllerchange", () => { if (updating && untouched) location.reload(); });
+  sw.register("sw.js").then((reg) => {
+    const use = () => { if (updating && untouched && reg.waiting) reg.waiting.postMessage("now"); }; // a new version is here, complete: used at once unless the app is in use
+    reg.addEventListener("updatefound", () => reg.installing.addEventListener("statechange", use));
+    use();
+    return sw.ready;
+  }).then(async () => {
     const keys = await caches.keys();
     if (keys.some((k) => k.startsWith("page-turner"))) $("offlineNote").hidden = false;
   }).catch(() => {});
