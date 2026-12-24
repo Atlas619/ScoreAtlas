@@ -3,6 +3,7 @@
 //   ask    what the place most of them have jumped to is like, 0.1 s after 0.1 s, and how often it is right by what is known then
 //   fit    a logistic model of "this place is right" on those moments (half of the pieces to fit, the other half to look at), its weights as JSON on the last line
 //   run    the app's own Vote with MODEL=weights.json: a place counts once it is right with a chance of TH (0.97), or by the rule as it is when the chance is at least LOW (0); HOLD: for that many seconds: own -> a replay OUT (for ab/land.py), pub -> OUT/PIECE/*.trk (for ab/sure2.py --ran). OUT=... ; without MODEL the rule as it is
+//          BUILT=1: with the evidence as built into voters.js
 // VOTERS=path of voters.js (default nadd2/xs4/engine/voters.js)
 import fs from "node:fs";
 import path from "node:path";
@@ -49,7 +50,7 @@ function simulate(R, each) {
   const out = [];
   for (row of R.rows) {
     now = row.t;
-    F.forEach((G, i) => { const b = row.tk[3 * i], st = row.tk[3 * i + 1]; if (b >= 0) { if (b - G.position < -4 || b - G.position > 6) G.moves++; G.position = b; } G.status = st ? "following" : "searching"; G.unsure = st === 1; G.page = row.tk[3 * i + 2]; G.ev = row.ev.slice(6 * i, 6 * i + 6); });
+    F.forEach((G, i) => { const b = row.tk[3 * i], st = row.tk[3 * i + 1]; if (b >= 0) { if (b - G.position < -4 || b - G.position > 6) G.moves++; G.position = b; } G.status = st ? "following" : "searching"; G.unsure = st === 1; G.page = row.tk[3 * i + 2]; G.ev = row.ev.slice(6 * i, 6 * i + 6); if (process.env.BUILT) { const e = G.ev; G.recentCost = e[4] / 100; G.noteBelief = { evidence: () => (e[0] < 0 ? null : { mass: e[0] / 100, near: e[1] / 100, margin: (e[2] - e[1]) / 100 }) }; } });
     if (row.flip && !(row.flip.from !== undefined && Math.abs(page - row.flip.from) > 2 && Math.abs(page - row.flip.page) > 2)) { page = row.flip.page; V.told([page]); }
     if (lead.page === page + 1 && V.counts(lead)) page = lead.page; // (it turned by itself)
     const before = lead, was = lead.position, r = V.step(F, lead, page, now); lead = r.lead; page = r.page;
