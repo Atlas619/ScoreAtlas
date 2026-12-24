@@ -10,6 +10,9 @@ export const VOTE_SETTINGS = {
   // must have agreed on a place that was jumped to before it counts, by how many aren't there (half of them or fewer: the last).
   // Until then the page stays and no bar shows
   sure: [0.5, 0.5, 9, 9, 9],
+  // ... or sooner, when what they hear speaks clearly for that place: once it is right with this chance, for `hold` seconds;
+  // below `weak` the wait goes on (up to the longest). The chance: a logistic model of 2,875 jumps in 23 public pieces
+  clear: { chance: 0.85, hold: 0.3, weak: 0.5, weights: { base: -0.526, four: 0.854, five: 0.949, mass: 1.676, margin: 1.553, near: -0.68, sound: -3.344 } },
 };
 
 // where a follower is: in the bars as written, and in the order they are played (over a repeat sign the one jumps, the other goes on)
@@ -29,11 +32,21 @@ export function sureBar(F) {
   return F.status === "following" && !F.unsure ? place(F) : -1;
 }
 
+// How likely it is that a place most of them have jumped to (Vote.found) is right, by how many are sure of it, how well the
+// notes fit there and nowhere else, and how well the sound does; null when no notes were heard, or not all of them are there yet
+function chance(list, found) {
+  const E = list.filter((F) => F.status === "following" && together(where(F), found)).map((F) => ({ ...F.noteBelief?.evidence(F.position), sound: F.recentCost }));
+  const heard = E.filter((e) => e.near !== undefined), w = VOTE_SETTINGS.clear.weights, low = (L, k) => Math.min(1.5, ...L.map((e) => e[k])), high = (k) => Math.min(1, Math.max(-1, ...heard.map((e) => e[k])));
+  if (!heard.length || !found.sure || list.length <= VOTE_SETTINGS.others.length) return null;
+  const x = w.base + (found.sure > 3 ? w.four : 0) + (found.sure > 4 ? w.five : 0) + w.mass * high("mass") + w.margin * high("margin") + w.near * low(heard, "near") + w.sound * low(E, "sound");
+  return 1 / (1 + Math.exp(-x));
+}
+
 export class Vote {
   wait = null; // a place two or more pages away that has to hold first: { bar, time (since) }
   held = false; // the one in charge has jumped, and that place doesn't count yet: go by nothing it says
   at = null; // the last place that counted: { bar, played, lead, moves (how often it had jumped by then) }
-  found = null; // the place most of them have jumped to: { bar, played, sure (how many are), time, held: [seconds that one, two, ... of them have been sure of it] }
+  found = null; // the place most of them have jumped to: { bar, played, sure (how many are), time, held: [seconds that one, two, ... of them have been sure of it], chance (that it is right), clear (since when that is high) }
 
   // pages: the ones showing. The pianist chose them (the start, a turn by hand), so a place found there counts at once
   // lead: the one followed alone until now, if there was one: its place counts already
@@ -53,6 +66,8 @@ export class Vote {
     else {
       const old = this.found && goesOn(this.found, best) ? this.found : { held: [], time }, n = count(best, there), sure = count(best, there.filter((F) => !F.unsure));
       this.found = { ...best, sure, time, held: list.map((_, i) => (i < n ? (old.held[i] || 0) + (i < sure && old.held[i] !== undefined ? time - old.time : 0) : undefined)) };
+      const c = (this.found.chance = chance(list, this.found));
+      this.found.clear = c === null ? old.clear : c >= VOTE_SETTINGS.clear.chance ? old.clear ?? time : undefined; // (since when it has been clear)
     }
     const r = this.choose(list, lead, showing, time), F = r.lead;
     const no = !this.counts(F);
@@ -71,10 +86,12 @@ export class Vote {
   // Is this one where they were, a little on from there, or on a page the pianist chose?
   known(F) { return (!!this.at && goesOn(this.at, where(F))) || !!this.turned?.includes(F.lesson.pageAt[F.position]); }
 
-  // Have enough of them been at this place for long enough?
+  // Have enough of them been at this place for long enough, or is it clear that it is right?
   agreed(p) {
-    const f = this.found, n = f?.held.length, { sure } = VOTE_SETTINGS;
-    return !!f && together(f, p) && f.held.some((s, i) => i < f.sure && s >= (2 * (i + 1) > n ? sure[n - 1 - i] : sure.at(-1)) - 1e-6);
+    const f = this.found, n = f?.held.length, { sure, clear } = VOTE_SETTINGS, longest = sure.at(-1);
+    if (!f || !together(f, p)) return false;
+    if (f.chance >= clear.chance && f.time - f.clear >= clear.hold - 1e-6) return true;
+    return f.held.some((s, i) => i < f.sure && s >= (2 * (i + 1) > n ? sure[n - 1 - i] : longest) - 1e-6) && (f.chance === null || f.chance >= clear.weak || f.held.some((s) => s >= longest));
   }
 
   // Does the place this one is at count by now?

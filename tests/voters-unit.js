@@ -65,6 +65,12 @@ const once = (list, lead, showing) => new Vote([showing]).step(list, lead, showi
     check("a held place that is given up again: the page stays", held === "4,true" && s.page === 4 && !V.held); }
   { const L = [1, 1].map((b) => at(b)), [V, s] = start(L); L[1].unsure = true; go(L[0], 9); run(V, L, s, 1, 3); const one = s.page; go(L[1], 9); run(V, L, s, 3, 3.6); check("two followers only: one alone isn't enough, both are", one === 1 && s.page === 4); }
   { const L = [at(9), at(1, { status: "waiting" }), at(1, { status: "waiting" })], V = new Vote([5], L[0]), s = { lead: L[0], page: 5 }; L[0].page = 5; run(V, L, s, 0, 1); check("the others join while the first one is sure of its place, another page showing: it counts", !V.held && V.at.bar === 9); }
+  // the evidence (what the followers hear there): clear for 0.3 s is enough, weak keeps the place waiting
+  const hear = (L, e, sound) => { for (const F of L) { F.noteBelief = { evidence: () => e }; F.recentCost = sound; } }, turns = (e, sound, n = 5) => { const L = five(), [V, s] = start(L); hear(L, e, sound); for (const F of L.slice(0, n)) go(F, 9); let t = 1; while (s.page === 1 && t < 12) { run(V, L, s, t, t + 0.02); t += 0.02; } return t - 1; };
+  const clear = turns({ mass: 1, near: 0.1, margin: 0.5 }, 0.05), weak = turns({ mass: 0.1, near: 0.9, margin: -0.4 }, 0.4), none = turns(null, 0.05);
+  check("what they hear fits there and nowhere else: a third of a second is enough", clear > 0.28 && clear < 0.36);
+  check("it fits badly there: the wait goes on, up to nine seconds", weak > 8.9 && weak < 9.2);
+  check("no notes heard: half a second", none > 0.48 && none < 0.56);
   { const L = five(), [V, s] = start(L); for (const F of L) go(F, 3); run(V, L, s, 1, 1.02); check("two bars on: no wait", !V.held && s.page === 2); }
 }
 // two sections: a taught one of 100 frames, then the sheet music, bars of the given lengths

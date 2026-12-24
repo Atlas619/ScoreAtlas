@@ -122,6 +122,19 @@ export class NoteBelief {
     return m;
   }
 
+  // What speaks for the pianist being at this lesson frame: the belief near it, how badly the notes heard fit there, and
+  // how much worse they fit at the best place 8 seconds or more away; null before any notes
+  evidence(position) {
+    if (!this.cost) return null;
+    const { cost, M, s } = this, c = s.coarseIndex(Math.max(this.L.startOf[position], position - this.sinceUpTo));
+    let near = Infinity, far = Infinity;
+    for (let k = 0; k < M; k++) {
+      if (Math.abs(k - c) <= this.cfg.radius) near = Math.min(near, cost[k]);
+      else if (Math.abs(s.endFrame[k] - position) > 400) far = Math.min(far, cost[k]);
+    }
+    return { mass: this.massNear(c), near, margin: far - near };
+  }
+
   // The lesson frame the pianist is most likely at now: the best place moved on by `lagFrames` (default: the frames
   // played since the notes it describes), not past its section's end
   estimateFrame(lagFrames = this.sinceUpTo) {

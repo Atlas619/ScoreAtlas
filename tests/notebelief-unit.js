@@ -108,5 +108,11 @@ const near = (a, b) => a >= 0 && b >= 0 && Math.abs(measureAt(a) - measureAt(b))
   check("prefers the page showing for copies", on3 >= 24 && on1 >= 0 && on1 < 24, `page 3 -> played ${on3}, page 1 -> played ${on1}`);
 }
 
+{ // what speaks for a place (for the vote): much where they are playing, nothing elsewhere; none before the first notes
+  let here = null, away = null; const p = perform([{ from: 16, to: 24 }]), early = new NoteBelief(new Searcher(flat, settings), flat, new NoteMatcher(W), NOTE_BELIEF).evidence(0);
+  run(p, (t, upTo, bel) => { const f = p.truth(t); if (f >= 0 && t > 5) { here = bel.evidence(f); away = bel.evidence(firstFrame(4)); } });
+  check("the evidence for the place played, and against another one", early === null && here.mass > 0.5 && here.margin > 0 && here.near < away.near && away.mass < 0.2 && away.margin < here.margin, JSON.stringify([early, here, away]));
+}
+
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exitCode = fails ? 1 : 0;
