@@ -984,6 +984,7 @@ window.pageTurner = {
   get opinions() { return aloneF && aloneF.searcher.opinion ? aloneF.searcher.opinion.table.length : 0; },
   get settings() { return { ...settings }; },
   set noteCheckLimit(s) { noteCheckLimit = s; },
+  set soundKept(s) { soundKept = s; },
   get notecheck() { return lastReport && lastReport.notecheck ? { checked: lastReport.notecheck.checked, missed: lastReport.notecheck.missed, wrong: lastReport.notecheck.wrong } : null; },
   get setlist() { return setlist ? { name: setlist.list.name, index: setlist.index, count: setlist.list.items.length } : null; },
   marks: () => marks.data(),
@@ -1859,11 +1860,11 @@ function renderReport() {
     const b = el("button", "listen-btn", "▶");
     b.type = "button";
     b.setAttribute("aria-label", "Listen to this moment");
-    b.hidden = !(lastRecording && lastRecording.log === r.log && t0 !== null && t0 !== undefined);
+    b.hidden = !(lastRecording && lastRecording.log === r.log && hasSound(t0));
     b.addEventListener("click", () => replayFromClock(t0));
     return b;
   };
-  const firstTime = (m, hesitation) => { const b = r.bars.find((x) => x.measure === m && x.t0 !== null && (!hesitation || x.hesitation)); return b ? b.t0 : null; };
+  const firstTime = (m, hesitation) => { const b = r.bars.find((x) => x.measure === m && hasSound(x.t0) && (!hesitation || x.hesitation)); return b ? b.t0 : null; };
   const body = $("reportBody");
   body.textContent = "";
   const played = new Set(r.bars.map((b) => b.measure)).size;
@@ -2093,6 +2094,8 @@ $("heatToggle").addEventListener("change", (e) => { heatOn = e.target.checked; d
 /* ---------- Record and replay: listen back to the last session with the highlight and pages following ---------- */
 const replayBar = $("replayBar"), rpPlay = $("rpPlay"), rpSeek = $("rpSeek"), rpTime = $("rpTime");
 let recorder = null; // while following
+let soundKept = 30 * 60; // seconds of a session's sound kept to listen back to and to check: the last ones
+const hasSound = (t) => !!lastRecording && t !== null && t !== undefined && t >= lastRecording.startTime && t < lastRecording.startTime + lastRecording.duration;
 let sessionStart = { turns: 0, page: 1 };
 let lastRecording = null; // { samples, rate, startTime, duration, log, sec, turns, firstPage }
 let replay = null; // { ctx, buf, src, playing, offset, t0, raf }
@@ -2196,6 +2199,7 @@ function startRecording() {
   startTape();
   // a tester session records longer: the sound saved each minute is let go, so memory holds only the last 30 minutes
   if (tape) recorder.extend(TEST_SETTINGS.maxSound, TEST_SETTINGS.keepSound);
+  else { recorder.extend(3 * 3600, soundKept); recorder.released = Infinity; }
 }
 
 function keepRecording() {
@@ -4739,7 +4743,7 @@ async function checkMyNotes(quiet = false) {
     const runs = [];
     let cur = null;
     for (const b of r.bars) {
-      if (b.t0 === null || b.t0 === undefined) continue;
+      if (!hasSound(b.t0)) continue; // (a long session: only its last part is kept as sound)
       const end = b.t1 !== null && b.t1 !== undefined ? b.t1 : b.t0 + 2;
       if (cur && b.t0 - cur.z < 1.5) cur.z = Math.max(cur.z, end);
       else { cur = { a: b.t0, z: end }; runs.push(cur); }
@@ -4773,7 +4777,7 @@ async function checkMyNotes(quiet = false) {
     }
     if (total > 20) try { localStorage.setItem("pt-note-speed", String(total / ((performance.now() - startedAt) / 1000))); } catch {}
     const score = keepHand(scoreAsFollowed(sec), r.hand);
-    const expected = expectedNotes(r.bars.filter((b) => b.t0 !== null && b.t0 >= (chosen[0] ? chosen[0].a - 0.01 : 0)), score.measures);
+    const expected = expectedNotes(r.bars.filter((b) => hasSound(b.t0) && b.t0 >= (chosen[0] ? chosen[0].a - 0.01 : 0)), score.measures);
     r.noteInput = { expected, heard, soft };
     const ignore = new Set(((await loadLesson(`${r.key}|ignore`)) || {}).notes || []);
     r.notecheck = checkNotes(expected, heard, undefined, soft, ignore);
