@@ -32,14 +32,16 @@ export function sureBar(F) {
   return F.status === "following" && !F.unsure ? place(F) : -1;
 }
 
-// How likely it is that a place most of them have jumped to (Vote.found) is right, by how many are sure of it, how much of
-// the notes' belief is there, how much better the notes fit there than elsewhere, and how well the sound fits; null when no
-// notes were heard, not all of them are listening yet, no more than half are there, or none of those is sure
+// How likely it is that a place most of them have jumped to (Vote.found) is right, by how many are sure of it, what the
+// notes last said about it (found.notes: how much of their belief is there, and how much better they fit there than
+// elsewhere) and how well the sound fits; null when no notes were heard, not all of them are listening yet, no more than
+// half are there, or none of those is sure
 function chance(list, found) {
-  const E = list.filter((F) => F.status === "following" && together(where(F), found)).map((F) => ({ ...F.evidence?.(), sound: F.recentCost }));
-  const heard = E.filter((e) => e.mass !== undefined), w = VOTE_SETTINGS.clear.weights, best = (k) => Math.min(1, Math.max(-1, ...heard.map((e) => e[k])));
-  if (!heard.length || !found.sure || 2 * E.length <= list.length || list.length <= VOTE_SETTINGS.others.length) return null;
-  const x = w.base + (found.sure > 3 ? w.four : 0) + (found.sure > 4 ? w.five : 0) + w.mass * best("mass") + w.margin * best("margin") + w.sound * Math.min(1.5, ...E.map((e) => e.sound));
+  const there = list.filter((F) => F.status === "following" && together(where(F), found)), E = there.map((F) => F.evidence?.()).filter(Boolean), best = (k) => Math.min(1, Math.max(-1, ...E.map((e) => e[k])));
+  if (E.length) found.notes = { mass: best("mass"), margin: best("margin") };
+  const n = found.notes, w = VOTE_SETTINGS.clear.weights;
+  if (!n || !found.sure || 2 * there.length <= list.length || list.length <= VOTE_SETTINGS.others.length) return null;
+  const x = w.base + (found.sure > 3 ? w.four : 0) + (found.sure > 4 ? w.five : 0) + w.mass * n.mass + w.margin * n.margin + w.sound * Math.min(1.5, ...there.map((F) => F.recentCost));
   return 1 / (1 + Math.exp(-x));
 }
 
@@ -47,7 +49,7 @@ export class Vote {
   wait = null; // a place two or more pages away that has to hold first: { bar, time (since) }
   held = false; // the one in charge has jumped, and that place doesn't count yet: go by nothing it says
   at = null; // the last place that counted: { bar, played, lead, moves (how often it had jumped by then) }
-  found = null; // the place most of them have jumped to: { bar, played, sure (how many are), time, held: [seconds that one, two, ... of them have been sure of it], chance (that it is right), clear (for how long that has been high) }
+  found = null; // the place most of them have jumped to: { bar, played, sure (how many are), time, held: [seconds that one, two, ... of them have been sure of it], heard (notes since the last pause), notes (what they last said, also once they are old), chance (that it is right: chance()), clear (for how long that has been high) }
 
   // pages: the ones showing. The pianist chose them (the start, a turn by hand), so a place found there counts at once
   // lead: the one followed alone until now, if there was one: its place counts already
@@ -65,10 +67,10 @@ export class Vote {
     const count = (p, L) => L.filter((F) => together(where(F), p)).length, best = there.map(where).reduce((a, p) => (a && count(a, there) >= count(p, there) ? a : p), null);
     if (!best) this.found = null;
     else {
-      const old = this.found && goesOn(this.found, best) ? this.found : { held: [], time }, n = count(best, there), sure = count(best, there.filter((F) => !F.unsure));
-      this.found = { ...best, sure, time, held: list.map((_, i) => (i < n ? (old.held[i] || 0) + (i < sure && old.held[i] !== undefined ? time - old.time : 0) : undefined)) };
-      const c = chance(list, this.found);
-      this.found.chance = c ?? old.chance ?? null; // (what the notes last said about this place still holds once they are old)
+      const heard = list.some((F) => F.heard); // (no more: the pianist paused, and may go on elsewhere: count afresh)
+      const old = this.found && goesOn(this.found, best) && (heard || !this.found.heard) ? this.found : { held: [], time }, n = count(best, there), sure = count(best, there.filter((F) => !F.unsure));
+      this.found = { ...best, sure, time, heard, notes: old.notes, held: list.map((_, i) => (i < n ? (old.held[i] || 0) + (i < sure && old.held[i] !== undefined ? time - old.time : 0) : undefined)) };
+      const c = (this.found.chance = chance(list, this.found));
       this.found.clear = c === null ? old.clear : c < VOTE_SETTINGS.clear.chance ? undefined : old.clear === undefined ? 0 : old.clear + time - old.time;
     }
     const r = this.choose(list, lead, showing, time), F = r.lead;
