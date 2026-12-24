@@ -110,26 +110,26 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 - **To check on the next tester session:** the iPad's warmth and battery with bursts (`listen` events: a listen every 0.55 s after a restart?), far pages flashing up; clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
-### Following roadmap (rebuilt 2026-12-23 after the sixth diagnostic)
+### Following roadmap (rebuilt 2026-12-24 after the seventh diagnostic)
 
-At the pace the owner's iPad listens, with reader 17 and web app v62, right/wrong bar and right page, with page flips / without: 23 scans 89.6/5.4/97.7 / 82.6/11.3/87.1; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 84.3/9.7/97.2 / 75.0/17.4/82.5; 36 lab pages 88.5/6.8/98.3 / 82.5/11.9/87.9.
-The owner's six sessions with learned trills 88.6/6.4/93.4, on the screen 90.4/8.9. What is missing there: 5.0 of the 6.7 points of wrong page are the first 2 seconds after a jump, 0.5 while playing on; stretches of 8 s and more are 0.6%. On the public pieces the first 2 seconds are 5 of 10 to 11 points.
+At the pace the owner's iPad listens, with reader 17 and web app v74, right/wrong bar and right page, with page flips / without: 23 scans 89.8/6.0/97.4 / 84.5/10.4/88.9; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 84.8/9.2/96.6 / 74.7/17.9/81.7; 36 lab pages 89.2/6.6/98.6 / 84.0/11.1/89.3.
+The owner's eight sessions (reader 16) 90.6/5.4/93.6, on the screen 91.9/7.6. What is missing with page flips: the first 2 seconds after a jump are half of it (4.8 of 10.1 points on the scans, the same with a perfect reading). A perfect reading would bring +2.2/-1.5 on the scans and +5.4/-4.0 on the unseen pieces, nearly all of it in a few bars of five pieces: cadenzas in small notes, bars without bar lines, sextuplets.
 
-1. **Hear the notes sooner:** at best +0.7/-0.4 with flips, +0.9/-0.5 without. An 8-second Transkun on the iPad (half the work, so cooler too): are the notes as good, what does a realistic speed-up bring, then the Swift side (needs the owner's Xcode).
-2. **Pieces never used for tuning:** half their gap to the scans is cadenzas in small notes, read badly (Glinka's bar 57: 47 of 116 notes); learned bars repair them in the app, the lab's test of these pieces has none yet. Then the notes still misread (half steps 2.5%).
-3. **Without page flips:** exact copies, little left to win (2026-12-23); only with a new idea.
+1. **Hear the notes sooner:** the six-second listener (`claude/next`): +0.4/-0.1 with flips, +1.0/-0.4 without, the owner's sessions +1.0/-0.5. Waits for the owner's Xcode; then a session with it.
+2. **Read hard music better:** Transcoda (an open reader of December 2026) on real scans, alone and beside ours; how much learned bars win back on the unseen pieces (Mephisto, Islamey, Schubert op. 90/2 and Beethoven 4-1 have two and more other recordings).
+3. **The first two seconds after a jump, and exact copies without page flips:** only with a new idea.
 
-The first four roadmaps (2026-12-21 to 23) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
+The first five roadmaps (2026-12-21 to 24) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
 ### Tried and dropped (numbers in `docs/history.md`; don't test again without a new reason)
 
 - **Following:** the one follower and its hybrids (its lead was a scoring artifact), a note-first follower, letting a belief
   decide alone, hiding unsure guesses, restart memory, recently played places favored, line starts favored, a longer
-  search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density, a limit to how much one note look can say, far moves only when the sound agrees clearly, the highlight going on by itself while unsure (2026-12-23), a noise that starts later learned as the room (2026-12-24).
+  search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density, a limit to how much one note look can say, far moves only when the sound agrees clearly, a half step at half price, the tempo limit of 3 raised (2026-12-24), the highlight going on by itself while unsure (2026-12-23), a noise that starts later learned as the room (2026-12-24).
 - **Sound:** a trained comparison model, learned reference sound, sampled piano, sound translation, calibration, bass and
   treble apart, rhythm (onset density), low-trust bars counting less.
 - **Reading:** notes placed by where they are printed in the bar (2026-12-22), Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
-  lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined, one bar read as two joined again, bar lengths and meters corrected (2026-12-23).
+  lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined, one bar read as two joined again, bar lengths and meters corrected (2026-12-23), misread bars mended from their copy in the same piece (2026-12-24).
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
   right put right too (2026-12-22).
 - **Claude Code plug-ins** (over 30 tested or read 2026-12-22, `docs/history.md`). In use: **Ponytail** (the smallest change that does the job: same fixes, a third of the code) and the built-in `code-review`, two independent rounds before a
