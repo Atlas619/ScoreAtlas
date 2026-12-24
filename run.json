@@ -1,16 +1,18 @@
 {
  "jobs": [
   {
-   "name": "speed-1",
+   "name": "mac-site",
    "tag": "app",
-   "need": "app main",
-   "cmd": "bash jobs/speed.sh https://atlas619.com/ https://godisgood-code.github.io/ScoreAtlas/"
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh tests claude/site site-demo site-play"
   },
   {
-   "name": "speed-2",
+   "name": "mac-bars",
    "tag": "app",
-   "need": "app main",
-   "cmd": "bash jobs/speed.sh https://atlas619.com/ https://godisgood-code.github.io/ScoreAtlas/"
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh tests main bars mark-hold"
   }
  ]
 }
