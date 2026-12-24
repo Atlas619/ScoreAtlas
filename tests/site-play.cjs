@@ -112,6 +112,12 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   const side = await phone.$eval('.paper', (x) => { const r = x.getBoundingClientRect(); return [Math.round(r.height), Math.round(r.left)]; });
   await phone.evaluate(() => { document.querySelector('[data-pen="pen"]').getAttribute('aria-pressed') === 'true' || document.querySelector('[data-pen="pen"]').click(); scrollBy(0, 900); }); await phone.waitForTimeout(400);
   check('held sideways the page to draw on leaves room to scroll, and the pen is put away with it', side[0] < 320 && side[1] > 60 && !(await phone.$('.marking')), side.join(' high, room '));
+  // the sign at the end: its globe turns by itself, and with a finger; with reduced motion only with a finger
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const q = await open({ reducedMotion }), lon = () => q.$eval('.sign [data-lon="0"]', (l) => l.getAttribute('d')); await q.locator('.sign').scrollIntoViewIfNeeded(); await q.waitForSelector('.sign svg'); await q.waitForTimeout(300);
+    const a = await lon(); await q.waitForTimeout(700); const b = await lon(), r = await q.locator('.sign svg').boundingBox(); await q.mouse.move(r.x + 70, r.y + 80); await q.mouse.down(); await q.mouse.move(r.x + 130, r.y + 80, { steps: 4 }); await q.waitForTimeout(200); const c = await lon(); await q.mouse.up();
+    check(`the globe at the end turns (${reducedMotion})`, (a !== b) === (reducedMotion !== 'reduce') && b !== c && !/NaN|Infinity/.test(c) && !q.errors.length, q.errors.join(' | ')); await q.context().close();
+  }
   check('no page errors there', !phone.errors.length, phone.errors.join(' | '));
 
   // your own piano: a made-up take of the tune, played through a pretend microphone (only Chrome's engine has one)

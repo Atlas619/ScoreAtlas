@@ -115,7 +115,7 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .found { position: relative; }
 .found button { position: absolute; padding: 0; border: 1.5px solid var(--here-line); border-radius: 5px; background: rgba(0, 104, 219, .1); mix-blend-mode: multiply; cursor: pointer; opacity: 0; transform: scale(1.04); transition: opacity .18s calc(var(--n) * 45ms), transform .25s calc(var(--n) * 45ms) cubic-bezier(.23, 1, .32, 1), background-color .12s; }
 .found.seen button { opacity: 1; transform: none; } .found button:hover { background: rgba(0, 104, 219, .2); } .found button.on { background: rgba(0, 104, 219, .36); }
-@media (scripting: none) { .found button { opacity: 1; } #try, .tools { display: none; } }
+@media (scripting: none) { .found button { opacity: 1; } #try, .tools, .piano, #demo .player { display: none; } }
 /* a page to draw on, with the app's Mark toolbar */
 .paper { position: relative; container-type: inline-size; width: min(100%, max(300px, (100svh - 84px) * 1.217)); margin-inline: auto; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
 .paper > img { width: 100%; margin-top: 11%; } .paper > .written { position: absolute; inset: 0; height: 100%; margin: 0; }
@@ -153,7 +153,8 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 @media (scripting: none) { .both input { display: none; } }
 
 .closing { text-align: center; }
-.closing > .wrap > img { width: 96px; height: 96px; margin: 0 auto 24px; border-radius: 22px; }
+.sign { width: clamp(150px, 19vw, 228px); aspect-ratio: 662 / 836; margin: 0 auto 30px; } .sign img, .sign svg { display: block; width: 100%; height: 100%; }
+.sign svg { touch-action: pan-y; cursor: grab; } .sign svg:active { cursor: grabbing; }
 .closing .cta { justify-content: center; }
 
 footer { border-top: 1px solid var(--line); padding: 26px 0 44px; color: var(--muted); font-size: 14px; }

@@ -47,6 +47,9 @@ const SPLASH = path.join(ROOT, 'native/ios/App/App/Assets.xcassets/Splash.images
   await render(path.join(ROOT, 'site/img/icon-192.png'), 192, { round: 0.225 });
   await render(path.join(ROOT, 'site/favicon.png'), 48, { round: 0.225, from: 'logo-tiny' });
   await render(path.join(ROOT, 'site/img/icon-64.png'), 90, { from: 'mark' });
+  // the website's large sign: cut to the figure, names of its own, the four lines through the poles named (site/play.js turns them)
+  let n = 0; fs.writeFileSync(path.join(ROOT, 'site/img/sign.svg'), svg('mark').replace('viewBox="0 0 1024 1024"', 'viewBox="151 99 662 836"').replace(/<linearGradient id="g".*?<\/linearGradient>/, '').replace(/id="([a-z]\w*)"/g, 'id="sign-$1"').replace(/url\(#(\w+)\)/g, 'url(#sign-$1)')
+    .replace(/<style>.*?<\/style>/, '').replaceAll('class="b"', 'fill="url(#sign-s)"').replaceAll('class="k"', 'fill="url(#sign-n)"').replace(/<path class="l"/g, () => (++n > 3 ? `<path fill="#fff" data-lon="${(n - 4) * 45}"` : '<path fill="#fff"')));
   if (fs.existsSync(APPICON)) {
     await render(path.join(APPICON, 'AppIcon-1024.png'), 1024, { bg: '#fff' }); // (no see-through layer: the App Store refuses it)
     await render(path.join(APPICON, 'AppIcon-dark-1024.png'), 1024, { from: 'logo-night', bg: '#fff' });

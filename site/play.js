@@ -191,4 +191,32 @@
   ink.addEventListener("pointermove", (e) => { if (!line || e.pointerId !== by.id) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of all.length ? all : [e]) pts.push(spot(c)); if (pts.length > 1) draw(); });
   for (const up of ["pointerup", "pointercancel"]) ink.addEventListener(up, (e) => { if (line && e.pointerId === by.id) line = null; });
   new IntersectionObserver((e) => { if (e[0].intersectionRatio < .5 && !line) pick(null); }, { threshold: .5 }).observe(paper); // (scrolled away: a finger scrolls again)
+
+  /* ---------- the sign at the end: a globe one can turn ---------- */
+  const sign = $(".sign"), rad = Math.PI / 180, view = 13 * rad, tilt = 23.5 * rad;
+  // one line through the poles, as wide as a slur in the middle and nothing at the edge (the drawing is tools/make_icons.cjs's)
+  const pole = (lon) => {
+    const at = (i) => { const u = i / 90, up = u <= .5, la = (up ? -90 + 360 * u : 270 - 360 * u) * rad, lo = (lon + (up ? 0 : 180)) * rad, x = Math.cos(la) * Math.sin(lo), y0 = Math.sin(la), z0 = Math.cos(la) * Math.cos(lo), y = y0 * Math.cos(view) - z0 * Math.sin(view); return [545.8 + 259.5 * (x * Math.cos(tilt) - y * Math.sin(tilt)), 366.8 - 259.5 * (x * Math.sin(tilt) + y * Math.cos(tilt)), y0 * Math.sin(view) + z0 * Math.cos(view)]; };
+    const all = Array.from({ length: 90 }, (_, i) => at(i)), from = all.findIndex((p, i) => p[2] > 0 && all[(i + 89) % 90][2] <= 0), run = []; for (let i = from; all[i % 90][2] > 0; i++) run.push(all[i % 90]);
+    const side = (s) => run.map((p, i) => { const a = run[Math.max(0, i - 1)], b = run[Math.min(run.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], w = s * 17.2 * p[2] / Math.hypot(dx, dy); return `${(p[0] - dy * w).toFixed(1)} ${(p[1] + dx * w).toFixed(1)}`; });
+    return `M${side(1).join("L")}L${side(-1).reverse().join("L")}Z`;
+  };
+  const globe = (svg) => {
+    const lines = [...svg.querySelectorAll("[data-lon]")]; let turned = 22.5, speed = 0, hand = null, inView = false, then = 0;
+    const paint = (now) => {
+      const dt = Math.min(50, now - then); then = now; if (!inView || document.hidden) { then = 0; return; }
+      if (hand === null) { speed += ((calm ? 0 : .007) - speed) * dt / 700; turned += speed * dt; } // (let go, it slows down to a turn in under a minute)
+      for (const l of lines) l.setAttribute("d", pole(+l.dataset.lon + turned));
+      if (!calm || hand !== null || Math.abs(speed) > .0005) requestAnimationFrame(paint); else then = 0;
+    };
+    const go = () => { if (!then && inView && !document.hidden) { then = performance.now(); requestAnimationFrame(paint); } };
+    svg.addEventListener("pointerdown", (e) => { if (e.button) return; hand = { x: e.clientX, t: e.timeStamp }; speed = 0; svg.setPointerCapture(e.pointerId); go(); });
+    svg.addEventListener("pointermove", (e) => { if (hand === null) return; const by = (e.clientX - hand.x) / svg.getBoundingClientRect().width * 140, dt = Math.max(1, e.timeStamp - hand.t); turned += by; speed = Math.max(-.5, Math.min(.5, by / dt)); hand = { x: e.clientX, t: e.timeStamp }; });
+    for (const up of ["pointerup", "pointercancel"]) svg.addEventListener(up, (e) => { if (hand && e.timeStamp - hand.t > 120) speed = 0; hand = null; });
+    new IntersectionObserver((e) => { inView = e[0].isIntersecting; go(); }).observe(svg); document.addEventListener("visibilitychange", go);
+  };
+  new IntersectionObserver((e, o) => {
+    if (!e[0].isIntersecting) return; o.disconnect();
+    fetch("img/sign.svg").then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => { sign.innerHTML = t; globe(sign.firstElementChild); }).catch(() => {}); // (it stays a picture)
+  }, { rootMargin: "300px" }).observe(sign);
 })();
