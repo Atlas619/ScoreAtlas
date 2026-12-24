@@ -808,7 +808,7 @@ function leadWith(F, why) {
   if (!F || follower === F || mode !== "follow" || (F === aloneF && follower !== partnerF)) return;
   follower = F;
   F.page = state.page;
-  vote = new Vote(pagesShown(state.page)); // (the old one knows nothing of what was played meanwhile)
+  vote = new Vote(pagesShown(state.page), F); // (the old one knows nothing of what was played meanwhile)
   movesSeen = -1; // the highlight goes straight to the new follower's bar
   if (F === partnerF) {
     sessionPartner = true;
@@ -898,7 +898,7 @@ async function startFollow() {
     // ("I'm here" a moment ago: it goes on from where the one in charge is)
     const told = aloneF.told && (aloneF.clock || 0) - aloneF.told.clock < 30 * FRAME_RATE && follower.status === "following" ? follower.lesson.played[follower.position] : -1;
     if (told >= 0) F.tellPlace(told);
-    if (!voters.length) vote = new Vote(pagesShown(state.page)); // (until now the first one was followed alone)
+    if (!voters.length) vote = new Vote(pagesShown(state.page), follower); // (until now the first one was followed alone)
     voters.push(F);
   }).catch(() => {});
   const addPartner = (pl) => {
@@ -953,11 +953,15 @@ function resumeFrame(lesson, p) {
   for (let j = 0; j < L.length; j++) if (L.played[j] === p) return j;
   return -1;
 }
+// where the pianist is, in played order: while a jump is held, where they were before it; -1 when it isn't known
+function playedNow() {
+  if (jumpHeld()) return vote.at && vote.at.played < 1e6 ? vote.at.played : -1; // (above: a section taught by playing)
+  return follower.status === "following" ? follower.lesson.played[follower.position] : -1;
+}
 function noteLastPlace() {
-  if (!follower || follower.status !== "following") return;
-  const p = follower.lesson.played[follower.position];
+  const p = follower ? playedNow() : -1;
   if (p < 0) return;
-  lastPlace = { key: state.key, played: p, page: follower.pageAt[follower.position] };
+  lastPlace = { key: state.key, played: p, page: jumpHeld() ? state.page : follower.pageAt[follower.position] };
   saveLesson(`${state.key}|last`, lastPlace).catch(() => {});
 }
 
@@ -1082,7 +1086,7 @@ function onFrame(frame) {
     if (frameWork > 10) {
       const were = voting();
       slow = true; voters = voters.filter((F) => F === follower);
-      if (were && !voting() && Math.min(follower.page, state.count) !== state.page) followTurn(follower.page, "jump"); // (a page the vote still held back)
+      if (were && !voting() && Math.min(follower.page, state.count) !== state.page) pianistTurned(state.page); // (at a place that doesn't count yet: it looks again, from this page)
     }
     if (follower === lastLead && (follower.moves || 0) !== lastMoves) jumps++;
     lastLead = follower; lastMoves = follower.moves || 0;
@@ -1113,7 +1117,7 @@ function takeVote() {
     if (tape && far) tape.event(lastFrameTime, "move", { why: "vote", fromBar: was.lesson.played[was.position], toBar: lead.lesson.played[lead.position], fromPage: was.pageAt[was.position], toPage: lead.pageAt[lead.position] });
     if (tape) tape.lastMove = lead.lastMove;
     follower = lead;
-    movesSeen = far ? -1 : lead.moves || 0;
+    movesSeen = far || movesSeen !== (was.moves || 0) ? -1 : lead.moves || 0; // (a jump the highlight hasn't followed yet stays one)
     if (far) jumps++;
   }
   if (Math.min(page, state.count) !== state.page) followTurn(page, "jump"); // (sheet music can have more pages than the PDF)
@@ -1529,14 +1533,14 @@ async function holdBar(x, y) {
     if (mode !== "follow" || !follower) return;
   }
   if (mode !== "follow" || !follower || !follower.lesson.order) return;
-  const order = follower.lesson.order, cur = follower.status === "following" ? follower.lesson.played[follower.position] : -1;
+  const order = follower.lesson.order, cur = playedNow();
   const ps = [];
   for (let p = 0; p < order.length; p++) if (order[p] === m) ps.push(p);
   if (!ps.length) return;
   const p = ps.find((x) => x >= cur - 1) ?? ps[0];
   if (!follower.tellPlace(p)) return;
   for (const F of followers()) if (F !== follower) F.tellPlace(p);
-  vote.told(pagesShown(state.page));
+  vote.told([...pagesShown(state.page), sec.layout[m].page]);
   if (tape) tape.event(lastFrameTime, "imhere", { measure: m, played: p });
   if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
   flashMode(`Following from bar ${barName(sec, m)}`);

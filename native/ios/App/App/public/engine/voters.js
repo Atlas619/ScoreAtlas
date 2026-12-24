@@ -7,7 +7,8 @@ export const VOTE_SETTINGS = {
   near: 1, // bars apart that still count as the same place
   hold: [0, 0.5, 1, 3, 5], // seconds a place two or more pages away must hold before its page shows, by how many followers aren't there
   // Sure first (owner, 2026-12-24: "I'd rather the app wait a little longer and be sure than jump to the wrong spot"): seconds they
-  // must have agreed on a place that was jumped to before it counts, by how many aren't there. Until then the page stays and no bar shows
+  // must have agreed on a place that was jumped to before it counts, by how many aren't there (half of them or fewer: the last).
+  // Until then the page stays and no bar shows
   sure: [0.5, 0.5, 9, 9, 9],
 };
 
@@ -35,7 +36,10 @@ export class Vote {
   found = null; // the place most of them have jumped to: { bar, played, sure (how many are), time, held: [seconds that one, two, ... of them have been sure of it] }
 
   // pages: the ones showing. The pianist chose them (the start, a turn by hand), so a place found there counts at once
-  constructor(pages) { this.turned = pages; }
+  // lead: the one followed alone until now, if there was one: its place counts already
+  constructor(pages, lead) { this.turned = pages; if (lead?.status === "following") this.settle(lead); }
+
+  settle(F) { this.at = { ...where(F), lead: F, moves: F.moves || 0 }; }
 
   // The pianist turned the page (these are showing now), or told their place: what is found there counts at once
   told(pages) { this.found = null; this.held = false; this.turned = pages; }
@@ -51,10 +55,11 @@ export class Vote {
       this.found = { ...best, sure, time, held: list.map((_, i) => (i < n ? (old.held[i] || 0) + (i < sure && old.held[i] !== undefined ? time - old.time : 0) : undefined)) };
     }
     const r = this.choose(list, lead, showing, time), F = r.lead;
-    this.held = F.status === "following" && !this.counts(F);
-    if (this.held) return { lead: F, page: showing };
+    const no = !this.counts(F);
+    this.held = F.status === "following" && no;
+    if (no) return { lead: F, page: showing }; // (also when it has given that place up again: it never counted)
     if (sureBar(F) >= 0) {
-      this.at = { ...where(F), lead: F, moves: F.moves || 0 };
+      this.settle(F);
       if (this.turned?.includes(F.lesson.pageAt[F.position])) this.turned = null;
     }
     return r;
@@ -68,8 +73,8 @@ export class Vote {
 
   // Have enough of them been at this place for long enough?
   agreed(p) {
-    const f = this.found;
-    return !!f && together(f, p) && f.held.some((s, i) => i < f.sure && s >= VOTE_SETTINGS.sure[f.held.length - 1 - i] - 1e-6);
+    const f = this.found, n = f?.held.length, { sure } = VOTE_SETTINGS;
+    return !!f && together(f, p) && f.held.some((s, i) => i < f.sure && s >= (2 * (i + 1) > n ? sure[n - 1 - i] : sure.at(-1)) - 1e-6);
   }
 
   // Does the place this one is at count by now?
