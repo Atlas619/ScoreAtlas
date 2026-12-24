@@ -9,11 +9,15 @@ HERE = os.path.join(ROOT, "site")
 EMAIL = "heart.of.Eitanium@gmail.com"  # published at the owner's request
 UPDATED = "December 24, 2026"  # the day the privacy policy or the terms last changed
 
+# every page carries its style sheet with it: it shows after one trip to the server, and a browser can't put a new page together
+# with an old style sheet it had kept (2026-12-24: that was the "old color scheme and odd spacing" the owner saw)
+CSS = open(os.path.join(HERE, "site.css")).read()
+
 def rows(body):
-    """The page's opening on the gray stand, then a white list as in the app: each part's heading on the left, its text on the right"""
+    """The page's opening on the gray stand, then the first page's white list: each part's heading on the left, its text on the right"""
     top, *parts = re.split(r"<h2>", body.strip())
     cells = "".join(f"<section>\n<h2>{h}</h2>\n<div>\n{t.strip()}\n</div>\n</section>\n" for h, t in (x.split("</h2>", 1) for x in parts))
-    return f'<div class="wrap">\n<div class="top-text">\n{top.strip()}\n</div>\n' + (f'<div class="cells">\n{cells}</div>\n' if cells else "") + "</div>"
+    return f'<div class="start">\n<div class="wrap">\n{top.strip()}\n</div>\n</div>' + (f'\n<div class="wrap list">\n<div class="cells">\n{cells}</div>\n</div>' if cells else "")
 
 def site_page(name, title, desc, body):
     # (a wrong address can have slashes in it: that page finds its files from the top)
@@ -30,7 +34,8 @@ def site_page(name, title, desc, body):
 <meta name="apple-itunes-app" content="app-id=6844851225">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="site.css">
+<style>
+{CSS}</style>
 </head>
 <body>
 <header class="top">
@@ -168,8 +173,7 @@ themselves.</p>
 the app's What's New page.</p>
 
 <h2>Contact</h2>
-<p>Questions? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or open an issue at
-<a href="https://github.com/Atlas619/ScoreAtlas/issues">github.com/Atlas619/ScoreAtlas/issues</a>.</p>
+<p>Questions? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or <a href="https://github.com/Atlas619/ScoreAtlas/issues">open an issue on GitHub</a>.</p>
 """
 
 SUPPORT = f"""<h1>Support</h1>
@@ -228,8 +232,7 @@ afresh. If a new reading comes out worse, the old one stays. Settings → Readin
 (Settings → About, or Help) tells you what changed in the app.</p></details>
 
 <h2>Contact</h2>
-<p>Found a problem or have an idea? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or open an issue at
-<a href="https://github.com/Atlas619/ScoreAtlas/issues">github.com/Atlas619/ScoreAtlas/issues</a>.</p>
+<p>Found a problem or have an idea? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or <a href="https://github.com/Atlas619/ScoreAtlas/issues">open an issue on GitHub</a>.</p>
 """
 
 TERMS = f"""<h1>Terms of Use</h1>
@@ -351,7 +354,6 @@ for name, title, body in (("privacy.html", "ScoreAtlas Privacy Policy", PRIVACY)
         f.write(app_page(title, body.replace('href="privacy.html"', 'href="https://atlas619.com/privacy.html"')))
 print("pages written")
 
-# the first page carries its style sheet with it, so it shows after one trip to the server
-page, css = (open(os.path.join(HERE, n)).read() for n in ("index.html", "site.css"))
+page = open(os.path.join(HERE, "index.html")).read()
 a = page.index("<style>") + 7
-open(os.path.join(HERE, "index.html"), "w").write(page[:a] + "\n" + css + page[page.index("</style>"):])
+open(os.path.join(HERE, "index.html"), "w").write(page[:a] + "\n" + CSS + page[page.index("</style>"):])

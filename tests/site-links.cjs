@@ -37,6 +37,18 @@ let failed = 0; const check = (name, ok, info = "") => { console.log(`${ok ? "PA
     check(`${p}: everything can be tapped where it is`, !bad.length, [...new Set(bad)].slice(0, 6).join("; "));
     check(`${p}: no errors`, !errors.length, errors.slice(0, 3).join("; "));
   }
+  // the document pages look like the first page: its grays, its text sizes and colors, its edges (2026-12-24: "They need to match our main page")
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" }), of = (list) => page.evaluate((list) => list.map(([what, sel, ...props]) => {
+      const el = document.querySelector(sel); return el && [what, ...props.map((p) => p === "left" ? Math.round(el.getBoundingClientRect().left) : getComputedStyle(el)[p])].join(" "); }), list);
+    const text = ["fontSize", "fontWeight", "color", "letterSpacing"];
+    await page.goto(base); const want = await of([["title", "h1", ...text], ["opening", ".opening .lede", ...text], ["top", ".hero", "backgroundColor"], ["ground", "#privacy", "backgroundColor"], ["list", "#privacy .cells", "left", "borderRadius", "backgroundColor", "width"], ["heading", "#privacy dt", "left", ...text], ["words", "#privacy dd", "left", ...text], ["edge", "#privacy h2", "left"], ["end", "footer", "backgroundColor", ...text]]);
+    for (const p of ["privacy.html", "support.html", "terms.html", "open-source.html"]) {
+      await page.goto(base + p); const is = await of([["title", "h1", ...text], ["opening", ".start p:not(.updated)", ...text], ["top", ".start", "backgroundColor"], ["ground", ".doc", "backgroundColor"], ["list", ".cells", "left", "borderRadius", "backgroundColor", "width"], ["heading", ".cells h2", "left", ...text], ["words", ".cells section > div", "left", ...text], ["edge", "h1", "left"], ["end", "footer", "backgroundColor", ...text]]);
+      const off = want.flatMap((w, i) => (w === is[i] ? [] : `${is[i]} instead of ${w}`)); check(`${p} looks like the first page, ${width} wide`, !off.length, off.join("; "));
+    }
+    await page.close();
+  }
   // the bar at the top, clicked for real
   const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
   await page.route("https://**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "elsewhere" }));

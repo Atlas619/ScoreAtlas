@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      CADDYFILE: 2   # raise when Caddyfile changes: that is what makes "docker compose up" start Caddy again with it
+      CADDYFILE: "41f4dad6d6"   # fingerprint of Caddyfile (tests/release-unit.js says which): a new one makes "docker compose up" start Caddy again with it
     ports:
       - "80:80"
       - "443:443"
