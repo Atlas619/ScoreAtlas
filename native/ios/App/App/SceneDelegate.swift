@@ -13,6 +13,9 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        // the stand behind the pages (--stand in styles.css), so that nothing flashes while the app opens, by day or by night
+        let stand = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 11 / 255, green: 11 / 255, blue: 13 / 255, alpha: 1) : UIColor(red: 232 / 255, green: 232 / 255, blue: 236 / 255, alpha: 1) }
+        for v in [view, bridge?.webView, bridge?.webView?.scrollView] { v?.backgroundColor = stand }
         // messages from the web app: { ready: true } once it can open files, { keepAwake: Bool }
         bridge?.webView?.configuration.userContentController.add(self, name: "scoreAtlas")
         #if DEBUG

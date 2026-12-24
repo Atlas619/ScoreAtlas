@@ -113,5 +113,23 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   await phone.evaluate(() => { document.querySelector('[data-pen="pen"]').getAttribute('aria-pressed') === 'true' || document.querySelector('[data-pen="pen"]').click(); scrollBy(0, 900); }); await phone.waitForTimeout(400);
   check('held sideways the page to draw on leaves room to scroll, and the pen is put away with it', side[0] < 320 && side[1] > 60 && !(await phone.$('.marking')), side.join(' high, room '));
   check('no page errors there', !phone.errors.length, phone.errors.join(' | '));
+
+  // your own piano: a made-up take of the tune, played through a pretend microphone (only Chrome's engine has one)
+  if (browser.browserType().name() === 'chromium') {
+    const { synthesize } = await import('../engine/synth.js'), fs = require('fs'), wav = path.join(require('os').tmpdir(), `site-play-${process.pid}.wav`), T = [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62], D = [...Array(12).fill(.6), .9, .3, 1.2];
+    let t = 1.5; const x = synthesize(T.map((midi, i) => { const n = { midi, t0: t, t1: t + D[i] * .95 }; t += D[i]; return n; }), 44100), b = Buffer.alloc(44 + x.length * 2);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + x.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(x.length * 2, 40);
+    const loud = x.reduce((a, v) => Math.max(a, Math.abs(v)), 0); x.forEach((v, i) => b.writeInt16LE(Math.round((v / loud * .5 + (Math.random() - .5) * .002) * 32000), 44 + i * 2)); fs.writeFileSync(wav, b);
+    const other = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`] }), p = await (await other.newContext({ viewport: { width: 1194, height: 834 }, permissions: ['microphone'] })).newPage(); p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message));
+    const asked = []; p.on('request', (r) => asked.push(r.url().split('/site/')[1])); await p.goto(`http://localhost:${PORT}/site/index.html`); await p.locator('#try .own').scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+    check('nothing for the microphone is loaded before it is asked for', !asked.some((u) => /^ear\//.test(u || '')));
+    await p.click('.own .btn'); const seen = []; for (let i = 0; i < 125; i++) { await p.waitForTimeout(100); const n = +(await p.textContent('#try .now')).slice(4); if (seen[seen.length - 1] !== n) seen.push(n); }
+    check('it listens to a real piano, bar for bar', seen.join(' ') === '1 2 3 4', seen.join(' '));
+    check('the button says how to stop, and stops', (await p.textContent('.own .btn')).trim() === 'Stop listening'); await p.click('.own .btn');
+    check('stopped, it is as before', (await p.textContent('.own .btn')).trim() === 'Use my own piano' && /blue dot/.test(await p.textContent('#try .say')) && !p.errors.length, p.errors.join(' | '));
+    await p.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); }); await p.click('.own .btn'); await p.waitForTimeout(400);
+    check('a microphone that is not allowed is explained', /blocked/.test(await p.textContent('#try .say')) && (await p.getAttribute('.own .btn', 'aria-pressed')) === 'false');
+    await other.close(); fs.unlinkSync(wav);
+  }
   await browser.close(); server.close(); console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
 })();

@@ -75,7 +75,8 @@
   let sound = null, ready = null; const live = new Map();
   const getReady = () => { fetchSound(); if (!ready) ready = file.then((b) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then((buf) => { ready.buf = buf; }).catch(() => { file = ready = null; }); };
   const wakeSound = () => {
-    if (!sound) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* older Safari */ } sound = new (window.AudioContext || window.webkitAudioContext)(); }
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* older Safari */ }
+    if (!sound) sound = new (window.AudioContext || window.webkitAudioContext)();
     if (sound.state !== "running") sound.resume();
     getReady(); // (failed: the next key asks again)
   };
@@ -86,7 +87,7 @@
     src.start(0, (n - 53) * 2.4 + .045, 2.3); damp(n); live.set(n, gain);
   };
   const damp = (n) => { const g = live.get(n); if (g) { g.gain.setTargetAtTime(0, Math.max(sound.currentTime, g.from + .35), .09); live.delete(n); } };
-  const only = (who) => { if (who !== "étude") demo.quiet(); if (who !== "keys") stop(); if (who !== "scan") hush(); }; // one music at a time
+  const only = (who) => { if (who !== "étude") demo.quiet(); if (who !== "keys") stop(); if (who !== "scan") hush(); if (who !== "ear") deaf(); }; // one music at a time
   demo.sounds = () => only("étude");
   const press = (n) => { if (!keys[n]) return; keys[n].classList.add("on"); only("keys"); wakeSound(); if (ready.buf) ring(n); else ready.then(() => { if (keys[n].classList.contains("on")) ring(n); }); follow(n); };
   const lift = (n) => { if (keys[n]) keys[n].classList.remove("on"); if (sound) damp(n); };
@@ -109,7 +110,7 @@
   pages.forEach((s, p) => s.addEventListener("click", (e) => {
     const r = s.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, y = (e.clientY - r.top) / r.height * 1000;
     const bar = BOXES.findIndex(([q, l, t, w, h]) => q === p && x >= l && x <= l + w && y >= t - 30 && y <= t + h + 30); if (bar < 0) return;
-    stop(); const i = TUNE.findIndex((t) => t.bar === bar); start(i); fresh = true; point(i);
+    stop(); const i = TUNE.findIndex((t) => t.bar === bar); start(i); fresh = true; point(i); if (ear) ear.from(i, page);
   }));
   const stop = () => { if (!playing) return; clearTimeout(playing); playing = 0; for (const n of Object.keys(keys)) lift(+n); auto.lastElementChild.textContent = "Play it for me"; };
   auto.addEventListener("click", () => {
@@ -121,7 +122,37 @@
   start(); point(0); BOXES.length && show(0); at = -1;
 
   const letGo = () => { for (const n of new Set([...held.values(), ...Object.values(ROW)])) if (n !== null) lift(n); held.clear(); };
-  addEventListener("blur", letGo); document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); hush(); letGo(); } });
+  addEventListener("blur", letGo); document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); hush(); letGo(); deaf(); } });
+
+  /* ---------- your own piano: the page listens (ear/ear.js, fetched when it is asked for) ---------- */
+  const own = $(".own", box), talk = $(".btn", own); let ear = null, mic = null, asked = null, still = 0;
+  own.hidden = !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const deaf = (why = hint) => {
+    if (!asked) return; asked = ear = null; clearTimeout(still); if (mic) mic.stop(); mic = null; say.textContent = why;
+    talk.classList.remove("hears"); talk.setAttribute("aria-pressed", "false"); talk.lastElementChild.textContent = "Use my own piano";
+  };
+  const hears = (frame) => {
+    if (!ear) return; talk.classList.toggle("hears", frame.sounding); if (frame.sounding && still) { clearTimeout(still); still = 0; }
+    const was = at, i = ear.push(frame); if (i < 0 || i === was) return;
+    at = i; show(i); point(Math.min(i + 1, TUNE.length - 1)); const k = keys[TUNE[i].n]; k.classList.add("on"); setTimeout(() => k.classList.remove("on"), 180);
+    if (i === TUNE.length - 1) say.textContent = "That was the whole piece, and the page turned itself. Play it again?"; else if (say.textContent !== LISTENING) say.textContent = LISTENING;
+  };
+  const LISTENING = "Listening. Play Ode to Joy, both hands or only the melody. Start wherever you like, or stop and go back: it finds you.";
+  talk.addEventListener("click", async () => {
+    if (asked) return deaf();
+    only("ear"); const mine = asked = {}; talk.setAttribute("aria-pressed", "true"); talk.lastElementChild.textContent = "Stop listening"; say.textContent = "Allow the microphone, and this page listens.";
+    try {
+      const { Ear, Microphone } = await import("./ear/ear.js"); if (asked !== mine) return;
+      try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch { /* older Safari */ }
+      const m = new Microphone(hears); m.onTrouble = (what) => { if (what === "ended" && asked === mine) deaf("The microphone was taken away. Tap the button to listen again."); };
+      await m.start(); if (asked !== mine) return m.stop();
+      mic = m; ear = new Ear(TUNE); if (at >= 0) ear.from(at, page); say.textContent = LISTENING;
+      still = setTimeout(() => { say.textContent = "Nothing heard yet. Play a little louder, or move closer to the piano."; }, 9000);
+    } catch (e) {
+      if (asked === mine) deaf(e.name === "NotAllowedError" ? "The microphone is blocked for this page. Allow it in your browser’s settings, or play the keys here." : e.name === "NotFoundError" ? "No microphone was found. You can still play the keys here." : "Listening didn’t start. Try again, or play the keys here.");
+    }
+  });
+  new IntersectionObserver((e) => { if (!e[0].isIntersecting) deaf(); }).observe(box);
 
   /* ---------- the scan: every bar that was found can be heard ---------- */
   const scan = $(".found"); let voice = null, begin = 0, end = 0, lit = null;

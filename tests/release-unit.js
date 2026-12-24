@@ -28,6 +28,7 @@ check(`all ${seen.size} files the app loads are kept offline (sw.js)`, [...seen]
 const pub = "native/ios/App/App/public/";
 check("the iPad app has today's files (cd native && npm run build)", files.filter((f) => !f.endsWith("sw.js") && fs.existsSync(at(f)) && !(fs.existsSync(at(pub + f)) && fs.readFileSync(at(f)).equals(fs.readFileSync(at(pub + f))))));
 check("server/layout.js is the app's layout.js", read("engine/layout.js") === read("server/layout.js") ? "" : "copy engine/layout.js to server/");
+check("the website listens with the app's own files", ["listen.js", "engine/features.js", "engine/fft.js", "audio/capture-worklet.js"].filter((f) => read(f) !== read("site/ear/" + f)).map((f) => `copy ${f} to site/ear/`));
 
 const plist = read("native/ios/App/App/Info.plist"), of = (k) => plist.match(new RegExp(`<key>${k}</key>\\s*<string>([^<]*)`))[1];
 const about = `version ${of("CFBundleShortVersionString")} (build ${of("CFBundleVersion")})`;

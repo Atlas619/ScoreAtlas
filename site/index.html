@@ -111,6 +111,9 @@ h2 { font-size: clamp(32px, 3.9vw, 52px); line-height: 1.1; letter-spacing: -.02
 .keys .wk { border-radius: 0 0 8px 8px; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .2), inset 0 -7px 7px -6px rgba(0, 0, 0, .2); cursor: pointer; } .keys .bk { border-radius: 0 0 6px 6px; cursor: pointer; }
 .keys .next::before { content: ""; position: absolute; left: 50%; bottom: 40px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--blue-fill); }
 .keys .bk.next::before { bottom: 16px; }
+.own { margin-top: 26px; text-align: center; } .own .btn { gap: 9px; border: 0; font-family: inherit; cursor: pointer; } .own .caption { margin-top: 14px; }
+.own .btn[aria-pressed="true"] { background: var(--ink); color: #fff; } .own .btn[aria-pressed="true"] svg { opacity: .45; transition: opacity .25s; } .own .btn.hears svg { opacity: 1; transition: none; }
+#try .own:not([hidden]) { display: block; } #try .caption:has(+ .own:not([hidden])) { display: none; }
 @media (hover: hover) { .keys [data-key]::after { content: attr(data-key); position: absolute; left: 0; right: 0; bottom: 12px; color: var(--muted); font: 600 13px/1 var(--font); text-align: center; } }
 @media (max-width: 640px) { .keys .w:first-child, .keys .w:nth-last-child(-n + 2), .keys .w:nth-last-child(3) .bk { display: none; } #try .screen { aspect-ratio: 1.12; } } /* (G3 to A4) */
 
@@ -254,6 +257,10 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       </div></div>
       <div class="keys" role="group" aria-label="Piano keys"></div>
       <p class="caption">Here the page is told which key you press. On your iPad, ScoreAtlas does this by ear, with your own piano and your own music.</p>
+      <div class="own" hidden>
+        <button class="btn quiet" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.8V21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Use my own piano</span></button>
+        <p class="caption">Is there a piano near you? Let this page listen to it, the way ScoreAtlas does on your iPad. What it hears stays in your browser.</p>
+      </div>
     </div>
   </section>
 
