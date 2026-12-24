@@ -1,0 +1,11 @@
+// webkit.cjs (node -r): the app's own browser tests, unchanged, in Safari's engine: "chromium" becomes WebKit, without what only Chromium understands (its flags, a fake microphone)
+const Module = require('module'), load = Module._load; let done;
+const tidy = (o = {}) => { const { args, channel, executablePath, permissions, ignoreDefaultArgs, chromiumSandbox, ...rest } = o; return rest; };
+Module._load = function (name, ...a) {
+  const m = load.call(this, name, ...a); if (name !== 'playwright' || done) return m; done = true;
+  const W = m.webkit, launch = W.launch.bind(W), persist = W.launchPersistentContext.bind(W);
+  const ctx = (c) => { c.grantPermissions = async () => {}; return c; };
+  m.chromium.launch = async (o) => { const b = await launch(tidy(o)), nc = b.newContext.bind(b), np = b.newPage.bind(b); b.newContext = async (o) => ctx(await nc(tidy(o))); b.newPage = async (o) => np(tidy(o)); return b; };
+  m.chromium.launchPersistentContext = async (d, o) => ctx(await persist(d, tidy(o)));
+  return m;
+};

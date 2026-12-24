@@ -13,7 +13,7 @@ jobs:
   run:
     needs: plan
     name: ${{ matrix.job.name }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.job.on || 'ubuntu-24.04' }}
     timeout-minutes: 340
     # 17 of the 20: publishing the web app (GitHub Pages) uses the same computers and would wait behind the lab
     strategy: { fail-fast: false, max-parallel: 17, matrix: { job: "${{ fromJSON(needs.plan.outputs.jobs) }}" } }
@@ -27,7 +27,8 @@ jobs:
       - uses: actions/cache@v6
         if: contains(matrix.job.need, 'sound')
         with: { path: lab/ab/audio, key: "sound-${{ matrix.job.tag }}" }
-      - run: bash setup.sh
+      - if: ${{ !startsWith(matrix.job.need, 'mac') }}
+        run: bash setup.sh
         timeout-minutes: 15
       - run: ${{ matrix.job.cmd }}
       - uses: actions/upload-artifact@v7

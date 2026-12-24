@@ -1,0 +1,18 @@
+// safari.mjs UDID KIND OUT: the real Safari in the simulator (safaridriver): the live website and web app, scrolled and looked at, with what goes wrong written down
+import fs from "node:fs"; import { execFileSync } from "node:child_process";
+const [ud, kind, out] = process.argv.slice(2), at = "http://localhost:4444", sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const wd = async (m, p, b) => { const r = await fetch(at + p, { method: m, headers: { "content-type": "application/json" }, body: b && JSON.stringify(b) }), j = await r.json(); if (j.value?.error) throw Error(p + ": " + j.value.error + " " + j.value.message); return j.value; };
+const s = await wd("POST", "/session", { capabilities: { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": ud } } }), P = "/session/" + s.sessionId;
+const js = (script, ...args) => wd("POST", P + "/execute/sync", { script, args }), shot = (n) => execFileSync("xcrun", ["simctl", "io", ud, "screenshot", `${out}/${kind}-${n}.png`], { stdio: "ignore" });
+console.log(kind, JSON.stringify(s.capabilities).slice(0, 300)); const report = {};
+try {
+  await wd("POST", P + "/url", { url: "https://atlas619.com/" }); await sleep(5000); shot("site-0");
+  report.site = await js("return { ua: navigator.userAgent, w: innerWidth, h: innerHeight, page: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth - innerWidth, timeline: CSS.supports('animation-timeline: view()'), schola: document.fonts.check('20px Schola'), live: !!document.querySelector('.live'), bar: document.querySelector('.live')?.textContent.match(/Bar \\d+/)?.[0] }");
+  const H = report.site.page - report.site.h;
+  for (let i = 1; i <= 12; i++) { await js("scrollTo({ top: arguments[0], behavior: 'instant' })", Math.round(H * i / 12)); await sleep(1500); shot(`site-${i}`); }
+  for (const [n, y] of [["half", .25], ["most", .6]]) { await js("scrollTo({ top: innerHeight * arguments[0], behavior: 'instant' })", y); await sleep(900); shot("open-" + n); }
+  await wd("POST", P + "/url", { url: "https://godisgood-code.github.io/ScoreAtlas/" }); await sleep(12000); shot("app-0");
+  report.app = await js("return { page: document.querySelector('#pageNum')?.value, w: innerWidth, h: innerHeight, wide: document.documentElement.scrollWidth - innerWidth, version: window.pageTurner && Object.keys(window.pageTurner).length }");
+  for (const id of ["#practiceBtn", "#libraryBtn", "#markBtn", "#moreBtn"]) { await js("document.querySelector(arguments[0])?.click()", id); await sleep(1500); shot("app-" + id.slice(1)); await js("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); if (document.querySelector('#markDone')?.offsetParent) document.querySelector('#markDone').click()"); await sleep(600); }
+} catch (e) { report.error = String(e); shot("error"); }
+fs.writeFileSync(`${out}/${kind}.json`, JSON.stringify(report, null, 1)); console.log(JSON.stringify(report)); await wd("DELETE", P).catch(() => {});
