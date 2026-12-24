@@ -1,16 +1,13 @@
 {
- "number": 9,
+ "number": 10,
  "cache": 68,
  "date": "December 23",
  "notes": [
-  "The new sign on the welcome screen: two joined notes carry the globe (the icon on the Home Screen comes with the next build from Xcode)",
-  "Music added from the open library shows up there at once",
-  "A setlist you are putting together keeps every change, and the keyboard stays while you type its name",
-  "Covers in the library without a scan's black edges; one look for everything that is still empty"
+  "Trills are learned on notes the app had corrected too"
  ],
- "from": "d2c55565ea2e77d3e2157a9ef3f00a36c5608c1f",
+ "from": "e2778e6f9ad702312a2d69880a2a01fcdcdeed3c",
  "files": {
-  "app.js": "c26d9233397bd696aaaca66134d869df9450fce2665a09c9b870bc307625cb5b",
+  "app.js": "084ca451bad1390fc2c2863f9b6f1fa0ab6839d55e7dd7a87493314ae13c4518",
   "audio/capture-worklet.js": "816645b854fb91e068e84cb7ebde8582997d3387cdd4d14bfc73646256114b77",
   "build.json": "5825f7ec0065dafe15b313b7c39eeb451589cdfb9140a2b886e5680032525ac8",
   "cordova.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
