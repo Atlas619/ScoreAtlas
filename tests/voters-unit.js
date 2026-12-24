@@ -41,7 +41,10 @@ const once = (list, lead, showing) => new Vote().step(list, lead, showing, 0);
   const five = () => [1, 1, 1, 1, 1].map((b) => at(b)), start = (list) => { const V = new Vote(), s = { lead: list[0], page: 1 }; run(V, list, s, 0, 1); return [V, s]; };
   { const L = five(), [V, s] = start(L); for (const F of L) go(F, 9); run(V, L, s, 1, 1.45); const early = [s.page, V.held].join(); run(V, L, s, 1.45, 1.6); check("all five jump: the page stays for half a second, then turns", early === "1,true" && s.page === 4 && !V.held); }
   { const L = five(), [V, s] = start(L); for (const F of L.slice(0, 3)) go(F, 9); run(V, L, s, 1, 2.5); const three = s.page; go(L[3], 9); run(V, L, s, 2.5, 2.9); const four = s.page; run(V, L, s, 2.9, 3.1); check("three are not enough for now, the fourth's half second counts from when it came", three === 1 && four === 1 && !V.held && s.page === 4); }
-  { const L = five(), [V, s] = start(L); for (const F of L.slice(0, 3)) go(F, 9); run(V, L, s, 1, 3.9); const three = s.page; run(V, L, s, 3.9, 4.1); check("... three alone need three seconds", three === 1 && s.page === 4 && !V.held); }
+  { const L = five(), [V, s] = start(L); for (const F of L.slice(0, 3)) go(F, 9); run(V, L, s, 1, 9.9); const three = s.page; run(V, L, s, 9.9, 10.1); check("... three alone need nine seconds", three === 1 && s.page === 4 && !V.held); }
+  { const L = five(), [V, s] = start(L), unsure = (u) => { for (const F of L) F.unsure = u; };
+    for (const F of L) go(F, 9); run(V, L, s, 1, 1.3); unsure(true); run(V, L, s, 1.3, 2.3); unsure(false); run(V, L, s, 2.3, 2.44); const early = s.page; run(V, L, s, 2.44, 2.6);
+    check("unsure for a moment after the jump: the clock stands still, then goes on", early === 1 && s.page === 4 && !V.held); }
   { const L = five(), [V, s] = start(L); for (const F of L) go(F, 9); run(V, L, s, 1, 1.3); for (const F of L) go(F, 1); run(V, L, s, 1.3, 1.6); check("a jump away and back again within half a second: nothing happened", s.page === 1 && !V.held); }
   { const L = five(), [V, s] = start(L); for (const F of L) go(F, 9, 0); run(V, L, s, 1, 1.02); check("a long rest that is walked over is no jump", !V.held && s.page === 4); }
   { const L = five(), [V, s] = start(L), three = (bar) => { for (const F of L.slice(0, 3)) go(F, bar); };
