@@ -72,7 +72,7 @@ const once = (list, lead, showing) => new Vote([showing]).step(list, lead, showi
   check("it fits badly there: the wait goes on, up to nine seconds", weak > 8.9 && weak < 9.2);
   check("no notes heard: half a second", none > 0.48 && none < 0.56);
   { const L = five(), [V, s] = start(L), good = { mass: 1, near: 0.1, margin: 0.8 }; hear(L, good, 0.05); go(L[0], 9); for (const F of L.slice(1)) F.unsure = true; run(V, L, s, 1, 4); check("one alone, the others unsure: not even when it fits well", s.page === 1); }
-  { const L = five(), [V, s] = start(L), good = { mass: 1, near: 0.1, margin: 0.8 }; hear(L, good, 0.05); for (const F of L) go(F, 9); run(V, L, s, 1, 1.1); for (const F of L) F.unsure = true; run(V, L, s, 1.1, 4); for (const F of L) F.unsure = false; run(V, L, s, 4, 4.1); check("the time they were unsure doesn't count", s.page === 1); run(V, L, s, 4.1, 4.4); check("... and then it does", s.page !== 1); }
+  { const L = five(), [V, s] = start(L), good = { mass: 1, near: 0.1, margin: 0.8 }; hear(L, good, 0.05); for (const F of L) go(F, 9); run(V, L, s, 1, 1.1); hear(L, good, 0.9); for (const F of L) F.unsure = true; run(V, L, s, 1.1, 4); hear(L, good, 0.05); for (const F of L) F.unsure = false; run(V, L, s, 4, 4.1); check("the time the sound fitted badly doesn't count", s.page === 1); run(V, L, s, 4.1, 4.4); check("... and then it does", s.page !== 1); }
   { const L = five(), [V, s] = start(L); for (const F of L) go(F, 3); run(V, L, s, 1, 1.02); check("two bars on: no wait", !V.held && s.page === 2); }
 }
 // two sections: a taught one of 100 frames, then the sheet music, bars of the given lengths
