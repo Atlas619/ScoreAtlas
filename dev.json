@@ -1,18 +1,16 @@
 {
- "number": 12,
- "cache": 73,
+ "number": 13,
+ "cache": 74,
  "date": "December 24",
  "notes": [
-  "Setlists: a piece added, moved or taken out while you play is followed by the pedal at once",
-  "The metronome's click no longer gets into the app's own ear while it listens",
-  "Backing up and putting back a big library takes far less memory, and a damaged backup changes nothing",
-  "The trial of hearing the piano over a fan is out again: it once took a room's hiss for a note and turned a page. A better one is being tested"
+  "Sheet music being prepared stays with its own piece: opening another one meanwhile, playing, or editing pages no longer puts it in the wrong place or loses it",
+  "Long pieces no longer freeze the screen while their sheet music is prepared"
  ],
- "from": "bd9d278da9e7cb70759ce46fb4060807a60f5cb3",
+ "from": "cbdafd8dc88679476817eafeabf56d165d0f75cc",
  "files": {
-  "app.js": "66f01e72830704e1bb2e8927a142aa39cf99cdcb7756545c99e09ad6029dba7e",
+  "app.js": "052fbbf68954cf89a94cff71c5fe040beab66d900a8888b3966a66a3bb55063d",
   "audio/capture-worklet.js": "816645b854fb91e068e84cb7ebde8582997d3387cdd4d14bfc73646256114b77",
-  "build.json": "e9ebcda471d371876c720121e188a426721be883cbf95178379f073d9fb3173d",
+  "build.json": "1ff0bcc928a5502c64b1688fe885358c52ed977997953afabb9623e6ce8c86d6",
   "cordova.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "cordova_plugins.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "doc.css": "9933306fbd728cb37ffcd6bda4f5a971976cb0f688e9975607efe13deb998770",
@@ -62,7 +60,7 @@
   "metronome.js": "f9574f6c307d97656b1bfc91e0b02957d48bb6f5ffcc4bccdc5d71767c5e9ca7",
   "notelisten.js": "2c40e31929df2f38f2fb304b1fa20f3f886e73bf6409d00b73e2bd809c545081",
   "pager.js": "0ff2c873081d4cb14af6983ecd7fa17bd64ca5a8c6c9e5aee6cae35d64d816de",
-  "pages.js": "4c81ee351158e0e51869a374b930599609fe62e6e26829fb5a75989f3889aacd",
+  "pages.js": "142ffdea2f1941329bd3cc3f0419d94f8baf1a212dd6afd9702e05756adeb6e5",
   "partnerworker.js": "fa8f2655b4e7905b9720780f84897e77456047ef44744fccadc099e91d909dc0",
   "pitch.js": "67f33f2f6eac36ce0557a18abde8c765c5badb7ca4ab0b454aa31bc0c3830791",
   "privacy.html": "89ad5a0aa61230c05cda76f4c644b5d00f6d3ba2aecc42f75dbbfa6fbb8c1df0",

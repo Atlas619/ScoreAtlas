@@ -42,8 +42,9 @@ export async function pictureCopy(doc, { maxSide = 2400, quality = 0.88, onPage 
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 export class PageEditor {
-  // panel: the <aside>; loadDoc(bytes): a PDF.js document; onSave({ bytes, mapping, asCopy }) where mapping[i] is
-  // { src, page, rot } for new page i + 1 (src 0: the piece itself)
+  // panel: the <aside>; loadDoc(bytes): a PDF.js document; onSave({ bytes, mapping, asCopy, key, still }) where mapping[i] is
+  // { src, page, rot } for new page i + 1 (src 0: the piece itself); key: the piece that was opened here; still(): not
+  // closed since (Cancel, or another piece opened while it was being saved)
   constructor(panel, { loadDoc, onSave, toast = () => {} }) {
     Object.assign(this, { panel, loadDoc, onSave, toast });
     this.grid = panel.querySelector(".pe-grid");
@@ -71,7 +72,8 @@ export class PageEditor {
   get isOpen() { return !this.panel.hidden; }
 
   // doc: the open PDF.js document; bytes: its file
-  async open(doc, bytes, name) {
+  async open(doc, bytes, name, key) {
+    this.key = key;
     this.sources = [{ bytes, doc, name, locked: lockedPdf(bytes) }];
     this.items = [];
     this.name = name;
@@ -114,7 +116,14 @@ export class PageEditor {
     }
   }
 
+  // while it saves: a change made then would be lost
+  lock(on) {
+    this.panel.querySelectorAll(".pe-save, .pe-copy, .pe-add, .pe-blank").forEach((x) => { x.disabled = on; });
+    this.grid.inert = this.tools.inert = on;
+  }
+
   close() {
+    this.lock(false);
     this.panel.hidden = true;
     for (const s of (this.sources || []).slice(1)) s.doc.destroy();
     this.sources = [];
@@ -307,8 +316,8 @@ export class PageEditor {
     const keep = this.items.filter((x) => !x.removed);
     if (!keep.length) { this.toast("Keep at least one page", 2000); return; }
     if (this.showLocked()) { this.toast("This PDF is locked against changes, so its pages can’t be saved", 3500); return; }
-    const buttons = this.panel.querySelectorAll(".pe-save, .pe-copy");
-    buttons.forEach((x) => { x.disabled = true; });
+    this.lock(true);
+    const { key, sources } = this, still = () => this.sources === sources;
     try {
       const { PDFDocument, degrees } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js");
       const out = await PDFDocument.create();
@@ -321,13 +330,12 @@ export class PageEditor {
       }
       const bytes = await out.save();
       const mapping = keep.map((it) => ({ src: it.src, page: it.page, rot: it.rot }));
-      await this.onSave({ bytes, mapping, asCopy });
-      this.close();
+      if (still()) await this.onSave({ bytes, mapping, asCopy, key, still });
+      if (still()) this.close();
     } catch (err) {
       this.toast(`Couldn’t save the pages: ${err.message || err}`, 3500);
     } finally {
-      buttons.forEach((x) => { x.disabled = false; });
-      this.showLocked();
+      if (still()) { this.lock(false); this.showLocked(); }
     }
   }
 }
