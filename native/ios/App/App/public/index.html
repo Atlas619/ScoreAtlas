@@ -13,8 +13,24 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#e8e8ec" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
-  <script>/* the app didn't start (files of two versions, sw.js before v74): again, once all files of the new one are here */
-    navigator.serviceWorker?.addEventListener("controllerchange", () => { if (!window.pageTurner) location.reload(); });</script>
+  <script>
+    // The web app keeps itself on the iPad (sw.js). Here and not in app.js: a version that doesn't start must still be replaced
+    // by the next one. A new version is used at once unless the app is in use or busy, else when it's opened next.
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      const sw = navigator.serviceWorker, updating = !!sw.controller;
+      let touched = false;
+      for (const ev of ["pointerdown", "keydown", "click", "input"]) addEventListener(ev, () => { touched = true; }, { once: true, capture: true });
+      const free = () => updating && (!window.pageTurner || !(touched || window.pageTurner.busy));
+      sw.addEventListener("controllerchange", () => { if (free()) location.reload(); });
+      addEventListener("load", () => sw.register("sw.js").then((reg) => {
+        const use = () => { if (reg.waiting && free()) reg.waiting.postMessage("now"); };
+        const watch = () => reg.installing?.addEventListener("statechange", use);
+        reg.addEventListener("updatefound", watch);
+        watch();
+        use();
+      }).catch(() => {}));
+    }
+  </script>
   <script type="module" src="app.js"></script>
 </head>
 <body>

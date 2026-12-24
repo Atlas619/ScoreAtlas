@@ -112,7 +112,7 @@ cd native && npm install && npm run build
 ```
 
 `npm run build` copies the files the website keeps offline (`../sw.js`'s list, plus licenses) into `www/`
-(`copy-web.mjs`) and runs `npx cap sync ios`, which puts them in `ios/App/App/public/`. Commit `ios/App/App/public/`
+(`copy-web.mjs`) and runs `npx cap sync ios`, which puts them in `ios/App/App/public/`. It also writes the files' fingerprints into `../sw.js`, without which no update of the web app arrives. Commit `../sw.js` and `ios/App/App/public/`
 with the change. `node tests/native-sim.cjs` (from the repository root) runs the copied app with stand-ins for
 Capacitor. App icon and launch screen: `NODE_PATH="$(npm root -g)" node tools/make_icons.cjs` (from `icons/logo.svg`; `--dev`
 makes only ScoreAtlasDev's icon, `AppIconDev.appiconset`). ScoreAtlasDev: `debug.xcconfig` (Debug only) sets

@@ -44,11 +44,12 @@ import { VOTE_SETTINGS, Vote, Steady, place, placeIn } from "./engine/voters.js"
 // the reading server's jobs (see "Read the music for me" below); set up first, before anything shows a status
 const reader = new Reader({
   onChange: () => { rereadFailures(); updateReading(); if (library.isOpen) library.update(); },
-  onReady: async (job, files) => {
+  onReady: async (job, files, kept) => {
     // a PDF with several movements comes back as one file per movement: the first is added, the rest kept for later
     const first = files[0];
-    if (job.again) return rereadReady(job, files); // read again by itself with a newer reader (1.1)
+    if (job.again) return rereadReady(job, files, kept); // read again by itself with a newer reader (1.1)
     await saveLesson(`${job.key}|read`, { name: first.name, bytes: first.bytes, more: files.length - 1, other: job.other || null, skipped: job.skipped || [], version: job.version || null });
+    kept();
     if (state.key === job.key) await applyRead(job.key);
     else toast(`The sheet music for “${job.name}” is ready. Open it to follow.`, 4000);
     if (library.isOpen) library.refresh();
@@ -963,6 +964,8 @@ window.pageTurner = {
   refuseMic: (on) => { micTestRefuse = !!on; },
   micLost: () => (micLost ? { shown: micLost.shown } : null),
   micTime: () => mic.time,
+  // not the moment to load the app anew for an update (index.html)
+  get busy() { return mode !== "idle" || reader.active.length > 0 || applying.size > 0; },
   get library() { return library; },
   get audioTime() { return lastFrameTime; },
   get mode() { return mode; },
@@ -4594,7 +4597,7 @@ function rereadFailures() {
 }
 // a new reading came back: kept only when it isn't clearly worse than the old one, then put in place when the piece is
 // opened (now, if it's open and nothing is playing)
-async function rereadReady(job, files) {
+async function rereadReady(job, files, kept) {
   const first = files[0];
   rereadSoon(REREAD.gap);
   try {
@@ -4604,6 +4607,7 @@ async function rereadReady(job, files) {
     const verdict = clearlyWorse(readingSize(readScore(sec.scoreFile)), readingSize(readScore(first.bytes)));
     if (verdict.worse) { noteReread(job.key, { result: "kept", why: verdict.why }); return; }
     await saveLesson(`${job.key}|reread`, { name: first.name, bytes: first.bytes, version: job.version || null, other: job.other || null, skipped: job.skipped || [], at: Date.now() });
+    kept();
     noteReread(job.key, { result: "ready" });
     if (state.key === job.key) await applyReread(job.key);
   } catch (err) {
@@ -4871,17 +4875,8 @@ $("shareRecording").addEventListener("click", async () => {
 });
 
 /* ---------- Offline: the app keeps itself on the iPad (see sw.js) ---------- */
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-  const sw = navigator.serviceWorker, updating = !!sw.controller;
-  let untouched = true;
-  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { untouched = false; }, { once: true, capture: true });
-  sw.addEventListener("controllerchange", () => { if (updating && untouched) location.reload(); });
-  sw.register("sw.js").then((reg) => {
-    const use = () => { if (updating && untouched && reg.waiting) reg.waiting.postMessage("now"); }; // a new version is here, complete: used at once unless the app is in use
-    reg.addEventListener("updatefound", () => reg.installing.addEventListener("statechange", use));
-    use();
-    return sw.ready;
-  }).then(async () => {
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { // (started in index.html)
+  navigator.serviceWorker.ready.then(async () => {
     const keys = await caches.keys();
     if (keys.some((k) => k.startsWith("page-turner"))) $("offlineNote").hidden = false;
   }).catch(() => {});

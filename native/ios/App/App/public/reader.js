@@ -15,7 +15,7 @@ function deviceId() {
 }
 
 export class Reader {
-  // onReady(job, files: [{ name, bytes }]) when sheet music has come back; onChange() whenever a status changes
+  // onReady(job, files: [{ name, bytes }], kept) when sheet music has come back (it calls kept() once that is saved); onChange() whenever a status changes
   constructor({ onReady, onChange, url = READER_URL, every = 3000 }) {
     Object.assign(this, { onReady, onChange, url, every });
     this.jobs = [];
@@ -116,13 +116,20 @@ export class Reader {
             if (!f.ok) throw new Error(String(f.status));
             files.push({ name, bytes: new Uint8Array(await f.arrayBuffer()) });
           }
-          fetch(`${this.url}/v1/jobs/${j.id}`, { method: "DELETE" }).catch(() => {});
           // which reader read it (kept with the sheet music: pieces are read again when the reader improves, 1.1)
           const h = await this.health();
           j.version = h ? h.version : null;
-          this.jobs = this.jobs.filter((x) => x !== j);
-          this.save();
-          try { await this.onReady(j, files); } catch (e) { console.warn("reader: couldn’t add the sheet music", e); }
+          // off the list and off the server only once it's saved here (the app may be closed any moment)
+          const kept = () => {
+            if (!this.jobs.includes(j)) return;
+            this.jobs = this.jobs.filter((x) => x !== j);
+            this.save();
+            fetch(`${this.url}/v1/jobs/${j.id}`, { method: "DELETE" }).catch(() => {});
+          };
+          try { await this.onReady(j, files, kept); kept(); } catch (e) {
+            console.warn("reader: couldn’t add the sheet music", e);
+            if (this.jobs.includes(j)) Object.assign(j, { state: "failed", error: "The sheet music couldn’t be saved on this iPad. Is its storage full?" });
+          }
           continue;
         }
         j.state = s.state;

@@ -48,6 +48,19 @@ const server = http.createServer((req, res) => {
     ctx = await before(); isNew = true; p = await open(ctx, 0); await p.keyboard.press('ArrowRight'); await p.evaluate(() => { window.mine = 1; }); await p.waitForTimeout(8000);
     check('the app in use isn’t loaded anew', await p.evaluate(() => window.mine === 1 && !window.version)); await p.close();
     p = await open(ctx, 2500); check('… the next time it’s the new version', (await version(p)) === 2); await ctx.close();
+    // another window is in use: the new version waits for both
+    ctx = await before(); const used = await open(ctx); await used.keyboard.press('ArrowRight'); isNew = true; p = await open(ctx, 7000);
+    check('a second window doesn’t change the files under one in use', (await used.evaluate(async () => (await caches.keys()).length)) === 2 && (await version(p)) === 1);
+    await used.close(); await p.close(); p = await open(ctx, 2500); check('… and once they are closed it comes', (await version(p)) === 2); await ctx.close();
+    // busy by itself (a reading on its way): not loaded anew
+    ctx = await before(); await ctx.addInitScript(() => { let P; Object.defineProperty(window, 'pageTurner', { configurable: true, get: () => P, set: (v) => { P = Object.create(v, { busy: { value: true } }); } }); });
+    isNew = true; p = await open(ctx, 7000); check('while the app is busy it isn’t loaded anew', (await version(p)) === 1); await ctx.close();
+    // a version that doesn't start is replaced by the next one
+    const good = fresh['app.js'], sums = fresh['sw.js'], fix = (n, b) => Buffer.from(String(sums).replace(md5(good), md5(b)).replace(/page-turner-v(\d+)/, (_, v) => `page-turner-v${+v + n}`));
+    ctx = await before(); isNew = true; fresh['app.js'] = Buffer.from('import { nothing } from "./store.js";'); fresh['sw.js'] = fix(0, fresh['app.js']); p = await open(ctx, 3000); const broken = !(await p.evaluate(() => !!window.pageTurner)); await p.close();
+    fresh['app.js'] = good; fresh['sw.js'] = fix(1, good); p = await open(ctx, 9000); check('a version that doesn’t start is replaced by the next', broken && (await version(p)) === 2, `broken ${broken}, version ${await version(p)}`); await ctx.close(); fresh['sw.js'] = sums;
+    // the kept files thrown away by the iPad: online they come back, whole
+    ctx = await before(); p = await open(ctx); await p.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); }); await p.close(); p = await open(ctx, 5000); check('the kept files thrown away: starts', p.starts); await p.close(); await alone(ctx, '… and is whole again'); await ctx.close();
     ctx = await before(); isNew = true; wrong = 'store.js'; p = await open(ctx, 7000); check('a file that isn’t the new one yet: the old version stays', p.starts && (await version(p)) === 1); await p.close();
     wrong = ''; p = await open(ctx, 7000); check('… and the new one comes when it is', (await version(p)) === 2); await ctx.close();
   }

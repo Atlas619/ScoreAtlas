@@ -33,6 +33,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     redraw, one-finger pan without a turn, a turn keeps the zoom from the top, Whole page) and kept takes (keep after a
     session with the fake microphone, rename, play after a reload with the highlight, share as WAV, delete).
   - `NODE_PATH="$(npm root -g)" node tests/trouble.cjs`: what broke when the app was attacked on purpose: damaged files, a storage cut off or silent, music shared by somebody else, two windows, low windows. 15 s.
+  - `NODE_PATH="$(npm root -g)" node tests/update.cjs`: a new version of the web app meets a slow file, a lost connection, a second window, a broken version, kept files thrown away: it always starts, with files of one version. 4 minutes. `OLD=folder`: from that older copy.
   - `node tests/room-unit.js`: a room with a fan or the mains' hum: the playing is heard with the right notes, the empty room
     isn't music, ten minutes of hiss neither; a soft chord right after a loud one, and after a pause under a fan, is heard.
   - `node tests/tuning-unit.js`: a piano off A440 gives the same note names; one in tune isn't touched.
