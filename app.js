@@ -1352,7 +1352,7 @@ $("barsReadBtn").addEventListener("click", async () => {
 
 // The measure being played, highlighted on the page (when the piece has sheet music)
 // The follower's position wobbles a little, so the highlight is smoothed (see engine/marker.js)
-let movesSeen = 0, markerBar = -1, markGlide = null; // markerBar: the bar the highlight is on (-1: none), for test sessions; markGlide: the bar and page it was last placed on
+let movesSeen = 0, markerBar = -1, markGlide = null, markLast = -9; // markerBar: the bar the highlight is on (-1: none), for test sessions; markGlide: the bar and page it was last placed on
 function drawMarker() {
   const f = follower && follower.lesson;
   const sure = f && follower.status === "following" && !follower.unsure;
@@ -1376,9 +1376,9 @@ function drawMarker() {
   marker.hidden = false;
   if (!glide) {
     void marker.offsetWidth; marker.style.transition = "";
-    if (!calm()) marker.animate({ opacity: [0, 1], scale: ["1.12 1.2", "1 1"] }, { duration: 260, easing: "cubic-bezier(.23, 1, .32, 1)" }); // (somewhere else: it closes in on its bar, so the eye finds it)
+    if (!calm() && Math.abs(markLast - m) > 1) marker.animate({ opacity: [0, 1], scale: ["1.12 1.2", "1 1"] }, { duration: 260, easing: "cubic-bezier(.23, 1, .32, 1)" }); // (somewhere else: it closes in on its bar, so the eye finds it)
   }
-  markGlide = { m, page: box.page };
+  markGlide = { m, page: box.page }; markLast = m;
 }
 
 // Half-page turns while following: once the pianist is in the bottom half of the page, show the next page's top half
