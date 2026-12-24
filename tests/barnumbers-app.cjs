@@ -25,6 +25,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await page.waitForTimeout(1200);
   await page.setInputFiles('#fileInput', [path.join(ROOT, 'samples/warm-ups.pdf')]);
   await page.waitForFunction(() => /\/ 4/.test(document.querySelector('#pageNum').value), null, { timeout: 30000 });
+  await page.waitForTimeout(3000); // (the sample the app starts with has 4 pages too: let it close first)
   const t0 = Date.now();
   const r = await page.evaluate(() => window.pageTurner.barNumbers());
   // the sample numbers each exercise from 1 again (one per page): bars are counted from the start of the piece
