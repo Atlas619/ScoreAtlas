@@ -3723,6 +3723,7 @@ $("viewBtn").addEventListener("click", () => {
 /* ---------- Metronome and the tempo ladder ---------- */
 const metroBar = $("metroBar");
 const metro = new Metronome({
+  listening: () => mode === "follow" || mode === "teach",
   onBeat: (beat, accent, strength) => {
     const dots = $("beatRow").children, d = dots[beat];
     if (!d) return;
@@ -3776,7 +3777,7 @@ $("metroUnitSel").addEventListener("change", (e) => { metro.unit = Number(e.targ
 for (const b of $("subdivChoice").querySelectorAll("button")) b.addEventListener("click", () => { metro.subdiv = Number(b.dataset.sub); drawMetro(); saveMetro(); });
 $("metroSound").addEventListener("change", (e) => {
   metro.sound = e.target.checked;
-  if (metro.sound && mode === "follow") toast("The click may confuse following a little; the flashing dots never do", 2600);
+  if (metro.sound && mode === "follow") toast("While the app listens, the click is higher, so it isn’t taken for a note", 2600);
 });
 $("ladderOn").addEventListener("change", (e) => {
   if (e.target.checked) {

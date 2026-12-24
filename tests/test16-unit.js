@@ -6,6 +6,7 @@ import { pairFiles, baseName } from "../importer.js";
 import { keepHand } from "../engine/score.js";
 import { remapMarks } from "../pages.js";
 import { Metronome, tempoName } from "../metronome.js";
+import { FeatureExtractor } from "../engine/features.js";
 import { noteHistory } from "../journal.js";
 
 const results = [];
@@ -63,6 +64,29 @@ check("4/4: only the first beat is accented", [0, 1, 2, 3].map((b) => m.level(b)
 m.tap(1000); const bpm = m.tap(1500);
 check("tap tempo: taps half a second apart are 120", bpm === 120, String(bpm));
 check("tempo names", tempoName(100) === "Andante" && tempoName(130) === "Allegro", `${tempoName(100)} ${tempoName(130)}`);
+// the click while the microphone is on, heard by the follower's own ears together with a chord: no note comes or goes
+const RATE = 44100, heard = (clicks) => {
+  const x = Float32Array.from({ length: 4 * RATE }, (_, i) => (i < RATE / 2 ? 0 : [261.63, 329.63, 392].reduce((a, f) => a + 0.02 * Math.sin(2 * Math.PI * f * i / RATE) * Math.exp(-((i / RATE - 0.5) % 1) * 2), 0)));
+  for (const c of clicks) for (let i = 0; i < 0.05 * RATE; i++) x[Math.round(c.at * RATE) + i] += c.gain(i / RATE) * 0.35 * Math.sin(2 * Math.PI * c.f * i / RATE);
+  const F = [], fx = new FeatureExtractor(RATE, (f) => F.push(f.chroma.slice()));
+  fx.push(x);
+  return F;
+};
+const clicksOf = (listening) => {
+  const out = [], M = new Metronome({ listening: () => listening });
+  for (let k = 0; k < 6; k++) {
+    let f, gain = () => 0; const at = 0.8 + k * 0.5;
+    M.ctx = { destination: {}, createOscillator: () => ({ frequency: { set value(v) { f = v; } }, connect: (g) => g, start() {}, stop() {} }), createGain: () => ({ connect() {}, gain: {
+      setValueAtTime() {}, setValueCurveAtTime(c, t0, d) { gain = (s) => { const q = s / d * (c.length - 1), k = Math.floor(q); return k < c.length - 1 ? c[k] + (q - k) * (c[k + 1] - c[k]) : 0; }; },
+      exponentialRampToValueAtTime(v, t) { if (v > 0.01) gain = (s) => v * Math.exp(-s / 0.005); } } }) };
+    M.click(at, k % 4 ? 2 : 0);
+    out.push({ at, f, gain });
+  }
+  return out;
+};
+const plain = heard([]), apart = (F) => Math.max(...F.map((c, i) => Math.max(...c.map((v, k) => Math.abs(v - plain[i][k])))));
+const high = apart(heard(clicksOf(true))), normal = apart(heard(clicksOf(false)));
+check("the click while the app listens isn't taken for a note (a normal one is)", high < 0.05 && normal > 0.3, `note names change by ${high.toFixed(3)}, normal click ${normal.toFixed(2)}`);
 m.setTempo(400);
 check("tempo stays in range", m.bpm === 300);
 

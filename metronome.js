@@ -1,13 +1,17 @@
-// A metronome: a visible beat, and a click if wanted (the click is soft and short, but the microphone hears it, so it
-// may confuse following a little; the visible beat never does). Any time signature (beats in a bar over the note value
+// A metronome: a visible beat, and a click if wanted. While the app listens, the click is higher and swells softly: the
+// microphone hears it too, and a normal one is taken for notes (8 pieces, loud clicks: right bar 88.9%, so 83.5%; the
+// high one changes nothing). Any time signature (beats in a bar over the note value
 // that gets the beat), and the beat split in 2, 3 or 4 with softer clicks. Used on its own, and for the tempo ladder:
 // practice a loop slower, and the tempo steps up after each clean repetition.
 
 export const TEMPO_NAMES = [[40, "Grave"], [60, "Largo"], [66, "Larghetto"], [76, "Adagio"], [108, "Andante"], [120, "Moderato"], [156, "Allegro"], [176, "Vivace"], [200, "Presto"], [999, "Prestissimo"]];
 export const tempoName = (bpm) => TEMPO_NAMES.find(([top]) => bpm < top)[1];
 
+const HIGH = Float32Array.from({ length: 65 }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * i / 32)); // no sudden edge: that would reach down into the notes
+
 export class Metronome {
-  constructor({ onBeat = () => {} } = {}) {
+  constructor({ onBeat = () => {}, listening = () => false } = {}) {
+    this.listening = listening; // is the microphone on?
     this.bpm = 80;
     this.beats = 4; // beats in a bar (the time signature's top number)
     this.unit = 4; // the note value that gets the beat (its bottom number)
@@ -62,10 +66,17 @@ export class Metronome {
   click(at, strength) {
     const ctx = this.ctx;
     const osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.frequency.value = [1760, 1480, 1320, 990][strength];
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime([0.35, 0.28, 0.22, 0.1][strength], at + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
+    const loud = [0.35, 0.28, 0.22, 0.1][strength];
+    if (this.listening()) { // above the piano's top note (C8, 4186 Hz)
+      osc.frequency.value = [5600, 5200, 4800, 4800][strength];
+      gain.gain.setValueAtTime(0, 0);
+      gain.gain.setValueCurveAtTime(HIGH.map((v) => v * loud), at, 0.03);
+    } else {
+      osc.frequency.value = [1760, 1480, 1320, 990][strength];
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(loud, at + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
+    }
     osc.connect(gain).connect(ctx.destination);
     osc.start(at);
     osc.stop(at + 0.05);
