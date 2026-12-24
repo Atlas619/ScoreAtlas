@@ -85,8 +85,9 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. If photos of
-pages or the six-second listener go in, add their line. 1591 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. If they go in (the owner decides), add
+under FOLLOWING "• Finds you sooner after you start somewhere else: listening for notes takes half the time it did." and
+under READING YOUR MUSIC "• Only have it on paper? Take photos of the pages, and ScoreAtlas reads them." 1702 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
@@ -115,6 +116,7 @@ FIXED
 
 ALSO
 • A new look, easier to read on the music stand, in light and dark.
+• Pages turn from the top down: the next lines are there at once, and the line you're still playing goes last.
 ```
 
 ## What's New (version 1.1: everything since 1.0)
