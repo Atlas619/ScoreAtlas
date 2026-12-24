@@ -17,6 +17,7 @@ import { Belief } from "./belief.js";
 import { NoteMatcher, MATCH_SETTINGS } from "./notematch.js";
 import { NoteBelief, NOTE_BELIEF } from "./notebelief.js";
 
+const BLIP = +(globalThis.process?.env.BLIP ?? 0);
 export const FOLLOW_SETTINGS = {
   maxGap: 0.3, // seconds of silence kept; longer pauses are squeezed out of the lesson and ignored live
   stayCost: 0.05, // extra cost for the performance moving slower than the lesson
@@ -434,6 +435,7 @@ export class Follower {
     this.turnIndex = 0;
     this.streak = 0;
     this.silentRun = 0;
+    this.soundRun = 0;
     this.lostRun = 0;
     this.sinceLookup = 0;
     this.vote = null;
@@ -582,9 +584,11 @@ export class Follower {
       return this.state();
     }
     if (frame.sounding) {
-      if (this.silentRun > F.pause) this.afterPause();
-      this.silentRun = 0;
+      // (a creak or a rustle in a pause doesn't end it: only sound that lasts)
+      if (++this.soundRun === 1 && this.silentRun > F.pause) this.afterPause();
+      if (this.soundRun > BLIP) this.silentRun = 0; else this.silentRun++;
     } else {
+      this.soundRun = 0;
       this.silentRun++;
       // Before the music starts, and during real pauses, hold still
       if (this.status === "waiting" || this.silentRun > F.maxGap) return this.state();
