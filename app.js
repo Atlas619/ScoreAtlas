@@ -791,8 +791,8 @@ function leadWith(F, why) {
 }
 async function setPartner(choice) {
   if (!state.key || !partnerCan() || hands !== "both" || (mode !== "idle" && mode !== "follow")) return;
-  const map = partnerMap();
-  if (choice === "auto") delete map[state.key]; else map[state.key] = choice;
+  const { key } = state, map = partnerMap();
+  if (choice === "auto") delete map[key]; else map[key] = choice;
   try { localStorage.setItem("pt-partner", JSON.stringify(map)); } catch {}
   updateButtons();
   if (mode === "follow") {
@@ -809,8 +809,9 @@ async function setPartner(choice) {
   if (!wasReady) setStatus("Learning your partner’s part…");
   const lesson = await ensurePartnerLesson();
   if (!wasReady) setStatus(null);
+  if (!lesson && choice === "partner") { const m = partnerMap(); delete m[key]; try { localStorage.setItem("pt-partner", JSON.stringify(m)); } catch {} }
+  if (state.key !== key) return;
   if (!lesson) {
-    if (choice === "partner") { const m = partnerMap(); delete m[state.key]; try { localStorage.setItem("pt-partner", JSON.stringify(m)); } catch {} }
     toast("Couldn’t learn your partner’s part", 3000);
   } else toast(choice === "partner" ? "With a partner: Follow listens for their part too" : "Automatic: Follow listens for a partner, and for their part too once it hears one", 3000);
   updateButtons();
@@ -4085,10 +4086,11 @@ const pageEditor = new PageEditor($("pagesPanel"), {
 });
 $("editPagesBtn").addEventListener("click", async () => {
   if (!state.pdf || mode !== "idle") return;
-  const piece = state.key ? await loadPiece(state.key) : null;
+  const { key } = state, piece = key ? await loadPiece(key) : null;
+  if (state.key !== key || mode !== "idle") return;
   if (!piece) { toast("Open the piece from the Library first", 2500); return; }
   closePanels("pages");
-  pageEditor.open(state.pdf, piece.bytes, fileName.textContent, state.key);
+  pageEditor.open(state.pdf, piece.bytes, fileName.textContent, key);
 });
 
 /* ---------- Adding music: PDFs, their sheet music and shared setlists, several at once ---------- */

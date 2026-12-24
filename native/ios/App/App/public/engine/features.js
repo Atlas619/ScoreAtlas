@@ -151,7 +151,7 @@ export class FeatureExtractor {
   speech(power, sounding, room) {
     const { spLo: lo, spHi: hi, spPeakHi, binHz, cfg } = this;
     const peaks = [];
-    for (let b = lo; b < spPeakHi; b++) if (power[b] > power[b - 1] && power[b] >= power[b + 1] && (!room || power[b] > this.cfg.noiseMargin * room[b])) peaks.push(b);
+    for (let b = lo; b < spPeakHi; b++) if (power[b] > power[b - 1] && power[b] >= power[b + 1] && (!room || power[b] > this.cfg.noteMargin * room[b])) peaks.push(b);
     peaks.sort((x, y) => power[y] - power[x]);
     const off = this.tuning ? this.tuning / 100 : Math.atan2(this.spTuneY, this.spTuneX) / (2 * Math.PI); // in semitones
     let dev = 0, n = 0, sx = 0, sy = 0;
@@ -290,6 +290,7 @@ export class FeatureExtractor {
         run[q] = held[q] && !(level && held[q] > cfg.strikeHold) ? run[q] + 1 : 0;
         if (held[q] === cfg.strikeHold || (held[q] > cfg.strikeHold && e > cfg.noteStrike * this.usual[q])) this.steady = 0;
       });
+      if (under && !held.some((n) => n > 0)) this.steady = 0; // (a silent room: what comes next is new)
       sounding = (sounding && (this.steady <= cfg.noteSteady || held.some((n) => n > 0 && n <= cfg.strikeHold))) || run.some((n) => n >= cfg.noteHold);
     } else this.steady = 0;
     if (sounding) this.noteRun.fill(cfg.noteHold);
