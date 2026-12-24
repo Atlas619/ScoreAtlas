@@ -64,18 +64,20 @@ conflict, quality wins."
    tempo seeds for finalists." (Noise: the same follower with tempos moved by 0.01 swings about half a point, single pieces by 10.)
 5. "Always report wrong bars next to right bars, and check that the scoring is fair before trusting a big gain." "Right
    bar" alone rewards always showing a guess. Test inputs must come from what the app would really have, never from the answer key.
-6. "Stop a test early once it clearly can't pass." "While a long test runs, work on something else useful."
+6. "Stop a test as soon as it clearly can't pass."
 7. "Run all the usual tests before anything goes live." "Ask me before anything changes what users see."
 
-**Lab speed** (2026-12-22): lab runs keep a recording's frames and a sheet music's reference on disk (`ab/cache.mjs`) and run the
-follower's hot loops in C (`fast/`), bit for bit the same results, about 2.5 times faster; `ab/verdict.mjs` says whether a gain is
+**Lab speed** (2026-12-22): lab runs keep frames and references on disk (`ab/cache.mjs`) and run the
+follower's hot loops in C (`fast/`), with the same results; `ab/verdict.mjs` says whether a gain is
 real or luck, and refuses two runs that differ in more than what is tested (every run writes down what it ran with, `ab/prov.mjs`). If those loops change in the engine, `fast/fast.c` has to change with them.
 **GitHub's free computers** (the owner's yes, 2026-12-22: "run the public tests on GitHub's free computers"): 20 at once with 4 cores each, for readings and following of the
-public pieces and for the app's own tests; same results as in the lab. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
-private. The owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`. **Macs too** (2026-12-24): the iPad app compiled and started, the real Safari of an iPad and an iPhone, the
+public pieces and for the app's own tests. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
+private: the owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`. **Macs too** (2026-12-24): the iPad app compiled and started, the real Safari of an iPad and an iPhone, the
 browser tests in Safari's engine (the lab's own browser is Chrome's, the owner's iPad is Safari's): before every release that changes the look or the native part.
-**Usage** (measured 2026-12-24): 62% of a day's cost is re-reading the conversation at every step, 13% is what gets written. So: calls that don't depend on each other go in one step; never look whether something is done (one step in
-ten was that): start it in the background, or `gh/wait.sh RUN`, and work on something else; screenshots small and side by side. `tools/usage.py` in the lab measures it.
+**Never just wait** (owner, 2026-12-24). Keep a short list of light work and start on it as soon as a long test runs in the background; don't check on it. **Code, small tests, code review, only then the big tests.**
+One heavy job at a time here, everything public on GitHub. Never skip reviews, app tests or the second check of a number to save time. No busywork: with nothing useful left, waiting is fine and saves usage. A new session still goes first.
+The list now: the upload of 1.2; sure first merged into it; the scanner plan; the next idea for faster jumps, best case first.
+**Usage:** most of it is re-reading the conversation at every step: calls that don't depend on each other go in one step.
 
 **Two standing checks** (owner, 2026-12-22), for every session and scheduled task:
 1. **The test material, before every big test:** `node ab/check.mjs --readings SET --logs nadd2/pubown5` (public) or `--keys nadd2/keys7` (the owner's
