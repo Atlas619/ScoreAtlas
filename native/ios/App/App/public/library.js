@@ -2,7 +2,7 @@
 // Pieces: tap to open; rename; remove (tap twice). Setlists: make one, add pieces, put them in order, play it.
 
 import { listMeta, putMeta, removePiece, loadSetlists, saveSetlists } from "./store.js";
-import { glide } from "./motion.js";
+import { glide, say } from "./motion.js";
 
 const ago = (t) => {
   const d = Math.floor((Date.now() - t) / 86400000);
@@ -148,7 +148,7 @@ export class LibraryUI {
           if (name && name.trim()) { p.name = name.trim(); await putMeta(p); this.render(); }
         }),
         this.button("Remove", "", async (b) => {
-          if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again to remove"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Remove"; }, 4000); return; }
+          if (!b.dataset.armed) { b.dataset.armed = "1"; say(b, "Tap again to remove"); setTimeout(() => { b.dataset.armed = ""; say(b, "Remove"); }, 4000); return; }
           await removePiece(p.key);
           for (const s of this.setlists) s.items = s.items.filter((k) => k !== p.key);
           await saveSetlists(this.setlists);
@@ -228,7 +228,7 @@ export class LibraryUI {
     }
     this.body.append(add);
     const del = this.button("Delete this setlist", "", async (b) => {
-      if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again to delete"; return; }
+      if (!b.dataset.armed) { b.dataset.armed = "1"; say(b, "Tap again to delete"); return; }
       this.setlists = this.setlists.filter((x) => x !== s);
       await save();
       this.editing = null;

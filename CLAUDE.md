@@ -99,7 +99,7 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ## Where things stand (2026-12-24; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v75**, everything on `main`: the redesign of app and website, and the website that plays (it turns pages to your own piano: `site/ear/`), the new sign, library and setlist fixes, clearer privacy and terms (published 2026-12-24, owner's yes; the look's rules: `docs/code.md`). v70 and v72 to v74: what attacking app and website found, pianos out of tune, noisy rooms (`docs/history.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v81**, everything on `main`: the transitions (`motion.js`; two rounds, 2026-12-24), the redesign of app and website, and the website that plays (it turns pages to your own piano: `site/ear/`), the new sign, library and setlist fixes, clearer privacy and terms (published 2026-12-24, owner's yes; the look's rules: `docs/code.md`). v70 and v72 to v74: what attacking app and website found, pianos out of tune, noisy rooms (`docs/history.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 17, patches 33** (2026-12-24, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
@@ -165,6 +165,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
 | `engine/partnerwatch.js`, `reread.js`, `testsession.js` | hearing a partner; pieces read again; tester sessions |
 | `listen.js`, `notelisten.js`, `pitch.js`, `engine/transkun.js` | microphone; listening for notes |
 | `reader.js`, `server/` | "Read the music for me": Audiveris 5.9.0 with our patches (`server/audiveris-patches/`), page cleaning (`clean.mjs`), the test box (`testbox.mjs`) |
+| `motion.js` | what moves on the screen, and how: the page's turn, a piece opening, rows finding their place |
 | `store.js`, `library.js`, `marks.js`, `pages.js`, `pager.js`, `share.js`, `importer.js`, `journal.js`, `metronome.js`, `tester.js` | storage (IndexedDB) and the rest of the screens |
 | `tempoworker.js`, `partnerworker.js` | slow work off the screen's thread |
 | `native/` | the iPad app (Capacitor 8, Swift plugins for Transkun and background sending) |
