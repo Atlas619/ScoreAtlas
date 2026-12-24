@@ -1,112 +1,142 @@
 {
  "jobs": [
   {
-   "name": "units",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh --units"
+   "name": "ea_Chopin_Ballades_1",
+   "tag": "Chopin_Ballades_1",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "tester",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh tester.cjs"
+   "name": "ea_Beethoven_Piano_Sonatas_3-1",
+   "tag": "Beethoven_Piano_Sonatas_3-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "notes-follow",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh notes-follow.cjs"
+   "name": "ea_Beethoven_Piano_Sonatas_17-2",
+   "tag": "Beethoven_Piano_Sonatas_17-2",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "learn-takes",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh learn-takes.cjs"
+   "name": "ea_Schumann_Arabeske",
+   "tag": "Schumann_Arabeske",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "tempo-learn",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh tempo-learn.cjs"
+   "name": "ea_Chopin_Ballades_3",
+   "tag": "Chopin_Ballades_3",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "score-follow",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh score-follow.cjs meters.cjs"
+   "name": "ea_Beethoven_Piano_Sonatas_31-1",
+   "tag": "Beethoven_Piano_Sonatas_31-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "tempo-tries",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh tempo-tries.cjs a11y.cjs open-race.cjs"
+   "name": "ea_Beethoven_Piano_Sonatas_8-1",
+   "tag": "Beethoven_Piano_Sonatas_8-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "partner-auto",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh partner-auto.cjs mic-stall.cjs mark-transform.cjs"
+   "name": "ea_Beethoven_Piano_Sonatas_11-1",
+   "tag": "Beethoven_Piano_Sonatas_11-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "teach-follow",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh teach-follow.cjs reader-app.cjs test16.cjs mark-edit.cjs"
+   "name": "ea_Mozart_Piano_Sonatas_12-1",
+   "tag": "Mozart_Piano_Sonatas_12-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "im-here",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh im-here.cjs trouble.cjs run-tests.cjs barnumbers-app.cjs"
+   "name": "ea_Schumann_Toccata",
+   "tag": "Schumann_Toccata",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "loop-turn",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh loop-turn.cjs site-demo.cjs phasec.cjs mark-dock.cjs"
+   "name": "ea_Mozart_Piano_Sonatas_12-3",
+   "tag": "Mozart_Piano_Sonatas_12-3",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "long-text",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh long-text.cjs learnbars.cjs pager.cjs extras.cjs"
+   "name": "ea_Beethoven_Piano_Sonatas_9-1",
+   "tag": "Beethoven_Piano_Sonatas_9-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "mark-hold",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh mark-hold.cjs motion.cjs test17.cjs endings.cjs native-sim.cjs"
+   "name": "ea_Beethoven_Piano_Sonatas_21-2",
+   "tag": "Beethoven_Piano_Sonatas_21-2",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "clefs",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh clefs.cjs quiet.cjs update-reread.cjs pages-locked.cjs"
+   "name": "ea_Liszt_Concert_Etude_S145_1",
+   "tag": "Liszt_Concert_Etude_S145_1",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "update",
-   "tag": "app",
-   "need": "app motion 55edff7a4eba2742773b902c0ac1db05becbc01c",
-   "cmd": "bash jobs/app.sh update.cjs site-play.cjs site-links.cjs partner.cjs"
+   "name": "ea_Haydn_Keyboard_Sonatas_48-2",
+   "tag": "Haydn_Keyboard_Sonatas_48-2",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "wk-motion",
-   "tag": "app",
-   "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 55edff7a4eba2742773b902c0ac1db05becbc01c motion extras pager test16 site-play site-links"
+   "name": "ea_Chopin_Etudes_op_25_11",
+   "tag": "Chopin_Etudes_op_25_11",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "wk-main",
-   "tag": "app",
-   "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 18567c968f4bf4afb959ec29e803befb8365f249 test16"
+   "name": "ea_Chopin_Etudes_op_25_5",
+   "tag": "Chopin_Etudes_op_25_5",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   },
   {
-   "name": "wk-monkeys",
-   "tag": "app",
-   "need": "mac",
-   "cmd": "bash jobs/webkit.sh brk 55edff7a4eba2742773b902c0ac1db05becbc01c \"monkey 24 150\" \"monkey 25 150\" \"monkey 26 150\""
+   "name": "ea_Chopin_Etudes_op_10_8",
+   "tag": "Chopin_Etudes_op_10_8",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
+  },
+  {
+   "name": "ea_Chopin_Etudes_op_10_1",
+   "tag": "Chopin_Etudes_op_10_1",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
+  },
+  {
+   "name": "ea_Chopin_Etudes_op_10_5",
+   "tag": "Chopin_Etudes_op_10_5",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
+  },
+  {
+   "name": "ea_Chopin_Sonata_2_4th",
+   "tag": "Chopin_Sonata_2_4th",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
+  },
+  {
+   "name": "ea_Bach_Prelude_bwv_862",
+   "tag": "Bach_Prelude_bwv_862",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
+  },
+  {
+   "name": "ea_Bach_Prelude_bwv_868",
+   "tag": "Bach_Prelude_bwv_868",
+   "need": "sound",
+   "cmd": "PAGESET=scan VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh k56 pubown5-k56 nadd2/xe9"
   }
  ]
 }
