@@ -11,7 +11,7 @@ function loadScript(src) {
     const s = document.createElement("script");
     s.src = src;
     s.onload = resolve;
-    s.onerror = () => reject(new Error("Couldn't load the note-recognition model."));
+    s.onerror = () => reject(new Error("Couldn’t load the note-recognition model."));
     document.head.append(s);
   });
 }
@@ -21,7 +21,7 @@ async function modelOn(backend) {
   const tf = window.tf;
   const { BasicPitch } = await import("./vendor/basic-pitch/inference.js");
   const toMidi = await import("./vendor/basic-pitch/toMidi.js");
-  if (!(await tf.setBackend(backend))) throw new Error(`${backend} isn't available`);
+  if (!(await tf.setBackend(backend))) throw new Error(`${backend} isn’t available`);
   await tf.ready();
   const model = await tf.loadGraphModel(new URL("./vendor/basic-pitch/model.json", import.meta.url).href);
   return { bp: new BasicPitch(model), toMidi, model, backend };

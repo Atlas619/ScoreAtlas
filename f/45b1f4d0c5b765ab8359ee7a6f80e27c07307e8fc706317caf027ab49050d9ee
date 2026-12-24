@@ -69,10 +69,10 @@ export async function makeBackup(only = null) {
 // Puts a backup back (what's on the iPad is kept; pieces in both are replaced by the backup's)
 export async function restoreBackup(bytes) {
   let files;
-  try { files = unzipSync(bytes); } catch { throw new Error("This isn't a ScoreAtlas backup file."); }
-  if (!files["scoreatlas.json"]) throw new Error("This isn't a ScoreAtlas backup file.");
+  try { files = unzipSync(bytes); } catch { throw new Error("This isn’t a ScoreAtlas backup file."); }
+  if (!files["scoreatlas.json"]) throw new Error("This isn’t a ScoreAtlas backup file.");
   const data = JSON.parse(strFromU8(files["scoreatlas.json"]));
-  if (data.app !== "ScoreAtlas") throw new Error("This isn't a ScoreAtlas backup file.");
+  if (data.app !== "ScoreAtlas") throw new Error("This isn’t a ScoreAtlas backup file.");
   const decode = (v) => {
     if (v && typeof v === "object" && !Array.isArray(v) && "__bin" in v) {
       const raw = files[`bin/${v.__bin}`];
