@@ -2665,7 +2665,8 @@ async function pageImage(n, pdf = state.pdf) {
 // when another one is opened (until 2026-12-24 it then replaced that one's sheet music); it waits while the pianist plays;
 // and one is made at a time. True once it is in place, false when not, null when it couldn't be kept (and that was said).
 // options.key: the piece it is for, when the caller waited for something before; options.from: the section the options were
-// taken from, when the app makes it again by itself (nothing happens once that one was changed, replaced or removed)
+// taken from, when the app makes it again by itself (nothing happens once that one was changed, replaced or removed);
+// options.remake: gives the options at its turn, from the section that is in place then (null: nothing to do)
 const held = new Map(); // PDFs still needed here: how many times
 let adding = Promise.resolve();
 function addScore(bytes, name, options = {}) {
@@ -2695,6 +2696,11 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
     while (mode !== "idle") await new Promise((done) => setTimeout(done, 500));
   };
   const before0 = sectionsOf(await kept()).find((x) => x.fromScore) || null;
+  if (options.remake) {
+    const more = options.remake(before0);
+    if (!more) { if (open()) setStatus(null); return true; }
+    [bytes, name, options] = [before0.scoreFile, before0.name, { ...more, quiet: true, readByApp: before0.readByApp, from: before0 }];
+  }
   const over = (lesson) => (options.from && (sectionsOf(lesson).find((x) => x.fromScore) || {}).taughtAt !== options.from.taughtAt) || (options.still && !options.still());
   if (over(await kept())) { if (open()) setStatus(null); return false; }
   scoreBtn.disabled = applyBtn.disabled = true;
@@ -2940,15 +2946,9 @@ $("forgetLearnedBtn").addEventListener("click", async () => {
   await forgetLesson(`${key}|tempo`).catch(() => {});
   await forgetLesson(`${key}|clefs`).catch(() => {});
   const learned = (sec) => !!(sec && sec.scoreFile && ((sec.tempoScale || 1) !== 1 || (sec.options && (sec.options.clefs || sec.options.bars || sec.options.trills))));
-  let done = true;
-  // (once more when it was just being made again, with what was learned: that one is in place first)
-  for (let sec; state.key === key && learned((sec = scoreSectionOf())); ) {
-    done = await addScore(sec.scoreFile, sec.name, { ...sec.options, tempoScale: 1, clefs: null, bars: null, trills: null, quiet: true, keepLearned: true, readByApp: sec.readByApp, from: sec });
-    if (!done && scoreSectionOf() === sec) break;
-  }
+  const done = !learned(scoreSectionOf()) || (await addScore(null, null, { key, quiet: true, remake: (sec) => learned(sec) && { ...sec.options, tempoScale: 1, clefs: null, bars: null, trills: null, keepLearned: true } }));
   updateLessonInfo();
   if (done) toast("Forgot what it learned from your playing. Following uses the sheet music again.", 3500);
-  else if (done === false) toast("That was interrupted. Please tap Forget what it learned once more.", 4000);
 });
 
 teachBtn.addEventListener("click", () => {
@@ -4027,9 +4027,12 @@ makeMovable($("troublePanel"), $("troublePanel").querySelector(".panel-head"), "
 const pageEditor = new PageEditor($("pagesPanel"), {
   loadDoc: async (bytes) => (await loadPdfLib()).getDocument({ data: bytes, isEvalSupported: false }).promise,
   toast,
-  onSave: async ({ bytes, mapping, asCopy }) => {
-    await adding; // (sheet music still being prepared for this piece moves along)
-    const oldKey = state.key, oldName = fileName.textContent;
+  onSave: async ({ bytes, mapping, asCopy, key: oldKey, still }) => {
+    if (held.size) toast("One moment: the sheet music is still being prepared…", 5000);
+    await adding; // (it moves along)
+    if (!still()) return;
+    if (state.key !== oldKey) throw new Error("another piece was opened meanwhile");
+    const oldName = fileName.textContent;
     const oldMeta = await loadMeta(oldKey);
     const name = asCopy ? `${oldName} (edited)` : oldName;
     const [lesson, marked, practiced, booked, heard, evidence] = await Promise.all(["", "|marks", "|practice", "|bookmarks", "|clefs", "|evidence"].map((x) => loadLesson(oldKey + x)));
@@ -4078,7 +4081,7 @@ $("editPagesBtn").addEventListener("click", async () => {
   const piece = state.key ? await loadPiece(state.key) : null;
   if (!piece) { toast("Open the piece from the Library first", 2500); return; }
   closePanels("pages");
-  pageEditor.open(state.pdf, piece.bytes, fileName.textContent);
+  pageEditor.open(state.pdf, piece.bytes, fileName.textContent, state.key);
 });
 
 /* ---------- Adding music: PDFs, their sheet music and shared setlists, several at once ---------- */
@@ -4098,8 +4101,13 @@ async function addFilesNow(files) {
   let scores = 0;
   const unread = []; // pieces added without sheet music: offer to read them
   // (a file that can't be read doesn't keep the others out)
+  let begun = false;
   const each = async (list, work) => {
-    for (const x of list) try { await work(x); }
+    for (const x of list) try {
+      while (begun && mode !== "idle") await new Promise((next) => setTimeout(next, 500)); // (the next one of several doesn't cut the playing off)
+      begun = true;
+      await work(x);
+    }
     catch (err) {
       const why = String((err && err.message) || err).replace(/\.$/, "");
       failed.push(`Couldn’t add ${(x.name && x.arrayBuffer ? x : x.pdf || x.score).name}: ${why}.${err && err.name === "NotReadableError" ? " If it’s in iCloud, download it to the iPad first." : ""}`);
@@ -4107,10 +4115,10 @@ async function addFilesNow(files) {
   };
   // (made after the playing when the pianist plays meanwhile: the other files don't wait for that)
   const made = async (making) => {
-    let done;
-    making.then((x) => { done = x; });
-    while (done === undefined && mode === "idle") await Promise.race([making, new Promise((next) => setTimeout(next, 500))]);
-    if (done || done === undefined) scores++;
+    const look = () => Promise.race([making, new Promise((next) => setTimeout(next, 500, "later"))]);
+    let done = await look();
+    while (done === "later" && mode === "idle") done = await look();
+    if (done) scores++;
   };
   await each(plan.bundles, async (b) => {
     marks.flush();
@@ -4139,7 +4147,7 @@ async function addFilesNow(files) {
   if (plan.loose.length > 1) failed.push(`${plan.loose.slice(1).map((f) => f.name).join(", ")}: no piece with that name. Name sheet music like its PDF, or open the piece first and add it alone.`);
   if (failed.length) setStatus(failed.join(" "), "error");
   if (library.isOpen) library.refresh(); // (added from the open library: it shows the new pieces)
-  if (added.size + scores > 1) toast(`Added ${plural(added.size, "piece")}${scores ? ` (${scores} with sheet music)` : ""}`, 3200);
+  if (added.size + scores > 1) toast(added.size ? `Added ${plural(added.size, "piece")}${scores ? ` (${scores} with sheet music)` : ""}` : `Added sheet music to ${plural(scores, "piece")}`, 3200);
   if (plan.other.length) toast(`Skipped ${plan.other.map((f) => f.name).join(", ")}: not a PDF, MusicXML or ScoreAtlas file`, 3500);
   // sheet music added by hand for the open piece afterwards wins; only offer for those still without
   const still = unread.filter((u) => !(u.key === state.key && scoreSectionOf()));
@@ -4163,12 +4171,14 @@ if (NATIVE) native({ ready: true });
 
 /* ---------- Read the music for me (the reading server, reader.js) ---------- */
 const applying = new Set();
-// Put in place (or not): a newer reading that came meanwhile is next
+// Put in place (or not). True when a newer reading came meanwhile: that one is next
 async function readingDone(key, r, done) {
+  const now = await loadLesson(`${key}|read`).catch(() => null), newer = !!now && !sameBytes(now.bytes, r.bytes);
+  if (done && !newer) await forgetLesson(`${key}|read`);
   applying.delete(key);
-  const now = await loadLesson(`${key}|read`).catch(() => null);
-  if (now && !sameBytes(now.bytes, r.bytes)) applyRead(key);
-  else if (done) await forgetLesson(`${key}|read`);
+  updateReading();
+  if (newer) applyRead(key);
+  return newer;
 }
 async function applyRead(key) {
   if (mode !== "idle" || state.key !== key || applying.has(key)) return;
@@ -4190,6 +4200,7 @@ async function applyRead(key) {
   await (r.tries > 1 ? forgetLesson(`${key}|read`) : saveLesson(`${key}|read`, { ...r, tries: (r.tries || 0) + 1 })).catch(() => {});
   if (state.key !== key || mode !== "idle") return;
   applying.add(key);
+  updateReading();
   const done = await addScore(r.bytes, r.name, { quiet: true, readByApp: true, printedCounts: printedCounts(printed), readerVersion: r.version || null, source: r.other ? "cleaner" : "own" });
   await readingDone(key, r, done);
   if (state.key !== key) return;
@@ -4277,9 +4288,9 @@ async function openBarsAsk(key, r) {
     if (pendingMatch === key) pendingMatch = null;
     updateReading();
     const done = await addScore(r.bytes, r.name, { pageStarts: starts, firstPage: 1, quiet: true, readByApp: true, readerVersion: r.version || null, source: "cleaner" });
-    await readingDone(key, r, done);
+    const newer = await readingDone(key, r, done);
     if (state.key !== key) return;
-    if (!done) { pendingMatch = key; updateReading(); return; }
+    if (!done) { if (!newer) pendingMatch = key; updateReading(); return; }
     toast("Matched: tap Follow and play. (The bar numbers are under Sheet music options if you need to change them.)", 5000);
   };
 }
@@ -4387,7 +4398,8 @@ function updateReading() {
   const r0 = state.key ? reader.of(state.key) : null;
   const r = r0 && r0.again ? null : r0; // a piece read again by itself (1.1): its sheet music stays usable meanwhile
   const btn = $("readBtn"), busy = !!(r && r.state !== "failed"), failed = !!(r && r.state === "failed");
-  btn.hidden = !state.pdf || (!r && !!scoreSectionOf());
+  const placing = applying.has(state.key); // read, and being put in place
+  btn.hidden = !state.pdf || (!r && (placing || !!scoreSectionOf()));
   btn.disabled = busy || readAsking;
   btn.classList.toggle("busy", busy);
   btn.classList.toggle("primary", !busy);
@@ -4402,7 +4414,7 @@ function updateReading() {
   $("matchStatus").hidden = !matching;
   if (matching) btn.hidden = true;
   const hasMusic = !!scoreSectionOf();
-  $("cleanBtn").hidden = !state.pdf || busy || failed || matching || hasMusic;
+  $("cleanBtn").hidden = !state.pdf || busy || failed || matching || placing || hasMusic;
   $("readClean").disabled = busy || readAsking;
 }
 let readAsking = false; // between a tap and the reading being counted (the card, loading the PDF): more taps do nothing
@@ -4756,15 +4768,16 @@ async function checkMyNotes(quiet = false) {
     say(null);
     renderReport();
     drawOverlay();
-    noteJob = null; // (checked; what follows may wait for the next session's end)
-    if (r.hand === "both" && !r.partner) await correctFromPlaying(r);
   } catch (err) {
     say(null);
     if (!job.stop) toast(`Couldn’t check the notes: ${err.message || err}`, 3200);
     if (btn) btn.disabled = false;
+    return;
   } finally {
-    if (noteJob === job) noteJob = null;
+    noteJob = null;
   }
+  // (after the check: it may have to wait for the end of the next session)
+  if (r.hand === "both" && !r.partner) await correctFromPlaying(r).catch(() => {});
 }
 
 // The sheet music as it is followed: the ticked parts, bars mended to the printed counts, corrections made (the same
