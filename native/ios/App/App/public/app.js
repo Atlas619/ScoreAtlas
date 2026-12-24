@@ -34,7 +34,7 @@ import { addBarEvidence, barFixes, applyBars, sameBarNotes } from "./engine/lear
 import { addTrillEvidence, trillFixes, applyTrills } from "./engine/learntrills.js";
 import { FeatureExtractor, SETTINGS as FX_SETTINGS } from "./engine/features.js";
 import { Pager } from "./pager.js";
-import { calm, fly, glide, morph, pills, wipe } from "./motion.js";
+import { band, calm, fly, glide, morph, pills, say, slide, wipe } from "./motion.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
 import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
@@ -402,10 +402,11 @@ async function show(n, opts = {}) {
   try {
     canvases = await Promise.all(pages.map((p) => render(p)));
   } catch {
-    if (token === showToken) setStatus(`Page ${state.page} couldn’t be drawn.`, "error");
+    if (token === showToken) { dropPull(); setStatus(`Page ${state.page} couldn’t be drawn.`, "error"); }
     return;
   }
   if (token !== showToken) return;
+  const swiped = dropPull();
   const units = pages.map((p, i) => pageUnit(p, canvases[i]));
   // a page that turns leaves the old one over the new one for a moment (motion.js); a page changed by anything else is just there,
   // and so is the next page's top half (the page it comes over is still in use below it)
@@ -440,10 +441,11 @@ async function show(n, opts = {}) {
   if (old.some(has)) {
     const drawn = old.flatMap((e) => [...e.querySelectorAll("canvas")]);
     // (a page far from here isn't kept: its picture's memory goes at once, iPad Safari is slow to do it)
-    wipe(sheet, old, size, state.page < before || (!newPage && half), async () => {
+    const back = state.page < before || (!newPage && half), done = async () => {
       const kept = new Set((await Promise.allSettled(state.cache.values())).map((x) => x.value));
       for (const c of drawn) if (!c.isConnected && !kept.has(c)) c.width = c.height = 0;
-    });
+    };
+    if (swiped) slide(sheet, old, size, back, swiped, done); else wipe(sheet, old, size, back, done);
   }
   sheet.classList.toggle("two-up", two);
   sheet.classList.toggle("dark-pages", !!view.darkPages);
@@ -1173,11 +1175,10 @@ function updateButtons() {
   document.body.classList.toggle("barred", mode === "replay" || mode === "hear");
   pager?.update();
   forgetBtn.hidden = !sectionsOf(state.lesson).length || mode !== "idle";
-  teachBtn.textContent = mode === "teach" ? "Done teaching" : "Teach";
+  say(teachBtn, mode === "teach" ? "Done teaching" : "Teach");
   teachBtn.setAttribute("aria-pressed", String(mode === "teach"));
   teachBtn.disabled = !state.pdf || mode === "follow" || mode === "replay";
-  followBtn.querySelector(".lbl").textContent = mode === "follow" ? "Stop" : "Follow";
-  followBtn.querySelector("use").setAttribute("href", mode === "follow" ? "#i-stop" : "#i-here");
+  say(followBtn.querySelector(".lbl"), mode === "follow" ? "Stop" : "Follow", [followBtn.querySelector("use"), mode === "follow" ? "#i-stop" : "#i-here"]);
   followBtn.setAttribute("aria-pressed", String(mode === "follow"));
   // without sheet music or teaching, Follow explains what to do instead of doing nothing
   followBtn.dataset.ready = String(!!state.lesson);
@@ -1210,8 +1211,8 @@ function updateButtons() {
   $("practiceDot").hidden = !(loop || hands !== "both" || hear || partnerOn() || partnerLeads());
   warmPartner();
   $("replayBtn").hidden = !lastRecording;
-  $("hearBtn").querySelector("b").textContent = hear ? "Stop the music" : "Hear the music";
-  micBtn.textContent = micCheck ? "Stop" : "Check microphone";
+  say($("hearBtn").querySelector("b"), hear ? "Stop the music" : "Hear the music");
+  say(micBtn, micCheck ? "Stop" : "Check microphone");
   micBtn.setAttribute("aria-pressed", String(micCheck));
 }
 
@@ -1351,7 +1352,7 @@ $("barsReadBtn").addEventListener("click", async () => {
 
 // The measure being played, highlighted on the page (when the piece has sheet music)
 // The follower's position wobbles a little, so the highlight is smoothed (see engine/marker.js)
-let movesSeen = 0, markerBar = -1, markGlide = null; // markerBar: the bar the highlight is on (-1: none), for test sessions; markGlide: the bar and page it was last placed on
+let movesSeen = 0, markerBar = -1, markGlide = null, markLast = -9; // markerBar: the bar the highlight is on (-1: none), for test sessions; markGlide: the bar and page it was last placed on
 function drawMarker() {
   const f = follower && follower.lesson;
   const sure = f && follower.status === "following" && !follower.unsure;
@@ -1373,8 +1374,11 @@ function drawMarker() {
   if (!glide) marker.style.transition = "none";
   placeOnPage(marker, box, at.canvas);
   marker.hidden = false;
-  if (!glide) { void marker.offsetWidth; marker.style.transition = ""; }
-  markGlide = { m, page: box.page };
+  if (!glide) {
+    void marker.offsetWidth; marker.style.transition = "";
+    if (!calm() && Math.abs(markLast - m) > 1) marker.animate({ opacity: [0, 1], scale: ["1.12 1.2", "1 1"] }, { duration: 260, easing: "cubic-bezier(.23, 1, .32, 1)" }); // (somewhere else: it closes in on its bar, so the eye finds it)
+  }
+  markGlide = { m, page: box.page }; markLast = m;
 }
 
 // Half-page turns while following: once the pianist is in the bottom half of the page, show the next page's top half
@@ -2546,7 +2550,7 @@ function drawReplay() {
   if (where) { placeOnPage(marker, box, where.canvas); marker.hidden = false; } else marker.hidden = true;
   rpSeek.value = String(t);
   rpTime.textContent = `${clock(t)} / ${clock(R.duration)}`;
-  rpPlay.textContent = r.playing ? "Pause" : "Play";
+  say(rpPlay, r.playing ? "Pause" : "Play");
   rpPlay.setAttribute("aria-pressed", String(r.playing));
 }
 
@@ -2648,7 +2652,7 @@ async function showTakes() {
       }),
       btn("Delete", "quiet", async (e) => {
         const b = e.currentTarget;
-        if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Delete"; }, 3000); return; }
+        if (!b.dataset.armed) { b.dataset.armed = "1"; say(b, "Tap again"); setTimeout(() => { b.dataset.armed = ""; say(b, "Delete"); }, 3000); return; }
         await forgetLesson(takeKey(key, t.id)).catch(() => {});
         await saveLesson(`${key}|takes`, { list: list.filter((x) => x !== t) });
         showTakes();
@@ -2942,12 +2946,12 @@ scoreInput.addEventListener("change", () => {
 let forgetTimer = 0;
 function resetForget() {
   clearTimeout(forgetTimer);
-  forgetBtn.textContent = scoreSectionOf() ? "Remove the sheet music" : "Forget what I taught";
+  say(forgetBtn, scoreSectionOf() ? "Remove the sheet music" : "Forget what I taught");
   forgetBtn.dataset.armed = "";
 }
 forgetBtn.addEventListener("click", () => {
   if (!forgetBtn.dataset.armed) {
-    forgetBtn.textContent = scoreSectionOf() ? "Tap again to remove" : "Tap again to forget";
+    say(forgetBtn, scoreSectionOf() ? "Tap again to remove" : "Tap again to forget");
     forgetBtn.dataset.armed = "1";
     forgetTimer = setTimeout(resetForget, 4000);
     return;
@@ -3022,7 +3026,7 @@ followBtn.addEventListener("click", () => {
 });
 
 /* ---------- Library and setlists ---------- */
-pills(document.querySelectorAll(".segmented"));
+pills(document.querySelectorAll(".segmented, .markbar .tools"));
 const library = new LibraryUI($("library"), {
   reading: (key) => { const r = reader.of(key); return r ? { text: readingText(r), failed: r.state === "failed" } : null; },
   onOpen: (key, thumb, pages) => { setlist = null; showSetlistChip(); growing(thumb, pages, openFromLibrary(key)); },
@@ -3897,7 +3901,7 @@ function drawMetro() {
   $("metroSlider").value = String(metro.bpm);
   $("metroName").textContent = tempoName(metro.unit === 8 ? metro.bpm / 2 : metro.unit === 2 ? metro.bpm * 2 : metro.bpm);
   $("metroUnit").textContent = UNIT_SIGN[metro.unit] || "♩ =";
-  $("metroStart").textContent = metro.running ? "Stop" : "Start";
+  say($("metroStart"), metro.running ? "Stop" : "Start");
   $("metroStart").setAttribute("aria-pressed", String(metro.running));
   $("metroBeats").value = String(metro.beats);
   $("metroUnitSel").value = String(metro.unit);
@@ -5190,7 +5194,9 @@ stand.addEventListener("pointerdown", (e) => {
     // in Mark mode, two fingers around (or one on) a text note, stamp, finger number or a picked stroke resize and turn it
     const item = marks.markMode && $("noteInput").hidden && (marks.sizedAt((a.x + b.x) / 2, (a.y + b.y) / 2) || marks.sizedAt(a.x, a.y));
     if (item) { pinch.resize = true; pinch.a0 = Math.atan2(b.y - a.y, b.x - a.x); marks.startResize(item); }
-    down = null; // not a tap or a swipe
+    if (down) letGo(down); // not a tap or a swipe
+    down = null;
+    settlePull();
     panning = null;
   } else if (touches.size === 1 && zoom.z > 1.01 && !locked && (!marks.markMode || marks.tool.kind === "move")) {
     // one finger moves the zoomed page around (in Mark mode, with Move, when it isn't on a marking)
@@ -5236,32 +5242,100 @@ const LIGHT = ["viewMenu", "practiceMenu", "gotoMenu", "card", "settingsPanel", 
 // a page turned from the music itself (not with the player's arrows): the controls step aside
 function turnAside(step) { turn(step); stepAside(); }
 let down = null;
+const letGo = (d) => { clearTimeout(d.hold); d.hold = 0; if (!d.held) d.mark?.remove(); };
+// A bar that is pressed fills up while it is held: at the end Follow is told "I'm here"
+function markHold(x, y) {
+  const sec = scoreSectionOf(), box = sec?.layout[barAt(x, y)], at = entryFor(box);
+  if (!at || (mode === "idle" && hands !== "both")) return null;
+  const el = document.createElement("div"); el.className = "hold-mark"; placeOnPage(el, box, at.canvas); sheet.append(el);
+  return el;
+}
+// The page goes with the finger: forward it is pulled off the next one, which lies there already; back, the one before comes in
+// over it. At the end of the piece it gives a little and goes back.
+let pull = null; // { step, under: the neighbor on its way in, end: there is none, far: how far it goes, x: how far it is, v: how fast (px of the stage, a millisecond) }
+function startPull(step) {
+  const two = isTwoUp(), to = (two ? spreadStart(state.page) : state.page) + step * (two ? 2 : 1), pages = [to, to + 1].slice(0, two ? 2 : 1).filter((p) => p >= 1 && p <= state.count);
+  if (!settings.tapTurns || calm() || zoom.z > 1.01 || marks.markMode || loopPick || (view.halfTurns && !two) || shown[0]?.page !== (two ? spreadStart(state.page) : state.page)) return; // (another page is still being drawn)
+  const r = sheet.getBoundingClientRect(), k = r.width / sheet.offsetWidth, mine = pull = { step, k, end: !pages.length, far: (r.right - stand.getBoundingClientRect().left + 24) / k, x: 0, v: 0, t: 0 };
+  Promise.all(pages.map(render)).then((drawn) => {
+    if (pull !== mine || mine.end) return;
+    const under = mine.under = document.createElement("div");
+    under.className = `under${two ? " two-up" : ""}${view.darkPages ? " dark-pages" : ""}`; under.setAttribute("aria-hidden", "true");
+    under.append(...pages.map((p, i) => pageUnit(p, drawn[i])));
+    if (step > 0) sheet.before(under); else sheet.after(under);
+    placePull();
+  }, () => {});
+}
+function placePull() {
+  const { step, end, under, far, x } = pull;
+  sheet.style.translate = `${end ? band(x, far) : step > 0 ? Math.min(0, x) : 0}px`;
+  if (under && step < 0) under.style.translate = `${Math.min(0, x - far)}px`;
+}
+// The page that was pulled is put back as if nothing had moved; what is told: how far it was, if it is to go on from there (show)
+function dropPull() {
+  const p = pull; pull = null;
+  if (!p) return null;
+  p.under?.remove(); sheet.style.translate = "";
+  return p.go ? p : null;
+}
+// Let go before it was a turn: back it goes
+function settlePull() {
+  if (!pull) return;
+  const { under, step, far, x } = pull, was = sheet.style.translate, how = { duration: 320, easing: "cubic-bezier(.32, .72, 0, 1)" };
+  pull.under = null; dropPull();
+  sheet.animate({ translate: [was, "0px"] }, how);
+  if (under) under.animate({ translate: step < 0 ? [`${Math.min(0, x - far)}px`, `${-far}px`] : ["0px", "0px"] }, how).finished.finally(() => under.remove());
+}
 stand.addEventListener("pointerdown", (e) => {
+  if (pull && !pull.go) { letGo(down); settlePull(); } // (a second finger, or the Pencil: the page that was pulled goes back)
   if (e.button > 0 || locked) return;
   if (e.target.closest && e.target.closest("button, input, label, .markbar, .mark-edit, .replaybar, .unlock, .modebar, .pager")) { down = null; return; } // controls over the music
   if (pinch || touches.size > 1) { down = null; return; } // two fingers: a pinch
-  down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, dismiss: LIGHT.some((id) => !$(id).hidden) };
+  down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, page: state.page, dismiss: LIGHT.some((id) => !$(id).hidden) };
   // press and hold a bar: "I'm here" (not while marking, picking a loop, or zoomed in and moving the page)
   if ((mode === "follow" || mode === "idle") && !marks.markMode && !loopPick && scoreSectionOf()) {
     const d = down;
-    d.hold = setTimeout(() => {
+    d.hold = setTimeout(() => { // (a tap is over before this)
       if (down !== d || pinch || touches.size > 1) return;
-      d.held = true;
-      holdBar(d.x, d.y);
-    }, 500);
+      d.mark = markHold(d.x, d.y);
+      d.hold = setTimeout(() => {
+        if (down !== d || pinch || touches.size > 1) return d.mark?.remove();
+        d.held = true;
+        d.mark?.classList.add("done"); setTimeout(() => d.mark?.remove(), 400);
+        holdBar(d.x, d.y);
+      }, 350);
+    }, 150);
   }
   stand.focus({ preventScroll: true });
   keepAwake();
 });
 stand.addEventListener("pointermove", (e) => {
-  if (down && e.pointerId === down.id && down.hold && Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 14) { clearTimeout(down.hold); down.hold = 0; }
+  if (!down || e.pointerId !== down.id || down.held) return;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y;
+  if (Math.hypot(dx, dy) < 14 && !down.pulled) return;
+  letGo(down);
+  if (!down.pulled && Math.abs(dx) > 1.5 * Math.abs(dy)) { startPull(dx < 0 ? 1 : -1); if (pull) { down.pulled = dx; stand.setPointerCapture(e.pointerId); } }
+  if (!pull || !down.pulled) return;
+  const x = (dx - down.pulled) / pull.k; // (from where it began: the page doesn't jump to the finger)
+  pull.v = (x - pull.x) / Math.max(1, e.timeStamp - pull.t); pull.x = x; pull.t = e.timeStamp;
+  placePull();
 });
 stand.addEventListener("pointerup", (e) => {
   if (!down || e.pointerId !== down.id) return;
-  clearTimeout(down.hold);
+  letGo(down);
   if (down.held) { down = null; return; } // that was "I'm here", not a tap
-  const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t, { dismiss } = down;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t, { dismiss, pulled, page } = down;
   down = null;
+  if (pulled) { // the page is on its way: it goes on, or back (a quick flick is enough)
+    if (!pull) return; // (the app turned the page meanwhile)
+    if (page !== state.page) return settlePull(); // (... or is about to)
+    if (e.timeStamp - pull.t > 80) pull.v = 0;
+    const { step, end } = pull, go = -step * (dx + pull.v * pull.k * 120) > 40;
+    if (go && !end) { pull.go = true; return turnAside(step); }
+    settlePull();
+    if (go) turnAside(step); // ("Last page", or the next piece of the setlist)
+    return;
+  }
   if (zoom.z > 1.01 && Math.hypot(dx, dy) >= 14) return; // moving the zoomed page, not a swipe
   if (marks.markMode && !loopPick) return; // while marking, a touch on the music never turns the page
   const tap = Math.hypot(dx, dy) < 14 && dt < 600;
@@ -5272,9 +5346,9 @@ stand.addEventListener("pointerup", (e) => {
   if (tap && (!settings.tapTurns || (across >= 1 / 3 && across <= 0.6))) { setQuiet(!quiet); if (mode === "follow" && !quiet) stepAside(5000); return; }
   if (!settings.tapTurns) return;
   if (tap) return turnAside(across < 1 / 3 ? -1 : 1);
-  if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) turnAside(dx < 0 ? 1 : -1);
+  if (page === state.page && Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) turnAside(dx < 0 ? 1 : -1); // (not when the pedal or Follow turned it meanwhile)
 });
-stand.addEventListener("pointercancel", () => { if (down) clearTimeout(down.hold); down = null; });
+stand.addEventListener("pointercancel", () => { if (down) letGo(down); down = null; settlePull(); });
 
 /* ---------- Buttons ---------- */
 function backToMusic() { stand.focus({ preventScroll: true }); }

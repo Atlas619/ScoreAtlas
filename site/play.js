@@ -114,10 +114,10 @@
     const bar = BOXES.findIndex(([q, l, t, w, h]) => q === p && x >= l && x <= l + w && y >= t - 30 && y <= t + h + 30); if (bar < 0) return;
     stop(); const i = TUNE.findIndex((t) => t.bar === bar); start(i); fresh = true; point(i); if (ear) ear.from(i, page);
   }));
-  const stop = () => { if (!playing) return; clearTimeout(playing); playing = 0; for (const n of Object.keys(keys)) lift(+n); auto.lastElementChild.textContent = "Play it for me"; };
+  const stop = () => { if (!playing) return; clearTimeout(playing); playing = 0; for (const n of Object.keys(keys)) lift(+n); demo.say(auto.lastElementChild, "Play it for me"); };
   auto.addEventListener("click", () => {
     if (playing) return stop();
-    only("keys"); wakeSound(); auto.lastElementChild.textContent = "Stop"; let i = at + 1 < TUNE.length && at >= 0 ? at + 1 : 0;
+    only("keys"); wakeSound(); demo.say(auto.lastElementChild, "Stop"); let i = at + 1 < TUNE.length && at >= 0 ? at + 1 : 0;
     const step = () => { const t = TUNE[i]; press(t.n); setTimeout(() => lift(t.n), t.d * 430 - 60); i++; playing = setTimeout(i < TUNE.length ? step : stop, t.d * 430); };
     const mine = playing = setTimeout(() => {}); ready.then(() => { if (playing === mine) playing = setTimeout(step, 150); });
   });
@@ -132,7 +132,7 @@
   const deaf = (why = hint) => {
     if (!asked) return; asked = ear = null; clearTimeout(still); if (mic) mic.stop(); mic = null; say.textContent = why;
     try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch { /* older Safari */ } // (the page's other sounds are played as before)
-    talk.classList.remove("hears"); talk.setAttribute("aria-pressed", "false"); talk.lastElementChild.textContent = "Use my own piano";
+    talk.classList.remove("hears"); talk.setAttribute("aria-pressed", "false"); demo.say(talk.lastElementChild, "Use my own piano");
   };
   const hears = (frame) => {
     if (!ear) return; talk.classList.toggle("hears", frame.sounding);
@@ -144,7 +144,7 @@
   const LISTENING = "Listening. Play Ode to Joy, both hands or only the melody. Start wherever you like, or stop and go back: it finds you.";
   talk.addEventListener("click", async () => {
     if (asked) return deaf();
-    only("ear"); const mine = asked = {}; talk.setAttribute("aria-pressed", "true"); talk.lastElementChild.textContent = "Stop listening"; say.textContent = "Allow the microphone, and this page listens.";
+    only("ear"); const mine = asked = {}; talk.setAttribute("aria-pressed", "true"); demo.say(talk.lastElementChild, "Stop listening"); say.textContent = "Allow the microphone, and this page listens.";
     try {
       const { Ear, Microphone } = await import("./ear/ear.js"); if (asked !== mine) return;
       try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch { /* older Safari */ }
@@ -192,7 +192,7 @@
 
   /* ---------- mark it: a page to draw on ---------- */
   const paper = $(".paper"), ink = $("svg.ink", paper), tools = $(".tools", paper), mine = $(".mine", ink); let pen = null, color = "#c62626", line = null, by = null, pts = [];
-  const pick = (t) => { pen = t; paper.classList.toggle("marking", !!t); for (const b of tools.querySelectorAll("[data-pen]")) b.setAttribute("aria-pressed", String(b.dataset.pen === t)); };
+  const pick = (t) => { pen = t; paper.classList.toggle("marking", !!t); tools.classList.toggle("on", !!t); for (const b of tools.querySelectorAll("[data-pen]")) { b.setAttribute("aria-pressed", String(b.dataset.pen === t)); if (b.dataset.pen === t) tools.style.setProperty("--l", `${b.offsetLeft}px`); } };
   const count = () => { $(".undo", tools).disabled = !mine.childElementCount; };
   tools.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -213,6 +213,15 @@
   ink.addEventListener("pointermove", (e) => { if (!line || e.pointerId !== by.id) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of all.length ? all : [e]) pts.push(spot(c)); if (pts.length > 1) draw(); });
   for (const up of ["pointerup", "pointercancel"]) ink.addEventListener(up, (e) => { if (line && e.pointerId === by.id) line = null; });
   new IntersectionObserver((e) => { if (e[0].intersectionRatio < .5 && !line) pick(null); }, { threshold: .5 }).observe(paper); // (scrolled away: a finger scrolls again)
+
+  // what is on it already is written before your eyes, once
+  if (!calm) new IntersectionObserver((e, o) => {
+    if (!e[0].isIntersecting) return; o.disconnect(); const was = $("img.written", paper);
+    fetch(was.src).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => {
+      const box = document.createElement("div"); box.className = "written wet"; box.innerHTML = t; was.replaceWith(box);
+      new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); box.classList.add("write"); } }, { threshold: .6 }).observe(paper);
+    }).catch(() => {}); // (it stays a picture)
+  }, { rootMargin: "400px" }).observe(paper);
 
   /* ---------- the sign at the end: a globe one can turn ---------- */
   const sign = $(".sign"), rad = Math.PI / 180, view = 24 * rad, tilt = 23.5 * rad;
