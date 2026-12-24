@@ -61,7 +61,7 @@ function twoPianos(dir) {
   check('the partner\'s part is made in the background while idle', warmed);
   await page.click('#partnerChoice [data-partner="partner"]');
   await page.waitForFunction(() => window.pageTurner.partner, null, { timeout: 20000 }).catch(() => {});
-  check('With a partner turns it on', (await pt(() => window.pageTurner.partner)) && (await pressed('partner')) === 'true' && /partner's part too/.test(await page.textContent('#partnerNote')));
+  check('With a partner turns it on', (await pt(() => window.pageTurner.partner)) && (await pressed('partner')) === 'true' && /partner’s part too/.test(await page.textContent('#partnerNote')));
   check('the Practice button shows something is on', await page.isVisible('#practiceDot'));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   // accessibility of the open menu with the partner row, light and dark (when AXE points at axe.min.js)

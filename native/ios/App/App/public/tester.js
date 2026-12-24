@@ -39,9 +39,9 @@ export class Tester {
       else {
         let msg = "";
         try { msg = (await r.json()).error || ""; } catch {}
-        text = r.status === 403 ? "The test box doesn't accept this password: it was set up with another one." : msg || `The test box said ${r.status}.`;
+        text = r.status === 403 ? "The test box doesn’t accept this password: it was set up with another one." : msg || `The test box said ${r.status}.`;
       }
-    } catch { text = "Password saved. Couldn't reach the test box to check it (offline?)."; ok = null; }
+    } catch { text = "Password saved. Couldn’t reach the test box to check it (offline?)."; ok = null; }
     if (key !== this.key) return null; // changed meanwhile
     this.status.check = { ok, text };
     if (ok) this.status.error = null;
@@ -178,7 +178,7 @@ export class Tester {
         this.status.error = null;
       }
     } catch (e) {
-      this.status.error = "Couldn't reach the test box; it tries again later.";
+      this.status.error = "Couldn’t reach the test box; it tries again later.";
     } finally {
       this.busy = false;
       this.status.sending = null;
@@ -225,7 +225,7 @@ export class Tester {
   async failed(r, sent) {
     let msg = "";
     try { msg = (await r.json()).error || ""; } catch {}
-    this.status.error = r.status === 403 ? "That isn't the test password (check it in Settings → Testing)." : msg || `The test box said ${r.status}; it tries again later.`;
+    this.status.error = r.status === 403 ? "That isn’t the test password (check it in Settings → Testing)." : msg || `The test box said ${r.status}; it tries again later.`;
     return sent;
   }
 

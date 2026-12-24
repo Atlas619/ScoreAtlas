@@ -31,6 +31,7 @@ marks = shot("marks")
 save(fit(marks.crop((0, 0, marks.width, marks.width * 3 // 4)), 1400), "marks")
 save(fit(shot("history"), 1251), "history")
 save(fit(shot("stage"), 1791), "stage")
+save(fit(shot("day"), 1791), "day")
 
 # the practice session: each bar played (gray), and where the app was (blue)
 played, shown = json.load(open(f"{src}/practice/truth.json")), json.load(open(f"{src}/practice/timeline.json"))

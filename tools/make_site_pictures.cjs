@@ -117,7 +117,15 @@ const shots = {
     await page.click('#viewBtn'); await page.check('#twoUpToggle'); await page.check('#darkPagesToggle'); await page.keyboard.press('Escape'); await page.waitForTimeout(800);
     await page.click('#followBtn'); await page.waitForFunction(() => window.pageTurner.mode === 'follow');
     await page.waitForTimeout(+(process.env.HERO_AT || 14) * 1000);
-    await shot(page, 'stage'); await ctx.close();
+    // the same moment with dark and with light pages (again if the highlight moved on in between)
+    const where = () => page.evaluate(() => { const r = document.querySelector('.measure-mark').getBoundingClientRect(); return `${r.x | 0} ${r.y | 0}`; });
+    const dark = async (on) => { await page.emulateMedia({ colorScheme: on ? 'dark' : 'light' }); await page.evaluate((on) => { const t = document.querySelector('#darkPagesToggle'); if (t.checked !== on) t.click(); }, on); await page.waitForTimeout(350); };
+    for (let k = 0; k < 12; k++) {
+      await dark(true); const a = await where(); await shot(page, 'stage'); await dark(false); await shot(page, 'day');
+      if (a === (await where())) break;
+      console.log('  the bar moved on, once more');
+    }
+    await ctx.close();
   },
 };
 (async () => {

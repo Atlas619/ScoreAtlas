@@ -106,7 +106,7 @@ export class PageEditor {
       this.showLocked();
       this.toast("Editable copy ready: take out or move pages, then Save", 3500);
     } catch (err) {
-      this.toast(`Couldn't make the copy: ${err.message || err}`, 3500);
+      this.toast(`Couldn’t make the copy: ${err.message || err}`, 3500);
     } finally {
       this.busy = false;
       this.unlock.disabled = false;
@@ -123,11 +123,11 @@ export class PageEditor {
 
   async addPdf(bytes, name) {
     let doc;
-    try { doc = await this.loadDoc(bytes.slice()); } catch { this.toast(`Couldn't open ${name}`, 2500); return; }
+    try { doc = await this.loadDoc(bytes.slice()); } catch { this.toast(`Couldn’t open ${name}`, 2500); return; }
     const locked = lockedPdf(bytes);
     if (locked) { // its pages can only be added as pictures (see pictureCopy)
       this.toast(`${name.replace(/\.pdf$/i, "")} is locked against changes: adding its pages as pictures…`, 8000);
-      try { bytes = await pictureCopy(doc); } catch (err) { doc.destroy(); this.toast(`Couldn't add ${name}: ${err.message || err}`, 3500); return; }
+      try { bytes = await pictureCopy(doc); } catch (err) { doc.destroy(); this.toast(`Couldn’t add ${name}: ${err.message || err}`, 3500); return; }
       if (!this.isOpen) { doc.destroy(); return; }
     }
     const src = this.sources.push({ bytes, doc, name, pictures: locked }) - 1;
@@ -300,7 +300,7 @@ export class PageEditor {
   async save(asCopy) {
     const keep = this.items.filter((x) => !x.removed);
     if (!keep.length) { this.toast("Keep at least one page", 2000); return; }
-    if (this.showLocked()) { this.toast("This PDF is locked against changes, so its pages can't be saved", 3500); return; }
+    if (this.showLocked()) { this.toast("This PDF is locked against changes, so its pages can’t be saved", 3500); return; }
     const buttons = this.panel.querySelectorAll(".pe-save, .pe-copy");
     buttons.forEach((x) => { x.disabled = true; });
     try {
@@ -318,7 +318,7 @@ export class PageEditor {
       await this.onSave({ bytes, mapping, asCopy });
       this.close();
     } catch (err) {
-      this.toast(`Couldn't save the pages: ${err.message || err}`, 3500);
+      this.toast(`Couldn’t save the pages: ${err.message || err}`, 3500);
     } finally {
       buttons.forEach((x) => { x.disabled = false; });
       this.showLocked();

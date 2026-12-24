@@ -156,7 +156,7 @@ export class LibraryUI {
       this.render();
     }));
     this.body.append(top);
-    if (!this.setlists.length) { this.body.append(this.el("p", "note", "A setlist plays pieces one after another: on a piece's last page, the pedal goes on to the next piece.")); return; }
+    if (!this.setlists.length) { this.body.append(this.el("p", "note", "A setlist plays pieces one after another: on a piece’s last page, the pedal goes on to the next piece.")); return; }
     const list = this.el("ul", "lib-list");
     for (const s of this.setlists) {
       const li = this.el("li");
@@ -198,7 +198,7 @@ export class LibraryUI {
       li.append(actions);
       list.append(li);
     });
-    if (!s.items.length) this.body.append(this.el("p", "note", "Add pieces from your library below, in the order you'll play them."));
+    if (!s.items.length) this.body.append(this.el("p", "note", "Add pieces from your library below, in the order you’ll play them."));
     else this.body.append(list);
     this.body.append(this.el("h3", null, "Add pieces"));
     const add = this.el("ul", "lib-list");

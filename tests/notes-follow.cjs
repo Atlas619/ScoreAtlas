@@ -101,7 +101,7 @@ async function statusText(page) {
   r = await follow(a.page, page2 + 3);
   t = turnOk(r.turns);
   check('recognizer missing: follows by sound, page 2 on time', !r.notes.listening && t.ok, `${t.text} ${JSON.stringify(r.notes.state)}`);
-  check('recognizer missing: Settings says so', /couldn't load.*following by sound/.test(await statusText(a.page)));
+  check('recognizer missing: Settings says so', /couldn’t load.*following by sound/.test(await statusText(a.page)));
   errors.push(...a.errors);
   await a.ctx.close();
 
@@ -163,7 +163,7 @@ async function statusText(page) {
   const tried = await a.page.evaluate(() => window.__tk.started);
   check('Transkun fails to start: Basic Pitch listens instead', tried === 1 && r.notes.listening && r.notes.state && r.notes.state.recognizer === 'Basic Pitch', JSON.stringify({ tried, heard: r.notes.heard, state: r.notes.state }));
   const saidF = await statusText(a.page);
-  check('Transkun fails to start: Settings says why', /with Basic Pitch .*Transkun didn't start/.test(saidF), saidF);
+  check('Transkun fails to start: Settings says why', /with Basic Pitch .*Transkun didn’t start/.test(saidF), saidF);
   errors.push(...a.errors);
   await a.ctx.close();
 

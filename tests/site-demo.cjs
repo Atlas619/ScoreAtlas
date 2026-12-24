@@ -55,6 +55,8 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   const b1 = await bar(); await page.waitForTimeout(2600);
   check('without the sound file the page goes on silently', (await page.textContent('.listen')).trim() === 'Hear it' && (await page.textContent('.pause')) === 'Pause' && (await bar()) > b1);
   check('no page errors', !errors.length, errors.join(' | '));
+  await page.locator('.both input').fill('80');
+  check('the divider between light and dark pages moves', (await page.evaluate(() => getComputedStyle(document.querySelector('.day')).clipPath)) !== 'none' && (await page.evaluate(() => document.querySelector('.both').style.getPropertyValue('--v'))) === '0.8');
   const calm = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   await calm.goto(`http://localhost:${PORT}/site/index.html`); await calm.waitForTimeout(600);
   check('with reduced motion there is no camera, and the page rests until Play', await calm.evaluate(() => !document.querySelector('.live') && !document.querySelector('.here').hidden && document.querySelector('.pause').textContent === 'Play'));

@@ -132,7 +132,7 @@ export class NoteListener {
 
   async start() {
     try {
-      if (this.test.fail) throw new Error("test: the recognizer won't load");
+      if (this.test.fail) throw new Error("test: the recognizer won’t load");
       await this.rec.load();
       if (this.stopped) return;
       // a run over silence tells how fast this device is (load has already run the recognizer once)
@@ -143,7 +143,7 @@ export class NoteListener {
       this.pace = this.test.anySpeed ? new NotePace(0.1, { ...PACE, slowRun: Infinity, backoff: 1, slowest: 0 }) : new NotePace(took, { ...PACE, ...(this.cfg.burstShare && { burstShare: this.cfg.burstShare }) });
       this.took = took;
     } catch (err) {
-      return this.stop(`The note recognizer couldn't load (${err.message || err}): following by sound.`);
+      return this.stop(`The note recognizer couldn’t load (${err.message || err}): following by sound.`);
     }
     if (this.stopped) return;
     if (this.pace.stopped) return this.stop(`This device is too slow to listen for notes (one listen took ${this.took.toFixed(2)} s${this.detail()}): following by sound.`);

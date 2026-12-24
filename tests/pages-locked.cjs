@@ -46,7 +46,7 @@ const FIX = (f) => path.join(__dirname, 'fixtures', f);
     await page.click('.pe-tools [data-do="out"]');
     check('taking out a page keeps Save off', await page.isDisabled('.pe-save'));
     const t0 = await page.textContent('#toast');
-    check('no "Couldn\'t save" error', !/Couldn't save/.test(t0), t0);
+    check('no "Couldn\'t save" error', !/Couldn’t save/.test(t0), t0);
     // the editable copy: pictures of the pages, the page taken out stays out
     check('the note offers an editable copy', await page.isVisible('.pe-unlock') && await page.isEnabled('.pe-unlock'));
     await page.click('.pe-unlock');

@@ -66,7 +66,7 @@ const WAV = path.join(__dirname, 'output/scores/warmups_play.wav');
   await page.keyboard.press('Escape');
   await page.evaluate(() => { document.querySelector('#helpPanel').hidden = false; document.querySelector('#micCheck').open = true; });
   await page.click('#noteSpeedBtn');
-  await page.waitForFunction(() => /real time|couldn't run/.test(document.querySelector('#noteSpeedText').textContent), null, { timeout: 240000 });
+  await page.waitForFunction(() => /real time|couldn’t run/.test(document.querySelector('#noteSpeedText').textContent), null, { timeout: 240000 });
   const speed = await page.$eval('#noteSpeedText', (x) => x.textContent);
   check('the note listening speed test gives a number', /\d+(\.\d)?× real time/.test(speed), speed);
   check('no page errors', !errors.length, errors.join(' | '));

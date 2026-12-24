@@ -65,7 +65,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('file name shows sample', (await page.textContent('#fileName')) === 'Sample: Warm-ups');
   check('Follow waits until the piece is taught', (await page.getAttribute('#followBtn', 'data-ready')) === 'false');
   check('Teach is ready', !(await page.isDisabled('#teachBtn')));
-  check('says the piece is not taught yet', /hasn't been taught/.test(await page.textContent('#lessonInfo')));
+  check('says the piece is not taught yet', /hasn’t been taught/.test(await page.textContent('#lessonInfo')));
 
   // Pedal keys
   await page.keyboard.press('ArrowRight');
@@ -157,7 +157,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await page.click('#forgetBtn');
   check('Forget asks for a second tap', (await page.textContent('#forgetBtn')) === 'Tap again to forget');
   await page.click('#forgetBtn');
-  check('Forget clears what was learned', /hasn't been taught/.test(await page.textContent('#lessonInfo')) && (await page.getAttribute('#followBtn', 'data-ready')) === 'false');
+  check('Forget clears what was learned', /hasn’t been taught/.test(await page.textContent('#lessonInfo')) && (await page.getAttribute('#followBtn', 'data-ready')) === 'false');
 
   // Scanned (image-only) PDF and a broken file
   await page.setInputFiles('#fileInput', path.join(__dirname, 'fixtures/scan-test.pdf'));
@@ -168,7 +168,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   fs.writeFileSync(bad, 'hello, I am not a PDF');
   await page.setInputFiles('#fileInput', bad);
   await page.waitForFunction(() => document.querySelector('#status').dataset.kind === 'error', null, { timeout: 8000 }).catch(() => {});
-  check('bad file shows a clear error', /Couldn't open not-a-pdf\.pdf/.test(await page.textContent('#statusText')));
+  check('bad file shows a clear error', /Couldn’t open not-a-pdf\.pdf/.test(await page.textContent('#statusText')));
   check('previous PDF still open', (await num()) === '1 / 3');
   await page.reload();
   check('reopens the last PDF after a reload', (await waitNum('1 / 3')) && (await page.textContent('#fileName')) === 'scan-test', await page.textContent('#fileName'));

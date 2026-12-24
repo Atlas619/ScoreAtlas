@@ -440,7 +440,7 @@ details[open] > summary::after { transform: rotate(45deg); }
 .report-list li > span { flex: 1; min-width: 0; color: var(--muted); text-align: right; }
 .stats { display: flex; justify-content: space-between; gap: 12px; }
 .stats p { display: grid; margin: 0; }
-.stats b { white-space: nowrap; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+.stats b { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
 .stats span { font-size: 13px; color: var(--muted); }
 .report-list li > .notes-what { color: inherit; text-align: left; }
 .report-loop { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
