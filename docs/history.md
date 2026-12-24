@@ -9,6 +9,9 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Printed bar numbers in Safari (2026-12-24, `claude/next`, waits for the owner's yes with the rest there):** a Mac in Safari's engine numbered the sample's pages 1, 19, 36, 52 instead of 1, 17, 33, 49: of 11 printed numbers 3 were read, with the server's own Tesseract too, where Chrome's cut-outs of the same page give 9. The two browsers enlarge a little differently, and Tesseract flips on that; clef tips and sharps reaching in from below add to it.
+  Now the app enlarges the corners itself (`numberCorners` in `engine/barnumbers.js`, the same in every browser) and sends the number alone as a second picture. In Chrome level (12 pieces, 185 lines, truth read by eye: number read 154 -> 160, sure 164 -> 170, right in the end 181 -> 180). The owner's iPad had 20 of 31 pages of the Schumann, all right: most of the others have no numbers printed; perfect numbers would mend 2 or 3 more bars of 541.
+  *Tried and left:* Tesseract's older engine (alone 114 to 183 of 925 lines wrong), the number shown three times in a row (no better), a digit reader of our own (not worth it for 2 or 3 bars).
 - **The owner's GitHub name is Atlas619 (was GodIsGood-code), 2026-12-24; web app v66, ScoreAtlasDev update 8, the owner's yes ("Publish any change that is needed to reflect my new username").** GitHub forwards the repositories' old addresses, for git and for
   ScoreAtlasDev's updates, but not the web app's: godisgood-code.github.io is gone, atlas619.github.io took its place. Broken by it: the website's Try it in Safari, and reading PDFs in the web app (the reader only answered the old address). Not touched: the
   App Store app, atlas619.com, the reader for the iPad app. Changed: the reader's list of addresses, every link, where the server and ScoreAtlasDev fetch their updates (docs.github.com: anyone may take a freed name, and a repository of the same name there ends the
