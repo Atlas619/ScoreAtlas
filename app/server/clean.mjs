@@ -83,6 +83,22 @@ function binarize(gray) {
   return gray;
 }
 
+// how many lines a wide mark has one above the other (its middle count at five places): a staff five or more, a pencil arc
+// or the gray edge of a scan one or two
+function linesOf(pix, x0, cw, w) {
+  const cols = new Map([1, 3, 5, 7, 9].map((k) => [x0 + Math.round((k * cw) / 10), []]));
+  for (const i of pix) cols.get(i % w)?.push((i / w) | 0);
+  return [...cols.values()].map((ys) => ys.sort((a, b) => a - b).filter((y, k) => !k || y > ys[k - 1] + 1).length).sort((a, b) => a - b)[2];
+}
+// the gray value a tenth of these pixels are darker than (0: print as black as it gets)
+function darkest(gray, pix) {
+  const hist = new Uint32Array(256);
+  for (const i of pix) hist[gray[i]]++;
+  let v = 0;
+  for (let n = hist[0]; n < 0.1 * pix.length; n += hist[++v]);
+  return v;
+}
+
 // Pencil markings (fingerings, words written in): on a cleaned page printed ink reaches near-black in its middle,
 // pencil never does (its darkest parts stay mid-gray). Every connected mark that never gets that dark is taken out.
 // A pencil line that crosses printed ink joins it and stays (only the parts away from the print go).
@@ -95,7 +111,7 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
   const label = new Int32Array(w * h).fill(-1);
   const stack = new Int32Array(w * h);
   let removed = 0;
-  const pix = [];
+  const pix = [], pale = [], staves = [];
   for (let start = 0; start < w * h; start++) {
     if (label[start] !== -1 || gray[start] >= mark) continue;
     let sp = 0, cores = 0, seen = 0, dims = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
@@ -125,6 +141,7 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
       }
     }
     const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+    if (cw >= 0.3 * w && ch >= 3.5 * spacing && linesOf(pix, x0, cw, w) >= 5) staves.push({ y0, y1, ink: darkest(gray, pix) });
     let print = cores >= Math.max(3, minCore * pix.length) || (dims >= Math.max(3, 0.1 * pix.length) && cw <= small && ch <= small);
     if (!print && cw >= 0.6 * small && cw >= 3 * ch && seen >= 0.15 * cw) {
       const band = Math.round(0.3 * small + 0.02 * cw), rows = new Uint32Array(ch + 1); // ink in the rows above each row
@@ -132,10 +149,18 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
       for (let y = 1; y <= ch; y++) rows[y] += rows[y - 1];
       for (let y = 0; y < ch && !print; y++) print = rows[Math.min(ch, y + band)] - rows[y] >= 0.7 * pix.length;
     }
-    if (!print) {
-      for (const i of pix) gray[i] = 255;
-      removed += pix.length;
-    }
+    if (!print) pale.push({ pix: Int32Array.from(pix), y: (y0 + y1) / 2, small: cw <= small && ch <= small });
+  }
+  // Where the print itself is pale (a system in gray on a page of a scan in two inks: whole systems went), a mark is
+  // judged against the ink of the staves beside it (a little gray, as on most scans, changes nothing: only words, accents
+  // and pencil would come back)
+  for (const { pix, y, small: tiny } of pale) {
+    const far = (s) => Math.max(0, s.y0 - y, y - s.y1), near = staves.reduce((a, s) => (!a || far(s) < far(a) ? s : a), null), ink = near ? near.ink : 0;
+    let cores = 0, dims = 0;
+    for (const i of pix) { if (gray[i] < Math.max(core, ink + 20)) cores++; if (gray[i] < Math.max(dim, ink + 60)) dims++; }
+    if (cores >= Math.max(3, minCore * pix.length) || (tiny && dims >= Math.max(3, 0.1 * pix.length))) continue;
+    for (const i of pix) gray[i] = 255;
+    removed += pix.length;
   }
   return removed;
 }

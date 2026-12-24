@@ -1,11 +1,39 @@
 {
  "jobs": [
   {
-   "name": "mac",
+   "name": "mac-native",
    "tag": "app",
    "need": "mac",
    "on": "macos-26",
-   "cmd": "bash jobs/mac.sh claude/ui"
+   "cmd": "bash jobs/mac.sh native claude/ui f8f670d"
+  },
+  {
+   "name": "mac-safari-pad",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh safari pad"
+  },
+  {
+   "name": "mac-safari-phone",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh safari phone"
+  },
+  {
+   "name": "mac-tests",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh tests claude/ui barnumbers-app mark-hold extras run-tests"
+  },
+  {
+   "name": "mac-notes",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh notes main claude/listen6"
   }
  ]
 }

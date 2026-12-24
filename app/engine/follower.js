@@ -53,9 +53,8 @@ export const FOLLOW_SETTINGS = {
   takesOverruleTake: 0.7,
   minQuery: 0.8, // seconds of playing needed before looking up
   searchEvery: 0.15, // seconds between lookups while lost
-  checkEvery: 0.5, // seconds between lookups while tracking (to catch jumps)
+  checkEvery: 0.56, // seconds between lookups while tracking (to catch jumps); a multiple of searchFactor frames, see search.js
   checkAfterPause: 0, // ... and while a jump is expected after a pause, until settled (0: checkEvery)
-  searchCache: false, // searches share the rows of pair costs of the frames they have in common (see search.js)
   separation: 3, // seconds: places closer than this count as the same place
   goodCost: 0.2, // a lookup result must be at least this good to be trusted (good matches are about 0.03–0.06)
   // Compared with how well a typical place in the piece fits (the "background"), real playing matches at under
@@ -591,7 +590,6 @@ export class Follower {
       if (this.status === "waiting" || this.silentRun > F.maxGap) return this.state();
     }
     this.clock = (this.clock || 0) + 1;
-    if (this.cfg.searchCache) frame.__s = this.clock; // (numbered for the search's cache, see search.js)
     if (frame.time !== undefined) this.lastTime = frame.time;
     this.recent.push(frame);
     if (this.recent.length > F.query) { this.recent.shift(); this.recentFresh = false; }
@@ -1550,6 +1548,7 @@ export class Follower {
   // (a pause, a jump, a page flip) and while searching or unsure, "normal" while following steadily
   needsNotes() {
     const now = this.clock || 0, burst = Math.round((this.cfg.notes?.burstFor ?? 4) * FRAME_RATE);
+    if (this.silentRun > 10 * FRAME_RATE) return "normal"; // (nobody is playing: Follow was left on)
     if (this.status !== "following" || this.unsure || !this.trackingWell()) return "burst";
     if (this.lastRestart !== undefined && now - this.lastRestart < burst) return "burst";
     if (this.noteFlip !== undefined && now - this.noteFlip < burst) return "burst";

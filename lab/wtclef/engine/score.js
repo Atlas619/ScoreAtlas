@@ -35,8 +35,8 @@ const words = (el) => children(el, "direction-type").flatMap((dt) => children(dt
 
 export function readScore(input) {
   const root = parseXml(xmlText(input));
-  if (root.name === "score-timewise") throw new Error("This MusicXML layout (timewise) isn't supported yet.");
-  if (root.name !== "score-partwise") throw new Error("This doesn't look like a MusicXML file.");
+  if (root.name === "score-timewise") throw new Error("This MusicXML layout (timewise) isn’t supported yet.");
+  if (root.name !== "score-partwise") throw new Error("This doesn’t look like a MusicXML file.");
   const parts = children(root, "part");
   const partNames = {};
   for (const sp of children(child(root, "part-list"), "score-part")) partNames[sp.attrs.id] = textOf(sp, "part-name") || "";
