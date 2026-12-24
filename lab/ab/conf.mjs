@@ -50,7 +50,7 @@ function simulate(R, each) {
   const out = [];
   for (row of R.rows) {
     now = row.t;
-    F.forEach((G, i) => { const b = row.tk[3 * i], st = row.tk[3 * i + 1]; if (b >= 0) { if (b - G.position < -4 || b - G.position > 6) G.moves++; G.position = b; } G.status = st ? "following" : "searching"; G.unsure = st === 1; G.page = row.tk[3 * i + 2]; G.ev = row.ev.slice(6 * i, 6 * i + 6); if (process.env.BUILT) { const e = G.ev; G.recentCost = e[4] / 100; G.noteBelief = { evidence: () => (e[0] < 0 ? null : { mass: e[0] / 100, near: e[1] / 100, margin: (e[2] - e[1]) / 100 }) }; } });
+    F.forEach((G, i) => { const b = row.tk[3 * i], st = row.tk[3 * i + 1]; if (b >= 0) { if (b - G.position < -4 || b - G.position > 6) G.moves++; G.position = b; } G.status = st ? "following" : "searching"; G.unsure = st === 1; G.page = row.tk[3 * i + 2]; G.ev = row.ev.slice(6 * i, 6 * i + 6); if (process.env.BUILT) { const e = G.ev; G.recentCost = e[4] / 100; G.evidence = () => (e[0] < 0 ? null : { mass: e[0] / 100, near: e[1] / 100, margin: (e[2] - e[1]) / 100 }); } });
     if (row.flip && !(row.flip.from !== undefined && Math.abs(page - row.flip.from) > 2 && Math.abs(page - row.flip.page) > 2)) { page = row.flip.page; V.told([page]); }
     if (lead.page === page + 1 && V.counts(lead)) page = lead.page; // (it turned by itself)
     const before = lead, was = lead.position, r = V.step(F, lead, page, now); lead = r.lead; page = r.page;
