@@ -2,7 +2,8 @@
 import fs from "node:fs"; import { execFileSync } from "node:child_process";
 const [ud, kind, out] = process.argv.slice(2), at = "http://localhost:4444", sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const wd = async (m, p, b) => { const r = await fetch(at + p, { method: m, headers: { "content-type": "application/json" }, body: b && JSON.stringify(b) }), j = await r.json(); if (j.value?.error) throw Error(p + ": " + j.value.error + " " + j.value.message); return j.value; };
-const s = await wd("POST", "/session", { capabilities: { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": ud } } }), P = "/session/" + s.sessionId;
+let s; for (let i = 1; !s; i++) try { s = await wd("POST", "/session", { capabilities: { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": ud } } }); } catch (e) { console.log("no session yet:", String(e.cause || e).slice(0, 160)); if (i > 8) throw e; await sleep(20000); } // (the driver and the simulator's Safari need time)
+const P = "/session/" + s.sessionId;
 const js = (script, ...args) => wd("POST", P + "/execute/sync", { script, args }), shot = (n) => execFileSync("xcrun", ["simctl", "io", ud, "screenshot", `${out}/${kind}-${n}.png`], { stdio: "ignore" });
 console.log(kind, JSON.stringify(s.capabilities).slice(0, 300)); const report = {};
 try {

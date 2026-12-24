@@ -1,39 +1,16 @@
 {
  "jobs": [
   {
-   "name": "mac-native",
+   "name": "speed-1",
    "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh native claude/ui f8f670d"
+   "need": "app",
+   "cmd": "bash jobs/speed.sh https://atlas619.com/ https://godisgood-code.github.io/ScoreAtlas/"
   },
   {
-   "name": "mac-safari-pad",
+   "name": "speed-2",
    "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh safari pad"
-  },
-  {
-   "name": "mac-safari-phone",
-   "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh safari phone"
-  },
-  {
-   "name": "mac-tests",
-   "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh tests claude/ui barnumbers-app mark-hold extras run-tests"
-  },
-  {
-   "name": "mac-notes",
-   "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh notes main claude/listen6"
+   "need": "app",
+   "cmd": "bash jobs/speed.sh https://atlas619.com/ https://godisgood-code.github.io/ScoreAtlas/"
   }
  ]
 }
