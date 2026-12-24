@@ -1,11 +1,25 @@
 {
  "jobs": [
   {
-   "name": "mac-numbers",
+   "name": "mac-site",
    "tag": "app",
    "need": "mac",
    "on": "macos-26",
-   "cmd": "bash jobs/mac.sh tests claude/next bars"
+   "cmd": "bash jobs/mac.sh tests main site-links site-demo site-play"
+  },
+  {
+   "name": "mac-pad-live",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh safari pad"
+  },
+  {
+   "name": "mac-again",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh tests claude/next im-here pager pages-locked barnumbers-app"
   }
  ]
 }
