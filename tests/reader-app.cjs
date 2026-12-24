@@ -43,6 +43,12 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.waitForFunction(() => /\d+ \/ \d+/.test(document.querySelector('#pageNum').value));
 
   // ---------- a PDF without its sheet music ----------
+  // what is on the iPad at the moment the server is told to delete the reading
+  let atDelete = null;
+  await ctx.route((u) => /\/v1\/jobs\/[^/]+$/.test(u.pathname), async (r) => {
+    if (r.request().method() === 'DELETE' && atDelete === null) atDelete = await page.evaluate(async () => { const s = await import('./store.js'); return (await s.keysIn('lessons')).some((k) => String(k).endsWith('|read')) || !!window.pageTurner.layoutOnPage()?.length; });
+    return r.continue();
+  });
   await page.setInputFiles('#fileInput', [path.join(__dirname, 'fixtures/aba_dc.pdf')]);
   const asked = await page.waitForSelector('#readAsk:not([hidden])', { timeout: 10000 }).then(() => true, () => false);
   check('adding a PDF without sheet music offers to read it', asked && /aba_dc/.test(await page.textContent('#readAskTitle')), await page.textContent('#readAskTitle').catch(() => ''));
@@ -56,6 +62,8 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.screenshot({ path: path.join(__dirname, 'output/reading.png') });
   const ready = await page.waitForFunction(() => /Sheet music: 16 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 240000 }).then(() => true, () => false);
   check('the sheet music arrives and is added', ready, await info());
+  for (let i = 0; i < 50 && atDelete === null; i++) await page.waitForTimeout(200);
+  check('the server deletes a reading only once it is saved here', atDelete === true, String(atDelete));
   check('Follow is ready, and the button is gone', (await page.getAttribute('#followBtn', 'data-ready')) === 'true' && await page.isHidden('#readBtn') && await page.isHidden('#readStop'));
   check('the measures are found on the pages', (await page.evaluate(() => window.pageTurner.layoutOnPage().length)) >= 6);
   check('the Piece panel says reading isn\'t perfect yet', await page.evaluate(() => !document.getElementById('readCaveat').hidden));

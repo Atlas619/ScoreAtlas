@@ -29,7 +29,7 @@ export async function shareFile(bytes, name, type) {
 
 // ---------- Backup ----------
 const TYPED = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array };
-const SETTINGS_KEYS = ["pt-settings", "pt-view", "pt-welcomed"];
+const SETTINGS_KEYS = ["pt-settings", "pt-view", "pt-welcomed", "pt-partner"];
 
 // Everything as a zip: scoreatlas.json (the structure) and bin/<n> (the binary parts: PDFs, the learned sound).
 // only: { keys, setlist } for sharing a setlist: just those pieces (their PDFs, sheet music and markings, not practice
@@ -133,7 +133,7 @@ export async function restoreBackup(bytes) {
   }
   await putEntries(put);
   // only the settings a backup writes: a file made by somebody else could otherwise send the pianist's PDFs to another reader
-  if (!data.shared) for (const k of SETTINGS_KEYS) { const v = (data.settings || {})[k]; try { if (typeof v === "string") localStorage.setItem(k, v); } catch {} }
+  if (!data.shared) for (const k of SETTINGS_KEYS) { const v = (data.settings || {})[k]; try { if (typeof v === "string") localStorage.setItem(k, k === "pt-partner" ? JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), ...JSON.parse(v) }) : v); } catch {} } // (with a partner or alone: a choice for each piece)
   const keys = (data.stores.files || []).map(([k]) => String(k)).filter((k) => k.startsWith("meta|")).map((k) => k.slice(5));
   return { pieces: keys.length, keys, made: data.made, shared: data.shared || null };
 }

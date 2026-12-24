@@ -9,6 +9,25 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Updates that come whole, and a new ear for noisy rooms (web app v74, 2026-12-24; both found by attacking the app).**
+  *Updates (web app only; the App Store app carries its files with it):* until v73 every file of a new version was fetched by itself, with the old copy for a slow one, and new files replaced old ones one by one. From v65 to v74 one slow file (`store.js`)
+  or a connection lost after 8 to 30 files was enough: the app didn't start, and without internet it stayed so. Now the app always starts from the kept files, all of one version; a new version is fetched beside them, every file checked by its
+  fingerprint (`SUMS` in `sw.js`, written by `npm run build` in `native/`), and used only when complete: at once if nobody touched the app and it isn't busy, else at the next opening; never while a second window is in use; a version that doesn't start is replaced by the next
+  (the logic is in `index.html`, not `app.js`). It also starts faster (no question to the website for each file). `tests/update.cjs`. The one load that brings v74 itself still runs under the old rules.
+  *A reading is deleted on the server only once it is saved on the iPad* (before: closing the app at that moment lost it), and one that can't be saved says so. *With a partner or alone* is in the backup now (the only thing missing of 1,047 stored values, `brk/roundtrip.cjs` in the lab).
+  *The ear:* a note that stands out of the room's noise for 0.1 s counts as playing, although the whole sound is no louder than the room; the room is learned while playing under a fan, but never from a louder sound at once (a soft chord right after a loud one was silent: 0% -> 100% heard); a sound that only stays
+  (a hum that starts in a pause) is the room again after 3 to 9 s, where the first version of this ear took it for music for 40 s; talk and the piano's tuning are judged only by what stands out. Right/wrong bars and right page, before -> after, three seeds, checked twice:
+
+  | | with page flips | without |
+  |---|---|---|
+  | 23 scans | 89.48/5.78/97.37 -> 89.77/5.98/97.37 | 84.17/10.20/88.69 -> 84.53/10.40/88.86 |
+  | 36 lab pages | 88.69/6.80/98.35 -> 89.17/6.61/98.62 | 83.93/10.96/89.49 -> 83.97/11.12/89.32 |
+  | scans, a fan 10 dB below the piano | 81.89/4.69/96.87 -> 87.52/4.84/97.47 | 76.54/9.30/86.12 -> 82.27/9.23/88.59 |
+  | lab pages, the same fan | 80.57/5.67/96.81 -> 86.77/5.68/98.56 | 76.37/8.82/87.54 -> 81.36/9.85/88.84 |
+
+  The owner's eight sessions: 89.39/5.86/93.57 -> 90.56/5.40/93.63 at their iPad's pace (89.48/5.53/93.68 -> 90.55/5.58/93.55 a little faster), on the screen 91.57/7.95 -> 91.85/7.61. The website's own tracker keeps the old hearing (with the new one talking moves its place).
+  Costs: the inner notes of a soft chord held over 3 s under a fan fade a little sooner; a hum far louder than the room still counts as music for up to a minute, as before.
+- **A half step at half price, second look (dropped for good 2026-12-24):** with reader 17 and the new ear: scans +0.08/-0.04 with flips, +0.21/-0.25 without; unseen pieces +0.47/-0.38 with, -0.62/+0.72 without: luck. Also dropped: how long a pause must be before the follower waits (no effect).
 - **Sheet music that landed on the wrong piece (web app v73, 2026-12-24; found by the attack on the app, very old: the App Store's 1.1 has it too).** Preparing sheet music takes many seconds for a long piece, and the app wrote the result to whichever piece was
   open at the end: opening another one meanwhile replaced that one's sheet music and forgot what was learned from playing it. Now the preparing belongs to the piece it was begun for and is always finished: with another piece open it is saved
   where it belongs ("The sheet music for “…” is ready"), while the pianist plays it waits for the end of the playing (and of the look back over the session), one at a time (`addScore`/`makeScore` in `app.js`). Heavy work off the

@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), ".."), at = (f) => path.join(root, f), read = (f) => fs.readFileSync(at(f), "utf8");
 let fails = 0;
 const check = (name, bad) => { const list = [].concat(bad || []).filter(Boolean); console.log(`${list.length ? "FAIL" : "ok  "} ${name}${list.length ? ": " + list.slice(0, 8).join(", ") : ""}`); if (list.length) fails++; };
@@ -12,6 +13,9 @@ const git = (...a) => { try { return execFileSync("git", a, { cwd: root, stdio: 
 const filesOf = (sw) => JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]")).filter((f) => f !== "./");
 const sw = read("sw.js"), files = filesOf(sw);
 check("every file in sw.js's list exists", files.filter((f) => !fs.existsSync(at(f))));
+
+const all = ["index.html", ...files], sums = sw.match(/const SUMS = "([^"]*)"/)[1].split(" ");
+check("sw.js knows today's files, or no update would ever arrive (cd native && npm run build)", all.length !== sums.length ? "another number of files" : all.filter((f, i) => createHash("sha256").update(fs.readFileSync(at(f))).digest("hex").slice(0, 10) !== sums[i]));
 
 // everything app.js reaches: imports, workers, audio worklets
 const seen = new Set(), todo = ["app.js"];
@@ -25,6 +29,8 @@ while (todo.length) {
 const optional = ["engine/lrefmodel.js"]; // the learned sound's model, only loaded when that sound is switched on
 check(`all ${seen.size} files the app loads are kept offline (sw.js)`, [...seen].filter((f) => !files.includes(f) && !optional.includes(f)));
 
+const head = (f) => git("show", `HEAD:${f}`), same = (f) => { const o = head(f); return o && o.equals(fs.readFileSync(at(f))); };
+check("sw.js is committed together with the files it describes", files.every(same) !== same("sw.js") ? `commit ${same("sw.js") ? files.filter((f) => !same(f)).join(", ") : "sw.js"} too` : "");
 const pub = "native/ios/App/App/public/";
 check("the iPad app has today's files (cd native && npm run build)", files.filter((f) => !f.endsWith("sw.js") && fs.existsSync(at(f)) && !(fs.existsSync(at(pub + f)) && fs.readFileSync(at(f)).equals(fs.readFileSync(at(pub + f))))));
 check("server/layout.js is the app's layout.js", read("engine/layout.js") === read("server/layout.js") ? "" : "copy engine/layout.js to server/");
