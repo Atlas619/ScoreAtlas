@@ -32,8 +32,8 @@ h2 { font-size: clamp(32px, 3.9vw, 52px); line-height: 1.1; letter-spacing: -.02
 .top nav { display: flex; align-items: center; padding: 0 4px; font-size: 15px; }
 .top nav a { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; color: var(--ink); font-weight: 600; text-decoration: none; }
 .top nav a:not(.pill):hover { color: var(--blue); }
-.top nav .pill { height: 36px; margin-left: 4px; padding: 0 16px; border-radius: 18px; background: var(--blue-fill); color: #fff; white-space: nowrap; }
-.top nav .pill::after { content: ""; position: absolute; inset: 8px 0; } /* (as tall as the bar to a finger) */
+.top nav .pill { position: relative; height: 36px; margin-left: 4px; padding: 0 16px; border-radius: 18px; background: var(--blue-fill); color: #fff; white-space: nowrap; }
+.top nav .pill::after { content: ""; position: absolute; inset: -4px 0; } /* (as tall as the bar to a finger) */
 @media (max-width: 700px) { .top nav a:not(.always) { display: none; } }
 @media (max-width: 420px) { .top nav a:not(.pill) { display: none; } .top nav .pill { margin-left: 0; } }
 
