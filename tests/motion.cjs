@@ -48,6 +48,34 @@ const path = require('path');
     x = await left(); check(say('half-page turns, there and back'), clean(x, 2), JSON.stringify(x));
     await page.evaluate(() => { const t = document.querySelector('#halfToggle'); t.checked = false; t.dispatchEvent(new Event('change')); }); await page.waitForTimeout(300);
 
+    if (!less) {
+      // the small page of the library lands where the real one stands, one page and two; and what stays on screen never blinks
+      for (const [w, h] of [[1032, 1376], [1376, 1032]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.evaluate((on) => { const t = document.querySelector('#twoUpToggle'); t.checked = on; t.dispatchEvent(new Event('change')); }, w > h);
+        await page.waitForTimeout(500); await page.click('#libraryBtn'); await page.waitForTimeout(900); await page.click('.lib-open'); await page.waitForSelector('.flight', { state: 'attached' });
+        const lands = await page.evaluate(() => { const e = document.querySelector('.flight'); for (const a of e.getAnimations()) a.pause(), a.currentTime = 440; const r = e.getBoundingClientRect(); for (const a of e.getAnimations()) a.play(); return [r.left, r.top, r.right, r.bottom]; });
+        await page.waitForTimeout(2400);
+        const real = await page.evaluate(() => { const r = document.querySelector('.sheet > .page canvas').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+        check(`the small page lands on the real one, ${w > h ? 'two pages' : 'one page'}`, lands.every((v, i) => Math.abs(v - real[i]) < 5), `${lands.map(Math.round)} / ${real.map(Math.round)}`);
+      }
+      const same = await page.evaluate(async () => { document.querySelector('#gotoPage').value = '2'; document.querySelector('#gotoPageForm').requestSubmit(); for (let i = 0; i < 10 && window.pageTurner.page !== 2; i++) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 80)); return [window.pageTurner.page, window.pageTurner.view.shown.join('–'), document.querySelectorAll('.leaving').length]; });
+      check('to page 2 while 1 and 2 show side by side: nothing is laid over them', same.join() === '2,1–2,0', same.join());
+      await page.setViewportSize({ width: 1032, height: 1376 }); await page.waitForTimeout(500);
+
+      // Edit pages: the page in the hand stays in the hand, the others make room once
+      await page.click('.title-btn').catch(() => {}); await page.evaluate(() => document.querySelector('#editPagesBtn').click()); await page.waitForSelector('.pe-page img', { timeout: 15000 }); await page.waitForTimeout(600);
+      const box = (n) => page.locator('.pe-page').nth(n).boundingBox(), one = await box(0), two = await box(1);
+      await page.mouse.move(one.x + 40, one.y + 60); await page.mouse.down(); await page.mouse.move(one.x + 60, one.y + 60, { steps: 3 }); await page.mouse.move(two.x + 60, two.y + 60, { steps: 8 });
+      let off = 0; const order = () => page.evaluate(() => [...document.querySelectorAll('.pe-page')].map((c) => c.dataset.glide.split(' ')[1]).join('')), orders = new Set([await order()]);
+      for (let i = 0; i < 12; i++) { await page.mouse.move(two.x + 60 + (i % 3), two.y + 60); await page.waitForTimeout(30); orders.add(await order()); const r = await page.locator('.pe-page.lifted').boundingBox(); off = Math.max(off, Math.hypot(r.x - (two.x + 60 - 40), r.y - two.y)); }
+      check('a page in the hand stays in the hand', off < 40, `${Math.round(off)} px`);
+      check('... and the others change places once', orders.size === 1 && [...orders][0] === '2134', [...orders].join());
+      await page.mouse.up(); await page.waitForTimeout(500);
+      check('... and it lands in its place', (await order()) === '2134' && await page.evaluate(() => !document.querySelector('.lifted') && [...document.querySelectorAll('.pe-page')].every((c) => !c.style.transform)));
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    }
+
     // a menu that goes lets the next tap through
     await page.click('#viewBtn'); await page.waitForTimeout(350);
     const under = await page.evaluate(() => { const m = document.querySelector('#viewMenu'), r = m.getBoundingClientRect(), at = () => m.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 30)); const before = at(); m.hidden = true; return [before, at()]; });

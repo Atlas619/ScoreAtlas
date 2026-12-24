@@ -267,9 +267,9 @@ async function cropFor(n, page) {
   cropCache.set(key, box);
   return box;
 }
-function isTwoUp() {
+function isTwoUp(count = state.count) {
   const r = stand.getBoundingClientRect();
-  return view.twoUp && state.count > 1 && r.width > r.height * 1.1;
+  return view.twoUp && count > 1 && r.width > r.height * 1.1;
 }
 // the first page of the pair showing page n (pairs 1–2, 3–4, ...)
 const spreadStart = (n) => (n % 2 ? n : n - 1);
@@ -409,6 +409,9 @@ async function show(n, opts = {}) {
   // and so is the next page's top half (the page it comes over is still in use below it)
   const old = (newPage || half) && !view.half && shownPdf === state.pdf && zoom.z <= 1.01 && !calm() ? [...sheet.children].filter((e) => e.matches(".page, .half-stack")) : [];
   shownPdf = state.pdf;
+  // (a picture that stays on screen has moved into the new sheet: the old one is empty there, and all of it when nothing really turned)
+  const has = (e) => e.querySelector("canvas:not(.marks)");
+  for (const e of old.flatMap((e) => [e, ...e.querySelectorAll(".page")])) if (!has(e)) e.style.visibility = "hidden";
   if (view.half) {
     // the next page's top half above this page's bottom half
     const [mine, next] = units;
@@ -431,7 +434,7 @@ async function show(n, opts = {}) {
     sheet.replaceChildren(...units, overlay, marker);
     shown = pages.map((p, i) => ({ page: p, canvas: canvases[i], unit: units[i], y0: 0, y1: 1 }));
   }
-  if (old.length) {
+  if (old.some(has)) {
     const drawn = old.flatMap((e) => [...e.querySelectorAll("canvas")]);
     // (a page far from here isn't kept: its picture's memory goes at once, iPad Safari is slow to do it)
     wipe(sheet, old, state.page < before || (!newPage && half), async () => {
@@ -3100,13 +3103,16 @@ async function openFromLibrary(key) {
 async function growing(thumb, pages, opening) {
   const img = thumb && thumb.querySelector("img");
   if (!img || !img.naturalWidth || calm()) return;
-  const a = thumb.getBoundingClientRect(), s = stage.getBoundingClientRect(), two = isTwoUp() && pages > 1, W = isTwoUp() ? s.width / 2 : s.width, k = Math.min(W / img.naturalWidth, s.height / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+  // where the new piece's first page will stand (as render() and fitStage() put it)
+  const two = isTwoUp(pages), s = stand.getBoundingClientRect(), W = stage.clientWidth, H = stage.clientHeight, q = Math.min((two ? (W - 2) / 2 : W) / img.naturalWidth, H / img.naturalHeight);
+  const { k, dx, dy } = fitOf(img.naturalWidth * q * (two ? 2 : 1) + (two ? 2 : 0), img.naturalHeight * q), w = img.naturalWidth * q * k, h = img.naturalHeight * q * k;
+  const to = new DOMRect(s.left + stage.offsetLeft + W / 2 + dx - (two ? w + k : w / 2), s.top + stage.offsetTop + H / 2 + dy - h / 2, w, h);
   const back = document.createElement("div"); back.className = "backdrop"; document.body.append(back);
-  document.body.classList.add("growing");
-  const { el, there } = fly(img.cloneNode(), a, new DOMRect(s.left + s.width / 2 - (two ? w + 1 : w / 2), s.top + (s.height - h) / 2, w, h), "a");
+  document.body.classList.add("growing"); thumb.classList.add("away");
+  const { el, there } = fly(img.cloneNode(), thumb.getBoundingClientRect(), to, "a");
   el.classList.toggle("dark", !!view.darkPages);
   await Promise.allSettled([there, Promise.race([opening, new Promise((go) => setTimeout(go, 1500))])]); // (a big file that takes longer says so on the stand)
-  document.body.classList.remove("growing");
+  document.body.classList.remove("growing"); thumb.classList.remove("away");
   for (const e of [el, back]) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).finished.finally(() => e.remove());
 }
 // … and the page goes back to its place in the library, turning into the small page that stands there (the piece's first) on the way
@@ -3114,11 +3120,11 @@ async function goingHome(canvas, from, key) {
   const thumb = [...document.querySelectorAll("#library .lib-piece")].find((e) => e.dataset.glide === key)?.querySelector(".lib-thumb"), b = thumb && thumb.getBoundingClientRect();
   if (!b || b.top < 0 || b.bottom > innerHeight) return;
   const c = document.createElement("canvas"); c.width = Math.round(from.width); c.height = Math.round(from.height); c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height);
-  thumb.classList.add("away");
+  for (const e of [thumb, sheet]) e.classList.add("away");
   const { el, there } = fly(c, from, b, "b"), img = thumb.querySelector("img");
   if (img) { const first = img.cloneNode(); el.append(first); first.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .8 }, { opacity: 1 }], { duration: 400, fill: "both" }); }
   el.classList.toggle("dark", !!view.darkPages);
-  await there; thumb.classList.remove("away"); el.remove();
+  await there; el.remove(); for (const e of [thumb, sheet]) e.classList.remove("away");
 }
 
 async function playSetlist(list, index) {
@@ -5056,7 +5062,13 @@ window.addEventListener("keydown", (e) => {
 let quiet = false, quietTimer = 0;
 // room for the controls showing now: the page steps back so they never cover the music
 function fitStage(moving = false) {
-  const W = stage.clientWidth, H = stage.clientHeight, w = sheet.offsetWidth, h = sheet.offsetHeight, gap = 8;
+  const { k, dx, dy } = fitOf(sheet.offsetWidth, sheet.offsetHeight);
+  stage.classList.toggle("moving", moving);
+  stage.style.transform = k < 1 || dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k.toFixed(4)})` : "";
+}
+// how a sheet w wide and h high is made smaller and moved, to be clear of whatever shows
+function fitOf(w, h) {
+  const W = stage.clientWidth, H = stage.clientHeight, gap = 8;
   let t = 0, b = 0, l = 0, r = 0;
   if (zoom.z <= 1.01 && w && h) {
     if (marks.markMode) {
@@ -5068,10 +5080,9 @@ function fitStage(moving = false) {
     }
   }
   const k = Math.min(1, (W - l - r) / w, (H - t - b) / h);
-  stage.classList.toggle("moving", moving);
   // only as far as it takes: a page with room to spare stays in the middle
   const dx = Math.max(l - (W - w * k) / 2, Math.min(0, (W - w * k) / 2 - r)), dy = Math.max(t - (H - h * k) / 2, Math.min(0, (H - h * k) / 2 - b));
-  stage.style.transform = k < 1 || dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k.toFixed(4)})` : "";
+  return { k, dx, dy };
 }
 function setQuiet(on) {
   clearTimeout(quietTimer);
@@ -5081,8 +5092,7 @@ function setQuiet(on) {
   if (on) closePanels();
   // following: the player folds up into its dot in the corner, and unfolds from it
   const folds = document.body.classList.contains("live") && !calm() && getComputedStyle(player).opacity > .5;
-  morph(folds && player, () => document.body.classList.toggle("quiet", on));
-  fitStage(true);
+  morph(folds && player, () => { document.body.classList.toggle("quiet", on); fitStage(true); });
 }
 const panelOpen = () => !!document.querySelector(".panel:not([hidden]), .view-menu:not([hidden]), .goto-menu:not([hidden]), .tour:not([hidden])");
 // after a page turn, or a moment into following (automated tests keep the controls unless they ask)
@@ -5252,7 +5262,7 @@ $("prevBtn").addEventListener("click", () => { turn(-1); backToMusic(); });
 $("nextBtn").addEventListener("click", () => { turn(1); backToMusic(); });
 $("libraryBtn").addEventListener("click", async () => {
   closePanels("library");
-  const page = shown.length && shown[0].y0 === 0 && zoom.z <= 1.01 && !calm() ? shown[0] : null, from = page && page.canvas.getBoundingClientRect(), key = state.key;
+  const page = shown.length && shown[0].y1 === 1 && zoom.z <= 1.01 && !calm() ? shown[0] : null, from = page && page.canvas.getBoundingClientRect(), key = state.key;
   await library.open();
   if (page && page.canvas.width && library.isOpen) goingHome(page.canvas, from, key);
 });

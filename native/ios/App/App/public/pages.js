@@ -222,7 +222,7 @@ export class PageEditor {
       carry();
       const c = g.it.card;
       const over = document.elementFromPoint(g.x, g.y)?.closest(".pe-page");
-      if (!over || over === c || over.parentNode !== grid) return;
+      if (!over || over === c || over.parentNode !== grid || over.getAnimations().length) return; // (one still making room isn't passed again)
       const to = this.items.findIndex((x) => x.card === over), from = this.items.indexOf(g.it);
       this.items.splice(to, 0, ...this.items.splice(from, 1));
       glide(grid, () => grid.insertBefore(c, to > from ? over.nextSibling : over), 260);
@@ -248,6 +248,7 @@ export class PageEditor {
       const { on, moved, it } = g;
       g = null;
       if (!on) return;
+      it.card.classList.remove("lifted"); // (it glides from the hand to its place)
       if (!moved) it.chosen = !it.chosen; // held, but not moved: a slow tap
       this.dropped = performance.now();
       this.render();

@@ -181,7 +181,7 @@
   if (!calm) {
     const to = +dim.value, set = (v) => { dim.value = v; dim.dispatchEvent(new Event("input")); }; let mine = false;
     dim.step = "any"; set(100);
-    for (const t of ["pointerdown", "keydown"]) dim.addEventListener(t, () => { mine = true; });
+    dim.addEventListener("input", (e) => { if (e.isTrusted) mine = true; }); // (a finger that only scrolls past takes nothing over)
     new IntersectionObserver((e, o) => {
       if (!e[0].isIntersecting) return;
       o.disconnect(); const from = performance.now() + 250;

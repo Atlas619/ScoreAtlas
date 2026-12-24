@@ -2,6 +2,7 @@
 // for who asked the iPad for less motion. (What only appears and disappears is in styles.css.)
 
 const MOVE = "cubic-bezier(.32, .72, 0, 1)"; // sets off at once, lands softly
+const ours = "motion", stop = (el) => { for (const a of el.getAnimations()) if (a.id === ours) a.cancel(); };
 export const calm = () => !Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // The page turns from the top: the new first line is there at once, the line still being played goes last (back: the other
@@ -36,12 +37,14 @@ export function fly(picture, a, b, small) {
 
 // A list drawn anew: what is in both goes on from where it was (rows and cards carry data-glide)
 export function glide(box, draw, ms = 320) {
-  const find = () => (calm() || !box.offsetWidth ? [] : [...box.querySelectorAll("[data-glide]")]);
+  const find = () => (calm() || !box.offsetWidth ? [] : [...box.querySelectorAll("[data-glide]:not(.lifted)")]); // (what is in the hand stays there)
   const was = new Map(find().map((e) => [e.dataset.glide, e.getBoundingClientRect()]));
   draw();
-  for (const e of was.size ? find() : []) {
+  const now = was.size ? find() : [];
+  now.forEach(stop); // (still on its way from before: it goes on from where it is to the new place)
+  for (const e of now) {
     const a = was.get(e.dataset.glide), b = e.getBoundingClientRect(), dx = a ? a.left - b.left : 0, dy = a ? a.top - b.top : 0;
-    if (Math.hypot(dx, dy) > 1) e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: ms, easing: MOVE });
+    if (Math.hypot(dx, dy) > 1) e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: ms, easing: MOVE, id: ours });
   }
 }
 
@@ -49,8 +52,8 @@ export function glide(box, draw, ms = 320) {
 export function morph(el, change) {
   if (!el) { change(); return; }
   const at = () => { const r = el.getBoundingClientRect(); return { left: `${r.left}px`, right: "auto", width: `${r.width}px`, height: `${r.height}px`, borderRadius: `${r.height / 2}px`, transform: "none" }; };
-  const a = at(); el.style.transition = "none"; change(); const b = at(); el.style.transition = "";
-  el.animate([a, b], { duration: 380, easing: MOVE });
+  const a = at(); stop(el); el.style.transition = "none"; change(); const b = at(); el.style.transition = "";
+  el.animate([a, b], { duration: 380, easing: MOVE, id: ours });
 }
 
 // The pill of a row of choices glides to the chosen one: the edge in front first, the other catches up (styles.css .segmented)
