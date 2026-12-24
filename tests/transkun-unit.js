@@ -25,14 +25,14 @@ S[40 * T * T + 9 * T + 3] = 4;
 S[0 * T * T + 5 * T + 0] = 4;
 const notes = decodeNotes(S, T);
 check("notes from all keys, a note already sounding left out", notes.length === 1 && notes[0].midi === 61 && Math.abs(notes[0].t - 3 * FRAME_SECONDS) < 1e-9 && Math.abs(notes[0].dur - 6 * FRAME_SECONDS) < 1e-9, JSON.stringify(notes));
-check("16 s at 44.1 kHz is 691 frames", FRAMES === 691);
+check("a clip the network's steps of 8 frames fit (691 - 8k), the last 6 s", (691 - FRAMES) % 8 === 0 && Math.abs(CLIP / TRANSKUN.fs - 6) < 0.05);
 
 // The front end against Transkun's own (values printed by tools/transkun_export.py for this test signal)
-const EXPECTED = [[0, 0, 0, 1.274566], [10, 30, 0, 0.422244], [100, 60, 1, 0.059616], [200, 100, 2, 0.043731], [300, 150, 3, 0.543107], [400, 200, 4, 0.057254], [500, 228, 5, 0.053201], [690, 5, 0, 0.818365], [345, 77, 2, 0.767721], [172, 128, 1, 0.376983], [43, 12, 5, 0.803402], [600, 99, 3, 0.570313]];
+const EXPECTED = [[0, 0, 0, 1.277796], [10, 30, 0, 0.425449], [100, 60, 1, 0.147516], [200, 100, 2, 0.128507], [150, 150, 3, 0.245404], [50, 200, 4, 0.023622], [250, 228, 5, 0.039588], [258, 5, 0, 0.629259], [245, 77, 2, 0.02818], [172, 128, 1, 0.393264], [43, 12, 5, 0.806629], [230, 99, 3, 0.657427]];
 const x = new Float32Array(CLIP);
 for (let i = 0; i < CLIP; i++) {
   const t = i / TRANSKUN.fs;
-  x[i] = 0.3 * Math.sin(2 * Math.PI * 261.6256 * t) + 0.2 * Math.sin(2 * Math.PI * 440 * t) * (t > 4) + 0.1 * Math.sin(2 * Math.PI * 1318.51 * t) * (t > 9) + 0.5 * Math.exp(-((t % 1) * 30));
+  x[i] = 0.3 * Math.sin(2 * Math.PI * 261.6256 * t) + 0.2 * Math.sin(2 * Math.PI * 440 * t) * (t > 2) + 0.1 * Math.sin(2 * Math.PI * 1318.51 * t) * (t > 4) + 0.5 * Math.exp(-((t % 1) * 30));
 }
 const tables = frontTables(fs.readFileSync(new URL("../native/plugins/transkun/Sources/TranskunPlugin/Resources/transkun-front.bin", import.meta.url)));
 const t0 = performance.now();

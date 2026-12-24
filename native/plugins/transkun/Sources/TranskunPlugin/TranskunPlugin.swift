@@ -2,10 +2,10 @@ import Foundation
 import Capacitor
 
 // The page's way in to Transkun (window.Capacitor.Plugins.Transkun; notelisten.js uses it when present):
-//   start()   loads the model (compiled once, then kept) and times one run: { seconds, loadSeconds, fft, build,
-//             steps: [front end, network, decoding] seconds } (also written to the Xcode console)
-//   push({ samples })  base64 16-bit little-endian mono samples at 44.1 kHz, appended to the last 16 s heard
-//   listen()  runs Transkun on the last 16 s: { notes: [t, midi, dur, ...] (seconds from the clip's start),
+//   start()   loads the model (compiled once, then kept) and times one run: { seconds, loadSeconds, fft, build, window (seconds of
+//             sound a look hears), steps: [front end, network, decoding] seconds } (also written to the Xcode console)
+//   push({ samples })  base64 16-bit little-endian mono samples at 44.1 kHz, appended to the last seconds heard
+//   listen()  runs Transkun on the last `window` seconds: { notes: [t, midi, dur, ...] (seconds from the clip's start),
 //             end: samples pushed so far (the clip ends there), seconds: how long this took, steps (as start) }
 //   reset()   forgets the sound (a new session)
 @objc(TranskunPlugin)
@@ -31,6 +31,7 @@ public class TranskunPlugin: CAPPlugin, CAPBridgedPlugin {
                 let s = r.steps
                 NSLog("%@", "ScoreAtlas Transkun: loaded in \(String(format: "%.2f", r.loadSeconds)) s; one look \(String(format: "%.2f", r.seconds)) s (sound \(String(format: "%.2f", s.front)), network \(String(format: "%.2f", s.network)), notes \(String(format: "%.2f", s.decode))); FFT \(r.fft); \(TranskunEngine.build)")
                 call.resolve(["seconds": r.seconds, "loadSeconds": r.loadSeconds, "fft": r.fft, "build": TranskunEngine.build,
+                              "window": Double(TranskunEngine.clip) / Double(TranskunEngine.fs),
                               "steps": [s.front, s.network, s.decode]])
             } catch {
                 NSLog("%@", "ScoreAtlas Transkun couldn't load: \(error.localizedDescription)")

@@ -1,14 +1,14 @@
 // Notes from Transkun's interval scores (option 1: Transkun 2.0, MIT, Yujia Yan; its network runs on the iPad as
-// `transkun.onnx` and gives, for each of the 88 keys, a score for every interval [begin, end] of frames in a 16 s
+// `transkun.onnx` and gives, for each of the 88 keys, a score for every interval [begin, end] of frames in a 6 s
 // clip; this is its decoder, the semi-Markov Viterbi of transkun/CRF/NeuralSemiCRFInterval.py, written out). The
 // Swift side (native/plugins/transkun) runs the same steps; this copy is the reference the tests check it against.
 
 export const TRANSKUN = {
-  fs: 44100, hop: 1024, win: 4096, seconds: 16, keys: 88, lowest: 21, // A0
+  fs: 44100, hop: 1024, win: 4096, frames: 259, keys: 88, lowest: 21, // A0
 };
-export const FRAMES = Math.ceil((TRANSKUN.seconds * TRANSKUN.fs) / TRANSKUN.hop) + 1; // 691
+export const FRAMES = TRANSKUN.frames; // 691 (16 s, what it learned on) - 8k: see tools/transkun_export.py
 export const FRAME_SECONDS = TRANSKUN.hop / TRANSKUN.fs;
-export const CLIP = TRANSKUN.seconds * TRANSKUN.fs; // 705600 samples
+export const CLIP = (FRAMES - 1) * TRANSKUN.hop; // 264192 samples, 5.99 s
 export const MELS = 229, WINDOWS = 6, BINS = TRANSKUN.win / 2 + 1; // 2049
 
 // The tables of transkun-front.bin (tools/transkun_export.py): 6 analysis windows of 4096, then mel filters [2049][229]
@@ -25,10 +25,10 @@ export function frontTables(bytes) {
   return { wins, mels, lo, hi };
 }
 
-// The network's input from 16 s of sound (CLIP samples at 44.1 kHz, oldest first): frame i holds the 4096 samples
+// The network's input from 6 s of sound (CLIP samples at 44.1 kHz, oldest first): frame i holds the 4096 samples
 // centered on sample i*1024 (zeros outside the clip); all frames scaled to mean 0 and standard deviation 1 together;
 // each frame through the 6 windows, the power spectrum (orthonormal FFT), the mel filters and a log scale.
-// Returns Float32Array [frame][band][window] (691 * 229 * 6).
+// Returns Float32Array [frame][band][window] (259 * 229 * 6).
 export function features(clip, tables, fft) {
   const { win, hop } = TRANSKUN, T = FRAMES, half = win / 2;
   const at = (f, j) => { const s = f * hop - half + j; return s >= 0 && s < clip.length ? clip[s] : 0; };

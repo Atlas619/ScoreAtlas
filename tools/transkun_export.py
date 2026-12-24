@@ -5,8 +5,8 @@
 #   venv/bin/python3 tools/transkun_export.py OUTDIR
 #
 # Writes into OUTDIR:
-#   transkun.mlpackage   Core ML (ML program, 16-bit): input "mel" [1, 691, 229, 6] (frames, mel bands, windows),
-#                        outputs "q", "k" [88, 691, 256] and "diag" [88, 691] for the 88 keys (A0..C8)
+#   transkun.mlpackage   Core ML (ML program, 16-bit): input "mel" [1, T, 229, 6] (frames, mel bands, windows),
+#                        outputs "q", "k" [88, T, 256] and "diag" [88, T] for the 88 keys (A0..C8)
 #   transkun-front.bin   float32 little-endian: the 6 analysis windows [6][4096], then the mel filters [2049][229]
 # and prints the features of a test signal at a few places (tests/transkun-unit.js checks engine/transkun.js's front
 # end against them). The front end (framing, gain normalization, windows, FFT, mel, log) runs on the iPad's CPU
@@ -25,8 +25,11 @@ model.load_state_dict(ck.get("best_state_dict", ck.get("state_dict")), strict=Fa
 model.eval()
 model.backbone.useGradientCheckpoint = False
 FS, HOP, WIN = model.fs, model.hopSize, model.windowSize
-T, MELS, NWIN = 691, 229, 6
-N = 16 * FS
+# Transkun learned on clips of 16 s (691 frames). The newest notes come out the same from the last T frames alone (200 moments
+# of the owner's playing, 2026-12-23), if T is 691 - 8k (the network works in steps of 8 frames) and the network is told
+# that these are the clip's last frames (pe_forward); without either it misses up to half the notes.
+FULL, T, MELS, NWIN = 691, 259, 229, 6
+N = (T - 1) * HOP
 
 
 def sdpa(q, k, v):  # attention written out (the converters want 4-D attention; Transkun's is 5-D)
@@ -46,6 +49,8 @@ _orig_pe = LT.LearnableSpatialPositionEmbedding.forward
 
 
 def pe_forward(self, *coords):
+    if len(coords) == 2:  # (time, band or key); time 0 is the network's own summary, not a frame
+        coords = (torch.cat([coords[0][:1], coords[0][1:] + (FULL - T) // 8]), coords[1])
     key = tuple(tuple(int(d) for d in c.shape) for c in coords)
     cache = self.__dict__.setdefault("_pe", {})
     if key not in cache:
@@ -93,7 +98,7 @@ def scores(q, k, diag):
 
 def test_signal():  # the same in tests/transkun-unit.js: three tones and a decaying click train
     t = torch.arange(N, dtype=torch.float64) / FS
-    x = 0.3 * torch.sin(2 * math.pi * 261.6256 * t) + 0.2 * torch.sin(2 * math.pi * 440 * t) * (t > 4) + 0.1 * torch.sin(2 * math.pi * 1318.51 * t) * (t > 9)
+    x = 0.3 * torch.sin(2 * math.pi * 261.6256 * t) + 0.2 * torch.sin(2 * math.pi * 440 * t) * (t > 2) + 0.1 * torch.sin(2 * math.pi * 1318.51 * t) * (t > 4)
     x = x + 0.5 * torch.exp(-((t % 1.0) * 30))
     return x.float()
 
@@ -109,7 +114,7 @@ if __name__ == "__main__":
     ref = fe(((lambda f: (f - f.mean()) / (f.std() + 1e-8))(makeFrame(x.unsqueeze(0), HOP, WIN).unsqueeze(0)))).view(1, T, MELS, NWIN)
     mine = features(x)
     print("front end vs Transkun's: max difference", float((ref - mine).abs().max()))
-    places = [(f, b, w) for f, b, w in [(0, 0, 0), (10, 30, 0), (100, 60, 1), (200, 100, 2), (300, 150, 3), (400, 200, 4), (500, 228, 5), (690, 5, 0), (345, 77, 2), (172, 128, 1), (43, 12, 5), (600, 99, 3)]]
+    places = [(f, b, w) for f, b, w in [(0, 0, 0), (10, 30, 0), (100, 60, 1), (200, 100, 2), (150, 150, 3), (50, 200, 4), (250, 228, 5), (T - 1, 5, 0), (245, 77, 2), (172, 128, 1), (43, 12, 5), (230, 99, 3)]]
     print("TEST_FEATURES", json.dumps([[f, b, w, round(float(mine[0, f, b, w]), 6)] for f, b, w in places]))
     # 2. tables for the iPad's front end
     with open(os.path.join(out, "transkun-front.bin"), "wb") as fh:
