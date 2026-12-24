@@ -176,6 +176,20 @@
   });
   if (!calm) new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { scan.classList.add("seen"); o.disconnect(); } }, { threshold: .45 }).observe(scan); else scan.classList.add("seen");
 
+  /* ---------- the stage: the light pages go dark once, as the lights do; then the divider is yours ---------- */
+  const dim = $(".both input");
+  if (!calm) {
+    const to = +dim.value, set = (v) => { dim.value = v; dim.dispatchEvent(new Event("input")); }; let mine = false;
+    dim.step = "any"; set(100);
+    for (const t of ["pointerdown", "keydown"]) dim.addEventListener(t, () => { mine = true; });
+    new IntersectionObserver((e, o) => {
+      if (!e[0].isIntersecting) return;
+      o.disconnect(); const from = performance.now() + 250;
+      const step = (now) => { if (mine) { dim.step = "1"; return; } const x = Math.min(1, Math.max(0, (now - from) / 1100)); set(to + (100 - to) * (1 - x) ** 3); if (x < 1) requestAnimationFrame(step); else dim.step = "1"; };
+      requestAnimationFrame(step);
+    }, { threshold: .6 }).observe(dim);
+  }
+
   /* ---------- mark it: a page to draw on ---------- */
   const paper = $(".paper"), ink = $("svg.ink", paper), tools = $(".tools", paper), mine = $(".mine", ink); let pen = null, color = "#c62626", line = null, by = null, pts = [];
   const pick = (t) => { pen = t; paper.classList.toggle("marking", !!t); for (const b of tools.querySelectorAll("[data-pen]")) b.setAttribute("aria-pressed", String(b.dataset.pen === t)); };
