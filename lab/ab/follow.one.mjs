@@ -127,9 +127,13 @@ function readWav(file) {
   for (let i = 0; i < n; i++) s[i] = data.readInt16LE(i * 2 * ch) / 32768;
   return { rate, samples: s };
 }
-const features = (samples, rate) => cached("frames", [samples, rate, code(ENG, ["features.js", "fft.js"])], () => features0(samples, rate), packFrames, unpackFrames);
+const features = (samples, rate) => cached("frames", [samples, rate, code(ENG, ["features.js", "fft.js"]), ...(process.env.SND || process.env.NOTECLEAR ? ["1" + process.env.SND + "," + process.env.NOTECLEAR] : [])], () => features0(samples, rate), packFrames, unpackFrames);
 function features0(samples, rate) {
   const frames = [];
+  // SND="clip=12,fan=10,hum=20,low=30": loudest passages 12 dB over what the microphone can take (cut off), a fan or air conditioner 10 dB below the playing (brown noise), mains hum 20 dB below, playing 30 dB quieter into a microphone with 16 bits and its own hiss
+  if (process.env.SND) { const Q = Object.fromEntries(process.env.SND.split(",").map((x) => x.split("="))), x = Float32Array.from(samples), n = x.length; let e = 0, top = 0; for (const v of x) { e += v * v; top = Math.max(top, Math.abs(v)); } const rms = Math.sqrt(e / n), db = (d) => 10 ** (-d / 20), R = rng("noise"), add = (f, d) => { const y = new Float32Array(n); let q = 0; for (let i = 0; i < n; i++) { y[i] = f(i); q += y[i] ** 2; } const g = rms * db(d) / Math.sqrt(q / n); for (let i = 0; i < n; i++) x[i] += g * y[i]; };
+    if (Q.fan) { let b = 0; add(() => (b = 0.985 * b + (2 * R() - 1)), +Q.fan); } if (Q.hum) add((i) => [1, .7, .5, .35, .2, .15].reduce((a, w, h) => a + w * Math.sin(2 * Math.PI * 60 * (h + 1) * i / rate), 0), +Q.hum);
+    if (Q.clip) { const g = 10 ** (Q.clip / 20) / top; for (let i = 0; i < n; i++) x[i] = Math.max(-1, Math.min(1, x[i] * g)); } if (Q.low) { const g = 0.1 / rms * db(+Q.low); for (let i = 0; i < n; i++) x[i] = Math.round((x[i] * g + 1e-4 * (2 * R() - 1)) * 32768) / 32768; } samples = x; }
   const fx = new FeatureExtractor(rate, (f) => frames.push(f));
   for (let i = 0; i < samples.length; i += 1024) fx.push(samples.subarray(i, i + 1024));
   return frames;
