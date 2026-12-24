@@ -1,25 +1,58 @@
 {
  "jobs": [
   {
-   "name": "mac-site",
+   "name": "wk-marks",
    "tag": "app",
    "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh tests main site-links site-demo site-play"
+   "cmd": "bash jobs/webkit.sh tests 10a412b6291551b2d27b591a6ad6d897fdb8a4dd trouble mark-edit mark-dock mark-transform mark-hold"
   },
   {
-   "name": "mac-again",
+   "name": "wk-pages",
    "tag": "app",
    "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh tests claude/fixes im-here pager pages-locked barnumbers-app trouble"
+   "cmd": "bash jobs/webkit.sh tests 10a412b6291551b2d27b591a6ad6d897fdb8a4dd pager pages-locked open-race phasec meters endings a11y"
   },
   {
-   "name": "mac-pad-live",
+   "name": "wk-more",
    "tag": "app",
    "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh safari pad"
+   "cmd": "bash jobs/webkit.sh tests 10a412b6291551b2d27b591a6ad6d897fdb8a4dd extras test16 long-text reader-app update-reread barnumbers-app"
+  },
+  {
+   "name": "wk-site-tests",
+   "tag": "app",
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh tests 10a412b6291551b2d27b591a6ad6d897fdb8a4dd site-links site-demo site-play"
+  },
+  {
+   "name": "wk-site-live",
+   "tag": "app",
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh site 'wild 90 1,2,3,4' sweep hostile"
+  },
+  {
+   "name": "wk-brk-1",
+   "tag": "app",
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh brk 10a412b6291551b2d27b591a6ad6d897fdb8a4dd files trouble low idb reader"
+  },
+  {
+   "name": "wk-brk-2",
+   "tag": "app",
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh brk 10a412b6291551b2d27b591a6ad6d897fdb8a4dd screens"
+  },
+  {
+   "name": "wk-monkey-1",
+   "tag": "app",
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh brk 10a412b6291551b2d27b591a6ad6d897fdb8a4dd 'monkey 1 240' 'monkey 2 240' 'monkey 3 240'"
+  },
+  {
+   "name": "wk-monkey-2",
+   "tag": "app",
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh brk 10a412b6291551b2d27b591a6ad6d897fdb8a4dd 'monkey 4 240' 'monkey 5 240' 'monkey 6 240'"
   }
  ]
 }
