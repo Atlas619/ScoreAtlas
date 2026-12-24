@@ -33,10 +33,13 @@ export class Vote {
   at = null; // the last place that counted: { bar, lead, moves (how often it had jumped by then) }
   found = null; // the place most of them have jumped to since: { bar, since: [by how many of them: from when on so many were there] }
 
-  // The pianist turned the page, or told their place: what is found now counts at once
-  told() { this.at = this.found = null; this.held = false; }
+  turned = null; // the page the pianist turned to by hand, until they have been found on it
+
+  // The pianist turned the page (after it shows), or told their place: what is found there counts at once
+  told() { this.at = this.found = null; this.held = false; this.turned = -1; }
 
   step(list, lead, showing, time) {
+    if (this.turned !== null) this.turned = this.turned < 0 || this.turned === showing ? showing : null;
     const old = this.at?.bar, there = old === undefined ? [] : list.map(sureBar).filter((b) => b >= 0 && !goesOn(old, b));
     const count = (b) => there.filter((c) => Math.abs(c - b) <= 2).length, bar = there.reduce((a, b) => (count(b) > count(a) ? b : a), there[0]);
     if (bar === undefined) this.found = null;
@@ -48,6 +51,7 @@ export class Vote {
     this.held = now >= 0 && !this.counts(F, time);
     if (this.held || (now < 0 && this.jumped(F))) return { lead: F, page: showing };
     if (now >= 0) this.at = { bar: now, lead: F, moves: F.moves || 0 };
+    if (now >= 0 && this.turned === F.lesson.pageAt[F.position]) this.turned = null;
     return r;
   }
 
@@ -57,7 +61,7 @@ export class Vote {
   // Does the place this one is at count by now?
   counts(F, time) {
     const { at, found } = this, bar = place(F);
-    return !this.jumped(F) || goesOn(at.bar, bar) || (!!found && Math.abs(found.bar - bar) <= 2 && found.since.some((s, i) => time - s >= VOTE_SETTINGS.sure[found.since.length - 1 - i] - 1e-6));
+    return !this.jumped(F) || goesOn(at.bar, bar) || F.lesson.pageAt[F.position] === this.turned || (!!found && Math.abs(found.bar - bar) <= 2 && found.since.some((s, i) => time - s >= VOTE_SETTINGS.sure[found.since.length - 1 - i] - 1e-6));
   }
 
   // list: the followers; lead: the one in charge; showing: the page on the screen; time: seconds of playing.
