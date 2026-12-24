@@ -1289,12 +1289,16 @@ applyBtn.addEventListener("click", () => {
   const parts = chosen.length && chosen.length < all.length ? chosen : null;
   const pageStarts = parsePageStarts(barsInput.value);
   const firstPage = Math.max(1, parseInt($("startPageInput").value, 10) || 1);
-  // (what was learned is kept by bar: it goes when the bars are counted another way, e.g. page starts typed in place of the
-  // printed numbers)
-  const old = section.options || {}, now = { parts, pageStarts, firstPage, printedCounts: old.printedCounts || null };
-  const sameCount = mendsBars(old) === mendsBars(now), learned = sameCount && samePartsAs(section, parts);
-  if (!sameCount) { forgetLesson(`${state.key}|evidence`).catch(() => {}); forgetLesson(`${state.key}|clefs`).catch(() => {}); } // (what they rest on is by bar too)
-  addScore(section.scoreFile, section.name, { ...now, fixes: (sameCount && old.fixes) || null, clefs: (learned && old.clefs) || null, bars: (learned && old.bars) || null, trills: (learned && old.trills) || null });
+  const { key } = state;
+  addScore(null, null, { remake: (sec) => {
+    if (!sec) return null; // (removed meanwhile)
+    // (what was learned is kept by bar: it goes when the bars are counted another way, e.g. page starts typed in place of the
+    // printed numbers)
+    const old = sec.options || {}, now = { parts, pageStarts, firstPage, printedCounts: old.printedCounts || null };
+    const sameCount = mendsBars(old) === mendsBars(now), learned = sameCount && samePartsAs(sec, parts);
+    if (!sameCount) { forgetLesson(`${key}|evidence`).catch(() => {}); forgetLesson(`${key}|clefs`).catch(() => {}); } // (what they rest on is by bar too)
+    return { ...now, quiet: false, fixes: (sameCount && old.fixes) || null, clefs: (learned && old.clefs) || null, bars: (learned && old.bars) || null, trills: (learned && old.trills) || null };
+  } });
   backToMusic();
 });
 
@@ -2689,17 +2693,19 @@ const sameBytes = (a, b) => a === b || !!(a && b && a.length === b.length && a.e
 async function makeScore(bytes, name, options, { pdf, key, title }) {
   const open = () => state.key === key, count = pdf.numPages;
   const kept = async () => (open() && state.lesson) || (await loadLesson(key).catch(() => null));
+  // (not while playing, nor while the last session is looked back on: what it learns belongs to the sheet music it was played with)
+  const busy = () => mode !== "idle" || (options.keepLearned && learningTakes);
   const step = async (text) => {
     if (open()) setStatus(text);
     await breathe();
-    if (mode !== "idle" && open()) setStatus(null);
-    while (mode !== "idle") await new Promise((done) => setTimeout(done, 500));
+    if (busy() && open()) setStatus(null);
+    while (busy()) await new Promise((done) => setTimeout(done, 500));
   };
   const before0 = sectionsOf(await kept()).find((x) => x.fromScore) || null;
   if (options.remake) {
     const more = options.remake(before0);
     if (!more) { if (open()) setStatus(null); return true; }
-    [bytes, name, options] = [before0.scoreFile, before0.name, { ...more, quiet: true, readByApp: before0.readByApp, from: before0 }];
+    [bytes, name, options] = [before0.scoreFile, before0.name, { quiet: true, ...more, readByApp: before0.readByApp, from: before0 }];
   }
   const over = (lesson) => (options.from && (sectionsOf(lesson).find((x) => x.fromScore) || {}).taughtAt !== options.from.taughtAt) || (options.still && !options.still());
   if (over(await kept())) { if (open()) setStatus(null); return false; }
@@ -2814,7 +2820,7 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
     }
     await step("Learning how the music sounds…");
     // the pianist's tempo learned from their playing (engine/tempo.js): kept while the same file is made again
-    const sameFile = !!before0 && sameBytes(before0.scoreFile, bytes);
+    const sameFile = !!before0 && (before0.scoreFile === bytes || !!(options.from && options.from.scoreFile === bytes)); // (made again; a file added by hand starts afresh)
     const tempoScale = options.tempoScale > 0 ? options.tempoScale : sameFile ? before0.tempoScale || 1 : 1;
     const sound = tempoScale !== 1 ? { ...SCORE_SETTINGS, tempoScale } : SCORE_SETTINGS;
     const section = await sectionInBackground(score, sound).catch(() => scoreSection(score, sound)); // (10 seconds for a long piece)
@@ -2946,7 +2952,7 @@ $("forgetLearnedBtn").addEventListener("click", async () => {
   await forgetLesson(`${key}|tempo`).catch(() => {});
   await forgetLesson(`${key}|clefs`).catch(() => {});
   const learned = (sec) => !!(sec && sec.scoreFile && ((sec.tempoScale || 1) !== 1 || (sec.options && (sec.options.clefs || sec.options.bars || sec.options.trills))));
-  const done = !learned(scoreSectionOf()) || (await addScore(null, null, { key, quiet: true, remake: (sec) => learned(sec) && { ...sec.options, tempoScale: 1, clefs: null, bars: null, trills: null, keepLearned: true } }));
+  const done = !learned(scoreSectionOf()) || (await addScore(null, null, { key, quiet: true, remake: (sec) => learned(sec) && { ...sec.options, tempoScale: 1, clefs: null, bars: null, trills: null } }));
   updateLessonInfo();
   if (done) toast("Forgot what it learned from your playing. Following uses the sheet music again.", 3500);
 });
@@ -4072,7 +4078,7 @@ const pageEditor = new PageEditor($("pagesPanel"), {
       await saveSetlists(lists);
       await removePiece(oldKey);
     }
-    if (sec && sec.scoreFile && state.key === key) await addScore(sec.scoreFile, sec.name || name, { ...sec.options });
+    if (sec && sec.scoreFile && state.key === key) await addScore(sec.scoreFile, sec.name || name, { ...sec.options, from: sec });
     toast(`Saved: ${plural(pdf.numPages, "page")}.${taught ? " Teach it again, if you had taught it (its pages changed)." : ""}`, 4000);
   },
 });
