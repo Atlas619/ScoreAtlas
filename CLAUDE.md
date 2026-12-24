@@ -92,18 +92,18 @@ MuseScore 3 and made to look scanned: `ab/mu6`, since 2026-12-22 17:15; the Lily
 restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto, Encourage One Another,
 Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Drive.
 
-## Where things stand (2026-12-23; keep this current)
+## Where things stand (2026-12-24; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v62**, everything on `main` (published 2026-12-23, owner's yes). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v65**, everything on `main`: the redesign of app and website (published 2026-12-24, owner's yes of 2026-12-23; the look's rules: `docs/code.md`). The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 16, patches 32** (2026-12-23, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
-  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 and 16; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts.
-- **Waiting for the owner's yes**, all on branch `claude/next`: (1) the redesign of app and website (asked for 2026-12-23; the website goes live together with the App Store version that has the new look, and the App Store pictures, `tools/make_screenshots.cjs`, are made again then; the look's rules:
-  `docs/code.md` on that branch); (2) trills learned from playing (`engine/learntrills.js`), like the redesign in ScoreAtlasDev since update 6; (3) reader 17 (patch 33: signs that touch a note). Before publishing: a second `code-review` round, all tests.
+  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 and 16; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts; the new look.
+- **Waiting for the owner's yes**, on branch `claude/next`: (1) trills learned from playing (`engine/learntrills.js`), in ScoreAtlasDev since update 6; (2) reader 17 (patch 33: signs that touch a note). Before publishing: a second `code-review` round, all tests. (3) A new app icon: six drawings sent 2026-12-24
+  (`lab/icon/new9.py`), the owner picks; it changes only with an App Store upload.
 - **To check on the next tester session:** the iPad's warmth and battery with bursts (`listen` events: a listen every 0.55 s after a restart?), far pages flashing up; clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 

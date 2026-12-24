@@ -95,7 +95,9 @@ Moved out of `CLAUDE.md` word for word on 2026-12-22 (the short table is there).
 - `vendor/fonts/`: Atkinson Hyperlegible 700, only for text notes on the page (they must look the same on every device); everything else is the iPad's own typeface.
 - **The look** (owner's redesign, 2026-12-23; `styles.css` starts with its colors and sizes). The page is the interface: thin controls float over it (`.rail` at the top, `.player` at the bottom) and step aside while playing or turning
   (`setQuiet`, `stepAside` in `app.js`; a tap in the middle brings them back; `fitStage` keeps the page clear of whatever shows). One color, blue, means "you are here" or the one main button; red only for removing. No small capitals, no decoration, no
-  card inside a card; lists are grouped as in the iPad's Settings; words as few as possible; every button at least 44 points. The website (`site/site.css`) follows the same rules. Pictures of it: `tools/make_site_pictures.cjs`, then `tools/site_pictures.py`.
+  card inside a card; lists are grouped as in the iPad's Settings; words as few as possible; every button at least 44 points. The website (`site/site.css`) follows the same rules. Its headings are in TeX Gyre Schola (`site/schola.woff2`, a Century Schoolbook, the face much music is printed in).
+  Its one big movement is the opening: the bar being played up close, and back to the whole iPad on scrolling (`.live` in `site/index.html`; a still layout with reduced motion and in low windows). Other movement only where it shows what the app does: the bars found on a scan, the practice path, the divider between light and dark pages.
+  Pictures of it: `tools/make_site_pictures.cjs`, then `tools/site_pictures.py`; the picture for shared links: `tools/make_share_picture.cjs`.
 - `vendor/pdf-lib/`: pdf-lib 1.17.1 (ESM, minified; edits PDFs losslessly). MIT.
 - `app.js`: viewer, pedal, taps, Teach and Follow, test card. `window.pageTurner` exposes the audio clock and a
   log of page turns for tests and troubleshooting.
