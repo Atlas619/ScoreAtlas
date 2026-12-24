@@ -83,6 +83,40 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 (94 characters.)
 
+## What's New (next version, DRAFT; the owner decides when and which number: by the version rule 1.2)
+
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). Left out until they have the owner's yes: reader 17 and the six-second listener. At the upload: the app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) gets the same
+text, the version and build go up (`Info.plist`, About), the new pictures go in. 1591 of 4,000 characters:
+
+```
+This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
+
+FOLLOWING
+• Steadier in busy music and when you jump around: five followers now vote on where you are.
+• Hears you better: soft notes after loud ones, a fan or air conditioner in the room, a piano that is a little out of tune, and a clicking metronome no longer throw it off.
+• Playing with a partner: ScoreAtlas notices a second pianist by itself, or you choose Alone or With a partner.
+• Second endings, D.S. and coda are followed more reliably.
+• Learns more from your playing: clefs, bars and trills that were read wrong are corrected after you've played them a few times.
+• Playing something else for a moment moves the page less often.
+
+READING YOUR MUSIC
+• A better reader for scans: clefs, key signatures, braces and note lengths are read right more often. Your pieces are read again by themselves (you can turn that off in Settings → Reading your music).
+• Edit pages works with locked PDFs too.
+
+MARKINGS
+• Select a marking to move, resize, turn, recolor or edit it.
+• Put the Mark toolbar where you like. While you mark, the page stays where it is.
+
+FIXED
+• Opening another piece while sheet music was being prepared could give that piece the wrong sheet music. It can't any more.
+• A finished reading can't be lost any more when the app is closed at the wrong moment.
+• Setlists can be changed while you play from them, and big backups work.
+• ScoreAtlas tells you when another app takes the microphone away.
+
+ALSO
+• A new look, easier to read on the music stand, in light and dark.
+```
+
 ## What's New (version 1.1: everything since 1.0)
 
 The development versions numbered 1.1 to 1.2.7 were never uploaded; together they are this one update, 1.1. It matches

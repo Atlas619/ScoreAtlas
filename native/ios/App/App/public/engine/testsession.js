@@ -19,7 +19,7 @@ export const TEST_SETTINGS = {
   part: 8e6, // bytes per uploaded file (the server takes 12 MB at most)
   maxPictures: 200,
   flushEvery: 60, // seconds of playing between saves while following
-  maxSound: 2 * 3600, // seconds of sound a tester session records (the App Store app's recorder stops at 30 minutes)
+  maxSound: 2 * 3600, // seconds of sound a tester session records
   keepSound: 30 * 60, // seconds of it kept in memory (Listen back, Check my notes); older sound, once saved, is let go
 };
 
