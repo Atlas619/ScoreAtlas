@@ -386,7 +386,7 @@ let showToken = 0;
 // opts.half: show the top half of the next page over the bottom half of this one
 async function show(n, opts = {}) {
   if (!state.pdf) return;
-  const before = state.page;
+  const before = state.page, half = view.half;
   state.page = Math.max(1, Math.min(state.count, n));
   const newPage = state.page !== before;
   if (newPage && marks.selected) marks.deselect(); // a picked marking is let go when the page turns
@@ -405,8 +405,9 @@ async function show(n, opts = {}) {
   }
   if (token !== showToken) return;
   const units = pages.map((p, i) => pageUnit(p, canvases[i]));
-  // a page that turns leaves the old one over the new one for a moment (motion.js); a page changed by anything else is just there
-  const old = newPage && shownPdf === state.pdf && !view.half && zoom.z <= 1.01 && !calm() ? [...sheet.children].filter((e) => e.matches(".page, .half-stack")) : [];
+  // a page that turns leaves the old one over the new one for a moment (motion.js); a page changed by anything else is just there,
+  // and so is the next page's top half (the page it comes over is still in use below it)
+  const old = (newPage || half) && !view.half && shownPdf === state.pdf && zoom.z <= 1.01 && !calm() ? [...sheet.children].filter((e) => e.matches(".page, .half-stack")) : [];
   shownPdf = state.pdf;
   if (view.half) {
     // the next page's top half above this page's bottom half
@@ -429,11 +430,14 @@ async function show(n, opts = {}) {
   } else {
     sheet.replaceChildren(...units, overlay, marker);
     shown = pages.map((p, i) => ({ page: p, canvas: canvases[i], unit: units[i], y0: 0, y1: 1 }));
-    if (old.length) {
-      const drawn = old.flatMap((e) => [...e.querySelectorAll("canvas")]);
-      // (a page far from here isn't kept: its picture's memory goes at once, iPad Safari is slow to do it)
-      wipe(sheet, old, state.page < before, async () => { const kept = new Set(await Promise.allSettled(state.cache.values()).then((l) => l.map((x) => x.value))); for (const c of drawn) if (!c.isConnected && !kept.has(c)) c.width = c.height = 0; });
-    }
+  }
+  if (old.length) {
+    const drawn = old.flatMap((e) => [...e.querySelectorAll("canvas")]);
+    // (a page far from here isn't kept: its picture's memory goes at once, iPad Safari is slow to do it)
+    wipe(sheet, old, state.page < before || (!newPage && half), async () => {
+      const kept = new Set((await Promise.allSettled(state.cache.values())).map((x) => x.value));
+      for (const c of drawn) if (!c.isConnected && !kept.has(c)) c.width = c.height = 0;
+    });
   }
   sheet.classList.toggle("two-up", two);
   sheet.classList.toggle("dark-pages", !!view.darkPages);

@@ -42,6 +42,12 @@ const path = require('path');
     await page.click('.lib-open'); await page.waitForTimeout(2600);
     x = await left(); check(say('a piece opened from the library'), clean(x, 1) && await page.evaluate(() => document.querySelector('#library').hidden && getComputedStyle(document.querySelector('#library')).display === 'none'), JSON.stringify(x));
 
+    // half-page turns: the next page's top half, the whole of it, and back again
+    await page.evaluate(() => { const t = document.querySelector('#halfToggle'); t.checked = true; t.dispatchEvent(new Event('change')); });
+    for (const k of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft']) { await page.keyboard.press(k); await page.waitForTimeout(450); }
+    x = await left(); check(say('half-page turns, there and back'), clean(x, 2), JSON.stringify(x));
+    await page.evaluate(() => { const t = document.querySelector('#halfToggle'); t.checked = false; t.dispatchEvent(new Event('change')); }); await page.waitForTimeout(300);
+
     // a menu that goes lets the next tap through
     await page.click('#viewBtn'); await page.waitForTimeout(350);
     const under = await page.evaluate(() => { const m = document.querySelector('#viewMenu'), r = m.getBoundingClientRect(), at = () => m.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 30)); const before = at(); m.hidden = true; return [before, at()]; });

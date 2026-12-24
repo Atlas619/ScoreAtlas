@@ -31,7 +31,7 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
   await page.click('#followBtn'); await page.waitForTimeout(500);
   // a panel left open when Follow starts goes away, and the controls after it
   await page.click('#helpBtn'); await page.evaluate(() => document.querySelector('#followBtn').click());
-  check('Follow closes an open panel', await page.isHidden('#card'));
+  check('Follow closes an open panel', await page.waitForFunction(() => getComputedStyle(document.querySelector('#card')).display === 'none', null, { timeout: 1000 }).then(() => true, () => false)); // (it takes a moment to go)
   // a finger on the page dots keeps them there
   await page.waitForTimeout(500);
   const dots = await page.locator('.pager-track').boundingBox();
