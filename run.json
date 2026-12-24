@@ -1,18 +1,28 @@
 {
  "jobs": [
   {
-   "name": "mac-live-pad",
-   "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh safari pad"
+   "name": "dl_Liszt_Mephisto_Waltz",
+   "tag": "Liszt_Mephisto_Waltz",
+   "need": "sound",
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 LB=.55 LN=1.55 bash jobs/diag.sh h56 pubown5-h56 nadd2/xe9"
   },
   {
-   "name": "mac-live-phone",
-   "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh safari phone"
+   "name": "dl_Balakirev_Islamey",
+   "tag": "Balakirev_Islamey",
+   "need": "sound",
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 LB=.55 LN=1.55 bash jobs/diag.sh h56 pubown5-h56 nadd2/xe9"
+  },
+  {
+   "name": "dl_Schubert_Impromptu_op.90_D.899_2",
+   "tag": "Schubert_Impromptu_op.90_D.899_2",
+   "need": "sound",
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 LB=.55 LN=1.55 bash jobs/diag.sh h56 pubown5-h56 nadd2/xe9"
+  },
+  {
+   "name": "dl_Beethoven_Piano_Sonatas_4-1",
+   "tag": "Beethoven_Piano_Sonatas_4-1",
+   "need": "sound",
+   "cmd": "VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 LB=.55 LN=1.55 bash jobs/diag.sh h56 pubown5-h56 nadd2/xe9"
   }
  ]
 }
