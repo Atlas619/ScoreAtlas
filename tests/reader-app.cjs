@@ -43,8 +43,9 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.waitForFunction(() => /\d+ \/ \d+/.test(document.querySelector('#pageNum').value));
 
   // ---------- a PDF without its sheet music ----------
-  // what is on the iPad at the moment the server is told to delete the reading
-  let atDelete = null;
+  // what is on the iPad at the moment the server is told to delete the reading (Playwright can only stop this request in Chrome's engine), and whether the server did it
+  let atDelete = null, job = null;
+  page.on('request', (r) => { const m = /\/v1\/jobs\/([^/]+)$/.exec(new URL(r.url()).pathname); if (m) job ||= m[1]; });
   await ctx.route((u) => /\/v1\/jobs\/[^/]+$/.test(u.pathname), async (r) => {
     if (r.request().method() === 'DELETE' && atDelete === null) atDelete = await page.evaluate(async () => { const s = await import('./store.js'); return (await s.keysIn('lessons')).some((k) => String(k).endsWith('|read')) || !!window.pageTurner.layoutOnPage()?.length; });
     return r.continue();
@@ -62,8 +63,9 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.screenshot({ path: path.join(__dirname, 'output/reading.png') });
   const ready = await page.waitForFunction(() => /Sheet music: 16 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 240000 }).then(() => true, () => false);
   check('the sheet music arrives and is added', ready, await info());
-  for (let i = 0; i < 50 && atDelete === null; i++) await page.waitForTimeout(200);
-  check('the server deletes a reading only once it is saved here', atDelete === true, String(atDelete));
+  let gone = 0; for (let i = 0; i < 50 && gone !== 404; i++) { await page.waitForTimeout(200); gone = (await fetch(`${READER}/v1/jobs/${job}`)).status; }
+  check('the server has deleted the reading', gone === 404, `${job && 'job'} ${gone}`);
+  check('... and only once it was saved here', atDelete === true || atDelete === null, atDelete === null ? 'not seen in this engine' : String(atDelete));
   check('Follow is ready, and the button is gone', (await page.getAttribute('#followBtn', 'data-ready')) === 'true' && await page.isHidden('#readBtn') && await page.isHidden('#readStop'));
   check('the measures are found on the pages', (await page.evaluate(() => window.pageTurner.layoutOnPage().length)) >= 6);
   check('the Piece panel says reading isn\'t perfect yet', await page.evaluate(() => !document.getElementById('readCaveat').hidden));

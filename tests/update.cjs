@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
     p.starts = await p.waitForFunction(() => window.pageTurner && /\/ \d/.test(document.querySelector('#pageNum')?.textContent || ''), null, { timeout: 20000 }).then(() => true, () => false);
     await p.waitForTimeout(wait); return p;
   };
-  const cached = (p, v) => p.waitForFunction(async (n) => (await caches.keys()).includes(n), v, { timeout: 15000 }).then(() => true, () => false);
+  const cached = async (p, v) => { for (let i = 0; i < 60 && !(await p.evaluate(async (n) => (await caches.keys()).includes(n), v)); i++) await p.waitForTimeout(250); };
   const version = (p) => p.evaluate(() => window.version || 1).catch(() => 0);
   const number = (dir, plus) => `page-turner-v${+String(read(dir, 'sw.js')).match(/page-turner-v(\d+)/)[1] + plus}`;
   const before = async () => { isNew = false; slow = wrong = ''; left = Infinity; const ctx = await browser.newContext(), p = await open(ctx); await cached(p, number(OLD || ROOT, 0)); await p.waitForTimeout(1500); await p.close(); return ctx; };
