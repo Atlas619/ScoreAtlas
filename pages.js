@@ -217,14 +217,16 @@ export class PageEditor {
       grid.insertBefore(c, to > from ? over.nextSibling : over);
       carry();
     };
-    const scroll = () => { // near the top or bottom edge the pages scroll along
+    let before = 0;
+    const scroll = (now = performance.now()) => { // near the top or bottom edge the pages scroll along, as fast on every screen
       if (!g || !g.on) return;
+      const step = 0.54 * Math.min(60, now - before); before = now;
       const box = getComputedStyle(grid).overflowY === "visible" ? this.panel : grid; // (a low window: the whole panel scrolls)
-      const r = box.getBoundingClientRect(), by = g.y < r.top + 50 ? -9 : g.y > r.bottom - 50 ? 9 : 0;
+      const r = box.getBoundingClientRect(), by = g.y < r.top + 50 ? -step : g.y > r.bottom - 50 ? step : 0;
       if (by) { box.scrollTop += by; place(); }
       requestAnimationFrame(scroll);
     };
-    const lift = () => { place(); scroll(); };
+    const lift = () => { place(); before = performance.now(); scroll(); };
     const end = () => {
       if (!g) return;
       clearTimeout(g.timer);

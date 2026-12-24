@@ -393,7 +393,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
     let at = START, since = 0, playing = false, wanted = !matchMedia("(prefers-reduced-motion: reduce)").matches, inView = false, audio = null, shown = null, timer = 0;
     const load = (p) => { const i = sheets[p] && sheets[p].querySelector("img[data-src]"); if (!i) return;
       const src = i.dataset.src; i.removeAttribute("data-src"); i.src = src;
-      i.addEventListener("error", () => setTimeout(() => { i.dataset.src = src; }, 3000), { once: true }); // (a bad connection: asked for again)
+      i.addEventListener("error", () => setTimeout(() => { i.dataset.src = src.split("?")[0] + "?" + Date.now(); }, 3000), { once: true }); // (a bad connection: asked for again; Safari doesn't ask twice for the same address)
     };
     const there = (p) => { const i = sheets[p].querySelector("img"); return i.complete && i.naturalWidth > 0; };
     const time = () => (audio && audio.readyState ? audio.currentTime : audio ? at : playing ? at + (performance.now() - since) / 1000 : at);
@@ -452,6 +452,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
     });
     document.addEventListener("visibilitychange", update);
     const begin = () => { show(); new IntersectionObserver((e) => { inView = e[0].isIntersecting; update(); }).observe(screen); }; // (once the first page is there)
+    update(); // (what the button says)
     if (there(0)) begin(); else sheets[0].querySelector("img").addEventListener("load", begin, { once: true });
     addEventListener("load", () => load((shown ? shown[1] : 0) + 1)); // (the next page, once everything seen first is there)
   })();

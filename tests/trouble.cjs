@@ -59,7 +59,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       const p = await open(() => { const o = IDBFactory.prototype.open; window.dbs = []; IDBFactory.prototype.open = function (...a) { const r = o.apply(this, a); r.addEventListener('success', () => window.dbs.push(r.result)); return r; }; });
       await p.evaluate(() => window.dbs.forEach((d) => d.close()));
       await add(p, [file('after.pdf', pdf('after'))], () => document.querySelector('#fileName').textContent === 'after');
-      await p.waitForTimeout(600);
+      for (let i = 0; i < 20 && !/after/.test(await names(p)); i++) await p.waitForTimeout(300);
       check('the iPad cut the storage off: the next piece is kept all the same', /after/.test(await names(p)), await names(p));
       const q = await open(() => { IDBFactory.prototype.open = () => ({}); });
       check('a storage that never answers: the app starts without it', /\d \/ \d/.test(await q.textContent('#pageNum')));
@@ -127,7 +127,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.waitForSelector('#pagesPanel .pe-page', { timeout: 8000 }); await p.waitForTimeout(400);
       const card = await p.evaluate(() => { const e = document.querySelector('.pe-page'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
       const top0 = await p.evaluate(() => document.querySelector('#pagesPanel').scrollTop);
-      await p.mouse.move(...card); await p.mouse.down(); await p.mouse.move(card[0], 300, { steps: 4 }); await p.mouse.move(card[0], 380, { steps: 4 }); await p.waitForTimeout(500); await p.mouse.up();
+      await p.mouse.move(...card); await p.mouse.down(); await p.mouse.move(card[0], 300, { steps: 4 }); await p.mouse.move(card[0], 380, { steps: 4 }); for (let i = 0; i < 16; i++) { await p.waitForTimeout(250); if (i && await p.evaluate((t) => document.querySelector('#pagesPanel').scrollTop > t + 50, top0)) break; } await p.mouse.up();
       const top1 = await p.evaluate(() => document.querySelector('#pagesPanel').scrollTop);
       check('a low window: a page dragged to the edge takes the pages along', top1 > top0 + 50, `${top0.toFixed(0)}, then ${top1.toFixed(0)}`);
       await p.mouse.move(400, 250); await p.mouse.wheel(0, 9000); await p.waitForTimeout(300); // (as a finger scrolls: not scrollIntoView, which also moves what a finger can’t)
