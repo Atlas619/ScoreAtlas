@@ -1,0 +1,6 @@
+#!/bin/bash
+# photo.sh INST LEVEL CLEAN...: the piece's real old pages as if photographed (lab/photo/photo.py: 0 as they are, 1 with care, 2 in passing), cleaned by each lab/photo/CLEAN/clean.mjs (live: the server's own), read by INST, compared with the true score -> out/TAG.LEVEL.CLEAN.txt
+S=/tmp/claude-0/s/336006528899/scratchpad; cd $S/ab; O=$OLDPWD/out; I=$1; L=$2; shift 2; X=$(jq -r --arg t $TAG '.[]|select((.folder|gsub("/";"_"))==$t)|.xml_score' perfs.json)
+python3 scanjp2.py $TAG /tmp/raw.pdf > /dev/null && (cd /tmp && python3 $S/photo/photo.py raw.pdf ph.pdf $L 7) || exit 1; pdftoppm -r 40 -f 1 -l 1 -jpeg /tmp/ph.pdf $O/$TAG.$L > /dev/null
+for c in "$@"; do V=$S/photo/$c; [ $c = live ] && V=$S/wtclef/server; mkdir -p /tmp/r/$c; node $V/clean.mjs /tmp/ph.pdf /tmp/r/$c/$TAG.pdf > $O/$TAG.$L.$c.clean; for n in 1 2; do ls /tmp/r/$c/*.mxl > /dev/null 2>&1 || AUD_BIN=$S/$I/bin/Audiveris ../audiveris.sh /tmp/r/$c -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false /tmp/r/$c/$TAG.pdf > $O/$TAG.$L.$c.log 2>&1; done
+  (ls /tmp/r/$c/*.mxl | wc -l; node omrcmp.mjs ../asap/$X /tmp/r/$c/$TAG.mxl) > $O/$TAG.$L.$c.txt 2>&1; echo "$TAG $L $c $(tr '\n' ' ' < $O/$TAG.$L.$c.txt | cut -c1-260)"; done; ls $O/*.txt > /dev/null
