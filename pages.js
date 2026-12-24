@@ -58,6 +58,9 @@ export class PageEditor {
     panel.querySelector(".pe-blank").addEventListener("click", () => this.removeBlank());
     panel.querySelector(".pe-save").addEventListener("click", () => this.save(false));
     panel.querySelector(".pe-copy").addEventListener("click", () => this.save(true));
+    this.tools = panel.querySelector(".pe-tools");
+    this.tools.addEventListener("click", (e) => { const b = e.target.closest("[data-do]"); if (b) this.act(b.dataset.do); });
+    this.dragging();
     this.pick.addEventListener("change", async () => {
       const files = [...(this.pick.files || [])];
       this.pick.value = "";
@@ -103,7 +106,7 @@ export class PageEditor {
       this.showLocked();
       this.toast("Editable copy ready: take out or move pages, then Save", 3500);
     } catch (err) {
-      this.toast(`Couldn't make the copy: ${err.message || err}`, 3500);
+      this.toast(`Couldn’t make the copy: ${err.message || err}`, 3500);
     } finally {
       this.busy = false;
       this.unlock.disabled = false;
@@ -120,11 +123,11 @@ export class PageEditor {
 
   async addPdf(bytes, name) {
     let doc;
-    try { doc = await this.loadDoc(bytes.slice()); } catch { this.toast(`Couldn't open ${name}`, 2500); return; }
+    try { doc = await this.loadDoc(bytes.slice()); } catch { this.toast(`Couldn’t open ${name}`, 2500); return; }
     const locked = lockedPdf(bytes);
     if (locked) { // its pages can only be added as pictures (see pictureCopy)
       this.toast(`${name.replace(/\.pdf$/i, "")} is locked against changes: adding its pages as pictures…`, 8000);
-      try { bytes = await pictureCopy(doc); } catch (err) { doc.destroy(); this.toast(`Couldn't add ${name}: ${err.message || err}`, 3500); return; }
+      try { bytes = await pictureCopy(doc); } catch (err) { doc.destroy(); this.toast(`Couldn’t add ${name}: ${err.message || err}`, 3500); return; }
       if (!this.isOpen) { doc.destroy(); return; }
     }
     const src = this.sources.push({ bytes, doc, name, pictures: locked }) - 1;
@@ -164,24 +167,107 @@ export class PageEditor {
     let n = 0;
     for (const it of this.items) if (!it.removed && it.ink !== null && it.ink < 0.004) { it.removed = true; n++; }
     this.render();
-    this.toast(n ? `${n} blank page${n === 1 ? "" : "s"} taken out (tap Put back to keep one)` : "No blank pages found", 2600);
+    this.toast(n ? `${n} blank page${n === 1 ? "" : "s"} taken out (choose one and tap Put back to keep it)` : "No blank pages found", 2600);
   }
 
-  move(it, d) {
-    const i = this.items.indexOf(it), j = i + d;
-    if (j < 0 || j >= this.items.length) return;
-    [this.items[i], this.items[j]] = [this.items[j], this.items[i]];
-    this.render();
+  // the bar under the pages: what happens to the chosen ones
+  act(what) {
+    const chosen = this.items.filter((x) => x.chosen);
+    if (what === "turn") for (const it of chosen) { it.rot = (it.rot + 90) % 360; this.drawItem(it); }
+    else if (what === "out") { const back = chosen.every((x) => x.removed); for (const it of chosen) { it.removed = !back; it.chosen = false; } this.render(); }
+    else {
+      const d = +what;
+      for (const it of d < 0 ? chosen : chosen.reverse()) { // (a chosen neighbor in the way is at the end already)
+        const i = this.items.indexOf(it), other = this.items[i + d];
+        if (other && !other.chosen) [this.items[i], this.items[i + d]] = [other, it];
+      }
+      this.render();
+      chosen[0].card.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  showTools() {
+    const chosen = this.items.filter((x) => x.chosen), kept = this.items.filter((x) => !x.removed).length;
+    this.tools.hidden = !chosen.length;
+    this.tools.querySelector('[data-do="out"] span').textContent = chosen.length && chosen.every((x) => x.removed) ? "Put back" : "Take out";
+    this.info.textContent = chosen.length ? `${chosen.length} chosen` : `${kept} page${kept === 1 ? "" : "s"}${kept !== this.items.length ? ` (${this.items.length - kept} taken out)` : ""}`;
+  }
+
+  // tap a page to choose it; hold it (or drag it with a mouse) to move it to another place
+  dragging() {
+    const grid = this.grid;
+    let g = null; // { it, id, x, y: the finger; dx, dy: where on the page it holds; on: the page is lifted; moved: and carried }
+    const carry = () => {
+      const c = g.it.card;
+      c.style.transform = "";
+      const r = c.getBoundingClientRect();
+      if (!g.on) { g.on = true; g.dx = g.x - r.left; g.dy = g.y - r.top; c.classList.add("lifted"); }
+      c.style.transform = `translate(${g.x - g.dx - r.left}px, ${g.y - g.dy - r.top}px) scale(1.04)`;
+    };
+    const place = () => {
+      carry();
+      const c = g.it.card;
+      const over = document.elementFromPoint(g.x, g.y)?.closest(".pe-page");
+      if (!over || over === c || over.parentNode !== grid) return;
+      const to = this.items.findIndex((x) => x.card === over), from = this.items.indexOf(g.it);
+      this.items.splice(to, 0, ...this.items.splice(from, 1));
+      grid.insertBefore(c, to > from ? over.nextSibling : over);
+      carry();
+    };
+    const scroll = () => { // near the top or bottom edge the pages scroll along
+      if (!g || !g.on) return;
+      const r = grid.getBoundingClientRect(), by = g.y < r.top + 50 ? -9 : g.y > r.bottom - 50 ? 9 : 0;
+      if (by) { grid.scrollTop += by; place(); }
+      requestAnimationFrame(scroll);
+    };
+    const lift = () => { place(); scroll(); };
+    const end = () => {
+      if (!g) return;
+      clearTimeout(g.timer);
+      const { on, moved, it } = g;
+      g = null;
+      if (!on) return;
+      if (!moved) it.chosen = !it.chosen; // held, but not moved: a slow tap
+      this.dropped = performance.now();
+      this.render();
+    };
+    grid.addEventListener("pointerdown", (e) => {
+      const card = e.target.closest(".pe-page");
+      if (!card || g || e.button) return;
+      g = { it: this.items.find((x) => x.card === card), id: e.pointerId, x: e.clientX, y: e.clientY, mouse: e.pointerType === "mouse" };
+      if (!g.mouse) g.timer = setTimeout(lift, 280);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const far = Math.hypot(e.clientX - g.x, e.clientY - g.y) > 6;
+      if (!g.on && !far) return;
+      if (!g.on && !g.mouse) { end(); return; } // a finger that moves at once is scrolling
+      g.x = e.clientX; g.y = e.clientY;
+      g.moved ||= far;
+      if (g.on) place(); else lift();
+    });
+    window.addEventListener("pointerup", (e) => { if (g && e.pointerId === g.id) end(); });
+    window.addEventListener("pointercancel", (e) => { if (g && e.pointerId === g.id) end(); });
+    grid.addEventListener("touchmove", (e) => { if (g && g.on) e.preventDefault(); }, { passive: false });
+    grid.addEventListener("contextmenu", (e) => e.preventDefault());
+    grid.addEventListener("click", (e) => {
+      const it = this.items.find((x) => x.card && x.card === e.target.closest(".pe-page"));
+      if (!it || performance.now() - (this.dropped || -1e9) < 300) return; // the end of a drag is no tap
+      it.chosen = !it.chosen;
+      it.card.setAttribute("aria-pressed", String(it.chosen));
+      this.showTools();
+    });
   }
 
   render() {
     this.grid.textContent = "";
-    const kept = this.items.filter((x) => !x.removed).length;
-    this.info.textContent = `${kept} page${kept === 1 ? "" : "s"}${kept !== this.items.length ? ` (${this.items.length - kept} taken out)` : ""}`;
+    this.showTools();
     let n = 0;
     for (const it of this.items) {
       if (!it.removed) n++;
-      const card = make("div", "pe-page");
+      const card = make("button", "pe-page");
+      card.type = "button";
+      card.setAttribute("aria-pressed", String(!!it.chosen));
       card.dataset.removed = it.removed ? "1" : "";
       it.card = card;
       it.label = !it.removed ? n : null;
@@ -199,30 +285,22 @@ export class PageEditor {
       const img = new Image();
       img.src = it.thumb.toDataURL("image/jpeg", 0.7);
       img.alt = "";
+      img.draggable = false;
       img.style.transform = `rotate(${it.rot}deg)`;
       pic.append(img);
     }
     const label = make("div", "pe-label");
     const src = this.sources[it.src];
-    label.append(make("b", null, it.removed ? "Taken out" : `Page ${it.label}`), make("span", "pe-from", it.src ? `${src.name.replace(/\.pdf$/i, "")} p. ${it.page}` : `was p. ${it.page}`));
-    const btns = make("div", "pe-btns");
-    const b = (text, aria, fn) => { const x = make("button", "btn small", text); x.type = "button"; x.setAttribute("aria-label", aria); x.addEventListener("click", fn); return x; };
-    if (it.removed) btns.append(b("Put back", "Put this page back", () => { it.removed = false; this.render(); }));
-    else {
-      btns.append(
-        b("←", "Move earlier", () => this.move(it, -1)),
-        b("→", "Move later", () => this.move(it, 1)),
-        b("↻", "Turn a quarter turn", () => { it.rot = (it.rot + 90) % 360; this.drawItem(it); }),
-        b("✕", "Take this page out", () => { it.removed = true; this.render(); }),
-      );
-    }
-    card.append(pic, label, btns);
+    label.append(make("b", null, it.removed ? "Taken out" : `Page ${it.label}`));
+    if (it.src) label.append(make("span", "pe-from", `${src.name.replace(/\.pdf$/i, "")} p. ${it.page}`));
+    else if (it.removed || it.label !== it.page) label.append(make("span", "pe-from", `${it.removed ? "p." : "was p."} ${it.page}`));
+    card.append(pic, label);
   }
 
   async save(asCopy) {
     const keep = this.items.filter((x) => !x.removed);
     if (!keep.length) { this.toast("Keep at least one page", 2000); return; }
-    if (this.showLocked()) { this.toast("This PDF is locked against changes, so its pages can't be saved", 3500); return; }
+    if (this.showLocked()) { this.toast("This PDF is locked against changes, so its pages can’t be saved", 3500); return; }
     const buttons = this.panel.querySelectorAll(".pe-save, .pe-copy");
     buttons.forEach((x) => { x.disabled = true; });
     try {
@@ -240,7 +318,7 @@ export class PageEditor {
       await this.onSave({ bytes, mapping, asCopy });
       this.close();
     } catch (err) {
-      this.toast(`Couldn't save the pages: ${err.message || err}`, 3500);
+      this.toast(`Couldn’t save the pages: ${err.message || err}`, 3500);
     } finally {
       buttons.forEach((x) => { x.disabled = false; });
       this.showLocked();

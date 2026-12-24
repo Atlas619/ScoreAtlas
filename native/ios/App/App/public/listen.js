@@ -20,7 +20,7 @@ export class Microphone {
   async start() {
     if (this.ctx) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      const err = new Error("This page can't reach the microphone.");
+      const err = new Error("This page can’t reach the microphone.");
       err.name = "NotSupportedError";
       throw err;
     }

@@ -2,7 +2,7 @@
 site's header and footer. Run after changing a text:  python3 tools/make_site_pages.py
 The privacy policy and support page are also written to the app's own copies (../privacy.html, ../support.html), so
 the app, the App Store listing and the website always say the same thing."""
-import os
+import os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.join(ROOT, "site")
@@ -286,6 +286,9 @@ on the iPad's AI chip. MIT.</li>
 NOT_FOUND = """<h1>Page not found</h1>
 <p>That page isn't here. <a href="./">Go to the ScoreAtlas home page</a>.</p>
 """
+
+# curly apostrophes, as in print
+PRIVACY, SUPPORT, TERMS, OPEN_SOURCE, NOT_FOUND = (re.sub(r"(?<=[A-Za-z])'(?=[A-Za-z])", "’", t) for t in (PRIVACY, SUPPORT, TERMS, OPEN_SOURCE, NOT_FOUND))
 
 pages = {
     "privacy.html": ("ScoreAtlas Privacy Policy", "How ScoreAtlas handles your music: it stays on your iPad.", PRIVACY),

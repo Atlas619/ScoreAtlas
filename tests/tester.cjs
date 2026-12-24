@@ -264,7 +264,7 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     await a.page.evaluate(() => document.querySelector('#openSettings').click());
     await a.page.waitForFunction(() => /accept/.test(document.querySelector('#testStatus').textContent), null, { timeout: 10000 }).catch(() => {});
     const shown = await a.page.$eval('#testStatus', (e) => e.textContent);
-    check('Settings says the test box refuses this password', /doesn't accept this password/.test(shown), shown);
+    check('Settings says the test box refuses this password', /doesn’t accept this password/.test(shown), shown);
     // Show lets the pianist see what they typed
     await a.page.click('#testShow');
     check('Show shows the password', (await a.page.$eval('#testKey', (e) => e.type)) === 'text' && (await a.page.$eval('#testShow', (e) => e.textContent)) === 'Hide');

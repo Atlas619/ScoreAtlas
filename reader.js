@@ -71,7 +71,7 @@ export class Reader {
       });
       body = await res.json().catch(() => ({}));
     } catch {
-      return fail("Can't reach the ScoreAtlas reader. Check the internet connection and try again.");
+      return fail("Can’t reach the ScoreAtlas reader. Check the internet connection and try again.");
     }
     if (res.status !== 202) { const e = body.error || `The reader said no (${res.status}).`; this.jobs = this.jobs.filter((x) => x !== job); this.save(); const err = new Error(e); err.status = res.status; throw err; }
     if (!this.jobs.includes(job)) { fetch(`${this.url}/v1/jobs/${body.id}`, { method: "DELETE" }).catch(() => {}); return null; } // cancelled meanwhile
@@ -105,7 +105,7 @@ export class Reader {
         if (res.status === 404) { Object.assign(j, { state: "failed", error: "The reading was lost on the server (it may have restarted). Try again." }); continue; }
         if (!res.ok) continue;
         Object.assign(j, { page: s.page, pages: s.pages, position: s.position });
-        if (s.state === "failed") { Object.assign(j, { state: "failed", error: s.error || "Audiveris couldn't read this PDF.", reason: s.reason || null }); continue; }
+        if (s.state === "failed") { Object.assign(j, { state: "failed", error: s.error || "Audiveris couldn’t read this PDF.", reason: s.reason || null }); continue; }
         if (s.state === "done") {
           j.state = "fetching";
           j.skipped = s.skipped || [];
@@ -121,7 +121,7 @@ export class Reader {
           j.version = h ? h.version : null;
           this.jobs = this.jobs.filter((x) => x !== j);
           this.save();
-          try { await this.onReady(j, files); } catch (e) { console.warn("reader: couldn't add the sheet music", e); }
+          try { await this.onReady(j, files); } catch (e) { console.warn("reader: couldn’t add the sheet music", e); }
           continue;
         }
         j.state = s.state;
@@ -177,12 +177,12 @@ const pagesText = (pages) => !pages || !pages.length ? "" : pages.length === 1 ?
 export function failureText(j) {
   const r = j.reason, on = r ? pagesText(r.pages) : "";
   const copy = j.other ? "the cleaner copy" : "this PDF";
-  if (!r) return j.error || `Couldn't read the music in ${copy}.`;
+  if (!r) return j.error || `Couldn’t read the music in ${copy}.`;
   switch (r.code) {
-    case "no-staves": return `The reader found no staff lines${on}. If that's a cover or a page of words, take it out (Edit pages) and try again; if it's music, the scan may be too faint.`;
+    case "no-staves": return `The reader found no staff lines${on}. If that’s a cover or a page of words, take it out (Edit pages) and try again; if it’s music, the scan may be too faint.`;
     case "low-res": return `The staff lines${on} are too small or blurry for the reader. A sharper scan (300 dpi) or a cleaner copy usually works.`;
     case "page-error": return `The reader got stuck${on}: something there confused it. A cleaner copy usually works, or take that page out (Edit pages).`;
     case "timeout": return `Reading ${copy} took too long: it may be very long or very dense. Try a shorter part (Edit pages can make a copy with fewer pages).`;
-    default: return `The reader couldn't make out the music in ${copy}. A cleaner, straighter copy usually works.`;
+    default: return `The reader couldn’t make out the music in ${copy}. A cleaner, straighter copy usually works.`;
   }
 }

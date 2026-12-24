@@ -77,7 +77,8 @@ async function session(page, until) {
   await a.page.waitForTimeout(500);
   await a.page.waitForSelector('#forgetLearnedBtn:not([hidden])', { timeout: 5000 }).catch(() => {});
   const shown = await a.page.$eval('#forgetLearnedBtn', (b) => !b.hidden);
-  if (shown) await a.page.click('#forgetLearnedBtn');
+  check('the ways to change the music are folded away for a piece that has it', !(await a.page.$eval('#musicMore', (d) => d.open)));
+  if (shown) { await a.page.click('#musicMore > summary'); await a.page.click('#forgetLearnedBtn'); }
   await a.page.waitForTimeout(500);
   const after = await a.page.evaluate(() => window.pageTurner.takes);
   const info2 = await a.page.$eval('#lessonInfo', (e) => e.textContent);

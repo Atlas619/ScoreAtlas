@@ -65,7 +65,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('file name shows sample', (await page.textContent('#fileName')) === 'Sample: Warm-ups');
   check('Follow waits until the piece is taught', (await page.getAttribute('#followBtn', 'data-ready')) === 'false');
   check('Teach is ready', !(await page.isDisabled('#teachBtn')));
-  check('says the piece is not taught yet', /hasn't been taught/.test(await page.textContent('#lessonInfo')));
+  check('says the piece is not taught yet', /hasn’t been taught/.test(await page.textContent('#lessonInfo')));
 
   // Pedal keys
   await page.keyboard.press('ArrowRight');
@@ -145,10 +145,19 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   if (await page.isHidden('#card')) await page.click('#helpBtn');
   check('teaching a section is stored', /Taught: 1 section/.test(await page.textContent('#lessonInfo')), await page.textContent('#lessonInfo'));
   check('Follow is ready after teaching a section', (await page.getAttribute('#followBtn', 'data-ready')) === 'true');
+  // sheet music on top of it, and taken away again: what was taught stays
+  await page.setInputFiles('#scoreInput', path.join(__dirname, 'fixtures/aba_dc.mxl'));
+  await page.waitForFunction(() => /Sheet music: /.test(document.getElementById('lessonInfo').textContent), null, { timeout: 30000 }).catch(() => {});
+  check('sheet music goes beside what was taught', /Sheet music: .*Taught: 1 section/s.test(await page.textContent('#lessonInfo')), await page.textContent('#lessonInfo'));
+  if (!(await page.$eval('#musicMore', (d) => d.open))) await page.click('#musicMore > summary');
+  await page.click('#forgetBtn');
+  await page.click('#forgetBtn');
+  check('removing the sheet music keeps what was taught', /Taught: 1 section/.test(await page.textContent('#lessonInfo')) && !/Sheet music: /.test(await page.textContent('#lessonInfo')), await page.textContent('#lessonInfo'));
+  if (!(await page.$eval('#musicMore', (d) => d.open))) await page.click('#musicMore > summary');
   await page.click('#forgetBtn');
   check('Forget asks for a second tap', (await page.textContent('#forgetBtn')) === 'Tap again to forget');
   await page.click('#forgetBtn');
-  check('Forget clears what was learned', /hasn't been taught/.test(await page.textContent('#lessonInfo')) && (await page.getAttribute('#followBtn', 'data-ready')) === 'false');
+  check('Forget clears what was learned', /hasn’t been taught/.test(await page.textContent('#lessonInfo')) && (await page.getAttribute('#followBtn', 'data-ready')) === 'false');
 
   // Scanned (image-only) PDF and a broken file
   await page.setInputFiles('#fileInput', path.join(__dirname, 'fixtures/scan-test.pdf'));
@@ -159,7 +168,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   fs.writeFileSync(bad, 'hello, I am not a PDF');
   await page.setInputFiles('#fileInput', bad);
   await page.waitForFunction(() => document.querySelector('#status').dataset.kind === 'error', null, { timeout: 8000 }).catch(() => {});
-  check('bad file shows a clear error', /Couldn't open not-a-pdf\.pdf/.test(await page.textContent('#statusText')));
+  check('bad file shows a clear error', /Couldn’t open not-a-pdf\.pdf/.test(await page.textContent('#statusText')));
   check('previous PDF still open', (await num()) === '1 / 3');
   await page.reload();
   check('reopens the last PDF after a reload', (await waitNum('1 / 3')) && (await page.textContent('#fileName')) === 'scan-test', await page.textContent('#fileName'));

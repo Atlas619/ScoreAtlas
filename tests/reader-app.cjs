@@ -148,7 +148,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
     check('a cleaner copy with other pages asks which bar starts each page', asked && rows === 3, `${rows} pages`);
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(__dirname, 'output/match-bars.png') });
-    const readNote = await page.waitForFunction(() => /Filled in|No bar numbers|Couldn't read/.test(document.querySelector('#barsReadNote').textContent), null, { timeout: 60000 }).then(() => true, () => false);
+    const readNote = await page.waitForFunction(() => /Filled in|No bar numbers|Couldn’t read/.test(document.querySelector('#barsReadNote').textContent), null, { timeout: 60000 }).then(() => true, () => false);
     const readVals = await page.$$eval('.bars-row input', (l) => l.map((i) => i.value));
     check('the bar numbers printed on the pianist\'s pages fill the boxes (a blurry phone scan: within 2 bars)', readNote && Math.abs(readVals[1] - 17) <= 2 && Math.abs(readVals[2] - 33) <= 4 && /Filled in/.test(await page.textContent('#barsReadNote')), `${readVals.join(', ')} · ${await page.textContent('#barsReadNote')}`);
     const inputs = await page.$$('.bars-row input');

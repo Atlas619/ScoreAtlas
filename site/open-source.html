@@ -20,33 +20,33 @@
 </header>
 <main class="doc">
 <h1>Open source</h1>
-<p>ScoreAtlas's own code is public at <a href="https://github.com/GodIsGood-code/ScoreAtlas">github.com/GodIsGood-code/ScoreAtlas</a>.
+<p>ScoreAtlas’s own code is public at <a href="https://github.com/GodIsGood-code/ScoreAtlas">github.com/GodIsGood-code/ScoreAtlas</a>.
 It is built on the following open-source software, with thanks.</p>
 <h2>The music reader: Audiveris</h2>
-<p>ScoreAtlas's reader (api.atlas619.com) runs <a href="https://github.com/Audiveris/audiveris">Audiveris</a> 5.9.0, an
+<p>ScoreAtlas’s reader (api.atlas619.com) runs <a href="https://github.com/Audiveris/audiveris">Audiveris</a> 5.9.0, an
 optical music recognition program by Hervé Bitteur and contributors, licensed under the
 <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU Affero General Public License, version 3</a>. Its complete source code is
 at <a href="https://github.com/Audiveris/audiveris/tree/5.9.0">github.com/Audiveris/audiveris (tag 5.9.0)</a>. ScoreAtlas uses it
 as a separate program, built with these changes of ours:</p>
 <ul>
-<li>One optional library Audiveris doesn't use for exporting (jai-core) is left out.</li>
+<li>One optional library Audiveris doesn’t use for exporting (jai-core) is left out.</li>
 <li>A one-line fix stops a crash on some tempo markings (in <code>MetronomeInter.java</code>; it made a whole PDF fail to read).</li>
 </ul>
 <p>And eighteen fixes to how it reads scans, each a patch file in
 <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server/audiveris-patches">server/audiveris-patches</a> that says what
 it changes and why:</p>
 <ol>
-<li>Octave lines (8va, 8vb) cover the whole dashed line, so the notes under it aren't read an octave off.</li>
-<li>Three crashes that stopped a whole page (at the image border, past a stem's end, a slur with no staff around).</li>
-<li>When one page can't be read, the other pages are still kept.</li>
-<li>Beams measured on the page are trusted, so eighth notes on scans with thick beams aren't read as quarters.</li>
+<li>Octave lines (8va, 8vb) cover the whole dashed line, so the notes under it aren’t read an octave off.</li>
+<li>Three crashes that stopped a whole page (at the image border, past a stem’s end, a slur with no staff around).</li>
+<li>When one page can’t be read, the other pages are still kept.</li>
+<li>Beams measured on the page are trusted, so eighth notes on scans with thick beams aren’t read as quarters.</li>
 <li>Notes on ledger lines that sit a pixel or two off are found.</li>
 <li>Key signatures with closely packed flats are read in full.</li>
 <li>Faint note heads no longer take strokes away from a clef or note at the top of the page.</li>
 <li>A clef printed over a doubtful note head is kept.</li>
 <li>A clear clef in the middle of a line is no longer lost to a fake note read from its strokes.</li>
-<li>Chords the rhythm step couldn't place in time are kept instead of left out.</li>
-<li>A staff whose opening clef isn't recognized takes it from its partner staff or the line above, instead of treble.</li>
+<li>Chords the rhythm step couldn’t place in time are kept instead of left out.</li>
+<li>A staff whose opening clef isn’t recognized takes it from its partner staff or the line above, instead of treble.</li>
 <li>A slow step on a busy server no longer stops the whole PDF from being exported.</li>
 <li>Segno and coda signs, and "To Coda", are exported, so D.S. al Coda is followed.</li>
 <li>The smaller clefs printed inside a line are found.</li>
@@ -55,17 +55,17 @@ the last bar).</li>
 <li>A segno printed over a start-repeat sign at the beginning of a line is exported too.</li>
 <li>Octave signs are told apart from other text, belong to the right staff, and shift every note under their line.</li>
 <li>Clef changes are looked for first, by their likeness to the clefs at the start of the lines, before parts of them are
-taken for notes; clefs at the start of a line are told by their size and place when they aren't recognized.</li>
-<li>Beams that stick together, touch something else or lost a stem at one end are found, and their thickness isn't measured on
+taken for notes; clefs at the start of a line are told by their size and place when they aren’t recognized.</li>
+<li>Beams that stick together, touch something else or lost a stem at one end are found, and their thickness isn’t measured on
 the thinner beams of small notes.</li>
 <li>An empty picture saved with a page no longer loses the whole piece at the end.</li>
-<li>Three rare faults no longer lose a page, and a bar that can't be written out no longer moves the bars after it.</li>
+<li>Three rare faults no longer lose a page, and a bar that can’t be written out no longer moves the bars after it.</li>
 </ol>
 <p>The source of our build is Audiveris 5.9.0 plus those files, under the same license. Before Audiveris reads a PDF,
-ScoreAtlas's own code straightens curved pages, evens out their contrast, takes out pencil marks, and draws pages with
+ScoreAtlas’s own code straightens curved pages, evens out their contrast, takes out pencil marks, and draws pages with
 very small or very large print at a size Audiveris can read; the program itself is unchanged by that. Exactly how the reader is built and run (the
 build recipe, Docker image and the small service around it) is public in
-<a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server">ScoreAtlas's server folder</a>. Its text recognition uses
+<a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server">ScoreAtlas’s server folder</a>. Its text recognition uses
 <a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a> language data (Apache 2.0), and the bar numbers printed on your
 pages are read by the Tesseract program itself (Apache 2.0, the Ubuntu package).</p>
 <h2>In the app</h2>
@@ -75,12 +75,12 @@ pages are read by the Tesseract program itself (Apache 2.0, the Ubuntu package).
 <li><a href="https://github.com/tensorflow/tfjs">TensorFlow.js</a> and <a href="https://github.com/spotify/basic-pitch-ts">Basic Pitch</a>:
 hear the notes for Check my notes, on the device. Apache 2.0.</li>
 <li><a href="https://github.com/Yujia-Yan/Transkun">Transkun</a> (Yujia Yan): hears the notes for Listen for notes in the iPad app,
-on the iPad's AI chip. MIT.</li>
+on the iPad’s AI chip. MIT.</li>
 <li><a href="https://github.com/101arrowz/fflate">fflate</a>: unzips sheet music files. MIT.</li>
 <li><a href="https://capacitorjs.com">Capacitor</a>: the iPad app around the web app. MIT.</li>
 <li>Atkinson Hyperlegible (Braille Institute): the typeface of text notes on the page. SIL Open Font License.</li>
 </ul>
-<p>Their license texts are in the app's <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/vendor">vendor folder</a>.</p>
+<p>Their license texts are in the app’s <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/vendor">vendor folder</a>.</p>
 
 </main>
 <footer>

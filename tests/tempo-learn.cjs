@@ -127,7 +127,7 @@ async function waitSaved(page, scale) {
   await a.page.waitForTimeout(500);
   await a.page.waitForSelector('#forgetLearnedBtn:not([hidden])', { timeout: 5000 }).catch(() => {});
   const shown = await a.page.$eval('#forgetLearnedBtn', (b) => !b.hidden);
-  if (shown) await a.page.click('#forgetLearnedBtn');
+  if (shown) { await a.page.click('#musicMore > summary'); await a.page.click('#forgetLearnedBtn'); }
   await a.page.waitForFunction(() => window.pageTurner.tempo && window.pageTurner.tempo.scale === 1, null, { timeout: 60000 }).catch(() => {});
   const reset = await a.page.evaluate(() => window.pageTurner.tempo);
   const text2 = await info(a.page);

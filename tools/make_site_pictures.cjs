@@ -32,16 +32,38 @@ async function open({ landscape = false, theme = 'light', mic = false } = {}) {
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
 
 const shots = {
-  // every bar's box on the first two pages: [page, left, top, width, height] in thousandths
+  // every bar's box on every page, [page, left, top, width, height] in thousandths, and the moving page itself: the app
+  // follows play.wav through the microphone; timeline.json has the page and the highlighted bar at every change
   async bars() {
-    const { ctx, page } = await open();
-    const all = [];
-    for (let p = 0; p < 2; p++) {
+    const { ctx, page } = await open({ mic: true });
+    const all = [], pages = +(await page.$eval('#pageNum', (x) => x.value)).match(/\/ (\d+)/)[1];
+    for (let p = 0; p < pages; p++) {
       for (const b of await page.evaluate(() => window.pageTurner.layoutOnPage().filter(Boolean))) all.push([p, ...[b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0].map((v) => Math.round(v * 1000))]);
-      await page.click('#nextBtn'); await page.waitForTimeout(400);
+      if (p < pages - 1) { await page.click('#nextBtn'); await page.waitForTimeout(400); }
     }
+    for (let p = 1; p < pages; p++) { await page.click('#prevBtn'); await page.waitForTimeout(150); }
+    await page.evaluate(() => { const c = document.querySelector('#setNotes'); if (!c.checked) c.click(); }); // as for anyone who hasn't changed it
+    await page.click('#followBtn'); await page.waitForFunction(() => window.pageTurner.audioTime > 0);
+    const seconds = fs.statSync(path.join(DIR, 'play.wav')).size / 96000; // 48 kHz, 16 bit, one channel
+    const seen = await page.evaluate((seconds) => new Promise((done) => {
+      const out = [], tick = setInterval(() => {
+        const t = window.pageTurner.audioTime, m = document.querySelector('.measure-mark'), c = document.querySelector('#sheet .page canvas').getBoundingClientRect(), r = m.hidden ? null : { l: m.offsetLeft, t: m.offsetTop, w: m.offsetWidth };
+        const o = m.offsetParent && m.offsetParent.getBoundingClientRect(), now = [window.pageTurner.page, r && o ? Math.round((r.l + r.w / 2 + o.x - c.x) / c.width * 1000) : -1, r && o ? Math.round((r.t + o.y - c.y) / c.height * 1000) : -1];
+        if (!out.length || now.some((v, i) => v !== out[out.length - 1][i + 1])) out.push([Math.round(t * 100) / 100, ...now]);
+        if (t > seconds) { clearInterval(tick); done(out); }
+      }, 40);
+    }), seconds);
+    const line = [];
+    for (const [t, p, x, y] of seen) { // the box under the highlight's middle, on the page shown
+      const near = x < 0 ? -1 : all.reduce((k, b, i) => (b[0] === p - 1 && (k < 0 || Math.hypot(b[1] + b[3] / 2 - x, b[2] - y) < Math.hypot(all[k][1] + all[k][3] / 2 - x, all[k][2] - y)) ? i : k), -1);
+      let last = line[line.length - 1];
+      if (last && t - last[0] < 0.2) { line.pop(); last = line[line.length - 1]; } // the highlight on its way there
+      if (!last || last[1] !== p - 1 || last[2] !== near) line.push([t, p - 1, near]);
+    }
+    console.log(JSON.stringify(await page.evaluate(() => window.pageTurner.notes())));
     fs.writeFileSync(path.join(OUT, 'bars.json'), JSON.stringify(all));
-    console.log(`${all.length} bars on two pages`);
+    fs.writeFileSync(path.join(OUT, 'timeline.json'), JSON.stringify(line));
+    console.log(`${all.length} bars on ${pages} pages, ${line.length} changes`);
     await ctx.close();
   },
   async history() {
@@ -95,7 +117,15 @@ const shots = {
     await page.click('#viewBtn'); await page.check('#twoUpToggle'); await page.check('#darkPagesToggle'); await page.keyboard.press('Escape'); await page.waitForTimeout(800);
     await page.click('#followBtn'); await page.waitForFunction(() => window.pageTurner.mode === 'follow');
     await page.waitForTimeout(+(process.env.HERO_AT || 14) * 1000);
-    await shot(page, 'stage'); await ctx.close();
+    // the same moment with dark and with light pages (again if the highlight moved on in between)
+    const where = () => page.evaluate(() => { const r = document.querySelector('.measure-mark').getBoundingClientRect(); return `${r.x | 0} ${r.y | 0}`; });
+    const dark = async (on) => { await page.emulateMedia({ colorScheme: on ? 'dark' : 'light' }); await page.evaluate((on) => { const t = document.querySelector('#darkPagesToggle'); if (t.checked !== on) t.click(); }, on); await page.waitForTimeout(350); };
+    for (let k = 0; k < 12; k++) {
+      await dark(true); const a = await where(); await shot(page, 'stage'); await dark(false); await shot(page, 'day');
+      if (a === (await where())) break;
+      console.log('  the bar moved on, once more');
+    }
+    await ctx.close();
   },
 };
 (async () => {
