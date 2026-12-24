@@ -62,6 +62,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.screenshot({ path: path.join(__dirname, 'output/reading.png') });
   const ready = await page.waitForFunction(() => /Sheet music: 16 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 240000 }).then(() => true, () => false);
   check('the sheet music arrives and is added', ready, await info());
+  for (let i = 0; i < 50 && atDelete === null; i++) await page.waitForTimeout(200);
   check('the server deletes a reading only once it is saved here', atDelete === true, String(atDelete));
   check('Follow is ready, and the button is gone', (await page.getAttribute('#followBtn', 'data-ready')) === 'true' && await page.isHidden('#readBtn') && await page.isHidden('#readStop'));
   check('the measures are found on the pages', (await page.evaluate(() => window.pageTurner.layoutOnPage().length)) >= 6);
