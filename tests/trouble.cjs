@@ -84,6 +84,21 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.evaluate(async () => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('two')), l = await s.loadLesson(m.key); l.sections[0].layoutVersion = 1; await s.saveLesson(m.key, l); });
       await card('one'); await bars(56); await card('two'); await page(3); await p.evaluate(() => { for (let i = 0; i < 2; i++) document.querySelector('#forgetBtn').click(); });
       await p.waitForTimeout(6000); check('sheet music removed while it is made again: it stays removed', !(await kept()).two, JSON.stringify(await kept()));
+      // Forget what it learned, tapped while it is made again: what was learned is gone all the same
+      await card('one'); await bars(56);
+      await p.evaluate(async () => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('one')), l = await s.loadLesson(m.key); Object.assign(l.sections[0], { layoutVersion: 1, tempoScale: 0.8 }); await s.saveLesson(m.key, l); });
+      await card('two'); await card('one'); await page(3); await p.evaluate(() => document.querySelector('#forgetLearnedBtn').click());
+      const said = await says(p, /Forgot what it learned/), pace = await p.evaluate(async () => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('one')); return (await s.loadLesson(m.key)).sections[0].tempoScale || 1; });
+      check('Forget what it learned while it is made again: forgotten', said && pace === 1, `${said} ${pace}`);
+      // a newer reading that comes while the one before is put in place is used
+      await p.evaluate(async ([a, b]) => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('two')); window.newer = () => s.saveLesson(`${m.key}|read`, { bytes: new Uint8Array(b), name: 'two.musicxml' }); await s.saveLesson(`${m.key}|read`, { bytes: new Uint8Array(a), name: 'two.musicxml' }); }, [[...music(11, 'E')], [...music(12, 'E')]]);
+      await card('two'); await page(3); await p.evaluate(() => window.newer()); await bars(48).catch(() => {});
+      check('a newer reading that comes meanwhile is used', (await kept()).two === '48', JSON.stringify(await kept()));
+      // Edit pages saved while new sheet music is prepared: it comes along
+      await p.setInputFiles('#scoreInput', [file('new.musicxml', music(13, 'G'))]); await page(2);
+      for (let i = 0; i < 8 && (await p.isHidden('#pagesPanel')); i++) { if (await p.isHidden('#card')) await p.click('#helpBtn'); await p.click('#editPagesBtn'); await p.waitForTimeout(700); }
+      await p.click('.pe-page:nth-child(13)'); await p.click('.pe-tools [data-do="out"]'); await p.click('.pe-save'); await says(p, /Saved: 12 pages/); await bars(52).catch(() => {});
+      check('Edit pages saved while sheet music is prepared: it comes along', (await kept()).two === '52', JSON.stringify(await kept()));
       check('... no page errors', !p.errors.length, p.errors[0] || '');
     },
     async storage() {
