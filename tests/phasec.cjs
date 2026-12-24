@@ -58,6 +58,8 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.click('text=New setlist');
   await page.fill('.lib-setname', 'Sunday');
   await page.click('button[aria-label="Add aba_dc"]');
+  await page.setInputFiles('#fileInput', path.join(ROOT, 'samples/warm-ups.pdf')); // music added while the setlist is made
+  await page.waitForSelector('button[aria-label="Add warm-ups"]', { timeout: 8000 });
   await page.click('button[aria-label="Add scan-test"]');
   await page.click('.lib-row >> text=Done');
   await page.click('.lib-list >> text=Play');

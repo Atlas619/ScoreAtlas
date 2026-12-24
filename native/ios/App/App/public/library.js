@@ -66,6 +66,7 @@ export class LibraryUI {
   async refresh() {
     this.pieces = (await listMeta()).sort((a, b) => (b.opened || 0) - (a.opened || 0));
     this.setlists = await loadSetlists();
+    if (this.editing) this.editing = this.setlists.find((s) => s.id === this.editing.id) || null; // (the one being made, as it is kept now)
     this.render();
   }
 
