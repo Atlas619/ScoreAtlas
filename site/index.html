@@ -61,22 +61,22 @@ h2 { font-size: clamp(32px, 3.9vw, 52px); line-height: 1.1; letter-spacing: -.02
 .btn.quiet { background: var(--fill); color: var(--ink); }
 .btn.quiet:hover { background: var(--fill-strong); }
 .btn:active { transform: scale(.97); }
-.small, figcaption { color: var(--muted); font-size: 15px; line-height: 1.45; }
+.small, .caption { color: var(--muted); font-size: 15px; line-height: 1.45; }
 .small { margin-top: 18px; }
 
 /* the first screen: the app on its stand, following a real performance */
-.hero { padding: clamp(96px, 11vw, 132px) 0 clamp(56px, 7vw, 88px); background: var(--stand); }
-.hero .wrap { display: grid; justify-items: center; gap: clamp(32px, 4.5vw, 52px); }
+.hero { padding: clamp(88px, 9.5vw, 120px) 0 28px; background: var(--stand); }
+.hero .wrap { display: grid; justify-items: center; gap: clamp(30px, 4vw, 44px); }
 .opening { max-width: 760px; text-align: center; }
 .opening .lede { max-width: 33em; margin: 18px auto 0; }
 .opening .cta { justify-content: center; }
-.hero figure { width: min(100%, 600px); }
-figcaption { max-width: 34em; margin: 18px auto 0; text-align: center; text-wrap: pretty; }
+.hero figure { width: min(100%, 530px); }
+.caption { max-width: 38em; margin: 20px auto 0; padding: 0 24px; text-align: center; text-wrap: pretty; }
 @media (min-width: 960px) and (min-aspect-ratio: 1/1) { /* side by side, all of it in the first screen */
-  .hero { padding: 84px 0 40px; }
+  .hero { padding: 80px 0 22px; }
   .hero .wrap { grid-template-columns: minmax(0, 1.1fr) auto; align-items: center; gap: clamp(40px, 6vw, 88px); }
   .opening { text-align: left; } .opening .lede { margin-inline: 0; } .opening .cta { justify-content: flex-start; }
-  .hero figure { width: min(44vw, max(320px, (100svh - 200px) * .7), 560px); }
+  .hero figure { width: min(44vw, max(320px, (100svh - 80px - 34px - 9vw - 84px) * .7), 560px); }
 }
 .ipad { padding: 2.2%; border-radius: 34px; background: #111113; box-shadow: 0 0 0 1px #3a3a3d inset, 0 2px 6px rgba(0, 0, 0, .12), 0 30px 60px -18px rgba(0, 0, 0, .3); }
 .screen { position: relative; overflow: hidden; aspect-ratio: 834 / 1194; border-radius: 22px; background: var(--stand); }
@@ -93,6 +93,26 @@ figcaption { max-width: 34em; margin: 18px auto 0; text-align: center; text-wrap
 .pause:hover, .listen:hover { background: var(--fill-strong); }
 .listen { display: inline-flex; align-items: center; gap: 7px; }
 
+/* the piano: under the iPad its keys go down as the recording was played; under "Now you play" they are yours */
+.piano, .keys { display: flex; align-items: stretch; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.piano { height: clamp(64px, 9vw, 128px); margin-top: 34px; border-top: 5px solid #1d1d1f; background: #c6c6cc; overflow: hidden; }
+.w { position: relative; flex: 1 1 0; min-width: 0; }
+.wk, .bk { display: block; border: 0; padding: 0; transform-origin: 50% 0; transition: transform .16s cubic-bezier(.23, 1, .32, 1), background-color .16s; }
+.wk { position: absolute; inset: 0 .5px 0 0; border-radius: 0 0 min(6px, .3vw) min(6px, .3vw); background: #fff; box-shadow: inset 0 -5px 6px -5px rgba(0, 0, 0, .22); }
+.bk { position: absolute; z-index: 1; top: 0; right: -31%; width: 62%; height: 62%; border-radius: 0 0 min(5px, .24vw) min(5px, .24vw); background: #1d1d1f; box-shadow: 0 2px 3px rgba(0, 0, 0, .3); }
+.wk.on { background: #a9cdf6; transform: scaleY(.985); transition-duration: .03s; } .bk.on { background: var(--blue-fill); transform: scaleY(.97); transition-duration: .03s; }
+#try .wrap { max-width: 980px; } #try h2, #try .lede { text-align: center; margin-inline: auto; } #try .lede { min-height: 2.84em; }
+#try { --keys: clamp(150px, 23svh, 220px); }
+#try .ipad { width: min(100%, 760px, max(330px, (100svh - var(--keys) - 120px) * 1.31)); margin: clamp(24px, 3vw, 36px) auto 0; padding: 1.6%; border-radius: 30px; }
+#try .screen { aspect-ratio: 4 / 3; container-type: size; }
+#try .sheet { inset: 10px 0 auto; height: calc(100cqh - 82px); aspect-ratio: 1400 / 966; }
+.keys { height: var(--keys); margin-top: 22px; padding: 0 0 8px; border-top: 6px solid #1d1d1f; border-radius: 6px; touch-action: pan-y; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .12)); }
+.keys .wk { border-radius: 0 0 8px 8px; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .2), inset 0 -7px 7px -6px rgba(0, 0, 0, .2); cursor: pointer; } .keys .bk { border-radius: 0 0 6px 6px; cursor: pointer; }
+.keys .next::before { content: ""; position: absolute; left: 50%; bottom: 40px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--blue-fill); }
+.keys .bk.next::before { bottom: 16px; }
+@media (hover: hover) { .keys [data-key]::after { content: attr(data-key); position: absolute; left: 0; right: 0; bottom: 12px; color: var(--muted); font: 600 13px/1 var(--font); text-align: center; } }
+@media (max-width: 640px) { .keys .w:first-child, .keys .w:nth-last-child(-n + 2), .keys .w:nth-last-child(3) .bk { display: none; } #try .screen { aspect-ratio: 1.12; } } /* (G3 to A4) */
+
 /* the sections */
 section { padding: clamp(64px, 8vw, 112px) 0; }
 .soft { background: var(--panel); }
@@ -106,7 +126,21 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .crop { overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
 .crop img { width: 100%; }
 .found { position: relative; }
-.found i { position: absolute; border: 1.5px solid var(--here-line); border-radius: 5px; background: rgba(0, 104, 219, .13); mix-blend-mode: multiply; }
+.found button { position: absolute; padding: 0; border: 1.5px solid var(--here-line); border-radius: 5px; background: rgba(0, 104, 219, .1); mix-blend-mode: multiply; cursor: pointer; opacity: 0; transform: scale(1.04); transition: opacity .18s calc(var(--n) * 45ms), transform .25s calc(var(--n) * 45ms) cubic-bezier(.23, 1, .32, 1), background-color .12s; }
+.found.seen button { opacity: 1; transform: none; } .found button:hover { background: rgba(0, 104, 219, .2); } .found button.on { background: rgba(0, 104, 219, .36); }
+@media (scripting: none) { .found button { opacity: 1; } #try, .tools { display: none; } }
+/* a page to draw on, with the app's Mark toolbar */
+.paper { position: relative; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
+.paper > img { width: 100%; margin-top: 11%; } .paper > .written { position: absolute; inset: 0; height: 100%; margin: 0; }
+.ink { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; } .marking .ink { touch-action: none; }
+.mine .pen { stroke-width: 6; } .mine .high { stroke-width: 40; opacity: .3; mix-blend-mode: multiply; }
+.tools { position: absolute; left: 50%; top: 10px; display: flex; align-items: center; padding: 4px; border-radius: 26px; background: var(--float); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); box-shadow: var(--float-shadow); transform: translateX(-50%); }
+.tools button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); cursor: pointer; }
+.tools button:disabled { opacity: .3; cursor: default; } .tools button[data-pen][aria-pressed="true"] { background: var(--ink); color: #fff; }
+.tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tools span { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
+.tools [data-color]::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); } .tools [data-color][aria-pressed="true"]::before { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--ink); }
+
 /* the app's lists */
 .cells { margin-top: clamp(28px, 3.4vw, 44px); border-radius: 22px; background: var(--cell); overflow: hidden; }
 .cells > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 4px clamp(20px, 4vw, 64px); margin-left: 22px; padding: 18px 22px 18px 0; }
@@ -158,7 +192,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
 .doc ul { padding-left: 22px; }
 .doc li + li { margin-top: 6px; }
 
-@media (prefers-reduced-motion: reduce) { .sheet, .btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet, .btn, .wk, .bk, .found button { transition: none; } }
 @media (prefers-reduced-transparency: reduce) { :root { --float: #fff; } }
 @media (forced-colors: active) { .here { border: 3px solid Highlight; } }
 </style>
@@ -201,8 +235,23 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
             <span class="now" aria-hidden="true">Bar 10</span>
           </div>
         </div></div>
-        <figcaption>Edward Neeman plays Chopin’s Revolutionary Étude, and ScoreAtlas listens. The blue bar is exactly what it showed, through all 84 bars. Tap any bar to jump there.</figcaption>
       </figure>
+    </div>
+    <div class="piano" aria-hidden="true"></div>
+    <p class="caption">Edward Neeman plays Chopin’s Revolutionary Étude, and ScoreAtlas listens. The blue bar is exactly what it showed, through all 84 bars. Tap any bar to jump there.</p>
+  </section>
+
+  <section id="try">
+    <div class="wrap">
+      <h2>Now you play</h2>
+      <p class="lede say" aria-live="polite">Follow the blue dot, or start wherever you like. The bar you’re in lights up, a wrong note does no harm, and the page turns by itself.</p>
+      <div class="ipad wide"><div class="screen">
+        <div class="sheet"><img src="img/ode-1.svg" width="1400" height="966" alt="The first page of Beethoven’s Ode to Joy, eight bars, with the bar being played highlighted"></div>
+        <div class="sheet after"><img data-src="img/ode-2.svg" width="1400" height="966" alt="The second page, bars 9 to 16"></div>
+        <div class="player"><button class="listen" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.8v14.4a.6.6 0 0 0 .9.5l11.6-7.2a.6.6 0 0 0 0-1L7.9 4.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg><span>Play it for me</span></button><span class="now" aria-hidden="true">Bar 1</span></div>
+      </div></div>
+      <div class="keys" role="group" aria-label="Piano keys"></div>
+      <p class="caption">Here the page is told which key you press. On your iPad, ScoreAtlas does this by ear, with your own piano and your own music.</p>
     </div>
   </section>
 
@@ -210,9 +259,9 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
     <div class="wrap split">
       <div>
         <h2>Use the PDFs you already have</h2>
-        <p class="lede">Scans, downloads, photos of a page: ScoreAtlas reads the notes and the bars in a minute or two, and the piece is ready to follow. Keep practicing meanwhile.</p>
+        <p class="lede">Scans, downloads, photos of a page: ScoreAtlas reads the notes and the bars in a minute or two, and the piece is ready to follow. Tap a bar it found to hear it.</p>
       </div>
-      <div class="crop found"><img src="img/scan.webp" width="1500" height="1125" loading="lazy" alt="The top of an old scan of the étude, with a thin blue frame around every bar the reader found"><!-- frames --><i style="--n:0;left:8.92%;top:-7.46%;width:49.94%;height:23.39%"></i><i style="--n:1;left:58.85%;top:-7.46%;width:38.48%;height:23.39%"></i><i style="--n:2;left:1.45%;top:28.81%;width:35.53%;height:20.41%"></i><i style="--n:3;left:36.99%;top:28.81%;width:26.91%;height:20.41%"></i><i style="--n:4;left:64.00%;top:28.81%;width:33.33%;height:20.41%"></i><i style="--n:5;left:1.35%;top:61.91%;width:36.90%;height:23.58%"></i><i style="--n:6;left:38.35%;top:61.91%;width:29.96%;height:23.58%"></i><i style="--n:7;left:68.31%;top:61.91%;width:29.02%;height:23.58%"></i><i style="--n:8;left:1.45%;top:98.38%;width:37.53%;height:22.79%"></i><i style="--n:9;left:38.98%;top:98.38%;width:28.91%;height:22.79%"></i><i style="--n:10;left:67.89%;top:98.38%;width:29.44%;height:22.79%"></i><!-- /frames --></div>
+      <div class="crop found"><img src="img/scan.webp" width="1500" height="1125" loading="lazy" alt="The top of an old scan of the étude, with a thin blue frame around every bar the reader found"><!-- frames --><button type="button" data-bar="0" aria-label="Hear bar 1" style="--n:0;left:8.92%;top:-7.46%;width:49.94%;height:23.39%"></button><button type="button" data-bar="1" aria-label="Hear bar 2" style="--n:1;left:58.85%;top:-7.46%;width:38.48%;height:23.39%"></button><button type="button" data-bar="2" aria-label="Hear bar 3" style="--n:2;left:1.45%;top:28.81%;width:35.53%;height:20.41%"></button><button type="button" data-bar="3" aria-label="Hear bar 4" style="--n:3;left:36.99%;top:28.81%;width:26.91%;height:20.41%"></button><button type="button" data-bar="4" aria-label="Hear bar 5" style="--n:4;left:64.00%;top:28.81%;width:33.33%;height:20.41%"></button><button type="button" data-bar="5" aria-label="Hear bar 6" style="--n:5;left:1.35%;top:61.91%;width:36.90%;height:23.58%"></button><button type="button" data-bar="6" aria-label="Hear bar 7" style="--n:6;left:38.35%;top:61.91%;width:29.96%;height:23.58%"></button><button type="button" data-bar="7" aria-label="Hear bar 8" style="--n:7;left:68.31%;top:61.91%;width:29.02%;height:23.58%"></button><button type="button" data-bar="8" aria-label="Hear bar 9" style="--n:8;left:1.45%;top:98.38%;width:37.53%;height:22.79%"></button><button type="button" data-bar="9" aria-label="Hear bar 10" style="--n:9;left:38.98%;top:98.38%;width:28.91%;height:22.79%"></button><button type="button" data-bar="10" aria-label="Hear bar 11" style="--n:10;left:67.89%;top:98.38%;width:29.44%;height:22.79%"></button><!-- /frames --></div>
     </div>
   </section>
 
@@ -247,9 +296,22 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
     <div class="wrap split">
       <div>
         <h2>Mark it like paper</h2>
-        <p class="lede">Fingerings, circles and reminders with Apple Pencil, in any color. Over forty stamps for dynamics, accents, ornaments and pedaling. Pinch in to write small, and move a marking whenever you change your mind.</p>
+        <p class="lede">Go on, draw on this page. Fingerings, circles and reminders with Apple Pencil, in any color. Over forty stamps for dynamics, accents, ornaments and pedaling. Pinch in to write small, and move a marking whenever you change your mind.</p>
       </div>
-      <div class="crop"><img src="img/marks.webp" width="1400" height="1050" loading="lazy" alt="The top of a page with fingerings in blue, a crescendo, a red circle around a bar and the note “Listen for the left hand”, under the Mark toolbar"></div>
+      <div class="paper"><img src="img/etude-1.webp" width="1240" height="1753" loading="lazy" alt="The top of a page with fingerings in blue, a red circle around a bar and the note “Listen for the left hand”">
+        <img class="written" src="img/written.svg" width="1400" height="1150" loading="lazy" alt="">
+        <svg class="ink" viewBox="0 0 1400 1150" aria-hidden="true">
+          <g class="mine" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>
+        </svg>
+        <div class="tools" role="toolbar" aria-label="Marking">
+          <button type="button" data-pen="pen" aria-pressed="false" aria-label="Pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 19.500l1-4.200L16.300 4.500a1.700 1.700 0 0 1 2.400 0l.8.8a1.700 1.700 0 0 1 0 2.400L8.700 18.500z"/></svg></button>
+          <button type="button" data-pen="high" aria-pressed="false" aria-label="Highlighter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 13.500l7.800-8.300 3.500 3.500-8.300 7.800zM8.500 13.500l-1.800 3 .8.8-2 2h4l1-1 1-.8M4 21.500h16"/></svg></button>
+          <span></span>
+          <button type="button" data-color="#1d1d1f" aria-pressed="false" aria-label="Black" style="--c:#1d1d1f"></button><button type="button" data-color="#c62626" aria-pressed="true" aria-label="Red" style="--c:#c62626"></button><button type="button" data-color="#0b57b7" aria-pressed="false" aria-label="Blue" style="--c:#0b57b7"></button>
+          <span></span>
+          <button type="button" class="undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5.500L4.500 9.500l4 4M5 9.500h9a5 5 0 0 1 0 10h-3"/></svg></button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -332,6 +394,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       now.textContent = `Bar ${bar + 1}`;
     };
 
+    window.demo = { time, playing: () => playing, quiet: () => { if (audio) silent(audio); }, bar: (k) => { const i = LINE.findIndex((l) => l[2] === k), t = (l) => Math.max(0, l[0] - .35); return k ? [t(LINE[i]), t(LINE.slice(i + 1).find((l) => l[2] > k))] : [0, 2.6]; } }; // for play.js
     const update = () => {
       const on = wanted && !document.hidden && (inView || !!audio); // the sound goes on while you read; the silent page rests
       button.textContent = wanted ? "Pause" : "Play";
@@ -342,6 +405,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
         if (audio) { if (on) { const mine = audio; mine.play().catch((e) => { if (e.name !== "AbortError") silent(mine); }); } else audio.pause(); }
         clearInterval(timer);
         if (on) timer = setInterval(show, 100);
+        if (window.demo.changed) window.demo.changed();
       }
     };
     const silent = (mine) => { if (!mine || mine !== audio) return; const t = time(); mine.pause(); audio = null; at = t; since = performance.now(); update(); }; // the page goes on without the sound
@@ -368,5 +432,6 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
     addEventListener("load", () => load(shown[1] + 1)); // (the next page, once everything seen first is there)
   })();
 </script>
+<script src="play.js" defer></script>
 </body>
 </html>

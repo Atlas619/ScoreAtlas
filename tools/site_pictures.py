@@ -24,10 +24,8 @@ scan = p.crop((x0, y0, x0 + cw, y0 + ch)).filter(ImageFilter.GaussianBlur(1.5))
 scan = ImageMath.lambda_eval(lambda a: a["convert"](a["min"](a["max"](a["ink"] * 186 / 255 + 42 + (a["rough"] - 128) / 16 + a["shade"] * 22 / 255, 0), 255), "L"), ink=scan, rough=rough, shade=shade)
 save(fit(ImageOps.colorize(scan, "#2a2622", "#fbf8f1", blackpoint=40, whitepoint=240), 1500), "scan", 62)
 found = [((x * p.width / 1000 - x0) / cw, (y * p.height / 1000 - y0) / ch, w * p.width / 1000 / cw, h * p.height / 1000 / ch) for page, x, y, w, h in bars if page == 0]
-frames = "".join(f'<i style="--n:{n};left:{x:.2%};top:{y:.2%};width:{w:.2%};height:{h:.2%}"></i>' for n, (x, y, w, h) in enumerate(b for b in found if b[1] < 1))
+frames = "".join(f'<button type="button" data-bar="{n}" aria-label="Hear bar {n + 1}" style="--n:{n};left:{x:.2%};top:{y:.2%};width:{w:.2%};height:{h:.2%}"></button>' for n, (x, y, w, h) in enumerate(b for b in found if b[1] < 1))
 
-marks = shot("marks")
-save(fit(marks.crop((0, 0, marks.width, marks.width * 3 // 4)), 1400), "marks")
 save(fit(shot("history"), 1251), "history")
 save(fit(shot("stage"), 1791), "stage")
 save(fit(shot("day"), 1791), "day")

@@ -41,10 +41,10 @@ if (live) {
 
 check("the website's first page carries today's site.css (python3 tools/make_site_pages.py)", String(fs.readFileSync(at("site/index.html"))).includes(String(fs.readFileSync(at("site/site.css")))) ? "" : "old copy");
 
-// recordings and sheet music only where our own samples and test pieces are (and the website's Étude: Edward Neeman for Musopen, public domain)
+// recordings and sheet music only where our own samples and test pieces are (and the website's Étude: Edward Neeman for Musopen, public domain; and the sound of its keys, made by tools/site_play/make.sh)
 const own = /^(samples|tests\/fixtures|native\/ios\/App\/App\/public\/samples)\//;
 const tracked = String(git("ls-files", "--cached", "--others", "--exclude-standard") || "").split("\n");
-check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && f !== "site/img/etude.m4a" && f !== "mac/ScoreAtlas-Reader.zip"));
+check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && !["site/img/etude.m4a", "site/img/keys.mp3"].includes(f) && f !== "mac/ScoreAtlas-Reader.zip"));
 check("CLAUDE.md stays short (history goes to docs/history.md)", fs.statSync(at("CLAUDE.md")).size > 24000 ? `${fs.statSync(at("CLAUDE.md")).size} bytes` : "");
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exitCode = fails ? 1 : 0;
