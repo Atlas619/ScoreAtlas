@@ -1,82 +1,32 @@
 {
  "jobs": [
   {
-   "name": "bb_Balakirev_Islamey",
-   "tag": "Balakirev_Islamey",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
+   "name": "mac-live-pad-15",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-15",
+   "cmd": "bash jobs/mac.sh safari pad"
   },
   {
-   "name": "bb_Beethoven_Piano_Sonatas_22-1",
-   "tag": "Beethoven_Piano_Sonatas_22-1",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
+   "name": "mac-live-phone-15",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-15",
+   "cmd": "bash jobs/mac.sh safari phone"
   },
   {
-   "name": "bb_Beethoven_Piano_Sonatas_4-1",
-   "tag": "Beethoven_Piano_Sonatas_4-1",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
+   "name": "mac-live-pad-26",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh safari pad"
   },
   {
-   "name": "bb_Beethoven_Piano_Sonatas_8-3",
-   "tag": "Beethoven_Piano_Sonatas_8-3",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
-  },
-  {
-   "name": "bb_Chopin_Polonaises_53",
-   "tag": "Chopin_Polonaises_53",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
-  },
-  {
-   "name": "bb_Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "tag": "Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
-  },
-  {
-   "name": "bb_Glinka_The_Lark",
-   "tag": "Glinka_The_Lark",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
-  },
-  {
-   "name": "bb_Haydn_Keyboard_Sonatas_39-1",
-   "tag": "Haydn_Keyboard_Sonatas_39-1",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
-  },
-  {
-   "name": "bb_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "tag": "Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
-  },
-  {
-   "name": "bb_Liszt_Mephisto_Waltz",
-   "tag": "Liszt_Mephisto_Waltz",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
-  },
-  {
-   "name": "bb_Liszt_Transcendental_Etudes_11",
-   "tag": "Liszt_Transcendental_Etudes_11",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
-  },
-  {
-   "name": "bb_Rachmaninoff_Preludes_op_32_5",
-   "tag": "Rachmaninoff_Preludes_op_32_5",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
-  },
-  {
-   "name": "bb_Schubert_Impromptu_op.90_D.899_2",
-   "tag": "Schubert_Impromptu_op.90_D.899_2",
-   "need": "sound",
-   "cmd": "SEEDS=\"b p m\" bash jobs/eng.sh h56 pubown5-h56 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55 nadd2/xe9:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,TSHIFT=1,LB=.55,LN=1.55,OREAD=both,OMIN=0,OMAX=0.6"
+   "name": "mac-live-phone-26",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh safari phone"
   }
  ]
 }
