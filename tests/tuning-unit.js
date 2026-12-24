@@ -27,5 +27,11 @@ for (const c of [-25, 25, -50]) {
   check(`${c} cents off: found`, Math.abs(end - c) < 6, `${end.toFixed(0)} cents`);
   check(`${c} cents off: the same note names`, a > 0.95 && (c > -50 || a > before + 0.04), `${a.toFixed(3)}, without it ${before.toFixed(3)}`);
 }
+{ const { told } = hear(37); check("37 cents sharp: no jumps by a semitone on the way", told.slice(2).every((x, i) => Math.abs(x - told[i + 1]) < 50), told.map((x) => x.toFixed(0)).join(", ")); }
+{ // the average going to and fro over the edge (35 cents sharp)
+  const fx = new FeatureExtractor(RATE, () => {}), told = new Set();
+  for (let i = 0; i < 6000; i++) { const c = 35 + 6 * Math.sin(i / 700); fx.peakX = Math.cos((c * Math.PI) / 50); fx.peakY = Math.sin((c * Math.PI) / 50); fx.learnTuning(); if (i > 80) told.add(Math.sign(fx.tuning)); }
+  check("about 35 cents sharp: it stays with what it took it for", told.size === 1, [...told].join(", "));
+}
 function FEATURE_CFG() { return new FeatureExtractor(RATE, () => {}).cfg; }
 process.exit(fails ? 1 : 0);

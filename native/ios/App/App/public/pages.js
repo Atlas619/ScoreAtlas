@@ -216,8 +216,9 @@ export class PageEditor {
     };
     const scroll = () => { // near the top or bottom edge the pages scroll along
       if (!g || !g.on) return;
-      const r = grid.getBoundingClientRect(), by = g.y < r.top + 50 ? -9 : g.y > r.bottom - 50 ? 9 : 0;
-      if (by) { grid.scrollTop += by; place(); }
+      const box = getComputedStyle(grid).overflowY === "visible" ? this.panel : grid; // (a low window: the whole panel scrolls)
+      const r = box.getBoundingClientRect(), by = g.y < r.top + 50 ? -9 : g.y > r.bottom - 50 ? 9 : 0;
+      if (by) { box.scrollTop += by; place(); }
       requestAnimationFrame(scroll);
     };
     const lift = () => { place(); scroll(); };

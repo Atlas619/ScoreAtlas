@@ -123,7 +123,8 @@ export async function restoreBackup(bytes) {
   }
   // only the settings a backup writes: a file made by somebody else could otherwise send the pianist's PDFs to another reader
   if (!data.shared) for (const k of SETTINGS_KEYS) { const v = (data.settings || {})[k]; try { if (typeof v === "string") localStorage.setItem(k, v); } catch {} }
-  return { pieces: (data.stores.files || []).filter(([k]) => String(k).startsWith("meta|")).length, made: data.made, shared: data.shared || null };
+  const keys = (data.stores.files || []).map(([k]) => String(k)).filter((k) => k.startsWith("meta|")).map((k) => k.slice(5));
+  return { pieces: keys.length, keys, made: data.made, shared: data.shared || null };
 }
 
 // ---------- A recording as a WAV file ----------

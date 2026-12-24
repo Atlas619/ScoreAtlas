@@ -83,6 +83,16 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.waitForTimeout(1500);
       check('music shared by somebody else: their markings are added, one’s own stay', (await strokes(p)) === 2, await strokes(p));
       check('and it can’t change the settings', (await p.evaluate(() => localStorage.getItem('pt-reader-url'))) === null);
+      // the same file on another piece's page 2: nothing of that piece is in it, so it stays where it is
+      await add(p, [file('other.pdf', pdf('other', 3))], () => document.querySelector('#fileName').textContent === 'other');
+      await p.waitForTimeout(500);
+      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(400);
+      const at = await p.textContent('#pageNum');
+      await add(p, [file('from-a-friend.scoreatlas', Buffer.from(bytes))]);
+      await p.waitForTimeout(1500);
+      check('shared music without the open piece: its page stays', /^2 /.test(at) && (await p.textContent('#pageNum')) === at, `${at}, then ${await p.textContent('#pageNum')}`);
+      await add(p, [file('mine.pdf', pdf('mine'))], () => document.querySelector('#fileName').textContent === 'mine');
+      await p.waitForTimeout(500);
       await line(p, 800);
       check('the next line drawn keeps all of them', (await strokes(p)) === 3, await strokes(p));
     },
@@ -96,6 +106,12 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await q.waitForTimeout(500);
       await line(p, 500); await line(q, 800);
       check('the same piece in two windows: both windows’ markings are kept', (await strokes(p)) === 2, await strokes(p));
+      const chosen = () => p.isVisible('#markEdit');
+      await p.bringToFront(); await p.click('#markBtn'); await p.click('[data-tool="move"]'); await p.mouse.click(335, 515); await p.waitForTimeout(300);
+      const before = await chosen();
+      await line(q, 950);
+      await p.waitForTimeout(500);
+      check('a marking picked in one window isn’t left behind when the other saves', before && !(await chosen()), `${before}, then ${await chosen()}`);
     },
     async low() {
       const p = await open(null, { width: 844, height: 390 });
@@ -103,11 +119,16 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.click('#practiceBtn'); await p.waitForTimeout(350);
       check('a low window: the Practice menu lies over the player', await onTop('#historyBtn'));
       await p.keyboard.press('Escape');
-      await add(p, [file('low.pdf', pdf('low', 3))], () => document.querySelector('#fileName').textContent === 'low');
+      await add(p, [file('low.pdf', pdf('low', 24))], () => document.querySelector('#fileName').textContent === 'low');
       await p.waitForTimeout(500);
       await p.evaluate(() => document.querySelector('#editPagesBtn').click());
       await p.waitForSelector('#pagesPanel .pe-page', { timeout: 8000 }); await p.waitForTimeout(400);
-      await p.mouse.move(400, 250); await p.mouse.wheel(0, 2000); await p.waitForTimeout(300); // (as a finger scrolls: not scrollIntoView, which also moves what a finger can’t)
+      const card = await p.evaluate(() => { const e = document.querySelector('.pe-page'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      const top0 = await p.evaluate(() => document.querySelector('#pagesPanel').scrollTop);
+      await p.mouse.move(...card); await p.mouse.down(); await p.mouse.move(card[0], 300, { steps: 4 }); await p.mouse.move(card[0], 380, { steps: 4 }); await p.waitForTimeout(500); await p.mouse.up();
+      const top1 = await p.evaluate(() => document.querySelector('#pagesPanel').scrollTop);
+      check('a low window: a page dragged to the edge takes the pages along', top1 > top0 + 50, `${top0.toFixed(0)}, then ${top1.toFixed(0)}`);
+      await p.mouse.move(400, 250); await p.mouse.wheel(0, 9000); await p.waitForTimeout(300); // (as a finger scrolls: not scrollIntoView, which also moves what a finger can’t)
       check('a low window: Save in Edit pages can be reached', await p.evaluate(() => { const b = [...document.querySelectorAll('.pe-actions .btn')].pop(), r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && b.contains(h); }));
     },
   };

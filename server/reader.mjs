@@ -31,7 +31,7 @@ export const CONFIG = {
   audiveris: env("AUDIVERIS", "/opt/audiveris/bin/Audiveris"),
   tesseract: env("TESSERACT", "tesseract"),
   clean: env("CLEAN", "1") === "1", // straighten and clean the pages before Audiveris reads them (clean.mjs)
-  dailyNumbers: +env("DAILY_NUMBERS", 40), // bar-number readings per iPad a day
+  dailyNumbers: +env("DAILY_NUMBERS", 80), // bar-number readings per iPad a day (100 pictures each, two a line)
   workers: +env("WORKERS", 2),
   maxMB: +env("MAX_MB", 40),
   maxPages: +env("MAX_PAGES", 60),

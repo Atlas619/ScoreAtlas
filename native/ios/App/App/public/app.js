@@ -112,7 +112,9 @@ let marksKey = null; // the piece the markings belong to
 const otherWindows = window.BroadcastChannel ? new BroadcastChannel("scoreatlas-marks") : null;
 if (otherWindows) otherWindows.onmessage = async ({ data: key }) => {
   const kept = key === marksKey && (await loadLesson(`${key}|marks`).catch(() => null));
-  if (kept && key === marksKey && !marks.saveTimer) marks.load(kept);
+  if (!kept || key !== marksKey || marks.saveTimer || marks.resizing || marks.active?.move) return;
+  marks.deselect(); // (it holds a marking of the old list: changing it would change nothing)
+  marks.load(kept);
 };
 const marks = new Marks({
   save: (data) => {
@@ -553,6 +555,7 @@ function releaseMic() {
 
 async function startTeach() {
   if (!state.pdf || mode !== "idle") return;
+  mic.tune = true;
   const ready = startMic(); // must begin inside the tap
   stopNoteCheck(); // it would slow the listening down
   stopHear();
@@ -581,7 +584,7 @@ function finishTeach() {
   if (!t) return;
   let section;
   try {
-    section = makeLesson(t.frames, t.turns, { startPage: t.startPage, taughtAt: Date.now() });
+    section = makeLesson(t.frames, t.turns, { startPage: t.startPage, taughtAt: Date.now(), tuned: true });
   } catch {
     toast("No music was heard, so nothing was learned. Check the microphone and try again.", 4000);
     return;
@@ -815,6 +818,8 @@ for (const b of $("partnerChoice").querySelectorAll("button")) b.addEventListene
 async function startFollow() {
   if (!state.lesson || mode !== "idle") return;
   closePanels();
+  // (a section taught before 2026-12-24 on a piano out of tune holds what was heard at A440: the same is listened for)
+  mic.tune = sectionsOf(state.lesson).every((s) => s.fromScore || s.learned || s.tuned);
   const ready = startMic();
   stopNoteCheck(); // it would slow the listening down
   stopHear();
@@ -4028,7 +4033,7 @@ async function addFilesNow(files) {
   await each(plan.bundles, async (b) => {
     marks.flush();
     const res = await restoreBackup(await read(b));
-    if (state.key && (await loadMeta(state.key))) await openFromLibrary(state.key); // (as it is kept now, or the next marking would undo it)
+    if (res.keys.includes(state.key)) await openFromLibrary(state.key); // (as it is kept now, or the next marking would undo it)
     toast(res.shared ? `Added ${typeof res.shared === "string" ? `the setlist "${res.shared}"` : "the shared music"}: ${plural(res.pieces, "piece")}` : `Restored ${plural(res.pieces, "piece")}`, 3000);
     library.refresh && library.refresh();
   });

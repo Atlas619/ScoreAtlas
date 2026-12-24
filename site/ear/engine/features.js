@@ -125,7 +125,8 @@ export class FeatureExtractor {
     this.tuneY += a * (this.peakY - this.tuneY);
     if (n < 75 || n % 25 || Math.hypot(this.tuneX, this.tuneY) < 0.5) return;
     let c = (50 / Math.PI) * Math.atan2(this.tuneY, this.tuneX);
-    if (c > 35) c -= 100;
+    if (this.tuning) c += 100 * Math.round((this.tuning - c) / 100); // (nearest to what it was: at the edge it jumped a semitone to and fro)
+    c -= c > (this.tuning ? 45 : 35) ? 100 : 0;
     if (Math.abs(c - this.tuning) > (this.tuning ? 8 : this.cfg.tuneFrom)) this.tuneAt(c);
   }
 

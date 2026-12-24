@@ -1,12 +1,13 @@
 // Microphone input: streams the iPad's microphone into the feature extractor (engine/features.js),
 // which hands back 50 frames of musical features per second.
-import { FeatureExtractor } from "./engine/features.js";
+import { FeatureExtractor, SETTINGS } from "./engine/features.js";
 
 export class Microphone {
   constructor(onFrame) {
     this.onFrame = onFrame;
     this.onSamples = null; // (samples, sampleRate, time of the first one on the engine's clock): for recording
     this.onTrouble = null; // (what): the system took the microphone away ("interrupted", "muted", "ended") or gave it back (null)
+    this.tune = true; // false: notes are looked for at A440 even when the piano isn't there
     this.ctx = null;
     this.lastFeed = 0; // performance.now() when sound last arrived
     this.keep = null; // a feature extractor kept across relisten(), so the clock (and the room's learned noise) go on
@@ -49,7 +50,7 @@ export class Microphone {
           if (this.ctx !== ctx) return;
           if (t0) { frame.time += t0; frame.index += i0; }
           this.onFrame(frame);
-        });
+        }, this.tune ? SETTINGS : { ...SETTINGS, tuneFrom: 0 });
         extractor.timeBase = t0;
       }
       // the system can take the microphone away while the app stays on screen (a recording app in Slide Over, a call,
