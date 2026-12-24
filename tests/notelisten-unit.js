@@ -65,5 +65,11 @@ async function why(recognizer) {
   check("times the page stuttered counted, then reset", r.behind === 1 && runs[1] && runs[1].behind === 0, JSON.stringify(runs.slice(0, 2)));
 }
 
+{ // the plugin says how many seconds a look hears (6 s since 2026-12-24); older builds don't: 16 s
+  const now = transkun({ ...plugin(0.05), async start() { return { window: 5.99 }; } }), older = transkun(plugin(0.05));
+  await now.load(); await older.load();
+  check("the look's length from the plugin, 16 s without one", now.settings.window === 5.99 && older.settings.window === 16, `${now.settings.window}, ${older.settings.window}`);
+}
+
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);

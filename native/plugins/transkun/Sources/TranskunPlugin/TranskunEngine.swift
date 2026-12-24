@@ -2,16 +2,16 @@ import Foundation
 import CoreML
 import Accelerate
 
-// Transkun 2.0 (MIT, Yujia Yan) on the iPad: the last 16 s of sound -> the notes in it. The same steps as
+// Transkun 2.0 (MIT, Yujia Yan) on the iPad: the last 6 s of sound -> the notes in it. The same steps as
 // engine/transkun.js (the reference the tests check): front end (frames, gain, 6 windows, power spectrum, mel, log)
 // on the CPU, the network on Core ML (Neural Engine when it can), the interval scores in 32-bit and the decoder
 // (semi-Markov Viterbi) on the CPU.
 // The heavy loops go through Accelerate (vDSP, BLAS): plain Swift loops over arrays run many times slower in a build
 // made from Xcode's Run button (no optimization), which made the first build on the owner's iPad "too slow".
 final class TranskunEngine {
-    static let fs = 44100, hop = 1024, win = 4096, frames = 691, mels = 229, windows = 6, bins = 2049
-    static let keys = 88, dim = 256, lowest = 21, clip = 16 * 44100
-    static let modelVersion = "transkun-1"
+    static let fs = 44100, hop = 1024, win = 4096, frames = 259, mels = 229, windows = 6, bins = 2049
+    static let keys = 88, dim = 256, lowest = 21, clip = (frames - 1) * hop
+    static let modelVersion = "transkun-2"  // raise with every new model: the compiled one is kept
     #if DEBUG
     static let build = "test build"
     #else
@@ -34,7 +34,7 @@ final class TranskunEngine {
     private var model: MLModel?
     private var wins = [Float]()   // [6][4096]
     private var melFilters = [Float]()  // [2049][229]
-    private var dist = [Float]()   // [691][691]: |e - b|, the interval scores' length factor
+    private var dist = [Float]()   // [frames][frames]: |e - b|, the interval scores' length factor
     private var ring = [Float](repeating: 0, count: TranskunEngine.clip)
     private var total = 0  // samples ever pushed
     private let lock = NSLock()
@@ -97,6 +97,7 @@ final class TranskunEngine {
         }
         let compiled = try MLModel.compileModel(at: source)
         try? fm.removeItem(at: kept)
+        try? fm.removeItem(at: dir.appendingPathComponent("transkun-1.mlmodelc"))  // the 16 s model of older builds
         do { try fm.moveItem(at: compiled, to: kept) } catch { try fm.copyItem(at: compiled, to: kept) }
         return kept
     }
@@ -117,7 +118,7 @@ final class TranskunEngine {
         lock.lock()
         defer { lock.unlock() }
         let N = TranskunEngine.clip
-        let skip = max(0, n - N)  // only the last 16 s can matter
+        let skip = max(0, n - N)  // only the last clip can matter
         ring.withUnsafeMutableBufferPointer { rp in
             fresh.withUnsafeBufferPointer { fp in
                 var i = skip
@@ -138,7 +139,7 @@ final class TranskunEngine {
         total = 0
     }
 
-    // The last 16 s, oldest first (silence before the first sample), and the sample count at its end
+    // The last clip, oldest first (silence before the first sample), and the sample count at its end
     private func snapshot() -> ([Float], Int) {
         lock.lock()
         defer { lock.unlock() }
