@@ -169,6 +169,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await page.setInputFiles('#fileInput', bad);
   await page.waitForFunction(() => document.querySelector('#status').dataset.kind === 'error', null, { timeout: 8000 }).catch(() => {});
   check('bad file shows a clear error', /Couldn’t open not-a-pdf\.pdf/.test(await page.textContent('#statusText')));
+  check('... which leaves the open piece’s music free again by itself', await page.waitForFunction(() => document.querySelector('#status').hidden, null, { timeout: 9000 }).then(() => true, () => false));
   check('previous PDF still open', (await num()) === '1 / 3');
   await page.reload();
   check('reopens the last PDF after a reload', (await waitNum('1 / 3')) && (await page.textContent('#fileName')) === 'scan-test', await page.textContent('#fileName'));

@@ -184,9 +184,11 @@ async function openPdf(data, name) {
   } catch (err) {
     if (token !== openToken) return false;
     const locked = err && err.name === "PasswordException";
-    setStatus(locked
+    const why = locked
       ? `${name} is password-protected. Remove the password, then open it again.`
-      : `Couldn’t open ${name}. Check that it’s a PDF file and try again.`, "error");
+      : `Couldn’t open ${name}. Check that it’s a PDF file and try again.`;
+    setStatus(why, "error");
+    if (state.pdf) setTimeout(() => { if ($("statusText").textContent === why) setStatus(null); }, 6000); // (it lies over the music of the piece still open)
     if (!state.pdf) fileName.textContent = "No PDF open";
     return false;
   }
