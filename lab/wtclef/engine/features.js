@@ -21,7 +21,8 @@ export const SETTINGS = {
   noiseRiseDbPer10s: 3, // ... and how slowly it may creep up (so held notes aren't mistaken for noise)
   noiseMargin: 2.5, // a frequency must be this many times louder than the background to count
   soundMargin: 2.5, // the whole sound must be this many times louder than the background to be music ...
-  noteMargin: 12, // ... or one note this many times louder than its own background (a fan rumbles below the notes only)
+  noteMargin: 12, // ... or one note this many times louder than its own background (a fan rumbles below the notes only) ...
+  noteFade: 15, // ... and at most this many dB below its loudest just now (or a chord's last echo is taken for playing)
   compression: 30, // evens out loud and soft notes within a chord (phrasing, inner voices)
   onsetThreshold: 0.12, // smallest rise that counts as a new note (log10 units, about 1.2 dB)
   onsetDecay: 0.85, // how long a struck note stays "just struck" (per frame)
@@ -75,6 +76,7 @@ export class FeatureExtractor {
     this.noise = null;
     this.energy = new Float64Array(PITCHES);
     this.noiseEnergy = new Float64Array(PITCHES);
+    this.loudest = new Float64Array(PITCHES); // of each note lately, forgotten by 4 dB a second
     this.logEnergy = new Float64Array(PITCHES);
     this.prevLogEnergy = new Float64Array(PITCHES);
     this.onsetNow = new Float64Array(12);
@@ -266,7 +268,7 @@ export class FeatureExtractor {
         NE[q] += this.weights[i] * noise[k];
         if (c > 0) E[q] += this.weights[i] * c;
       }
-      sounding = E.some((e, q) => e > cfg.noteMargin * NE[q]);
+      sounding = E.some((e, q) => e > cfg.noteMargin * NE[q] && e > this.loudest[q] * 10 ** (-cfg.noteFade / 10));
     }
     const loud = sounding;
     const speech = cfg.speechCents > 0 && this.speech(power, loud); // (the follower ignores these moments)
@@ -288,6 +290,7 @@ export class FeatureExtractor {
       const c = p - cfg.noiseMargin * n;
       if (c > 0) E[pitchOf[i]] += weights[i] * c;
     }
+    for (let p = 0; p < PITCHES; p++) this.loudest[p] = Math.max(E[p], 0.98 * this.loudest[p]);
     if (this.warm > 0) this.warm--;
 
     // Chroma, with loudness differences evened out so softer voices still count

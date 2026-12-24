@@ -1,94 +1,142 @@
 {
  "jobs": [
   {
-   "name": "units",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh --units"
+   "name": "xc_Chopin_Ballades_1",
+   "tag": "Chopin_Ballades_1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "tester",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh tester.cjs"
+   "name": "xc_Beethoven_Piano_Sonatas_3-1",
+   "tag": "Beethoven_Piano_Sonatas_3-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "notes-follow",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh notes-follow.cjs"
+   "name": "xc_Beethoven_Piano_Sonatas_17-2",
+   "tag": "Beethoven_Piano_Sonatas_17-2",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "learn-takes",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh learn-takes.cjs"
+   "name": "xc_Schumann_Arabeske",
+   "tag": "Schumann_Arabeske",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "tempo-learn",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh tempo-learn.cjs"
+   "name": "xc_Chopin_Ballades_3",
+   "tag": "Chopin_Ballades_3",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "score-follow",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh score-follow.cjs"
+   "name": "xc_Beethoven_Piano_Sonatas_31-1",
+   "tag": "Beethoven_Piano_Sonatas_31-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "tempo-tries",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh tempo-tries.cjs extras.cjs open-race.cjs"
+   "name": "xc_Beethoven_Piano_Sonatas_8-1",
+   "tag": "Beethoven_Piano_Sonatas_8-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "partner-auto",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh partner-auto.cjs phasec.cjs meters.cjs"
+   "name": "xc_Beethoven_Piano_Sonatas_11-1",
+   "tag": "Beethoven_Piano_Sonatas_11-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "teach-follow",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh teach-follow.cjs pager.cjs endings.cjs mark-edit.cjs"
+   "name": "xc_Mozart_Piano_Sonatas_12-1",
+   "tag": "Mozart_Piano_Sonatas_12-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "im-here",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh im-here.cjs reader-app.cjs pages-locked.cjs"
+   "name": "xc_Schumann_Toccata",
+   "tag": "Schumann_Toccata",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "loop-turn",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh loop-turn.cjs trouble.cjs partner.cjs barnumbers-app.cjs"
+   "name": "xc_Mozart_Piano_Sonatas_12-3",
+   "tag": "Mozart_Piano_Sonatas_12-3",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "long-text",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh long-text.cjs site-links.cjs a11y.cjs test16.cjs"
+   "name": "xc_Beethoven_Piano_Sonatas_9-1",
+   "tag": "Beethoven_Piano_Sonatas_9-1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "mark-hold",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh mark-hold.cjs site-demo.cjs mic-stall.cjs run-tests.cjs native-sim.cjs"
+   "name": "xc_Beethoven_Piano_Sonatas_21-2",
+   "tag": "Beethoven_Piano_Sonatas_21-2",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "clefs",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh clefs.cjs learnbars.cjs test17.cjs mark-transform.cjs"
+   "name": "xc_Liszt_Concert_Etude_S145_1",
+   "tag": "Liszt_Concert_Etude_S145_1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   },
   {
-   "name": "site-play",
-   "tag": "app",
-   "need": "app claude/fixes 5d6b32766eb15dfa98fb6fb094a823cc3c396db6",
-   "cmd": "bash jobs/app.sh site-play.cjs quiet.cjs update-reread.cjs mark-dock.cjs"
+   "name": "xc_Haydn_Keyboard_Sonatas_48-2",
+   "tag": "Haydn_Keyboard_Sonatas_48-2",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
+  },
+  {
+   "name": "xc_Chopin_Etudes_op_25_11",
+   "tag": "Chopin_Etudes_op_25_11",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
+  },
+  {
+   "name": "xc_Chopin_Etudes_op_25_5",
+   "tag": "Chopin_Etudes_op_25_5",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
+  },
+  {
+   "name": "xc_Chopin_Etudes_op_10_8",
+   "tag": "Chopin_Etudes_op_10_8",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
+  },
+  {
+   "name": "xc_Chopin_Etudes_op_10_1",
+   "tag": "Chopin_Etudes_op_10_1",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
+  },
+  {
+   "name": "xc_Chopin_Etudes_op_10_5",
+   "tag": "Chopin_Etudes_op_10_5",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
+  },
+  {
+   "name": "xc_Chopin_Sonata_2_4th",
+   "tag": "Chopin_Sonata_2_4th",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
+  },
+  {
+   "name": "xc_Bach_Prelude_bwv_862",
+   "tag": "Bach_Prelude_bwv_862",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
+  },
+  {
+   "name": "xc_Bach_Prelude_bwv_868",
+   "tag": "Bach_Prelude_bwv_868",
+   "need": "sound",
+   "cmd": "PAGESET=scan SEEDS=\"b p m\" bash jobs/eng.sh k56 pubown5-k56 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2 nadd2/xpf:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10 nadd2/xfan3:VOTE=0.96_0.98_1.02_1.04,VWIN=2_3_3_2,SND=fan=10"
   }
  ]
 }
