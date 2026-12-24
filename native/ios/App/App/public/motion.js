@@ -6,10 +6,10 @@ const ours = "motion", stop = (el) => { for (const a of el.getAnimations()) if (
 export const calm = () => !Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // The page turns from the top: the new first line is there at once, the line still being played goes last (back: the other
-// way round). `old`: the units that were on the sheet, laid over the new ones; done(): they are gone.
-export function wipe(sheet, old, back, done) {
+// way round). `old`: the units that were on the sheet and its `size` then, laid over the new ones; done(): they are gone.
+export function wipe(sheet, old, size, back, done) {
   const cover = document.createElement("div"), inner = document.createElement("div");
-  cover.className = "leaving"; cover.setAttribute("aria-hidden", "true");
+  cover.className = "leaving"; cover.setAttribute("aria-hidden", "true"); [cover.style.width, cover.style.height] = size.map((n) => `${n}px`);
   inner.append(...old); cover.append(inner); sheet.append(cover);
   const far = back ? -101 : 101, how = { duration: 380, easing: MOVE, fill: "forwards" };
   inner.animate([{ transform: "none" }, { transform: `translateY(${-far}%)` }], how);

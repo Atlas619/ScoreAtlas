@@ -408,6 +408,7 @@ async function show(n, opts = {}) {
   // a page that turns leaves the old one over the new one for a moment (motion.js); a page changed by anything else is just there,
   // and so is the next page's top half (the page it comes over is still in use below it)
   const old = (newPage || half) && !view.half && shownPdf === state.pdf && zoom.z <= 1.01 && !calm() ? [...sheet.children].filter((e) => e.matches(".page, .half-stack")) : [];
+  const size = old.length ? [sheet.offsetWidth, sheet.offsetHeight] : null; // (two pages may give way to one)
   shownPdf = state.pdf;
   // (a picture that stays on screen has moved into the new sheet: the old one is empty there, and all of it when nothing really turned)
   const has = (e) => e.querySelector("canvas:not(.marks)");
@@ -437,7 +438,7 @@ async function show(n, opts = {}) {
   if (old.some(has)) {
     const drawn = old.flatMap((e) => [...e.querySelectorAll("canvas")]);
     // (a page far from here isn't kept: its picture's memory goes at once, iPad Safari is slow to do it)
-    wipe(sheet, old, state.page < before || (!newPage && half), async () => {
+    wipe(sheet, old, size, state.page < before || (!newPage && half), async () => {
       const kept = new Set((await Promise.allSettled(state.cache.values())).map((x) => x.value));
       for (const c of drawn) if (!c.isConnected && !kept.has(c)) c.width = c.height = 0;
     });
@@ -3102,14 +3103,15 @@ async function openFromLibrary(key) {
 // real page is drawn, it takes over.
 async function growing(thumb, pages, opening) {
   const img = thumb && thumb.querySelector("img");
-  if (!img || !img.naturalWidth || calm()) return;
+  const from = thumb && thumb.getBoundingClientRect();
+  if (!img || !img.naturalWidth || !from.width || calm() || view.crop || zoom.z > 1.01) return; // (cut margins: the small page has another shape. No width: before iPadOS 18 the library is gone by now)
   // where the new piece's first page will stand (as render() and fitStage() put it)
   const two = isTwoUp(pages), s = stand.getBoundingClientRect(), W = stage.clientWidth, H = stage.clientHeight, q = Math.min((two ? (W - 2) / 2 : W) / img.naturalWidth, H / img.naturalHeight);
   const { k, dx, dy } = fitOf(img.naturalWidth * q * (two ? 2 : 1) + (two ? 2 : 0), img.naturalHeight * q), w = img.naturalWidth * q * k, h = img.naturalHeight * q * k;
   const to = new DOMRect(s.left + stage.offsetLeft + W / 2 + dx - (two ? w + k : w / 2), s.top + stage.offsetTop + H / 2 + dy - h / 2, w, h);
   const back = document.createElement("div"); back.className = "backdrop"; document.body.append(back);
   document.body.classList.add("growing"); thumb.classList.add("away");
-  const { el, there } = fly(img.cloneNode(), thumb.getBoundingClientRect(), to, "a");
+  const { el, there } = fly(img.cloneNode(), from, to, "a");
   el.classList.toggle("dark", !!view.darkPages);
   await Promise.allSettled([there, Promise.race([opening, new Promise((go) => setTimeout(go, 1500))])]); // (a big file that takes longer says so on the stand)
   document.body.classList.remove("growing"); thumb.classList.remove("away");

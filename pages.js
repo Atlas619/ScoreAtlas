@@ -195,8 +195,7 @@ export class PageEditor {
         const i = this.items.indexOf(it), other = this.items[i + d];
         if (other && !other.chosen) [this.items[i], this.items[i + d]] = [other, it];
       }
-      this.render();
-      chosen[0].card.scrollIntoView({ block: "nearest" });
+      glide(this.grid, () => { this.draw(); chosen[0].card.scrollIntoView({ block: "nearest" }); }); // (in its new place, before it glides there)
     }
   }
 
@@ -217,12 +216,13 @@ export class PageEditor {
       const r = c.getBoundingClientRect();
       if (!g.on) { g.on = true; g.dx = g.x - r.left; g.dy = g.y - r.top; c.classList.add("lifted"); }
       c.style.transform = `translate(${g.x - g.dx - r.left}px, ${g.y - g.dy - r.top}px) scale(1.04) rotate(${(g.lean || 0).toFixed(2)}deg)`;
+      return { x: g.x - r.left + c.offsetLeft, y: g.y - r.top + c.offsetTop }; // the finger, in the pages' own places
     };
     const place = () => {
-      carry();
-      const c = g.it.card;
-      const over = document.elementFromPoint(g.x, g.y)?.closest(".pe-page");
-      if (!over || over === c || over.parentNode !== grid || over.getAnimations().length) return; // (one still making room isn't passed again)
+      const { x, y } = carry(), c = g.it.card;
+      // the page whose place the finger is over (not its picture: that may still be on its way there)
+      const over = grid.contains(document.elementFromPoint(g.x, g.y)) && this.items.map((i) => i.card).find((e) => x >= e.offsetLeft && x < e.offsetLeft + e.offsetWidth && y >= e.offsetTop && y < e.offsetTop + e.offsetHeight);
+      if (!over || over === c) return;
       const to = this.items.findIndex((x) => x.card === over), from = this.items.indexOf(g.it);
       this.items.splice(to, 0, ...this.items.splice(from, 1));
       glide(grid, () => grid.insertBefore(c, to > from ? over.nextSibling : over), 260);

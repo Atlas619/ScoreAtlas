@@ -73,7 +73,21 @@ const path = require('path');
       check('... and the others change places once', orders.size === 1 && [...orders][0] === '2134', [...orders].join());
       await page.mouse.up(); await page.waitForTimeout(500);
       check('... and it lands in its place', (await order()) === '2134' && await page.evaluate(() => !document.querySelector('.lifted') && [...document.querySelectorAll('.pe-page')].every((c) => !c.style.transform)));
+      // onto the last place and straight back to the third: it lands where it was let go, though the others are still moving
+      const four = await box(3), three = await box(2), first = await box(0);
+      await page.mouse.move(first.x + 40, first.y + 60); await page.mouse.down(); await page.mouse.move(first.x + 60, first.y + 60, { steps: 3 }); await page.mouse.move(four.x + 60, four.y + 60); await page.mouse.move(three.x + 60, three.y + 60); await page.mouse.up(); await page.waitForTimeout(500);
+      check('let go in a hurry, a page lands under the finger', (await order()) === '1324', await order());
+      // moved with the arrows, a page stays in view
+      await page.setViewportSize({ width: 420, height: 560 }); await page.waitForTimeout(300);
+      await page.locator('.pe-page').nth(0).click(); await page.waitForTimeout(350);
+      for (let i = 0; i < 3; i++) { await page.evaluate(() => document.querySelector('.pagesedit [data-do="1"], #pagesPanel [data-do="1"]').click()); await page.waitForTimeout(500); }
+      const seen = await page.evaluate(() => { const c = document.querySelector('.pe-page[aria-pressed="true"]').getBoundingClientRect(); return [Math.round(c.top), Math.round(c.bottom), innerHeight, document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)?.closest('.pe-page')?.getAttribute('aria-pressed')]; });
+      check('moved with the arrows, a page stays in view', seen[3] === 'true' && (await order()) === '3241', `${seen.join()} ${await order()}`);
+      await page.setViewportSize({ width: 1032, height: 1376 });
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      // two pages that give way to one go whole
+      const cut = await page.evaluate(async () => { const { wipe } = await import('./motion.js'), s = document.createElement('div'), old = [0, 1].map(() => { const d = document.createElement('div'); d.style.cssText = 'width: 200px; height: 300px; flex: none'; return d; }); s.className = 'sheet'; s.style.cssText = 'position: fixed; left: 300px; top: 200px; width: 200px; height: 280px'; document.body.append(s); const c = wipe(s, old, [402, 300], false, () => {}); for (const e of [c, c.firstChild]) for (const a of e.getAnimations()) a.pause(), a.currentTime = 0; const r = [c, ...old].map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round).join(); }); s.remove(); return r.join(' '); });
+      check('two pages that give way to one go whole', cut === '199,190,601,490 200,190,400,490 400,190,600,490', cut);
     }
 
     // a menu that goes lets the next tap through

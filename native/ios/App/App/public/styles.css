@@ -194,7 +194,7 @@ body.quiet.live .player .btn.small { min-height: 36px; margin-right: 4px; }
 .half-stack .half { overflow: hidden; position: relative; }
 .half-stack .half + .half { border-top: 2px solid var(--blue-fill); }
 .half-stack canvas { box-shadow: none !important; }
-.leaving { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; will-change: transform; } /* the page that goes, over the one that comes (motion.js) */
+.leaving { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; z-index: 3; overflow: hidden; pointer-events: none; will-change: transform; } /* the page that goes, over the one that comes (motion.js) */
 .leaving > div { display: flex; align-items: center; justify-content: center; gap: inherit; height: 100%; will-change: transform; }
 .sheet.dark-pages .page { filter: invert(.92) hue-rotate(180deg); }
 body.marking .page { cursor: crosshair; }
