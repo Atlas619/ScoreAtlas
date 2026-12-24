@@ -1,108 +1,11 @@
 {
  "jobs": [
   {
-   "name": "units",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh --units"
-  },
-  {
-   "name": "tester",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh tester.cjs"
-  },
-  {
-   "name": "notes-follow",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh notes-follow.cjs"
-  },
-  {
-   "name": "learn-takes",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh learn-takes.cjs"
-  },
-  {
-   "name": "tempo-learn",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh tempo-learn.cjs"
-  },
-  {
-   "name": "score-follow",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh score-follow.cjs"
-  },
-  {
-   "name": "tempo-tries",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh tempo-tries.cjs endings.cjs barnumbers-app.cjs"
-  },
-  {
-   "name": "partner-auto",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh partner-auto.cjs run-tests.cjs native-sim.cjs"
-  },
-  {
-   "name": "teach-follow",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh teach-follow.cjs a11y.cjs mark-transform.cjs"
-  },
-  {
-   "name": "im-here",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh im-here.cjs pager.cjs pages-locked.cjs"
-  },
-  {
-   "name": "loop-turn",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh loop-turn.cjs reader-app.cjs partner.cjs"
-  },
-  {
-   "name": "long-text",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh long-text.cjs update-reread.cjs extras.cjs open-race.cjs"
-  },
-  {
-   "name": "mark-hold",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh mark-hold.cjs site-demo.cjs phasec.cjs mark-dock.cjs"
-  },
-  {
-   "name": "clefs",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh clefs.cjs learnbars.cjs mic-stall.cjs test16.cjs mark-edit.cjs"
-  },
-  {
-   "name": "site-play",
-   "tag": "app",
-   "need": "app claude/next ec27256f640fad974089856ee8e01fa584083289",
-   "cmd": "bash jobs/app.sh site-play.cjs quiet.cjs test17.cjs meters.cjs"
-  },
-  {
-   "name": "mac-native",
+   "name": "mac-numbers",
    "tag": "app",
    "need": "mac",
    "on": "macos-26",
-   "cmd": "bash jobs/mac.sh native claude/next"
-  },
-  {
-   "name": "mac-notes",
-   "tag": "app",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh notes main claude/next"
+   "cmd": "bash jobs/mac.sh tests claude/next bars"
   }
  ]
 }
