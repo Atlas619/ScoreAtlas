@@ -69,7 +69,7 @@ conflict, quality wins."
 
 **Lab speed** (2026-12-22): lab runs keep a recording's frames and a sheet music's reference on disk (`ab/cache.mjs`) and run the
 follower's hot loops in C (`fast/`), bit for bit the same results, about 2.5 times faster; `ab/verdict.mjs` says whether a gain is
-real or luck, and refuses two runs that differ in more than what is tested (every run writes down what it ran with, `ab/prov.mjs`). If those loops change in the engine, `fast/fast.c` has to change with them (it refuses to run otherwise).
+real or luck, and refuses two runs that differ in more than what is tested (every run writes down what it ran with, `ab/prov.mjs`). If those loops change in the engine, `fast/fast.c` has to change with them.
 **GitHub's free computers** (the owner's yes, 2026-12-22: "run the public tests on GitHub's free computers"): 20 at once with 4 cores each, for readings and following of the
 public pieces and for the app's own tests; same results as in the lab. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
 private. The owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`. **Macs too** (2026-12-24): the iPad app compiled and started, the real Safari of an iPad and an iPhone, the
@@ -85,52 +85,60 @@ ten was that): start it in the background, or `gh/wait.sh RUN`, and work on some
 2. **A number that decides something** (publish, drop, what next) **is worked out a second way**, with separate code from the raw results (`ab/again.py`;
    `ab/verdict.mjs` and `judge7.sh` do it by themselves). If the two disagree, find out why before telling the owner anything; the report says "checked twice".
 
+**Sure first, then fast** (owner, 2026-12-24): "When I restart somewhere else, I'd rather the app wait a little longer and be sure than jump to the wrong spot. Once it's reliably right,
+work on making that jump faster and faster without losing accuracy." "A speed-up only ships if wrong jumps don't go up." Normal following and page turns stay as they are; "pages I turn myself should still count right away."
+**Counting jumps:** "After a restart, don't count waiting as wrong. Count how often a jump lands in the right place, and separately how long it takes. Aim for the right page within about 2 seconds usually, and within
+4 seconds almost always." (`ab/land.py`, `sure2own.py`, `sure2.py`.)
+
 Fair scoring: judge whole recordings, never one half; a page turned early in a page's last two bars is right; answer keys
 lean toward the reading they were made from, so compare readings with a neutral key; the owner's sessions are judged with keys made from the whole path of the playing
-(`ab/pathkey.mjs`, `nadd2/keys8`, since 2026-12-24: 1.0 to 1.7% of its moments wrong where the truth is known; the keys before, 5.4 to 5.9%, made wrong bars look three times as many); twin passages (the Schumann's
+(`ab/pathkey.mjs`, `nadd2/keys8`); twin passages (the Schumann's
 exposition and recapitulation) need twin-strict or twin-lenient keys. The owner's sessions: also what is on the screen (`ab/again.py screen`), where the highlight
-stays on its bar for 1.5 s while the follower is unsure; the older figures count those moments as nothing shown (wrong bars look fewer than they are). Pieces with exact copies: `nadd2/copies.py`.
+stays on its bar for 1.5 s while the follower is unsure. Pieces with exact copies: `nadd2/copies.py`.
 
 **Test material:** 36 public pieces (ASAP/MAESTRO: true scores, other pianists' recordings; pages engraved by the lab with
-MuseScore 3 and made to look scanned: `ab/mu6`, since 2026-12-22 17:15; the LilyPond, `mu3` and `mu5` pages before were faulty), in practice with
+MuseScore 3 and made to look scanned: `ab/mu6`), in practice with
 restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto, Encourage One Another,
 Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Drive.
 
 ## Where things stand (2026-12-24; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v81**, everything on `main`: the transitions (`motion.js`; two rounds, 2026-12-24), the redesign of app and website, and the website that plays (`site/ear/`) to your own piano, the new sign, library and setlist fixes, clearer privacy and terms (published 2026-12-24, owner's yes; the look's rules: `docs/code.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v81**, everything on `main`: the transitions (`motion.js`; two rounds, 2026-12-24), the redesign of app and website, and the website that plays (`site/ear/`) to your own piano, the new sign, library and setlist fixes, clearer privacy and terms (the look's rules: `docs/code.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 17, patches 33** (2026-12-24, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
-  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 to 17; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts; the new look; bar numbers read in Safari; pianos out of tune; trills learned from playing; the metronome's click no longer disturbs following; what attacking app and website found; updates that come whole; the transitions; the new ear for noisy rooms; sessions longer than half an hour (the last half hour is kept).
-- **Waiting for the owner:** the six-second listener (`claude/next`; on their iPad since 2026-12-24, practice session to come) before it goes to `main`. **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2 by the rule.
-- **App icon: decided** (owner, 2026-12-24: "I like icon 1a and 1b but make the world on top of the music note a globe with lines going around it"): two joined notes carry the globe, by day, dark and tinted (`icons/logo*.svg`, drawn in the lab by `icon/fin5.py`), on `main`; it changes on the iPad only with an App Store upload.
-- **The last session (2026-12-24, 72 min, six-second listener), what the iPad showed:** right bar 91.9%, wrong 2.1%, right page 97.8%; in the first 2 s after a jump 61% right, 12% wrong (the day before, with the old listener, 34 and 30). A listen takes 0.19 s (0.38 before), the iPad listens 32% of the time (50 before) and kept its pace to the end.
+  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 to 17; five followers that vote; listening for notes in bursts; the new look; bar numbers read in Safari; pianos out of tune; trills learned from playing; the metronome's click no longer disturbs following; what attacking app and website found; updates that come whole; the transitions; the new ear for noisy rooms; sessions longer than half an hour (the last half hour is kept).
+- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2, from `claude/next`: with the six-second listener and, if its replays pass, sure first (below). **Not in 1.2: Photos;** it comes with the built-in scanner
+  (owner, 2026-12-24: like Genius Scan, live tips, photos checked before use, limits by how well the notes are read; show how it looks and ask before it goes live; no upload waits for it).
+- **App icon: decided**: two joined notes carry a globe (`icons/logo*.svg`, drawn in the lab by `icon/fin5.py`), on `main`; it changes on the iPad only with an App Store upload.
+- **The last session (2026-12-24, 72 min, six-second listener), what the iPad showed:** right bar 91.9%, wrong 2.1%, right page 97.8%. A listen takes 0.19 s (0.38 before), the iPad listens 32% of the time (50 before) and kept its pace to the end.
 - **To check on the next tester session:** bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; bars 435-439 of the Schumann taken for 14-16 for 3 s (twice on 2026-12-24).
 
-### Following roadmap (rebuilt 2026-12-24 after the seventh diagnostic)
+### Following roadmap (rebuilt 2026-12-24 after the eighth diagnostic and "sure first")
 
-At the pace the owner's iPad listens, with reader 17 and web app v74, right/wrong bar and right page, with page flips / without: 23 scans 89.8/6.0/97.4 / 84.5/10.4/88.9; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 84.8/9.2/96.6 / 74.7/17.9/81.7; 36 lab pages 89.2/6.6/98.6 / 84.0/11.1/89.3.
-The owner's eight sessions with the fair keys 93.4/1.9/97.4, on the screen 96.1 right and 3.3 wrong (the 90.6/5.4/93.6 and 91.9/7.6 written here before came from faulty keys). What is missing with page flips: the first 2 seconds after a jump are half of it (4.8 of 10.1 points on the scans, the same with a perfect reading). A perfect reading would bring +2.2/-1.5 on the scans and +5.4/-4.0 on the unseen pieces, nearly all of it in a few bars of five pieces: cadenzas in small notes, bars without bar lines, sextuplets.
+Right/wrong bar and right page at the pace of the six-second listener, reader 17, with page flips / without: 23 scans 90.3/5.6/97.3 / 84.4/10.6/88.7; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 85.6/8.7/96.9 / 76.3/16.4/83.4.
+The owner's nine sessions 94.1/1.7/97.8. **No follower can reach more than about 96% in the practice test:** 3.5 to 4 points are the first second after a jump, before a note can have arrived.
 
-1. **Hear the notes sooner:** the six-second listener (`claude/next`): +0.4/-0.1 with flips, +1.0/-0.4 without, the owner's sessions +1.0/-0.5. Waits for the owner's Xcode; then a session with it.
-2. **Read hard music better:** Transcoda (an open reader of December 2026) on real scans, alone and beside ours; how much learned bars win back on the unseen pieces (Mephisto, Islamey, Schubert op. 90/2 and Beethoven 4-1 have two and more other recordings).
-3. **The first two seconds after a jump, and exact copies without page flips:** only with a new idea.
+1. **Sure first** (`engine/voters.js`): a place that was jumped to counts once 4 of the 5 followers agree on it for half a second; the page and the highlight wait. Owner's yes of 2026-12-24 for the web app, ScoreAtlasDev and 1.2, **if** replays with
+   the real code confirm the simulation, all tests pass, and the pianist's own page turns and "I'm here" still count at once; clearly worse: show the numbers, don't publish.
+2. **Then faster:** bring the wait down step by step; a speed-up ships only if wrong jumps don't go up.
+3. **Hard music the reader wasn't tuned with:** a perfect reading would bring +2 points on the scans, +5 on the unseen pieces, nearly all in a few bars: cadenzas in small notes, bars without bar lines, sextuplets.
+4. **Another piece, another piano:** the owner's sessions are nearly all one concerto.
 
-The first five roadmaps (2026-12-21 to 24) are done. When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
+When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
 ### Tried and dropped (numbers in `docs/history.md`; don't test again without a new reason)
 
 - **Following:** the one follower and its hybrids (its lead was a scoring artifact), a note-first follower, letting a belief
-  decide alone, hiding unsure guesses, restart memory, recently played places favored, line starts favored, a longer
-  search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density, a limit to how much one note look can say, far moves only when the sound agrees clearly, a half step at half price, the tempo limit of 3 raised (2026-12-24), the highlight going on by itself while unsure (2026-12-23), a noise that starts later learned as the room (2026-12-24).
+  decide alone, restart memory, recently played places favored, line starts favored, a longer
+  search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density, a limit to how much one note look can say, a half step at half price, the tempo limit of 3 raised (2026-12-24), the highlight going on by itself while unsure (2026-12-23), a noise that starts later learned as the room (2026-12-24).
 - **Sound:** a trained comparison model, learned reference sound, sampled piano, sound translation, calibration, bass and
   treble apart, rhythm (onset density), low-trust bars counting less.
 - **Reading:** notes placed by where they are printed in the bar (2026-12-22), Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
-  lines, accidentals by likeness, Legato 2, homr, oemer, several readers voting, two editions combined, one bar read as two joined again, bar lengths and meters corrected (2026-12-23), misread bars mended from their copy in the same piece (2026-12-24).
+  lines, accidentals by likeness, Legato 2, homr, oemer, Transcoda (2026-12-24), several readers voting, two editions combined, one bar read as two joined again, bar lengths and meters corrected (2026-12-23), misread bars mended from their copy in the same piece (2026-12-24).
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
   right put right too (2026-12-22).
 - **Claude Code plug-ins** (over 30 tested or read 2026-12-22, `docs/history.md`). In use: **Ponytail** (the smallest change that does the job: same fixes, a third of the code) and the built-in `code-review`, two independent rounds before a
