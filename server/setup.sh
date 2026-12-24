@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Sets up a fresh Ubuntu 24.04 server for ScoreAtlas: Docker, a firewall, the reading service, the website and HTTPS.
 # Run once, as root, on the new server:
-#   curl -fsSL https://raw.githubusercontent.com/GodIsGood-code/ScoreAtlas/main/server/setup.sh | bash -s atlas619.com
+#   curl -fsSL https://raw.githubusercontent.com/Atlas619/ScoreAtlas/main/server/setup.sh | bash -s atlas619.com
 # Safe to run again. Afterwards the server keeps itself up to date (see update.sh).
 set -euo pipefail
 
 DOMAIN="${1:-atlas619.com}"
 DIR=/opt/scoreatlas
-REPO=https://github.com/GodIsGood-code/ScoreAtlas.git
+REPO=https://github.com/Atlas619/ScoreAtlas.git
 
 echo "== ScoreAtlas server setup for $DOMAIN"
 export DEBIAN_FRONTEND=noninteractive

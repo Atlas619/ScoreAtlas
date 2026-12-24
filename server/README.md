@@ -62,7 +62,7 @@ Type `yes` if asked, then the root password from Hetzner's email (nothing shows 
 asks you to choose a new password, do. You're now typing on the server. Paste this one line and press Return:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/GodIsGood-code/ScoreAtlas/main/server/setup.sh | bash -s atlas619.com
+curl -fsSL https://raw.githubusercontent.com/Atlas619/ScoreAtlas/main/server/setup.sh | bash -s atlas619.com
 ```
 
 It installs everything and builds the reader. The first time takes **10 to 20 minutes**. When it says **Done**, open
@@ -96,7 +96,7 @@ in each; `DAILY_NUMBERS` (40) a day per device; pictures deleted at once); `GET 
 runs `WORKERS` Audiveris processes (`-batch -export`, 45 min limit, `JAVA_OPTS` from `.env`: `-Xmx2500m` on the live 4 GB server) on pages first straightened and cleaned by `clean.mjs` (300 dpi, pencil marks taken out, pages with very small or very large staff spacing redrawn at a size Audiveris reads, the app's `straighten` from a copy of engine/layout.js kept equal by reader-server.mjs; the original PDF is tried if nothing is read from the cleaned one; `CLEAN=0` turns it off); the PDF is deleted once read, the job
 when fetched or `KEEP_MIN` (60) after it ends, everything at start. Daily limits per device id and per address (the
 address limit is `IP_FACTOR` (4) times larger, for shared Wi-Fi), counted in memory with hashed keys. CORS for
-atlas619.com, godisgood-code.github.io, `capacitor://localhost` and `http://localhost:8765` (tests). Tests:
+atlas619.com, atlas619.github.io, `capacitor://localhost` and `http://localhost:8765` (tests). Tests:
 `node tests/reader-server.mjs` (a stand-in Audiveris, `tests/fake-audiveris.sh`) and `tests/reader-app.cjs` (the app).
 Measured with the real image: 4 clean pages in 43 s, a 3-page phone scan in 47 s.
 

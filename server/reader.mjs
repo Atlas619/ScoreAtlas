@@ -41,7 +41,7 @@ export const CONFIG = {
   queueMax: +env("QUEUE_MAX", 40),
   timeoutMin: +env("JOB_TIMEOUT_MIN", 45), // cleaned pages are read at 300 dpi: a 31-page concerto took 10.5 min on 4 cores
   keepMin: +env("KEEP_MIN", 60),
-  origins: env("ORIGINS", "https://atlas619.com,https://www.atlas619.com,https://godisgood-code.github.io,capacitor://localhost,http://localhost:8765").split(",").map((s) => s.trim()),
+  origins: env("ORIGINS", "https://atlas619.com,https://www.atlas619.com,https://atlas619.github.io,capacitor://localhost,http://localhost:8765").split(",").map((s) => s.trim()),
   trustProxy: env("TRUST_PROXY", "1") === "1",
 };
 const VERSION = "17"; // raise when the reader changes for most pieces: every app then reads its older pieces again

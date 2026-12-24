@@ -2,7 +2,7 @@
 
 Sheet music on the iPad that turns its own pages by listening to you play.
 
-**ScoreAtlas** for iPad: [App Store](https://apps.apple.com/us/app/scoreatlas/id6844851225). Website: https://atlas619.com. Also runs in Safari: https://godisgood-code.github.io/ScoreAtlas/
+**ScoreAtlas** for iPad: [App Store](https://apps.apple.com/us/app/scoreatlas/id6844851225). Website: https://atlas619.com. Also runs in Safari: https://atlas619.github.io/ScoreAtlas/
 
 ## What it does (version 1.1)
 
