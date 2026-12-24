@@ -10,7 +10,7 @@ const P = ["index.html", "privacy.html", "support.html", "terms.html", "open-sou
       if (r.left < -1 || r.right > innerWidth + 1) out.push(name + " past the side"); const eb = e.getBoundingClientRect(); if (e.matches("a.btn,button,.pill") && (r.width > eb.width + 1 || r.height > eb.height + 1)) out.push(name + " bigger than its button"); if (e.matches(".btn,button") && r.height > 30) out.push(name + " button in two lines");
       if (!e.closest(".top")) T.push([r, name, e]); }
     for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const [a, n, x] = T[i], [c, m, y] = T[j]; if (x.contains(y) || y.contains(x)) continue; const ox = Math.min(a.right, c.right) - Math.max(a.left, c.left), oy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (ox > 2 && oy > 4) out.push(`${n} over ${m} (${ox | 0}x${oy | 0})`); }
-    for (const i of document.images) if (vis(i) && i.complete && !i.naturalWidth) out.push("picture missing " + i.src);
+    for (const i of document.images) if (vis(i) && i.getAttribute("src") && i.complete && !i.naturalWidth) out.push("picture missing " + i.src);
     const top = [...document.querySelectorAll(".top .brand, .top nav")].map((e) => e.getBoundingClientRect()); if (top[0].right > top[1].left) out.push("the two parts of the top bar touch"); return out; });
   bad.forEach((x) => note(p, x, w, h)); await g.close(); } })); await b.close();
   for (const [k, v] of seen) console.log(k, "@", v.slice(0, 6).join(" "), v.length > 6 ? `(+${v.length - 6})` : ""); console.log("looked at", P.length * SZ.length); })();

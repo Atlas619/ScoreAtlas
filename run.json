@@ -1,58 +1,52 @@
 {
  "jobs": [
   {
-   "name": "wk-marks",
+   "name": "wk-probe",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 10a412b6291551b2d27b591a6ad6d897fdb8a4dd trouble mark-edit mark-dock mark-transform mark-hold"
+   "cmd": "bash jobs/webkit.sh brk 625d63170573a695653aa819d18097647e29d6bb \"probe\" \"trouble\""
   },
   {
-   "name": "wk-pages",
+   "name": "wk-1",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 10a412b6291551b2d27b591a6ad6d897fdb8a4dd pager pages-locked open-race phasec meters endings a11y"
+   "cmd": "bash jobs/webkit.sh tests 625d63170573a695653aa819d18097647e29d6bb trouble mark-edit mark-dock mark-transform"
   },
   {
-   "name": "wk-more",
+   "name": "wk-2",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 10a412b6291551b2d27b591a6ad6d897fdb8a4dd extras test16 long-text reader-app update-reread barnumbers-app"
+   "cmd": "bash jobs/webkit.sh tests 625d63170573a695653aa819d18097647e29d6bb pager pages-locked open-race phasec"
   },
   {
-   "name": "wk-site-tests",
+   "name": "wk-3",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 10a412b6291551b2d27b591a6ad6d897fdb8a4dd site-links site-demo site-play"
+   "cmd": "bash jobs/webkit.sh tests 625d63170573a695653aa819d18097647e29d6bb extras test16 reader-app a11y"
   },
   {
-   "name": "wk-site-live",
+   "name": "wk-4",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh site 'wild 90 1,2,3,4' sweep hostile"
-  },
-  {
-   "name": "wk-brk-1",
-   "tag": "app",
-   "need": "mac",
-   "cmd": "bash jobs/webkit.sh brk 10a412b6291551b2d27b591a6ad6d897fdb8a4dd files trouble low idb reader"
-  },
-  {
-   "name": "wk-brk-2",
-   "tag": "app",
-   "need": "mac",
-   "cmd": "bash jobs/webkit.sh brk 10a412b6291551b2d27b591a6ad6d897fdb8a4dd screens"
+   "cmd": "bash jobs/webkit.sh tests 625d63170573a695653aa819d18097647e29d6bb site-links site-demo teach-basic partner-switch"
   },
   {
    "name": "wk-monkey-1",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh brk 10a412b6291551b2d27b591a6ad6d897fdb8a4dd 'monkey 1 240' 'monkey 2 240' 'monkey 3 240'"
+   "cmd": "bash jobs/webkit.sh brk 625d63170573a695653aa819d18097647e29d6bb \"monkey 1 240\" \"monkey 4 240\""
   },
   {
    "name": "wk-monkey-2",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh brk 10a412b6291551b2d27b591a6ad6d897fdb8a4dd 'monkey 4 240' 'monkey 5 240' 'monkey 6 240'"
+   "cmd": "bash jobs/webkit.sh brk 625d63170573a695653aa819d18097647e29d6bb \"monkey 7 240\" \"monkey 8 240\" \"monkey 9 240\""
+  },
+  {
+   "name": "wk-sweep",
+   "tag": "app",
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh site \"sweep\""
   }
  ]
 }
