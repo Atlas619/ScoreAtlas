@@ -56,6 +56,9 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.click('#libraryBtn');
   await page.click('.lib-tab[data-tab="setlists"]');
   await page.click('text=New setlist');
+  await page.focus('.lib-setname');
+  await page.evaluate(() => { const l = window.pageTurner.library; l.update(); return l.refresh(); }); // a piece is being read, and is ready
+  check('while a setlist’s name is typed nothing takes the keyboard away', await page.evaluate(() => document.activeElement.matches('.lib-setname')));
   await page.fill('.lib-setname', 'Sunday');
   await page.click('button[aria-label="Add aba_dc"]');
   await page.setInputFiles('#fileInput', path.join(ROOT, 'samples/warm-ups.pdf')); // music added while the setlist is made

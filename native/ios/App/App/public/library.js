@@ -41,6 +41,7 @@ export class LibraryUI {
   // drawn again for a reading's progress: not while a piece's menu is open (it would close under the finger)
   update() {
     clearTimeout(this.later);
+    if (this.tab !== "pieces") return; // (readings show only there, and a setlist's name may be being typed)
     if (this.panel.querySelector(".lib-menu:not([hidden])")) this.later = setTimeout(() => this.isOpen && this.update(), 1000);
     else this.render();
   }
@@ -64,6 +65,8 @@ export class LibraryUI {
   }
 
   async refresh() {
+    const typing = this.editing && this.isOpen && this.panel.querySelector(".lib-setname:focus"); // drawn again it would lose the keyboard: when the typing is over
+    if (typing) { typing.addEventListener("blur", () => setTimeout(() => this.isOpen && this.refresh(), 500), { once: true }); return; }
     this.pieces = (await listMeta()).sort((a, b) => (b.opened || 0) - (a.opened || 0));
     this.setlists = await loadSetlists();
     if (this.editing) this.editing = this.setlists.find((s) => s.id === this.editing.id) || null; // (the one being made, as it is kept now)
