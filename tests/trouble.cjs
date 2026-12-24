@@ -55,6 +55,25 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       check('names in other alphabets: the sheet music goes to its own PDF', (await says(p, /1 with sheet music/)) && await p.evaluate(async () => { const s = await import('./store.js'), l = Object.fromEntries((await s.listMeta()).map((m) => [m.name, m.key])); return !!(await s.loadLesson(l['夜曲'])) && !(await s.loadLesson(l['月光'])); }));
       check('no errors', !p.errors.length, p.errors.join('; '));
     },
+    // sheet music that takes a while to prepare, and another piece opened (or the pianist playing) meanwhile: until 2026-12-24 it replaced the other piece's own
+    async switched() {
+      const p = await open(), music = (pages, step) => Buffer.from(`<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${Array.from({ length: pages * 4 }, (_, i) => `<measure number="${i + 1}">${i && i % 4 === 0 ? '<print new-page="yes"/>' : ''}${i ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>'}${[0, 1, 2, 3].map((k) => `<note><pitch><step>${step}</step><octave>${3 + ((i + k) % 3)}</octave></pitch><duration>1</duration><type>quarter</type></note>`).join('')}</measure>`).join('')}</part></score-partwise>`);
+      const kept = () => p.evaluate(async () => { const s = await import('./store.js'), out = {}; for (const m of await s.listMeta()) { const l = await s.loadLesson(m.key); out[m.name.replace('.pdf', '')] = (l ? l.sections : []).map((x) => x.measures).join(); } return out; });
+      const page = (n) => p.waitForFunction((k) => document.querySelector('#statusText').textContent.includes(`page ${k} of`), n, { timeout: 30000 }), bars = (n) => p.waitForFunction((k) => document.querySelector('#lessonInfo').textContent.includes(`${k} measures`), n, { timeout: 60000 });
+      const card = async (name) => { await p.click('#libraryBtn'); await p.click(`.lib-piece[data-piece="${name}"] .lib-name`); await file_(p, name); };
+      await add(p, [file('one.pdf', pdf('one', 14))]); await file_(p, 'one'); await p.setInputFiles('#scoreInput', [file('one.musicxml', music(14, 'C'))]); await bars(56);
+      await add(p, [file('two.pdf', pdf('two', 14))]); await file_(p, 'two'); await p.setInputFiles('#scoreInput', [file('two.musicxml', music(12, 'E'))]); await page(3);
+      await card('one'); check('another piece opened while sheet music is prepared: the app says it wasn’t finished', await says(p, /sheet music for “two” wasn’t finished/));
+      await p.waitForTimeout(4000); const k = await kept(); check('... and the other piece keeps its own', k.one === '56' && !k.two, JSON.stringify(k));
+      // a reading from the server, put in place when its piece is opened: the same, and nothing is lost
+      await p.evaluate(async (bytes) => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('two')); await s.saveLesson(`${m.key}|read`, { bytes: new Uint8Array(bytes), name: 'two.musicxml' }); }, [...music(12, 'E')]);
+      await card('two'); await page(3); await card('one'); await p.waitForTimeout(3000); const k2 = await kept(); check('... a reading from the server neither', k2.one === '56' && !k2.two, JSON.stringify(k2));
+      await card('two'); await bars(48); check('... and it is put in place the next time', (await kept()).two === '48');
+      await p.evaluate(() => { const ear = navigator.mediaDevices; ear.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream; });
+      const was = await p.evaluate(() => window.pageTurner.tempo.taughtAt); await p.setInputFiles('#scoreInput', [file('new.musicxml', music(13, 'G'))]); await page(3); await p.click('#followBtn');
+      check('Follow started meanwhile: the sheet music being followed stays', (await says(p, /because you started playing/)) && (await p.evaluate(() => window.pageTurner.tempo.taughtAt)) === was);
+      check('... no page errors', !p.errors.length, p.errors[0] || '');
+    },
     async storage() {
       const p = await open(() => { const o = IDBFactory.prototype.open; window.dbs = []; IDBFactory.prototype.open = function (...a) { const r = o.apply(this, a); r.addEventListener('success', () => window.dbs.push(r.result)); return r; }; });
       await p.evaluate(() => window.dbs.forEach((d) => d.close()));
