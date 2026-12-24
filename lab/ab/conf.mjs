@@ -38,6 +38,9 @@ const W = process.env.MODEL ? read(process.env.MODEL).w : null, TH = +(process.e
 
 if (process.env.BUILT && W) VM.VOTE_SETTINGS.clear = { chance: TH, weak: LOW, hold: HOLD, weights: Object.fromEntries(["base", "four", "five", "mass", "margin", "near", "sound"].map((k, i) => [k, W[i]])) }; // (MODEL with ONLY=one,sure4,sure5,mass,margin,near,sound)
 
+// PAUSE=1: notes from before a pause say nothing. COPY=1: notes that fit a copy of this place better speak for it as well (never more than for its copy)
+const heard = (e) => (process.env.PAUSE && e[6] ? [-1, -1, -1, -1, e[4], 0] : process.env.COPY && e[7] && e[2] < e[1] ? [Math.min(100, e[0] + e[8]), e[2], e[2], ...e.slice(3)] : e);
+
 // the app's own vote on one recording; each(x): every moment at which a place that was jumped to is known
 function simulate(R, each) {
   const top = 1 + R.rows.reduce((a, x) => Math.max(a, x.tk[0], x.tk[3], x.tk[6], x.tk[9], x.tk[12]), 0), votes = Array.from({ length: top }, () => ({}));
@@ -52,7 +55,7 @@ function simulate(R, each) {
   const out = [];
   for (row of R.rows) {
     now = row.t;
-    F.forEach((G, i) => { const b = row.tk[3 * i], st = row.tk[3 * i + 1]; if (b >= 0) { if (b - G.position < -4 || b - G.position > 6) G.moves++; G.position = b; } G.status = st ? "following" : "searching"; G.unsure = st === 1; G.page = row.tk[3 * i + 2]; G.ev = row.ev.slice(6 * i, 6 * i + 6); if (process.env.BUILT) { const e = G.ev; G.recentCost = e[4] / 100; G.evidence = () => (e[0] < 0 ? null : { mass: e[0] / 100, near: e[1] / 100, margin: (e[2] - e[1]) / 100 }); } });
+    F.forEach((G, i) => { const b = row.tk[3 * i], st = row.tk[3 * i + 1]; if (b >= 0) { if (b - G.position < -4 || b - G.position > 6) G.moves++; G.position = b; } G.status = st ? "following" : "searching"; G.unsure = st === 1; G.page = row.tk[3 * i + 2]; G.ev = heard(row.ev.slice(i * row.ev.length / 5, (i + 1) * row.ev.length / 5)); if (process.env.BUILT) { const e = G.ev; G.recentCost = e[4] / 100; G.evidence = () => (e[0] < 0 ? null : { mass: e[0] / 100, near: e[1] / 100, margin: (e[2] - e[1]) / 100 }); } });
     if (row.flip && !(row.flip.from !== undefined && Math.abs(page - row.flip.from) > 2 && Math.abs(page - row.flip.page) > 2)) { page = row.flip.page; V.told([page]); }
     if (lead.page === page + 1 && V.counts(lead)) page = lead.page; // (it turned by itself)
     const before = lead, was = lead.position, r = V.step(F, lead, page, now); lead = r.lead; page = r.page;
