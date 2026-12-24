@@ -32,13 +32,14 @@ export function sureBar(F) {
   return F.status === "following" && !F.unsure ? place(F) : -1;
 }
 
-// How likely it is that a place most of them have jumped to (Vote.found) is right, by how many are sure of it, how well the
-// notes fit there and nowhere else, and how well the sound does; null when no notes were heard, not all of them are there yet, or no more than half are sure
+// How likely it is that a place most of them have jumped to (Vote.found) is right, by how many are there (sure of it or
+// not: how sure is in the rest), how well the notes fit there and nowhere else, and how well the sound does; null when no
+// notes were heard, not all of them are listening yet, or no more than half are there
 function chance(list, found) {
   const E = list.filter((F) => F.status === "following" && together(where(F), found)).map((F) => ({ ...F.evidence?.(), sound: F.recentCost }));
   const heard = E.filter((e) => e.near !== undefined), w = VOTE_SETTINGS.clear.weights, low = (L, k) => Math.min(1.5, ...L.map((e) => e[k])), high = (k) => Math.min(1, Math.max(-1, ...heard.map((e) => e[k])));
-  if (!heard.length || 2 * found.sure <= list.length || list.length <= VOTE_SETTINGS.others.length) return null;
-  const x = w.base + (found.sure > 3 ? w.four : 0) + (found.sure > 4 ? w.five : 0) + w.mass * high("mass") + w.margin * high("margin") + w.near * low(heard, "near") + w.sound * low(E, "sound");
+  if (!heard.length || 2 * E.length <= list.length || list.length <= VOTE_SETTINGS.others.length) return null;
+  const x = w.base + (E.length > 3 ? w.four : 0) + (E.length > 4 ? w.five : 0) + w.mass * high("mass") + w.margin * high("margin") + w.near * low(heard, "near") + w.sound * low(E, "sound");
   return 1 / (1 + Math.exp(-x));
 }
 

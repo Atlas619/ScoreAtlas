@@ -24,15 +24,15 @@ async function* load(src) {
 }
 
 // what is known about the place most of them have jumped to. m: mass of the note belief there, n: how much better the notes fit there than elsewhere, near: how badly they fit there, s: how badly the sound does (the best of those that are there)
-const ALL = ["one", "sure2", "sure3", "sure4", "sure5", "time2", "time4", "mass", "mass2", "margin", "near", "sound", "stale", "against", "back", "faraway", "fresh"], NAMES = process.env.ONLY ? process.env.ONLY.split(",") : ALL, PICK = NAMES.map((n) => ALL.indexOf(n)); // ONLY=one,mass,...: a smaller model
+const ALL = ["one", "sure2", "sure3", "sure4", "sure5", "time2", "time4", "mass", "mass2", "margin", "near", "sound", "stale", "against", "back", "faraway", "fresh", "there3", "there4", "there5"], NAMES = process.env.ONLY ? process.env.ONLY.split(",") : ALL, PICK = NAMES.map((n) => ALL.indexOf(n)); // ONLY=one,mass,...: a smaller model
 function features(V, F, time) {
-  const f = V.found; if (!f || !f.sure) return null;
-  const at = (G) => VM.place(G), there = F.filter((G) => G.status === "following" && Math.abs(at(G) - f.bar) <= 2), S1 = there.filter((G) => !G.unsure); if (!S1.length) return null;
+  const f = V.found, ANY = +(process.env.ANY || 0); if (!f || (!f.sure && !ANY)) return null; // (ANY=1: also while none of those that are there is sure; there3..5: how many are there, sure or not)
+  const at = (G) => VM.place(G), there = F.filter((G) => G.status === "following" && Math.abs(at(G) - f.bar) <= 2), S1 = there.filter((G) => !G.unsure); if ((!S1.length && !ANY) || there.length < +(process.env.MIN || 1)) return null; // (MIN=3: only while at least three are there)
   const E = there.map((G) => G.ev).filter((e) => e[0] >= 0), mass = E.map((e) => e[0] / 100).sort((a, b) => b - a), margin = Math.max(-1, ...E.map((e) => Math.min(1, (e[2] - e[1]) / 100))), near = Math.min(1.5, ...E.map((e) => e[1] / 100)), sound = Math.min(1.5, ...there.map((G) => G.ev[4] / 100));
   const from = V.at ? V.at.bar : -1, d = f.bar - from, h = (i) => Math.min(1.5, f.held[i] ?? 0);
   const others = F.filter((G) => G.status === "following" && !G.unsure && !there.includes(G)).length;
   if (!E.length) return null; // (nothing heard in the notes: the rule decides alone)
-  const all = [1, f.sure > 1, f.sure > 2, f.sure > 3, f.sure > 4, h(1), h(3), mass[0] ?? 0, mass[1] ?? 0, margin, near, sound, Math.min(3, Math.min(...E.map((e) => e[3]), 30) / 10), others, from >= 0 && d < 0 && d > -25, from >= 0 && Math.abs(d) > 40, E.length ? Math.min(20, Math.max(...E.map((e) => e[5]))) / 20 : 0].map(Number); return PICK.map((i) => all[i]);
+  const all = [1, f.sure > 1, f.sure > 2, f.sure > 3, f.sure > 4, h(1), h(3), mass[0] ?? 0, mass[1] ?? 0, margin, near, sound, Math.min(3, Math.min(...E.map((e) => e[3]), 30) / 10), others, from >= 0 && d < 0 && d > -25, from >= 0 && Math.abs(d) > 40, E.length ? Math.min(20, Math.max(...E.map((e) => e[5]))) / 20 : 0, there.length > 2, there.length > 3, there.length > 4].map(Number); return PICK.map((i) => all[i]);
 }
 const W = process.env.MODEL ? read(process.env.MODEL).w : null, TH = +(process.env.TH || .97), LOW = +(process.env.LOW || 0), HOLD = +(process.env.HOLD || 0), sig = (x) => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, x)))), P = (w, x) => sig(x.reduce((a, v, i) => a + v * w[i], 0));
 
