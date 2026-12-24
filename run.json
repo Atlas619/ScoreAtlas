@@ -4,7 +4,7 @@
    "name": "webkit-linux",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 1fd549bf5bb33542e47ad6edf97b4b098139cb92 reader-app"
+   "cmd": "bash jobs/webkit.sh tests 67d23e1069d8a9cdb898b6df9c64034b23d2eacb reader-app"
   }
  ]
 }
