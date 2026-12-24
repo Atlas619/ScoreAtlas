@@ -2,6 +2,8 @@
 // pages from other PDFs, then save the piece as a new PDF. The pages themselves are copied as they are (pdf-lib, no
 // loss of quality); markings move with their pages.
 
+import { calm, glide } from "./motion.js";
+
 // a PDF saved with a lock against changes (an owner password): PDF.js shows it, but pdf-lib can't read its encrypted
 // objects ("Expected instance of n, but got instance of undefined"). Its /Encrypt entry sits in the trailer or the
 // cross-reference stream's dictionary, which are never encrypted themselves.
@@ -214,7 +216,7 @@ export class PageEditor {
       c.style.transform = "";
       const r = c.getBoundingClientRect();
       if (!g.on) { g.on = true; g.dx = g.x - r.left; g.dy = g.y - r.top; c.classList.add("lifted"); }
-      c.style.transform = `translate(${g.x - g.dx - r.left}px, ${g.y - g.dy - r.top}px) scale(1.04)`;
+      c.style.transform = `translate(${g.x - g.dx - r.left}px, ${g.y - g.dy - r.top}px) scale(1.04) rotate(${(g.lean || 0).toFixed(2)}deg)`;
     };
     const place = () => {
       carry();
@@ -223,7 +225,7 @@ export class PageEditor {
       if (!over || over === c || over.parentNode !== grid) return;
       const to = this.items.findIndex((x) => x.card === over), from = this.items.indexOf(g.it);
       this.items.splice(to, 0, ...this.items.splice(from, 1));
-      grid.insertBefore(c, to > from ? over.nextSibling : over);
+      glide(grid, () => grid.insertBefore(c, to > from ? over.nextSibling : over), 260);
       carry();
     };
     let before = 0;
@@ -232,10 +234,14 @@ export class PageEditor {
       const step = 0.54 * Math.min(60, now - before); before = now;
       const box = getComputedStyle(grid).overflowY === "visible" ? this.panel : grid; // (a low window: the whole panel scrolls)
       const r = box.getBoundingClientRect(), by = g.y < r.top + 50 ? -step : g.y > r.bottom - 50 ? step : 0;
-      if (by) { box.scrollTop += by; place(); }
+      // a page in the hand hangs back a little when it is carried fast, and comes to rest with it
+      const lean = calm() ? 0 : g.lean + (Math.max(-7, Math.min(7, (g.x - g.was) * 0.5)) - g.lean) * 0.14;
+      const leans = Math.abs(lean - g.lean) > 0.02;
+      g.lean = lean; g.was = g.x;
+      if (by) { box.scrollTop += by; place(); } else if (leans) carry();
       requestAnimationFrame(scroll);
     };
-    const lift = () => { place(); before = performance.now(); scroll(); };
+    const lift = () => { g.lean = 0; g.was = g.x; place(); before = performance.now(); scroll(); };
     const end = () => {
       if (!g) return;
       clearTimeout(g.timer);
@@ -274,7 +280,9 @@ export class PageEditor {
     });
   }
 
-  render() {
+  render() { glide(this.grid, () => this.draw()); }
+
+  draw() {
     this.grid.textContent = "";
     this.showTools();
     let n = 0;
@@ -284,6 +292,7 @@ export class PageEditor {
       card.type = "button";
       card.setAttribute("aria-pressed", String(!!it.chosen));
       card.dataset.removed = it.removed ? "1" : "";
+      card.dataset.glide = `${it.src} ${it.page}`;
       it.card = card;
       it.label = !it.removed ? n : null;
       this.drawItem(it);

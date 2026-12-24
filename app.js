@@ -34,6 +34,7 @@ import { addBarEvidence, barFixes, applyBars, sameBarNotes } from "./engine/lear
 import { addTrillEvidence, trillFixes, applyTrills } from "./engine/learntrills.js";
 import { FeatureExtractor, SETTINGS as FX_SETTINGS } from "./engine/features.js";
 import { Pager } from "./pager.js";
+import { calm, fly, glide, morph, pills, wipe } from "./motion.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
 import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
@@ -322,7 +323,7 @@ function dropCache(shouldDrop) {
 }
 
 // What is on screen: [{ page, canvas, unit, y0, y1 }] (the part of each page that shows, as fractions of its height)
-let shown = [];
+let shown = [], shownPdf = null;
 const showing = (page, y = 0.5) => shown.find((e) => e.page === page && y >= e.y0 - 1e-6 && y <= e.y1 + 1e-6) || null;
 const cropOf = (canvas) => (canvas && canvas.crop) || FULL;
 // a page fraction (across or down) as a fraction of what the canvas shows
@@ -404,6 +405,9 @@ async function show(n, opts = {}) {
   }
   if (token !== showToken) return;
   const units = pages.map((p, i) => pageUnit(p, canvases[i]));
+  // a page that turns leaves the old one over the new one for a moment (motion.js); a page changed by anything else is just there
+  const old = newPage && shownPdf === state.pdf && !view.half && zoom.z <= 1.01 && !calm() ? [...sheet.children].filter((e) => e.matches(".page, .half-stack")) : [];
+  shownPdf = state.pdf;
   if (view.half) {
     // the next page's top half above this page's bottom half
     const [mine, next] = units;
@@ -425,6 +429,11 @@ async function show(n, opts = {}) {
   } else {
     sheet.replaceChildren(...units, overlay, marker);
     shown = pages.map((p, i) => ({ page: p, canvas: canvases[i], unit: units[i], y0: 0, y1: 1 }));
+    if (old.length) {
+      const drawn = old.flatMap((e) => [...e.querySelectorAll("canvas")]);
+      // (a page far from here isn't kept: its picture's memory goes at once, iPad Safari is slow to do it)
+      wipe(sheet, old, state.page < before, async () => { const kept = new Set(await Promise.allSettled(state.cache.values()).then((l) => l.map((x) => x.value))); for (const c of drawn) if (!c.isConnected && !kept.has(c)) c.width = c.height = 0; });
+    }
   }
   sheet.classList.toggle("two-up", two);
   sheet.classList.toggle("dark-pages", !!view.darkPages);
@@ -2051,6 +2060,20 @@ function flashBar(m, tries = 0) {
   overlay.append(el);
   setTimeout(() => el.remove(), 1600);
 }
+// The sheet music is in place: the bars on this page light up once, in the order they are played
+function lightBars() {
+  const sec = scoreSectionOf(), bars = sec && sec.layout && !calm() ? Object.values(sec.layout).filter(entryFor) : [];
+  const step = Math.min(50, 1100 / bars.length), all = document.createElement("div");
+  bars.forEach((box, i) => {
+    const el = document.createElement("div");
+    el.className = "found-mark";
+    el.style.animationDelay = `${Math.round(i * step)}ms`;
+    placeOnPage(el, box, entryFor(box).canvas);
+    all.append(el);
+  });
+  overlay.append(all);
+  setTimeout(() => all.remove(), 2200);
+}
 $("reportClose").addEventListener("click", () => { setReport(false); backToMusic(); });
 
 // Panels can be dragged by their title to anywhere on the screen (so they don't hide the music); the place is kept
@@ -2392,7 +2415,7 @@ async function snapStand() {
   g.fillRect(0, 0, c.width, c.height);
   for (const cv of sheet.querySelectorAll(".page canvas")) {
     const r = cv.getBoundingClientRect();
-    if (!r.width || !r.height || !cv.width) continue;
+    if (!r.width || !r.height || !cv.width || cv.closest(".leaving")) continue;
     g.drawImage(cv, (r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k);
   }
   if (!marker.hidden) {
@@ -2876,6 +2899,7 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
     else forgetLesson(`${key}|tempo`).catch(() => {});
     if (open()) { setStatus(null); updateLessonInfo(); }
     updateButtons();
+    if (!options.quiet && open()) lightBars();
     let note = "";
     if (score.pages > count || (firstPage === 1 && score.pages !== count)) {
       note = byBars
@@ -2988,9 +3012,10 @@ followBtn.addEventListener("click", () => {
 });
 
 /* ---------- Library and setlists ---------- */
+pills(document.querySelectorAll(".segmented"));
 const library = new LibraryUI($("library"), {
   reading: (key) => { const r = reader.of(key); return r ? { text: readingText(r), failed: r.state === "failed" } : null; },
-  onOpen: (key) => { setlist = null; showSetlistChip(); openFromLibrary(key); },
+  onOpen: (key, thumb, pages) => { setlist = null; showSetlistChip(); growing(thumb, pages, openFromLibrary(key)); },
   onAdd: () => fileInput.click(),
   onShare: async (sl) => {
     toast("Packing the setlist…", 1500);
@@ -3064,6 +3089,32 @@ async function openFromLibrary(key) {
     fixSample();
   }
   return ok;
+}
+
+// The small page that was tapped grows into the page on the stand. What is behind it fades to the stand meanwhile; once the
+// real page is drawn, it takes over.
+async function growing(thumb, pages, opening) {
+  const img = thumb && thumb.querySelector("img");
+  if (!img || !img.naturalWidth || calm()) return;
+  const a = thumb.getBoundingClientRect(), s = stage.getBoundingClientRect(), two = isTwoUp() && pages > 1, W = isTwoUp() ? s.width / 2 : s.width, k = Math.min(W / img.naturalWidth, s.height / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+  const back = document.createElement("div"); back.className = "backdrop"; document.body.append(back);
+  document.body.classList.add("growing");
+  const { el, there } = fly(img.cloneNode(), a, new DOMRect(s.left + s.width / 2 - (two ? w + 1 : w / 2), s.top + (s.height - h) / 2, w, h), "a");
+  el.classList.toggle("dark", !!view.darkPages);
+  await Promise.allSettled([there, Promise.race([opening, new Promise((go) => setTimeout(go, 1500))])]); // (a big file that takes longer says so on the stand)
+  document.body.classList.remove("growing");
+  for (const e of [el, back]) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).finished.finally(() => e.remove());
+}
+// … and the page goes back to its place in the library, turning into the small page that stands there (the piece's first) on the way
+async function goingHome(canvas, from, key) {
+  const thumb = [...document.querySelectorAll("#library .lib-piece")].find((e) => e.dataset.glide === key)?.querySelector(".lib-thumb"), b = thumb && thumb.getBoundingClientRect();
+  if (!b || b.top < 0 || b.bottom > innerHeight) return;
+  const c = document.createElement("canvas"); c.width = Math.round(from.width); c.height = Math.round(from.height); c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height);
+  thumb.classList.add("away");
+  const { el, there } = fly(c, from, b, "b"), img = thumb.querySelector("img");
+  if (img) { const first = img.cloneNode(); el.append(first); first.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .8 }, { opacity: 1 }], { duration: 400, fill: "both" }); }
+  el.classList.toggle("dark", !!view.darkPages);
+  await there; thumb.classList.remove("away"); el.remove();
 }
 
 async function playSetlist(list, index) {
@@ -3585,8 +3636,9 @@ $("setAwake").addEventListener("change", (e) => {
 for (const b of $("themeChoice").querySelectorAll("button")) b.addEventListener("click", () => {
   settings.theme = b.dataset.theme;
   saveSettings();
-  applyTheme();
-  showSettings();
+  const change = () => { applyTheme(); showSettings(); };
+  if (document.startViewTransition && !calm()) document.startViewTransition(change); // (light and dark blend, all at once)
+  else change();
 });
 
 /* ---------- The welcome page (first launch, and from Settings or Help) ---------- */
@@ -4222,6 +4274,7 @@ async function applyRead(key) {
   if (state.key !== key) return;
   const sk = r.skipped && r.skipped.length ? r.skipped : null;
   const skipped = !sk ? "" : ` The reader couldn’t read ${sk.length === 1 ? `page ${sk[0]}` : `pages ${sk.slice(0, -1).join(", ")} and ${sk[sk.length - 1]}`}: the app follows the others${sk.length === 1 ? " and turns past it" : ""}.`;
+  if (done) lightBars();
   if (done) toast(`${r.other ? "The cleaner copy is read" : "The music is read"}: tap Follow and play.${skipped}${r.more ? ` (This PDF has ${r.more + 1} movements; the first was added.)` : ""}`, sk ? 9000 : 5000);
   else if (done === false) toast("The reader sent back sheet music the app couldn’t use. Try Teach instead.", 5000);
 }
@@ -5021,8 +5074,10 @@ function setQuiet(on) {
   on = on && !!state.pdf;
   if (on === quiet) return;
   quiet = on;
-  document.body.classList.toggle("quiet", on);
   if (on) closePanels();
+  // following: the player folds up into its dot in the corner, and unfolds from it
+  const folds = document.body.classList.contains("live") && !calm() && getComputedStyle(player).opacity > .5;
+  morph(folds && player, () => document.body.classList.toggle("quiet", on));
   fitStage(true);
 }
 const panelOpen = () => !!document.querySelector(".panel:not([hidden]), .view-menu:not([hidden]), .goto-menu:not([hidden]), .tour:not([hidden])");
@@ -5191,7 +5246,12 @@ stand.addEventListener("pointercancel", () => { if (down) clearTimeout(down.hold
 function backToMusic() { stand.focus({ preventScroll: true }); }
 $("prevBtn").addEventListener("click", () => { turn(-1); backToMusic(); });
 $("nextBtn").addEventListener("click", () => { turn(1); backToMusic(); });
-$("libraryBtn").addEventListener("click", () => { closePanels("library"); library.open(); });
+$("libraryBtn").addEventListener("click", async () => {
+  closePanels("library");
+  const page = shown.length && shown[0].y0 === 0 && zoom.z <= 1.01 && !calm() ? shown[0] : null, from = page && page.canvas.getBoundingClientRect(), key = state.key;
+  await library.open();
+  if (page && page.canvas.width && library.isOpen) goingHome(page.canvas, from, key);
+});
 // Only one panel at a time (and the View menu closes too)
 function closePanels(except) {
   for (const id of ["settingsPanel", "helpPanel", "troublePanel"]) if (except !== id) $(id).hidden = true;
