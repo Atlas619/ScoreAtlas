@@ -71,7 +71,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await line(p, 500);
       const bytes = await p.evaluate(async () => {
         const { makeBackup } = await import('./share.js'), { unzipSync, zipSync, strFromU8, strToU8 } = await import('./vendor/fflate/fflate.js');
-        const files = unzipSync((await makeBackup({ keys: [(await (await import('./store.js')).listMeta()).find((m) => m.name === 'mine').key] })).bytes), d = JSON.parse(strFromU8(files['scoreatlas.json']));
+        const files = unzipSync(new Uint8Array(await (await makeBackup({ keys: [(await (await import('./store.js')).listMeta()).find((m) => m.name === 'mine').key] })).file.arrayBuffer())), d = JSON.parse(strFromU8(files['scoreatlas.json']));
         const marks = d.stores.lessons.find(([k]) => /\|marks$/.test(k))[1], pg = Object.keys(marks.pages)[0], theirs = JSON.parse(JSON.stringify(marks.pages[pg][0]));
         theirs.color = '#c62828';
         marks.pages[pg] = [theirs];
@@ -95,6 +95,18 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.waitForTimeout(500);
       await line(p, 800);
       check('the next line drawn keeps all of them', (await strokes(p)) === 3, await strokes(p));
+      const whole = await p.evaluate(async () => [...new Uint8Array(await (await (await import('./share.js')).makeBackup()).file.arrayBuffer())]);
+      const less = await p.evaluate(async (b) => { // the backup without one of its PDFs
+        const { unzipSync, zipSync } = await import('./vendor/fflate/fflate.js'), files = unzipSync(new Uint8Array(b));
+        delete files[Object.keys(files).filter((k) => k.startsWith('bin/')).pop()];
+        return [...zipSync(files)];
+      }, whole);
+      const kept = () => p.evaluate(async () => { const st = await import('./store.js'); return JSON.stringify([...await st.entries('files'), ...await st.entries('lessons')].map(([k, v]) => [k, v?.bytes ? v.bytes.length : v])); });
+      const had = await kept();
+      const restore = (bytes) => p.evaluate(async (b) => { try { return (await (await import('./share.js')).restoreBackup(new Uint8Array(b))).pieces; } catch (e) { return e.message; } }, [...bytes]);
+      check('a damaged backup says so and changes nothing', /damaged/.test(await restore(less)) && (await kept()) === had);
+      check('half a backup isn’t taken for one', /isn’t a ScoreAtlas backup/.test(await restore(whole.slice(0, whole.length / 2))) && (await kept()) === had);
+      check('a whole one puts everything back as it was', (await restore(whole)) === 2 && (await kept()) === had);
     },
     async windows() {
       const p = await open();

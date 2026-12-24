@@ -2,8 +2,8 @@
 // setlists, settings) as one file; a PDF with the Pencil markings drawn in (for a teacher); a recording as a WAV file.
 // Files are handed to the iPad's share sheet (AirDrop, Mail, Save to Files, iCloud Drive) or downloaded.
 
-import { zipSync, unzipSync, strToU8, strFromU8 } from "./vendor/fflate/fflate.js";
-import { entries, entry, putEntries } from "./store.js";
+import { Zip, ZipPassThrough, ZipDeflate, unzipSync, strToU8, strFromU8 } from "./vendor/fflate/fflate.js";
+import { keysIn, entry, putEntries } from "./store.js";
 
 // ---------- Handing a file to the person ----------
 export async function shareFile(bytes, name, type) {
@@ -34,14 +34,17 @@ const SETTINGS_KEYS = ["pt-settings", "pt-view", "pt-welcomed"];
 // Everything as a zip: scoreatlas.json (the structure) and bin/<n> (the binary parts: PDFs, the learned sound).
 // only: { keys, setlist } for sharing a setlist: just those pieces (their PDFs, sheet music and markings, not practice
 // history) and that one setlist, without settings. The same file opens with Library → Add or Settings → Restore.
+// One piece in memory at a time: a big library took four times its size, too much for an iPad (2026-12-24).
 export async function makeBackup(only = null) {
-  const bins = [];
+  const parts = [];
+  let bins = 0;
+  const zip = new Zip((err, bytes) => { if (err) throw err; parts.push(new Blob([bytes])); });
+  const put = (file, bytes) => { zip.add(file); file.push(bytes, true); };
   const encode = (v) => {
     if (v instanceof ArrayBuffer) v = new Uint8Array(v);
     if (ArrayBuffer.isView(v)) {
-      const t = v.constructor.name;
-      bins.push(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice());
-      return { __bin: bins.length - 1, t };
+      put(new ZipPassThrough(`bin/${bins}`), new Uint8Array(v.buffer, v.byteOffset, v.byteLength)); // PDFs and sound features hardly compress
+      return { __bin: bins++, t: v.constructor.name };
     }
     if (Array.isArray(v)) return v.map(encode);
     if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) o[k] = encode(v[k]); return o; }
@@ -56,14 +59,21 @@ export async function makeBackup(only = null) {
     if (store === "files") return k.startsWith("piece|") || k.startsWith("meta|") ? keys.has(k.slice(k.indexOf("|") + 1)) : false;
     return keys.has(k) || (k.endsWith("|marks") && keys.has(k.slice(0, -6)));
   };
-  for (const name of ["lessons", "files"]) data.stores[name] = (await entries(name)).filter(([k]) => wanted(name, k)).map(([k, v]) => [k, encode(v)]);
+  for (const name of ["lessons", "files"]) {
+    data.stores[name] = [];
+    for (const k of await keysIn(name)) {
+      if (!wanted(name, k)) continue;
+      const v = await entry(name, k);
+      if (v !== undefined) data.stores[name].push([k, encode(v)]);
+    }
+  }
   if (only && only.setlist) data.stores.files.push(["setlists", [only.setlist]]);
   if (only) data.shared = only.setlist ? only.setlist.name : true;
   else for (const k of SETTINGS_KEYS) { try { const v = localStorage.getItem(k); if (v !== null) data.settings[k] = v; } catch {} }
-  const files = { "scoreatlas.json": strToU8(JSON.stringify(data)) };
-  bins.forEach((b, i) => { files[`bin/${i}`] = [b, { level: 0 }]; }); // PDFs and sound features hardly compress
+  put(new ZipDeflate("scoreatlas.json", { level: 6 }), strToU8(JSON.stringify(data)));
+  zip.end();
   const pieces = data.stores.files.filter(([k]) => String(k).startsWith("meta|")).length;
-  return { bytes: zipSync(files, { level: 6 }), pieces };
+  return { file: new Blob(parts), pieces };
 }
 
 // The pianist's markings and the sender's on one page, each stroke once
@@ -80,26 +90,25 @@ function bothMarks(mine, theirs) {
 // else replaces nothing: a piece the pianist has already keeps its sheet music and gets the sender's markings added to
 // its own (their own were lost before 2026-12-24), and it changes no settings.
 export async function restoreBackup(bytes) {
-  let files;
-  try { files = unzipSync(bytes); } catch { throw new Error("This isn’t a ScoreAtlas backup file."); }
-  if (!files["scoreatlas.json"]) throw new Error("This isn’t a ScoreAtlas backup file.");
-  let data;
-  try { data = JSON.parse(strFromU8(files["scoreatlas.json"])); } catch { throw new Error("This backup is damaged."); }
+  const part = (name) => unzipSync(bytes, { filter: (f) => f.name === name })[name];
+  const names = new Set();
+  let json, data;
+  try { json = part("scoreatlas.json"); unzipSync(bytes, { filter: (f) => { names.add(f.name); return false; } }); } catch {}
+  if (!json) throw new Error("This isn’t a ScoreAtlas backup file.");
+  try { data = JSON.parse(json = strFromU8(json)); } catch { throw new Error("This backup is damaged."); }
   if (!data || data.app !== "ScoreAtlas" || !data.stores) throw new Error("This isn’t a ScoreAtlas backup file.");
   const decode = (v) => {
     if (v && typeof v === "object" && !Array.isArray(v) && "__bin" in v) {
-      const raw = files[`bin/${v.__bin}`];
-      if (!raw) throw new Error("This backup is damaged.");
-      const T = TYPED[v.t] || Uint8Array;
-      const copy = raw.slice();
-      return new T(copy.buffer, 0, copy.byteLength / T.BYTES_PER_ELEMENT);
+      const raw = part(`bin/${v.__bin}`), T = TYPED[v.t] || Uint8Array;
+      return new T(raw.buffer, raw.byteOffset, raw.byteLength / T.BYTES_PER_ELEMENT);
     }
     if (Array.isArray(v)) return v.map(decode);
     if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) o[k] = decode(v[k]); return o; }
     return v;
   };
-  // (everything unpacked before anything is written: a damaged file changes nothing)
-  const lists = ["lessons", "files"].map((name) => [name, (data.stores[name] || []).map(([k, v]) => [String(k), decode(v)])]);
+  // (a damaged file changes nothing: everything is there before anything is written. Unpacked one piece at a time)
+  for (const [, n] of json.matchAll(/"__bin":(\d+)/g)) if (!names.has(`bin/${n}`)) throw new Error("This backup is damaged.");
+  const lists = ["lessons", "files"].map((name) => [name, (data.stores[name] || []).map(([k, v]) => [String(k), () => decode(v)])]);
   for (const [name, all] of lists) {
     let list = all;
     if (data.shared) {
@@ -107,7 +116,7 @@ export async function restoreBackup(bytes) {
       for (const [k, v] of all) {
         const mine = k === "setlists" ? undefined : await entry(name, k);
         if (mine === undefined) list.push([k, v]);
-        else if (k.endsWith("|marks")) list.push([k, bothMarks(mine, v)]);
+        else if (k.endsWith("|marks")) list.push([k, () => bothMarks(mine, v())]);
       }
     }
     // setlists are merged, not replaced
@@ -115,8 +124,8 @@ export async function restoreBackup(bytes) {
       const mine = await entry("files", "setlists");
       const theirs = list.find(([k]) => k === "setlists");
       if (mine && theirs) {
-        const ids = new Set(theirs[1].map((s) => s.id));
-        theirs[1] = [...theirs[1], ...mine.filter((s) => !ids.has(s.id))];
+        const lists = theirs[1](), ids = new Set(lists.map((s) => s.id));
+        theirs[1] = () => [...lists, ...mine.filter((s) => !ids.has(s.id))];
       }
     }
     await putEntries(name, list);

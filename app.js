@@ -2939,8 +2939,8 @@ const library = new LibraryUI($("library"), {
   onShare: async (sl) => {
     toast("Packing the setlist…", 1500);
     try {
-      const { bytes, pieces } = await makeBackup({ keys: sl.items, setlist: { ...sl } });
-      const res = await shareFile(bytes, `${sl.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Setlist"}.scoreatlas`, "application/zip");
+      const { file, pieces } = await makeBackup({ keys: sl.items, setlist: { ...sl } });
+      const res = await shareFile(file, `${sl.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Setlist"}.scoreatlas`, "application/zip");
       if (res !== "cancelled") toast(`"${sl.name}" with ${plural(pieces, "piece")}: open it on the other iPad with Library → Add music`, 3600);
     } catch (err) { toast(`Couldn’t share the setlist: ${err.message || err}`, 3000); }
   },
@@ -4599,10 +4599,10 @@ async function showJournal() {
 $("backupSave").addEventListener("click", async () => {
   try {
     setStatus("Making a backup…");
-    const { bytes, pieces } = await makeBackup();
+    const { file, pieces } = await makeBackup();
     setStatus(null);
     const day = new Date().toISOString().slice(0, 10);
-    const how = await shareFile(bytes, `ScoreAtlas backup ${day}.scoreatlas`, "application/zip");
+    const how = await shareFile(file, `ScoreAtlas backup ${day}.scoreatlas`, "application/zip");
     if (how !== "cancelled") toast(`Backup of ${plural(pieces, "piece")} ${how === "shared" ? "ready" : "saved to Downloads"}`, 2600);
   } catch (err) {
     setStatus(null);
