@@ -47,4 +47,12 @@ for (const rate of [48000, 44100]) {
   feed(30);
   check("stops at the extended limit", rec.full && rec.length === 40000, String(rec.length));
 }
+{
+  // a long session (2026-12-24): the last part is kept, not the first
+  const rec = new Recorder({ rate: 1000 });
+  rec.extend(100, 10); rec.released = Infinity;
+  for (let k = 0; k < 40; k++) rec.push(new Float32Array(1000).fill(k / 100), 1000, 5 + k);
+  const x = rec.samples();
+  check("a long session keeps its last part", rec.keptDuration >= 10 && rec.keptDuration < 11.1 && Math.abs(x[x.length - 1] - 0.39) < 0.01 && Math.abs(rec.keptStartTime + rec.keptDuration - 45) < 0.1, `${rec.keptDuration} s from ${rec.keptStartTime}`);
+}
 process.exit(fails ? 1 : 0);

@@ -43,6 +43,7 @@ const PERF = path.join(__dirname, 'output/perf');
   check('sheet music added', /Sheet music: 16 measures on 2 pages\.$/.test(info.trim()), `${info.trim()}; took ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   check('Follow is ready without teaching', !(await page.isDisabled('#followBtn')));
 
+  await page.evaluate(() => { window.pageTurner.soundKept = 60; }); // as after a session longer than the half hour kept: the first 20 s have no sound left
   await page.click('#followBtn');
   // watch the highlight while the A section plays
   let marks = 0;
@@ -83,6 +84,7 @@ const PERF = path.join(__dirname, 'output/perf');
   // Listen back: the recording plays with the highlight and pages following
   check('the report offers listening back', await page.isVisible('#replayBtn'));
   check('bars in the report have a listen button', (await page.$$('#reportBody .listen-btn:not([hidden])')).length > 0);
+  check('a long session: its last part can be heard', await page.evaluate(() => { const s = window.pageTurner.recording().last.seconds; return s >= 60 && s < 62; }));
   await page.click('#replayBtn');
   await page.waitForTimeout(2500);
   const rp = await page.evaluate(() => ({ bar: !document.querySelector('#replayBar').hidden, time: document.querySelector('#rpTime').textContent,
@@ -90,9 +92,9 @@ const PERF = path.join(__dirname, 'output/perf');
   check('listening back plays the session', rp.bar && rp.seek > 1 && rp.mode === 'replay', `${rp.time}`);
   check('the highlight follows the replay', rp.mark);
   await page.screenshot({ path: path.join(__dirname, 'output/replay.png') });
-  await page.$eval('#rpSeek', (e) => { e.value = '50'; e.dispatchEvent(new Event('input')); });
+  await page.$eval('#rpSeek', (e, back) => { e.value = String(Number(e.max) - back); e.dispatchEvent(new Event('input')); }, at(124) - at(80));
   await page.waitForTimeout(400);
-  check('jumping to 50 s in the replay shows page 2 (section B)', (await page.inputValue('#rpSeek').then(Number)) >= 50 && (await page.evaluate(() => window.pageTurner.page)) === 2, `page ${await page.evaluate(() => window.pageTurner.page)}`);
+  check('jumping in the replay shows page 2 (section B)', (await page.evaluate(() => window.pageTurner.page)) === 2, `page ${await page.evaluate(() => window.pageTurner.page)}`);
   await page.click('#rpClose');
   check('Done ends the replay', (await page.evaluate(() => window.pageTurner.mode)) === 'idle' && (await page.isHidden('#replayBar')));
   // Check my notes: the note-recognition model listens to the recording (the performance has no mistakes)
