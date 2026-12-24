@@ -46,7 +46,11 @@ if (live) {
   check(`the cache version is raised when the web app changes (${changed.length} files differ from what is live)`, changed.length && cache(sw) <= cache(live) ? `still v${cache(sw)}` : "");
 }
 
-check("the website's first page carries today's site.css (python3 tools/make_site_pages.py)", String(fs.readFileSync(at("site/index.html"))).includes(String(fs.readFileSync(at("site/site.css")))) ? "" : "old copy");
+const css = read("site/site.css"), oldPages = fs.readdirSync(at("site")).filter((f) => f.endsWith(".html") && (!read(`site/${f}`).includes(css) || /rel="stylesheet"/.test(read(`site/${f}`))));
+check("every page of the website carries today's site.css (python3 tools/make_site_pages.py)", oldPages.join(", "));
+// (2026-12-24: "ask for every page" was in Caddyfile for hours, but Caddy hadn't been started again and visitors got old pages)
+const caddy = createHash("sha256").update(read("server/Caddyfile")).digest("hex").slice(0, 10);
+check("the server starts Caddy again when its settings change (server/compose.yaml, CADDYFILE)", read("server/compose.yaml").includes(`CADDYFILE: "${caddy}"`) ? "" : `write CADDYFILE: "${caddy}"`);
 
 // recordings and sheet music only where our own samples and test pieces are (and the website's Étude: Edward Neeman for Musopen, public domain; and the sound of its keys, made by tools/site_play/make.sh)
 const own = /^(samples|tests\/fixtures|native\/ios\/App\/App\/public\/samples)\//;
