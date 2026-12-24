@@ -9,6 +9,12 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Sheet music that landed on the wrong piece (web app v73, 2026-12-24; found by the attack on the app, very old: the App Store's 1.1 has it too).** Preparing sheet music takes many seconds for a long piece, and the app wrote the result to whichever piece was
+  open at the end: opening another one meanwhile replaced that one's sheet music and forgot what was learned from playing it. Now the preparing belongs to the piece it was begun for and is always finished: with another piece open it is saved
+  where it belongs ("The sheet music for “…” is ready"), while the pianist plays it waits for the end of the playing (and of the look back over the session), one at a time (`addScore`/`makeScore` in `app.js`). Heavy work off the
+  screen's thread (a 40-page concerto froze it for 11 s). Also mended, all from the same family: Edit pages saved over another piece that was opened while it saved, or although Cancel was tapped; a change made on the pages while they were being saved was
+  lost; a reading from the server was thrown away when it couldn't be put in place at once, a newer one with it; Forget what it learned and Apply worked from the sheet music as it was at the tap; removed sheet music came back; several files added at once cut
+  off the playing. First version of the fix (give up and say so) dropped after the review: it only moved the loss. Tests: `trouble.cjs`, part "switched" (it fails on v72). Five review rounds.
 - **The metronome, setlists, big backups (web app v72, 2026-12-24; the owner: "Try as hard as you can to break it ... and fix all the problems that you end up finding").** (1) **The metronome** clicked into the app's own ear: eight pieces 88.9/6.3/96.9, with clicks of 6 times the
   average loudness 85.0/8.0/95.6; while the app listens the click is now a short soft one above the piano's notes (4.8 to 5.6 kHz): the same as without a click. Transkun never minded clicks, and still hears 97% of the notes with a
   fan 10 dB below. (2) **A setlist changed while it is played** kept the old order for the pedal (a piece added, moved or taken out, in it twice, all taken out). (3) Edit pages: one page that can't be drawn no longer stops the others; pages scroll as fast on every screen while one is dragged.
