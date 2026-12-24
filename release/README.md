@@ -9,9 +9,7 @@ Everything written so far for the release, and what's left. The app will launch 
   notes for Apple's reviewer and a list of the screenshots. All within Apple's length limits.
 - Screenshots: `screenshots/` (10, iPad 13-inch size), made by `tools/make_screenshots.cjs` from a
   public-domain Chopin edition.
-- Website (live): https://atlas619.com, with privacy (https://atlas619.com/privacy.html), support,
-  terms and open-source pages (`site/`, pages written by `tools/make_site_pages.py`; the app's own `privacy.html` and
-  `support.html` are written from the same texts).
+- Website (live): https://atlas619.com, with privacy (https://atlas619.com/privacy.html), support, terms and open-source pages (`site/`, written by `tools/make_site_pages.py`; the web app's own addresses for the first two lead there).
 - The music reader: `server/` (Audiveris on the rented server; owner's steps in `server/README.md`).
 - In the app: a first-launch tour, Settings (page-turn timing, highlight, tap to turn, appearance, open-source
   licenses) and Help; no test labels or version tag in the top bar; Check my notes marked Beta.

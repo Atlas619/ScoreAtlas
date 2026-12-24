@@ -1,7 +1,6 @@
 """Builds the website's document pages (privacy, support, terms, open source, 404) from the texts below, with the
 site's header and footer. Run after changing a text:  python3 tools/make_site_pages.py
-The privacy policy and support page are also written to the app's own copies (../privacy.html, ../support.html), so
-the app, the App Store listing and the website always say the same thing."""
+The web app's own addresses for the privacy policy and support (../privacy.html, ../support.html) lead there."""
 import os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -58,23 +57,16 @@ def site_page(name, title, desc, body):
 </html>
 """
 
-def app_page(title, body):
-    """The app's own copy (styled by doc.css, as before)"""
-    return f"""<!doctype html>
+def app_page(name, title):
+    """The web app's address for this page leads to the website's (until 2026-12-24 a copy in an older look)"""
+    return f'''<!doctype html>
 <html lang="en">
-<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<link rel="stylesheet" href="doc.css">
-</head>
-<body>
-<main class="doc">
-{body}
-</main>
-</body>
+<meta http-equiv="refresh" content="0; url=https://atlas619.com/{name}">
+<p><a href="https://atlas619.com/{name}">{title}</a></p>
 </html>
-"""
+'''
 
 PRIVACY = f"""<h1>Privacy Policy</h1>
 <p class="updated">Last updated: {UPDATED}</p>
@@ -351,10 +343,9 @@ pages = {
 for name, (title, desc, body) in pages.items():
     with open(os.path.join(HERE, name), "w") as f:
         f.write(site_page(name, title, desc, body))
-# the app's own copies (the website's links are relative, so point them at atlas619.com)
-for name, title, body in (("privacy.html", "ScoreAtlas Privacy Policy", PRIVACY), ("support.html", "ScoreAtlas Support", SUPPORT)):
+for name in ("privacy.html", "support.html"):
     with open(os.path.join(ROOT, name), "w") as f:
-        f.write(app_page(title, body.replace('href="privacy.html"', 'href="https://atlas619.com/privacy.html"')))
+        f.write(app_page(name, pages[name][0]))
 print("pages written")
 
 page = open(os.path.join(HERE, "index.html")).read()
