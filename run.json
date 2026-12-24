@@ -1,94 +1,17 @@
 {
  "jobs": [
   {
-   "name": "units",
+   "name": "webkit-linux",
    "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh --units"
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh tests b081581213b855d822306f6a48b363cb5c3127a0 update reader-app trouble"
   },
   {
-   "name": "tester",
+   "name": "webkit-mac",
    "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh tester.cjs"
-  },
-  {
-   "name": "notes-follow",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh notes-follow.cjs"
-  },
-  {
-   "name": "learn-takes",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh learn-takes.cjs"
-  },
-  {
-   "name": "tempo-learn",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh tempo-learn.cjs"
-  },
-  {
-   "name": "score-follow",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh score-follow.cjs"
-  },
-  {
-   "name": "tempo-tries",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh tempo-tries.cjs phasec.cjs open-race.cjs"
-  },
-  {
-   "name": "partner-auto",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh partner-auto.cjs a11y.cjs meters.cjs"
-  },
-  {
-   "name": "teach-follow",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh teach-follow.cjs test17.cjs endings.cjs mark-edit.cjs"
-  },
-  {
-   "name": "im-here",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh im-here.cjs update-reread.cjs test16.cjs"
-  },
-  {
-   "name": "loop-turn",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh loop-turn.cjs site-links.cjs extras.cjs mark-dock.cjs"
-  },
-  {
-   "name": "long-text",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh long-text.cjs site-demo.cjs mic-stall.cjs partner.cjs native-sim.cjs"
-  },
-  {
-   "name": "mark-hold",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh mark-hold.cjs learnbars.cjs pager.cjs run-tests.cjs barnumbers-app.cjs"
-  },
-  {
-   "name": "clefs",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh clefs.cjs quiet.cjs reader-app.cjs pages-locked.cjs"
-  },
-  {
-   "name": "update",
-   "tag": "app",
-   "need": "app claude/fixes b081581213b855d822306f6a48b363cb5c3127a0",
-   "cmd": "bash jobs/app.sh update.cjs site-play.cjs trouble.cjs mark-transform.cjs"
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh tests b081581213b855d822306f6a48b363cb5c3127a0 update"
   }
  ]
 }
