@@ -7,7 +7,10 @@ const ENTITIES = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
 function decode(s) {
   if (s.indexOf("&") < 0) return s;
   return s.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, (m, e) => {
-    if (e[0] === "#") return String.fromCodePoint(e[1] === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+    if (e[0] === "#") {
+      const c = e[1] === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return c <= 0x10ffff ? String.fromCodePoint(c) : m;
+    }
     return ENTITIES[e] ?? m;
   });
 }
@@ -17,6 +20,8 @@ export function parseXml(text) {
   const stack = [root];
   let i = 0;
   const n = text.length;
+  // just past the next `mark`, or the end of a file cut off before it (it was read from the start again, forever: 2026-12-24)
+  const past = (mark, from) => { const k = text.indexOf(mark, from); return k < 0 ? n : k + mark.length; };
   while (i < n) {
     const lt = text.indexOf("<", i);
     if (lt < 0) break;
@@ -24,14 +29,13 @@ export function parseXml(text) {
       const t = text.slice(i, lt);
       if (t.trim()) stack[stack.length - 1].text += decode(t);
     }
-    if (text.startsWith("<!--", lt)) { i = text.indexOf("-->", lt) + 3; continue; }
+    if (text.startsWith("<!--", lt)) { i = past("-->", lt); continue; }
     if (text.startsWith("<![CDATA[", lt)) {
-      const end = text.indexOf("]]>", lt);
-      stack[stack.length - 1].text += text.slice(lt + 9, end);
-      i = end + 3;
+      i = past("]]>", lt);
+      stack[stack.length - 1].text += text.slice(lt + 9, i).replace(/]]>$/, "");
       continue;
     }
-    if (text.startsWith("<?", lt)) { i = text.indexOf("?>", lt) + 2; continue; }
+    if (text.startsWith("<?", lt)) { i = past("?>", lt); continue; }
     if (text.startsWith("<!", lt)) {
       // DOCTYPE, possibly with an internal subset in [...]
       let j = lt + 2, depth = 0;

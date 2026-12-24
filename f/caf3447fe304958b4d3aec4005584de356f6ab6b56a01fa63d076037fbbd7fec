@@ -32,6 +32,7 @@ export const SETTINGS = {
   speechStable: 0.88, // ... when the spectrum also changes this much (correlation with 40 ms before under this)
   speechOn: 8, // frames (0.16 s) of that in a row before it counts as talking ...
   speechOff: 25, // ... and frames (0.5 s) without it before the talking is over (the gaps between words)
+  tuneFrom: 15, // a piano more than this many cents off A440 gets its notes looked for where they are (0: never)
 };
 
 function hann(n) {
@@ -68,22 +69,8 @@ export class FeatureExtractor {
     this.buf = new Float64Array(this.size);
     this.power = new Float64Array(this.size / 2 + 1);
 
-    // Which semitone each frequency bin belongs to, and how much it counts
-    const binHz = sampleRate / this.size;
-    const bins = [], pitches = [], weights = [];
-    for (let k = 1; k <= this.size / 2; k++) {
-      const midi = 69 + 12 * Math.log2((k * binHz) / 440);
-      const p = Math.round(midi);
-      if (p < MIN_MIDI || p > MAX_MIDI) continue;
-      const w = 1 - 2 * Math.abs(midi - p);
-      if (w <= 0) continue;
-      bins.push(k);
-      pitches.push(p - MIN_MIDI);
-      weights.push(w * w);
-    }
-    this.bins = Int32Array.from(bins);
-    this.pitchOf = Uint8Array.from(pitches);
-    this.weights = Float64Array.from(weights);
+    this.binHz = sampleRate / this.size;
+    this.tuneAt(0);
     this.noise = null;
     this.energy = new Float64Array(PITCHES);
     this.noiseEnergy = new Float64Array(PITCHES);
@@ -94,9 +81,9 @@ export class FeatureExtractor {
     this.prevShown = new Float64Array(PITCHES);
     this.peak = 0;
     // speech detection (see SETTINGS.speechCents)
-    this.spLo = Math.max(1, Math.floor(100 / binHz));
-    this.spHi = Math.min(this.size / 2 - 1, Math.ceil(1500 / binHz));
-    this.spPeakHi = Math.min(this.size / 2 - 1, Math.ceil(1200 / binHz));
+    this.spLo = Math.max(1, Math.floor(100 / this.binHz));
+    this.spHi = Math.min(this.size / 2 - 1, Math.ceil(1500 / this.binHz));
+    this.spPeakHi = Math.min(this.size / 2 - 1, Math.ceil(1200 / this.binHz));
     this.spLog = [new Float64Array(this.spHi - this.spLo), new Float64Array(this.spHi - this.spLo)];
     this.spDev = new Float64Array(25);
     this.spCorr = new Float64Array(25);
@@ -106,7 +93,41 @@ export class FeatureExtractor {
     this.spTuneX = 1; // the instrument's tuning (offset from A440's grid), as a running average on the circle
     this.spTuneY = 0;
     this.speaking = false;
-    this.binHz = binHz;
+    this.peakX = this.peakY = 0; // where this frame's strongest peaks sit between two semitones, as a direction on a circle
+    this.tuneX = this.tuneY = this.tuneN = 0; // ... on average since the start
+  }
+
+  // Which semitone each frequency bin belongs to, and how much it counts, for a piano `cents` off A440
+  tuneAt(cents) {
+    const bins = [], pitches = [], weights = [];
+    for (let k = 1; k <= this.size / 2; k++) {
+      const midi = 69 + 12 * Math.log2((k * this.binHz) / 440) - cents / 100;
+      const p = Math.round(midi);
+      if (p < MIN_MIDI || p > MAX_MIDI) continue;
+      const w = 1 - 2 * Math.abs(midi - p);
+      if (w <= 0) continue;
+      bins.push(k);
+      pitches.push(p - MIN_MIDI);
+      weights.push(w * w);
+      if (this.noise && !this.noise[k]) this.noise[k] = this.smooth[k] = this.power[k] + 1e-20; // (not listened to until now)
+    }
+    this.tuning = cents;
+    this.bins = Int32Array.from(bins);
+    this.pitchOf = Uint8Array.from(pitches);
+    this.weights = Float64Array.from(weights);
+  }
+
+  // The piano's tuning, from the strongest peaks while music sounds: an old piano a quarter tone flat was heard as a blur
+  // between two keys (right bar on 18 pieces, 50 cents flat: 62.5%, so 86.2%, in tune 88.6%). Pianos go flat, hardly ever sharp: 35 to 50 cents "sharp" is flat.
+  learnTuning() {
+    const n = ++this.tuneN, a = Math.max(0.002, 1 / n);
+    this.tuneX += a * (this.peakX - this.tuneX);
+    this.tuneY += a * (this.peakY - this.tuneY);
+    if (n < 75 || n % 25 || Math.hypot(this.tuneX, this.tuneY) < 0.5) return;
+    let c = (50 / Math.PI) * Math.atan2(this.tuneY, this.tuneX);
+    if (this.tuning) c += 100 * Math.round((this.tuning - c) / 100); // (nearest to what it was: at the edge it jumped a semitone to and fro)
+    c -= c > (this.tuning ? 45 : 35) ? 100 : 0;
+    if (Math.abs(c - this.tuning) > (this.tuning ? 8 : this.cfg.tuneFrom)) this.tuneAt(c);
   }
 
   // Is someone talking? (no music then: the follower ignores it)
@@ -115,7 +136,7 @@ export class FeatureExtractor {
     const peaks = [];
     for (let b = lo; b < spPeakHi; b++) if (power[b] > power[b - 1] && power[b] >= power[b + 1]) peaks.push(b);
     peaks.sort((x, y) => power[y] - power[x]);
-    const off = Math.atan2(this.spTuneY, this.spTuneX) / (2 * Math.PI); // in semitones, -0.5..0.5
+    const off = this.tuning ? this.tuning / 100 : Math.atan2(this.spTuneY, this.spTuneX) / (2 * Math.PI); // in semitones
     let dev = 0, n = 0, sx = 0, sy = 0;
     for (const p of peaks.slice(0, 6)) {
       const A = Math.log(power[p - 1] + 1e-20), B = Math.log(power[p] + 1e-20), C = Math.log(power[p + 1] + 1e-20);
@@ -127,6 +148,7 @@ export class FeatureExtractor {
       dev += Math.abs(r - Math.round(r)) * 100;
       n++;
     }
+    this.peakX = n ? sx / n : 0; this.peakY = n ? sy / n : 0;
     const L = this.spLog[this.index & 1], P = this.spLog[(this.index + 1) & 1];
     let ma = 0, mb = 0;
     for (let b = lo; b < hi; b++) { L[b - lo] = Math.log(power[b] + 1e-18); ma += L[b - lo]; mb += P[b - lo]; }
@@ -205,7 +227,7 @@ export class FeatureExtractor {
   }
 
   compute() {
-    const { ring, size, buf, window, power, bins, pitchOf, weights, cfg } = this;
+    const { ring, size, buf, window, power, cfg } = this;
     let sq = 0;
     for (let i = 0, j = this.pos; i < size; i++, j = j + 1 === size ? 0 : j + 1) {
       const s = ring[j];
@@ -218,13 +240,13 @@ export class FeatureExtractor {
     // The room's background sound, per frequency. While nothing is playing, the estimate follows the
     // room; while music plays it may only drop, or creep up very slowly, so music never becomes "noise".
     let total = 0;
-    for (const k of bins) total += power[k];
+    for (const k of this.bins) total += power[k];
     const deadInput = levelDb < -100; // microphones send pure digital silence while starting up
     if (!this.noise) {
       if (deadInput) return this.quietFrame(levelDb);
       this.noise = new Float64Array(power.length);
       this.smooth = new Float64Array(power.length);
-      for (const k of bins) {
+      for (const k of this.bins) {
         this.noise[k] = power[k] + 1e-20;
         this.smooth[k] = power[k];
       }
@@ -232,11 +254,13 @@ export class FeatureExtractor {
     }
     const noise = this.noise, smooth = this.smooth, E = this.energy, NE = this.noiseEnergy;
     let floor = 0;
-    for (const k of bins) floor += noise[k];
+    for (const k of this.bins) floor += noise[k];
     const warming = this.warm > 0;
     const sounding = !warming && !deadInput && total > cfg.soundMargin * floor;
     const loud = sounding;
     const speech = cfg.speechCents > 0 && this.speech(power, loud); // (the follower ignores these moments)
+    if (loud && cfg.tuneFrom > 0) this.learnTuning(); // (also while it may be talking: a voice's peaks sit anywhere, so nothing comes of it)
+    const { bins, pitchOf, weights } = this;
     E.fill(0);
     NE.fill(0);
     for (let i = 0; i < bins.length; i++) {
