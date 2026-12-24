@@ -49,7 +49,7 @@ export class PracticeLog {
   // Every live frame: position = the follower's lesson frame when it's sure of the pianist, else -1; moves = its
   // count of jumps (a jump starts a new run)
   record(frame, position, moves, flag = 0) {
-    if (this.n >= 60 * 60 * RATE) return; // an hour is plenty
+    if (this.n >= 3 * 60 * 60 * RATE) return; // shortcut: later playing isn't counted (3 hours: 60 MB, 7 minutes of looking back in the background)
     if (this.n === this.size) this.grow(this.size * 2);
     const i = this.n++;
     this.time[i] = frame.time;
