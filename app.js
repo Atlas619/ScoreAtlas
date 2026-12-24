@@ -1292,6 +1292,7 @@ applyBtn.addEventListener("click", () => {
   const { key } = state;
   addScore(null, null, { remake: (sec) => {
     if (!sec) return null; // (removed meanwhile)
+    if (!sameBytes(sec.scoreFile, section.scoreFile)) { toast("The sheet music was replaced meanwhile. Please choose the options again.", 5000); return null; }
     // (what was learned is kept by bar: it goes when the bars are counted another way, e.g. page starts typed in place of the
     // printed numbers)
     const old = sec.options || {}, now = { parts, pageStarts, firstPage, printedCounts: old.printedCounts || null };
@@ -2820,7 +2821,7 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
     }
     await step("Learning how the music sounds…");
     // the pianist's tempo learned from their playing (engine/tempo.js): kept while the same file is made again
-    const sameFile = !!before0 && (before0.scoreFile === bytes || !!(options.from && options.from.scoreFile === bytes)); // (made again; a file added by hand starts afresh)
+    const sameFile = !!before0 && (before0.scoreFile === bytes || (!!options.from && sameBytes(before0.scoreFile, bytes))); // (made again; a file added by hand starts afresh)
     const tempoScale = options.tempoScale > 0 ? options.tempoScale : sameFile ? before0.tempoScale || 1 : 1;
     const sound = tempoScale !== 1 ? { ...SCORE_SETTINGS, tempoScale } : SCORE_SETTINGS;
     const section = await sectionInBackground(score, sound).catch(() => scoreSection(score, sound)); // (10 seconds for a long piece)

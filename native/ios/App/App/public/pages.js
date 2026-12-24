@@ -116,7 +116,14 @@ export class PageEditor {
     }
   }
 
+  // while it saves: a change made then would be lost
+  lock(on) {
+    this.panel.querySelectorAll(".pe-save, .pe-copy, .pe-add, .pe-blank").forEach((x) => { x.disabled = on; });
+    this.grid.inert = this.tools.inert = on;
+  }
+
   close() {
+    this.lock(false);
     this.panel.hidden = true;
     for (const s of (this.sources || []).slice(1)) s.doc.destroy();
     this.sources = [];
@@ -309,9 +316,7 @@ export class PageEditor {
     const keep = this.items.filter((x) => !x.removed);
     if (!keep.length) { this.toast("Keep at least one page", 2000); return; }
     if (this.showLocked()) { this.toast("This PDF is locked against changes, so its pages can’t be saved", 3500); return; }
-    const buttons = this.panel.querySelectorAll(".pe-save, .pe-copy, .pe-add, .pe-blank");
-    const lock = (on) => { buttons.forEach((x) => { x.disabled = on; }); this.grid.inert = this.tools.inert = on; }; // (a change made while it saves would be lost)
-    lock(true);
+    this.lock(true);
     const { key, sources } = this, still = () => this.sources === sources;
     try {
       const { PDFDocument, degrees } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js");
@@ -330,8 +335,7 @@ export class PageEditor {
     } catch (err) {
       this.toast(`Couldn’t save the pages: ${err.message || err}`, 3500);
     } finally {
-      lock(false);
-      this.showLocked();
+      if (still()) { this.lock(false); this.showLocked(); }
     }
   }
 }
