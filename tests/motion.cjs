@@ -1,0 +1,109 @@
+// Motion (motion.js) in the real browser: whatever is tapped, and however fast, the right page is up at once and nothing is
+// left lying over it; menus let taps through while they go; with less motion asked for, nothing flies.
+//   NODE_PATH="$(npm root -g)" node tests/motion.cjs
+const { chromium } = require('playwright');
+const { serve } = require('./serve.cjs');
+const path = require('path');
+
+(async () => {
+  await serve(path.resolve(__dirname, '..'));
+  const browser = await chromium.launch(), errors = [];
+  let failed = 0;
+  const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra !== '' ? `  (${extra})` : ''}`); };
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const ctx = await browser.newContext({ viewport: { width: 1032, height: 1376 }, reducedMotion }), page = await ctx.newPage(), less = reducedMotion === 'reduce', say = (t) => `${less ? 'less motion: ' : ''}${t}`;
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => { try { localStorage.setItem('pt-test-sample', '1'); } catch {} });
+    await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
+    await page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
+    await page.keyboard.press('Escape');
+    const left = () => page.evaluate(() => ({ over: document.querySelectorAll('.leaving, .flight, .backdrop, .away').length, pages: document.querySelectorAll('.sheet > .page').length, drawn: [...document.querySelectorAll('.sheet > .page canvas')].every((c) => c.width > 100), body: document.body.classList.contains('growing'), at: window.pageTurner.page }));
+    const clean = (x, at) => !x.over && x.pages === 1 && x.drawn && !x.body && x.at === at;
+
+    // one turn: the new page is there at once, under the old one
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => document.querySelector('.sheet > .page').dataset.page === '2');
+    const during = await page.evaluate(() => document.querySelectorAll('.leaving .page').length);
+    check(say('a page turns: the new one is there at once'), less ? during === 0 : during === 1, during);
+    await page.waitForTimeout(700);
+    let x = await left(); check(say('nothing of the old page stays'), clean(x, 2), JSON.stringify(x));
+
+    // back and forth as fast as a pedal can
+    for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowRight']) { await page.keyboard.press(k); await page.waitForTimeout(35); }
+    await page.waitForTimeout(900);
+    x = await left(); check(say('nine turns in a third of a second end on the right page'), clean(x, 3), JSON.stringify(x));
+
+    // the library and back, at once and twice
+    await page.click('#libraryBtn'); await page.waitForSelector('.lib-open');
+    await page.evaluate(() => document.querySelector('.lib-open').click());
+    await page.evaluate(() => document.querySelector('#libraryBtn').click());
+    await page.waitForTimeout(2600);
+    check(say('opened a piece and the library in one breath: the library is there'), await page.evaluate(() => !document.querySelector('#library').hidden && !document.querySelectorAll('.flight, .backdrop, .away').length && !document.body.classList.contains('growing')));
+    await page.click('.lib-open'); await page.waitForTimeout(2600);
+    x = await left(); check(say('a piece opened from the library'), clean(x, 1) && await page.evaluate(() => document.querySelector('#library').hidden && getComputedStyle(document.querySelector('#library')).display === 'none'), JSON.stringify(x));
+
+    // half-page turns: the next page's top half, the whole of it, and back again
+    await page.evaluate(() => { const t = document.querySelector('#halfToggle'); t.checked = true; t.dispatchEvent(new Event('change')); });
+    for (const k of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft']) { await page.keyboard.press(k); await page.waitForTimeout(450); }
+    x = await left(); check(say('half-page turns, there and back'), clean(x, 2), JSON.stringify(x));
+    await page.evaluate(() => { const t = document.querySelector('#halfToggle'); t.checked = false; t.dispatchEvent(new Event('change')); }); await page.waitForTimeout(300);
+
+    if (!less) {
+      // the small page of the library lands where the real one stands, one page and two; and what stays on screen never blinks
+      for (const [w, h] of [[1032, 1376], [1376, 1032]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.evaluate((on) => { const t = document.querySelector('#twoUpToggle'); t.checked = on; t.dispatchEvent(new Event('change')); }, w > h);
+        await page.waitForTimeout(500); await page.click('#libraryBtn'); await page.waitForTimeout(900); await page.click('.lib-open'); await page.waitForSelector('.flight', { state: 'attached' });
+        const lands = await page.evaluate(() => { const e = document.querySelector('.flight'); for (const a of e.getAnimations()) a.pause(), a.currentTime = 440; const r = e.getBoundingClientRect(); for (const a of e.getAnimations()) a.play(); return [r.left, r.top, r.right, r.bottom]; });
+        await page.waitForTimeout(2400);
+        const real = await page.evaluate(() => { const r = document.querySelector('.sheet > .page canvas').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+        check(`the small page lands on the real one, ${w > h ? 'two pages' : 'one page'}`, lands.every((v, i) => Math.abs(v - real[i]) < 5), `${lands.map(Math.round)} / ${real.map(Math.round)}`);
+      }
+      const same = await page.evaluate(async () => { document.querySelector('#gotoPage').value = '2'; document.querySelector('#gotoPageForm').requestSubmit(); for (let i = 0; i < 10 && window.pageTurner.page !== 2; i++) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 80)); return [window.pageTurner.page, window.pageTurner.view.shown.join('–'), document.querySelectorAll('.leaving').length]; });
+      check('to page 2 while 1 and 2 show side by side: nothing is laid over them', same.join() === '2,1–2,0', same.join());
+      await page.setViewportSize({ width: 1032, height: 1376 }); await page.waitForTimeout(500);
+
+      // Edit pages: the page in the hand stays in the hand, the others make room once
+      await page.click('.title-btn').catch(() => {}); await page.evaluate(() => document.querySelector('#editPagesBtn').click()); await page.waitForSelector('.pe-page img', { timeout: 15000 }); await page.waitForTimeout(600);
+      const box = (n) => page.locator('.pe-page').nth(n).boundingBox(), one = await box(0), two = await box(1);
+      await page.mouse.move(one.x + 40, one.y + 60); await page.mouse.down(); await page.mouse.move(one.x + 60, one.y + 60, { steps: 3 }); await page.mouse.move(two.x + 60, two.y + 60, { steps: 8 });
+      let off = 0; const order = () => page.evaluate(() => [...document.querySelectorAll('.pe-page')].map((c) => c.dataset.glide.split(' ')[1]).join('')), orders = new Set([await order()]);
+      for (let i = 0; i < 12; i++) { await page.mouse.move(two.x + 60 + (i % 3), two.y + 60); await page.waitForTimeout(30); orders.add(await order()); const r = await page.locator('.pe-page.lifted').boundingBox(); off = Math.max(off, Math.hypot(r.x - (two.x + 60 - 40), r.y - two.y)); }
+      check('a page in the hand stays in the hand', off < 40, `${Math.round(off)} px`);
+      check('... and the others change places once', orders.size === 1 && [...orders][0] === '2134', [...orders].join());
+      await page.mouse.up(); await page.waitForTimeout(500);
+      check('... and it lands in its place', (await order()) === '2134' && await page.evaluate(() => !document.querySelector('.lifted') && [...document.querySelectorAll('.pe-page')].every((c) => !c.style.transform)));
+      // onto the last place and straight back to the third: it lands where it was let go, though the others are still moving
+      const four = await box(3), three = await box(2), first = await box(0);
+      await page.mouse.move(first.x + 40, first.y + 60); await page.mouse.down(); await page.mouse.move(first.x + 60, first.y + 60, { steps: 3 }); await page.mouse.move(four.x + 60, four.y + 60); await page.mouse.move(three.x + 60, three.y + 60); await page.mouse.up(); await page.waitForTimeout(500);
+      check('let go in a hurry, a page lands under the finger', (await order()) === '1324', await order());
+      // moved with the arrows, a page stays in view
+      await page.setViewportSize({ width: 420, height: 560 }); await page.waitForTimeout(300);
+      await page.locator('.pe-page').nth(0).click(); await page.waitForTimeout(350);
+      for (let i = 0; i < 3; i++) { await page.evaluate(() => document.querySelector('.pagesedit [data-do="1"], #pagesPanel [data-do="1"]').click()); await page.waitForTimeout(500); }
+      const seen = await page.evaluate(() => { const c = document.querySelector('.pe-page[aria-pressed="true"]').getBoundingClientRect(); return [Math.round(c.top), Math.round(c.bottom), innerHeight, document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)?.closest('.pe-page')?.getAttribute('aria-pressed')]; });
+      check('moved with the arrows, a page stays in view', seen[3] === 'true' && (await order()) === '3241', `${seen.join()} ${await order()}`);
+      await page.setViewportSize({ width: 1032, height: 1376 });
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      // two pages that give way to one go whole
+      const cut = await page.evaluate(async () => { const { wipe } = await import('./motion.js'), s = document.createElement('div'), old = [0, 1].map(() => { const d = document.createElement('div'); d.style.cssText = 'width: 200px; height: 300px; flex: none'; return d; }); s.className = 'sheet'; s.style.cssText = 'position: fixed; left: 300px; top: 200px; width: 200px; height: 280px'; document.body.append(s); const c = wipe(s, old, [402, 300], false, () => {}); for (const e of [c, c.firstChild]) for (const a of e.getAnimations()) a.pause(), a.currentTime = 0; const r = [c, ...old].map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round).join(); }); s.remove(); return r.join(' '); });
+      check('two pages that give way to one go whole', cut === '199,190,601,490 200,190,400,490 400,190,600,490', cut);
+    }
+
+    // a menu that goes lets the next tap through
+    await page.click('#viewBtn'); await page.waitForTimeout(350);
+    const under = await page.evaluate(() => { const m = document.querySelector('#viewMenu'), r = m.getBoundingClientRect(), at = () => m.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 30)); const before = at(); m.hidden = true; return [before, at()]; });
+    check(say('a menu that goes lets taps through at once'), under[0] && !under[1], under.join());
+
+    // the pill sits under the chosen one
+    await page.click('#viewBtn'); await page.click('#openSettings'); await page.waitForTimeout(300);
+    await page.locator('#themeChoice button').nth(2).click(); await page.waitForTimeout(900);
+    const pill = await page.evaluate(() => { const row = document.querySelector('#themeChoice'), b = row.querySelector('[aria-pressed="true"]'), c = getComputedStyle(row, '::before'); return [b.dataset.theme, Math.abs(parseFloat(c.left) - b.offsetLeft) + Math.abs(row.clientWidth - parseFloat(c.right) - b.offsetLeft - b.offsetWidth)]; });
+    check(say('the pill is under the chosen one'), pill[0] === 'dark' && pill[1] < 1.5, pill.join());
+    await ctx.close();
+  }
+  check('no page errors', !errors.length, errors.slice(0, 2).join(' | '));
+  await browser.close();
+  console.log(failed ? `${failed} FAILED` : 'all passed');
+  process.exit(failed ? 1 : 0);
+})();

@@ -2,6 +2,7 @@
 // Pieces: tap to open; rename; remove (tap twice). Setlists: make one, add pieces, put them in order, play it.
 
 import { listMeta, putMeta, removePiece, loadSetlists, saveSetlists } from "./store.js";
+import { glide } from "./motion.js";
 
 const ago = (t) => {
   const d = Math.floor((Date.now() - t) / 86400000);
@@ -92,7 +93,9 @@ export class LibraryUI {
     return b;
   }
 
-  render() {
+  render() { glide(this.body, () => this.draw()); }
+
+  draw() {
     for (const b of this.panel.querySelectorAll(".lib-tab")) b.setAttribute("aria-pressed", String(b.dataset.tab === this.tab));
     this.search.hidden = this.tab !== "pieces" || !!this.editing;
     this.body.textContent = "";
@@ -114,7 +117,7 @@ export class LibraryUI {
       // the card: a button that opens the piece (picture and name), and the piece's own buttons beside it (buttons
       // can't sit inside a button for screen readers)
       const card = this.el("div", "lib-piece");
-      card.dataset.piece = p.name;
+      card.dataset.piece = p.name; card.dataset.glide = p.key;
       const openBtn = this.el("button", "lib-open");
       openBtn.type = "button";
       openBtn.setAttribute("aria-label", `Open ${p.name}`);
@@ -155,7 +158,7 @@ export class LibraryUI {
       );
       openBtn.append(thumb, info);
       card.append(openBtn, more, actions);
-      const open = () => { this.close(); this.onOpen(p.key); };
+      const open = () => { this.close(); this.onOpen(p.key, thumb, p.pages); };
       openBtn.addEventListener("click", open);
       grid.append(card);
     }
@@ -204,6 +207,7 @@ export class LibraryUI {
     const list = this.el("ol", "lib-list lib-order");
     s.items.forEach((key, i) => {
       const li = this.el("li");
+      li.dataset.glide = `${key} ${s.items.slice(0, i).filter((k) => k === key).length}`; // (a piece may be in it twice)
       li.append(this.el("span", "lib-name", this.name(key)));
       const actions = this.el("div", "lib-actions");
       const move = (d) => { const j = i + d; [s.items[i], s.items[j]] = [s.items[j], s.items[i]]; save(); this.render(); };

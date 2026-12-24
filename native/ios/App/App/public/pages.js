@@ -3,6 +3,7 @@
 // loss of quality); markings move with their pages.
 
 import { kindOf } from "./importer.js";
+import { calm, glide } from "./motion.js";
 
 // a PDF saved with a lock against changes (an owner password): PDF.js shows it, but pdf-lib can't read its encrypted
 // objects ("Expected instance of n, but got instance of undefined"). Its /Encrypt entry sits in the trailer or the
@@ -223,8 +224,7 @@ export class PageEditor {
         const i = this.items.indexOf(it), other = this.items[i + d];
         if (other && !other.chosen) [this.items[i], this.items[i + d]] = [other, it];
       }
-      this.render();
-      chosen[0].card.scrollIntoView({ block: "nearest" });
+      glide(this.grid, () => { this.draw(); chosen[0].card.scrollIntoView({ block: "nearest" }); }); // (in its new place, before it glides there)
     }
   }
 
@@ -244,16 +244,17 @@ export class PageEditor {
       c.style.transform = "";
       const r = c.getBoundingClientRect();
       if (!g.on) { g.on = true; g.dx = g.x - r.left; g.dy = g.y - r.top; c.classList.add("lifted"); }
-      c.style.transform = `translate(${g.x - g.dx - r.left}px, ${g.y - g.dy - r.top}px) scale(1.04)`;
+      c.style.transform = `translate(${g.x - g.dx - r.left}px, ${g.y - g.dy - r.top}px) scale(1.04) rotate(${(g.lean || 0).toFixed(2)}deg)`;
+      return { x: g.x - r.left + c.offsetLeft, y: g.y - r.top + c.offsetTop }; // the finger, in the pages' own places
     };
     const place = () => {
-      carry();
-      const c = g.it.card;
-      const over = document.elementFromPoint(g.x, g.y)?.closest(".pe-page");
-      if (!over || over === c || over.parentNode !== grid) return;
+      const { x, y } = carry(), c = g.it.card;
+      // the page whose place the finger is over (not its picture: that may still be on its way there)
+      const over = grid.contains(document.elementFromPoint(g.x, g.y)) && this.items.map((i) => i.card).find((e) => x >= e.offsetLeft && x < e.offsetLeft + e.offsetWidth && y >= e.offsetTop && y < e.offsetTop + e.offsetHeight);
+      if (!over || over === c) return;
       const to = this.items.findIndex((x) => x.card === over), from = this.items.indexOf(g.it);
       this.items.splice(to, 0, ...this.items.splice(from, 1));
-      grid.insertBefore(c, to > from ? over.nextSibling : over);
+      glide(grid, () => grid.insertBefore(c, to > from ? over.nextSibling : over), 260);
       carry();
     };
     let before = 0;
@@ -262,16 +263,21 @@ export class PageEditor {
       const step = 0.54 * Math.min(60, now - before); before = now;
       const box = getComputedStyle(grid).overflowY === "visible" ? this.panel : grid; // (a low window: the whole panel scrolls)
       const r = box.getBoundingClientRect(), by = g.y < r.top + 50 ? -step : g.y > r.bottom - 50 ? step : 0;
-      if (by) { box.scrollTop += by; place(); }
+      // a page in the hand hangs back a little when it is carried fast, and comes to rest with it
+      const lean = calm() ? 0 : g.lean + (Math.max(-7, Math.min(7, (g.x - g.was) * 0.5)) - g.lean) * 0.14;
+      const leans = Math.abs(lean - g.lean) > 0.02;
+      g.lean = lean; g.was = g.x;
+      if (by) { box.scrollTop += by; place(); } else if (leans) carry();
       requestAnimationFrame(scroll);
     };
-    const lift = () => { place(); before = performance.now(); scroll(); };
+    const lift = () => { g.lean = 0; g.was = g.x; place(); before = performance.now(); scroll(); };
     const end = () => {
       if (!g) return;
       clearTimeout(g.timer);
       const { on, moved, it } = g;
       g = null;
       if (!on) return;
+      it.card.classList.remove("lifted"); // (it glides from the hand to its place)
       if (!moved) it.chosen = !it.chosen; // held, but not moved: a slow tap
       this.dropped = performance.now();
       this.render();
@@ -304,7 +310,9 @@ export class PageEditor {
     });
   }
 
-  render() {
+  render() { glide(this.grid, () => this.draw()); }
+
+  draw() {
     this.grid.textContent = "";
     this.showTools();
     let n = 0;
@@ -314,6 +322,7 @@ export class PageEditor {
       card.type = "button";
       card.setAttribute("aria-pressed", String(!!it.chosen));
       card.dataset.removed = it.removed ? "1" : "";
+      card.dataset.glide = `${it.src} ${it.page}`;
       it.card = card;
       it.label = !it.removed ? n : null;
       this.drawItem(it);

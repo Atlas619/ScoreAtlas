@@ -31,7 +31,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
     await gone;
     await new Promise((r) => setTimeout(r, 300));
   };
-  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-read-')), { viewport: { width: 1032, height: 1376 } });
+  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-read-')), { reducedMotion: 'reduce', viewport: { width: 1032, height: 1376 } });
   await ctx.addInitScript((u) => { try { localStorage.setItem('pt-reader-url', u); localStorage.setItem('pt-test-read', '1'); } catch {} }, READER);
   const page = ctx.pages()[0] || (await ctx.newPage());
   const errors = [];

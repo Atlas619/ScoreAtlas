@@ -10,7 +10,7 @@ const AXE = fs.readFileSync(process.env.AXE, 'utf8');
 
 (async () => {
   const server = await serve(ROOT);
-  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-a11y-')), { viewport: { width: 820, height: 1180 } });
+  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-a11y-')), { reducedMotion: 'reduce', viewport: { width: 820, height: 1180 } });
   const page = ctx.pages()[0] || (await ctx.newPage());
   await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
   await page.waitForFunction(() => /\d+ \/ \d+/.test(document.querySelector('#pageNum').value));

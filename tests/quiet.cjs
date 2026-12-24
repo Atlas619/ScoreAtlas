@@ -28,10 +28,18 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
   await page.click('#followBtn');
   check('while following they leave by themselves', await page.waitForFunction(() => window.pageTurner.quiet, null, { timeout: 15000 }).then(() => true, () => false));
   check('... but Stop stays in reach', await page.isVisible('#followBtn'));
+  // the player folds into its corner and unfolds, also when tapped again on the way; unfolded, it is clear of the page
+  const foot = () => page.evaluate(() => { const p = document.querySelector('#player').getBoundingClientRect(), c = document.querySelector('.sheet > .page').getBoundingClientRect(); return [Math.round(p.left), Math.round(p.width), Math.round(p.top - c.bottom)]; });
+  await page.waitForTimeout(700); const folded = await foot();
+  await page.mouse.click(417, 600); await page.waitForTimeout(130); await page.mouse.click(417, 600);
+  const going = await foot(); await page.waitForTimeout(800); const back = await foot();
+  check('tapped twice quickly: the player is on its way back, then in its corner', going[1] > folded[1] && Math.abs(back[0] - folded[0]) < 3, `${folded} / ${going} / ${back}`);
+  await tap(417); await page.waitForTimeout(800); const open = await foot();
+  check('unfolded, it covers none of the page', open[2] >= 6 && open[1] > folded[1], open.join());
   await page.click('#followBtn'); await page.waitForTimeout(500);
   // a panel left open when Follow starts goes away, and the controls after it
   await page.click('#helpBtn'); await page.evaluate(() => document.querySelector('#followBtn').click());
-  check('Follow closes an open panel', await page.isHidden('#card'));
+  check('Follow closes an open panel', await page.waitForFunction(() => getComputedStyle(document.querySelector('#card')).display === 'none', null, { timeout: 1000 }).then(() => true, () => false)); // (it takes a moment to go)
   // a finger on the page dots keeps them there
   await page.waitForTimeout(500);
   const dots = await page.locator('.pager-track').boundingBox();

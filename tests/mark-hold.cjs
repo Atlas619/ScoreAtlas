@@ -17,7 +17,7 @@ const PERF = path.join(__dirname, 'output/perf');
   const T = JSON.parse(fs.readFileSync(path.join(PERF, 'faster.json'), 'utf8'));
   const at = (b) => { const i = T.beats.findIndex((x) => x >= b); return T.times[i - 1] + (b - T.beats[i - 1]) / (T.beats[i] - T.beats[i - 1]) * (T.times[i] - T.times[i - 1]); };
   const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-markhold-')), {
-    viewport: { width: 820, height: 1180 },
+    reducedMotion: 'reduce', viewport: { width: 820, height: 1180 },
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${path.join(PERF, 'faster.wav')}%noloop`],
   });
   await ctx.grantPermissions(['microphone'], { origin: ORIGIN });
