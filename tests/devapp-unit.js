@@ -38,9 +38,10 @@ check("the app ID comes from the build setting", keyOf("CFBundleIdentifier") ===
 
 // the icons
 const set = (n) => JSON.parse(fs.readFileSync(path.join(IOS, `App/App/Assets.xcassets/${n}.appiconset/Contents.json`), "utf8"));
-const png = (n, f) => { const b = fs.readFileSync(path.join(IOS, `App/App/Assets.xcassets/${n}.appiconset/${f}`)); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
+const png = (n, f) => { const b = fs.readFileSync(path.join(IOS, `App/App/Assets.xcassets/${n}.appiconset/${f}`)); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), clear: b[25] > 3 }; };
 const store = set("AppIcon"), dev = set("AppIconDev");
-check("the App Store icon set holds only its own picture", store.images.length === 1 && store.images[0].filename === "AppIcon-1024.png");
+check("the App Store icon set holds only its own pictures: by day, dark, tinted", store.images.map((i) => i.filename).join() === "AppIcon-1024.png,AppIcon-dark-1024.png,AppIcon-tinted-1024.png");
+check("...1024 pixels each, nothing see-through (the App Store refuses it)", store.images.every((i) => { const p = png("AppIcon", i.filename); return p.w === 1024 && p.h === 1024 && !p.clear; }));
 check("the Dev icon set holds a 1024-pixel picture", dev.images.length === 1 && (({ w, h }) => w === 1024 && h === 1024)(png("AppIconDev", dev.images[0].filename)));
 
 // Testing: only in a Run build whose app ID ends in .dev
