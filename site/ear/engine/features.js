@@ -22,6 +22,7 @@ export const SETTINGS = {
   noiseMargin: 2.5, // a frequency must be this many times louder than the background to count
   soundMargin: 2.5, // the whole sound must be this many times louder than the background to be music ...
   noteMargin: 12, // ... or one note this many times louder than its own background (a fan rumbles below the notes only) ...
+  noteHold: 5, // ... for this many moments on end, unless it follows playing (the room's hiss jumps that high at one note by chance) ...
   noteFade: 15, // ... and at most this many dB below its loudest just now (or a chord's last echo is taken for playing)
   compression: 30, // evens out loud and soft notes within a chord (phrasing, inner voices)
   onsetThreshold: 0.12, // smallest rise that counts as a new note (log10 units, about 1.2 dB)
@@ -76,6 +77,7 @@ export class FeatureExtractor {
     this.noise = null;
     this.energy = new Float64Array(PITCHES);
     this.noiseEnergy = new Float64Array(PITCHES);
+    this.noteRun = new Uint8Array(PITCHES); // moments on end each note stood out of the room
     this.loudest = new Float64Array(PITCHES); // of each note lately, forgotten by 4 dB a second
     this.logEnergy = new Float64Array(PITCHES);
     this.prevLogEnergy = new Float64Array(PITCHES);
@@ -268,8 +270,11 @@ export class FeatureExtractor {
         NE[q] += this.weights[i] * noise[k];
         if (c > 0) E[q] += this.weights[i] * c;
       }
-      sounding = E.some((e, q) => e > cfg.noteMargin * NE[q] && e > this.loudest[q] * 10 ** (-cfg.noteFade / 10));
+      const run = this.noteRun;
+      E.forEach((e, q) => { run[q] = e > cfg.noteMargin * NE[q] && e > this.loudest[q] * 10 ** (-cfg.noteFade / 10) ? run[q] + 1 : 0; });
+      sounding = run.some((n) => n >= cfg.noteHold);
     }
+    if (sounding) this.noteRun.fill(cfg.noteHold);
     const loud = sounding;
     const speech = cfg.speechCents > 0 && this.speech(power, loud); // (the follower ignores these moments)
     if (loud && cfg.tuneFrom > 0) this.learnTuning(); // (also while it may be talking: a voice's peaks sit anywhere, so nothing comes of it)

@@ -28,5 +28,8 @@ for (const [name, noise, below] of [["a fan 10 dB below the playing", fan, 10], 
   check(`${name}: with the right notes`, same > 0.9 * heard, `${(100 * same / heard).toFixed(0)}% alike`);
   check(`${name}: the empty room isn't music`, !F.some((f) => f.t > 1 && f.t < FROM - 0.2 && f.on));
 }
+// (one moment in 30 seconds stood out by chance, and in a pause that turned a page)
+const hiss = hear(Float32Array.from({ length: 600 * RATE }, () => 0.004 * rnd())).filter((f) => f.on).length;
+check("ten minutes of a room's hiss: never taken for music", !hiss, `${hiss} moments`);
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);
