@@ -3,6 +3,7 @@
 #   native REF [OLD]      the iPad app compiled (unsigned) and started in the iPad and iPhone simulators, looked at over two minutes, with its own messages; OLD: the same app with another version's web part, to compare
 #   safari KIND           the live website and web app in the simulator's real Safari (KIND pad or phone)
 #   tests REF NAME ...    the app's browser tests in Safari's engine (what needs a fake microphone can't run there)
+#   jpeg REF             scans drawn by PDF.js with and without the browser's picture decoder: Safari's engine, then the real Safari of the iPad and iPhone simulators
 #   notes REF ...         the iPad's note listener by itself (main or a branch), against PyTorch's notes (tkwin/ref.py in the lab)
 W=$PWD; O=$W/out; J=$W/jobs/mac; mkdir -p $O; T() { perl -e 'alarm shift; exec @ARGV' "$@"; } # (macOS has no "timeout")
 say() { echo "$(date +%T) $*" | tee -a $O/summary.txt; }; part=$1; ref=$2; shift
@@ -23,6 +24,8 @@ safari) boot $ref; sudo safaridriver --enable; xcrun simctl openurl $u https://a
   T 1500 node $J/safari.mjs $u $ref $O 2>&1 | tee -a $O/summary.txt ;;
 tests) app $ref; shift; npm i -g --silent playwright@1.63.0 axe-core@4.10.3; T 900 npx -y playwright@1.63.0 install webkit > /dev/null 2>&1; export NODE_PATH=$(npm root -g) AXE=$(npm root -g)/axe-core/axe.min.js
   mkdir -p tests/output; cp -R $W/testsound/* tests/output/; cp $J/bars.cjs tests/; [[ " $* " = *" bar"* ]] && brew install -q tesseract > /dev/null 2>&1; for t in "$@"; do OUT_DIR=$O NODE_OPTIONS="-r $J/webkit.cjs" T 600 node tests/$t.cjs > $O/wk-$t.log 2>&1; say "webkit $t: $? $(grep -ciE '^ *(FAIL|not ok|x )' $O/wk-$t.log) failed; $(tail -1 $O/wk-$t.log | cut -c1-120)"; done ;;
+jpeg) npm i -g --silent playwright@1.63.0; T 900 npx -y playwright@1.63.0 install webkit > /dev/null 2>&1; export NODE_PATH=$(npm root -g); app $ref; (cd $W/jobs/brk; REPO=$HOME/app/ NODE_OPTIONS="-r $J/webkit.cjs" T 600 node probe.cjs jpeg blank 2>&1 | tee -a $O/summary.txt)
+  for k in pad phone; do boot $k; sudo safaridriver --enable; (safaridriver -p 4444 > $O/safaridriver-$k.log 2>&1 & echo $! > $O/pid); sleep 3; T 900 node $J/jpeg.mjs $u $W/jobs/brk/jpeg.js 2>&1 | tee -a $O/summary.txt; kill $(cat $O/pid); sleep 3; done ;;
 notes) app $ref; P=native/plugins/transkun/Sources/TranskunPlugin; afconvert -f WAVE -d LEI16 $W/testsound/listen.flac $HOME/l.wav
   python3 -c "import wave,sys;w=wave.open(sys.argv[1]);assert (w.getframerate(),w.getnchannels())==(44100,1);open(sys.argv[2],'wb').write(w.readframes(w.getnframes()))" $HOME/l.wav $HOME/l.s16
   for v in "$@"; do n=${v//\//-}; D=$HOME/n-$n; cp -R $J/notes $D; for f in TranskunEngine.swift Resources/transkun-front.bin; do git show origin/$v:$P/$f > $D/Sources/notes/$(basename $f); done; git archive origin/$v $P/Resources/transkun.mlpackage | tar x -C $D; mv $D/$P/Resources/transkun.mlpackage $D/Sources/notes/

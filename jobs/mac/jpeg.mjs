@@ -1,0 +1,6 @@
+// jpeg.mjs UDID SCRIPT: brk/jpeg.js in the simulator's real Safari, on the live web app
+import fs from "node:fs"; const [ud, file] = process.argv.slice(2), at = "http://localhost:4444", sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const wd = async (m, p, b) => { const r = await fetch(at + p, { method: m, headers: { "content-type": "application/json" }, body: b && JSON.stringify(b) }), j = await r.json(); if (j.value?.error) throw Error(p + ": " + j.value.error + " " + j.value.message); return j.value; };
+let s; for (let i = 1; !s; i++) try { s = await wd("POST", "/session", { capabilities: { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": ud } } }); } catch (e) { console.log("no session yet:", String(e).slice(0, 200)); if (i > 5) throw e; await sleep(20000); }
+const P = "/session/" + s.sessionId; try { await wd("POST", P + "/timeouts", { script: 400000 }); await wd("POST", P + "/url", { url: "https://atlas619.github.io/ScoreAtlas/" }); await sleep(12000);
+  console.log(await wd("POST", P + "/execute/async", { script: `const done = arguments[arguments.length - 1]; ${fs.readFileSync(file, "utf8").trim()}.then(done, (e) => done("FAILS " + e));`, args: [] })); } finally { await wd("DELETE", P).catch(() => {}); }

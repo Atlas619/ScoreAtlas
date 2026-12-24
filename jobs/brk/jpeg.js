@@ -1,0 +1,11 @@
+(async () => { // scans drawn by PDF.js in this browser: the share of dark dots of every page, with and without the browser's own picture decoder (0.0000 = blank)
+  const base = new URL("./", document.baseURI).href, pdfjs = await import(base + "vendor/pdfjs/pdf.min.mjs"), { pictureCopy } = await import(base + "pages.js"), out = [navigator.userAgent, "ImageDecoder here: " + (typeof ImageDecoder)];
+  pdfjs.GlobalWorkerOptions.workerSrc = base + "vendor/pdfjs/pdf.worker.min.mjs";
+  const w = new Worker(URL.createObjectURL(new Blob(["postMessage(typeof ImageDecoder + ', OffscreenCanvas ' + typeof OffscreenCanvas)"]))); out.push("in a worker: " + await new Promise((r) => { w.onmessage = (e) => r(e.data); setTimeout(() => r("no answer"), 5000); }));
+  const open = (b, o) => pdfjs.getDocument({ data: b.slice(), isEvalSupported: false, ...o }).promise;
+  const ink = (c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) k++; return (k / (d.length / 4)).toFixed(4); };
+  const draw = async (doc, n, scale) => { const pg = await doc.getPage(n), vp = pg.getViewport({ scale }), c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; const t = performance.now(); await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise; const r = ink(c); return r + " (" + (performance.now() - t).toFixed(0) + " ms)"; };
+  const src = await open(new Uint8Array(await (await fetch(base + "samples/warm-ups.pdf")).arrayBuffer()), {});
+  for (const side of [900, 2400, 3500]) { const copy = await pictureCopy(src, { maxSide: side });
+    for (const [name, o] of [["as in the app", {}], ["without the browser's decoder", { isImageDecoderSupported: false }], ["without OffscreenCanvas", { isOffscreenCanvasSupported: false }]]) for (let k = 0; k < 2; k++) { try { const d = await open(copy, o), r = []; for (let n = 1; n <= d.numPages; n++) r.push(await draw(d, n, 1.5)); out.push(side + " dots, " + name + ": " + r.join(" | ")); } catch (e) { out.push(side + " dots, " + name + ": " + e.message); } } }
+  return out.join("\n"); })()

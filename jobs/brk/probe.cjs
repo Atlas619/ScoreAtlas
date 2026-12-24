@@ -21,5 +21,6 @@ const C = {
     await p.click("#helpBtn").catch(() => {}); await p.evaluate(() => document.querySelector("#editPagesBtn").click()); await p.waitForSelector(".pe-page img", { timeout: 15000 }); await p.click(".pe-unlock"); await p.waitForFunction(() => /Editable copy ready/.test(document.querySelector("#toast").textContent), null, { timeout: 30000 });
     await p.click(".pe-save"); await p.waitForFunction(() => /Saved/.test(document.querySelector("#toast").textContent), null, { timeout: 30000 }); for (const ms of [300, 1000, 3000]) { await p.waitForTimeout(ms); say("saved, shown:", await p.evaluate(() => all())); }
     await p.screenshot({ path: path.join(process.env.OUT || ".", "blank.png") }).catch(() => {}); say("errors", a.E.join(" ; ") || "none"); await a.close(); },
+  async jpeg() { const a = await L.open(), p = a.p; say(await p.evaluate(fs.readFileSync(path.join(__dirname, "jpeg.js"), "utf8"))); say("errors", a.E.join(" ; ") || "none"); await a.close(); },
 };
 (async () => { for (const n of process.argv[2] ? process.argv.slice(2) : Object.keys(C)) { console.log("##", n); try { await C[n](); } catch (e) { console.log("STOPPED", e.message.split("\n")[0]); } } process.exit(0); })();
