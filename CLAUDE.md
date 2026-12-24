@@ -72,7 +72,10 @@ follower's hot loops in C (`fast/`), bit for bit the same results, about 2.5 tim
 real or luck, and refuses two runs that differ in more than what is tested (every run writes down what it ran with, `ab/prov.mjs`). If those loops change in the engine, `fast/fast.c` has to change with them (it refuses to run otherwise).
 **GitHub's free computers** (the owner's yes, 2026-12-22: "run the public tests on GitHub's free computers"): 20 at once with 4 cores each, for readings and following of the
 public pieces and for the app's own tests; same results as in the lab. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
-private. The owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`.
+private. The owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`. **Macs too** (2026-12-24): the iPad app compiled and started, the real Safari of an iPad and an iPhone, the
+browser tests in Safari's engine (the lab's own browser is Chrome's, the owner's iPad is Safari's): before every release that changes the look or the native part.
+**Usage** (measured 2026-12-24): 62% of a day's cost is re-reading the conversation at every step, 13% is what gets written. So: calls that don't depend on each other go in one step; never look whether something is done (one step in
+ten was that): start it in the background, or `gh/wait.sh RUN`, and work on something else; screenshots small and side by side. `tools/usage.py` in the lab measures it.
 
 **Two standing checks** (owner, 2026-12-22), for every session and scheduled task:
 1. **The test material, before every big test:** `node ab/check.mjs --readings SET --logs nadd2/pubown5` (public) or `--keys nadd2/keys7` (the owner's
@@ -102,8 +105,8 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
   following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 and 16; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts; the new look.
-- **Waiting for the owner's yes**, on branch `claude/next`: (1) trills learned from playing (`engine/learntrills.js`), in ScoreAtlasDev since update 6; (2) reader 17 (patch 33: signs that touch a note). Before publishing: a second `code-review` round, all tests. (3) A new app icon: six drawings sent 2026-12-24
-  (`lab/icon/new9.py`), the owner picks; it changes only with an App Store upload.
+- **Waiting for the owner's yes**, on branch `claude/next`: (1) trills learned from playing (`engine/learntrills.js`), in ScoreAtlasDev since update 6; (2) reader 17 (patch 33: signs that touch a note). Before publishing: a second `code-review` round, all tests. (3) The website in the app's look, with pictures one can touch: branch `claude/site` (tested, reviewed; a private preview went to the owner 2026-12-24). (4) A new app icon: third round sent 2026-12-24 (`lab/icon/fin.py`; my pick: Atlas, two joined notes carrying
+  the world), the owner picks; it changes only with an App Store upload. (5) The six-second listener (`claude/listen6`), needs their Xcode.
 - **To check on the next tester session:** the iPad's warmth and battery with bursts (`listen` events: a listen every 0.55 s after a restart?), far pages flashing up; clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
@@ -130,7 +133,7 @@ The first four roadmaps (2026-12-21 to 23) are done. When this one is done: a ne
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
   right put right too (2026-12-22).
 - **Claude Code plug-ins** (over 30 tested or read 2026-12-22, `docs/history.md`). In use: **Ponytail** (the smallest change that does the job: same fixes, a third of the code) and the built-in `code-review`, two independent rounds before a
-  release. Off for this project in `.claude/settings.json`: Superpowers and data, and the connectors Canva, Google Docs, Sheets and Slides (owner, 2026-12-22; Drive and Gmail stay: backups, daily maintenance). Left out: Graphify, OmniRoute, Free Claude Code (send our code to other companies' AI or other models), Caveman, Headroom, Claude-Mem, gstack, ECC, GSD, BMAD.
+  release. Off for this project in `.claude/settings.json` (read only from the folder a chat starts in: a chat that starts above the repository needs the same file there, `/home/user/.claude/settings.json`): Superpowers and data, and the connectors Canva, Google Docs, Sheets and Slides (owner, 2026-12-22; Drive and Gmail stay: backups, daily maintenance). Left out: Graphify, OmniRoute, Free Claude Code (send our code to other companies' AI or other models), Caveman, Headroom, Claude-Mem, gstack, ECC, GSD, BMAD.
 
 ## Versions
 
