@@ -9,7 +9,7 @@ import { makeLesson, addSection, sectionsOf, Follower, FOLLOW_SETTINGS, flatten 
 import { loadLesson, saveLesson, forgetLesson, loadLastFile, saveLastFile, keepData, savePiece, loadPiece, loadMeta, putMeta, removePiece, loadSetlists, saveSetlists, listMeta } from "./store.js";
 import { Marks, INKS, STAMPS, drawStamp } from "./marks.js";
 import * as marksModule from "./marks.js"; // read loosely: an old copy has no MARKS_BUILD (a missing named import would stop the app)
-import { LibraryUI } from "./library.js";
+import { LibraryUI, keepKeys, empty } from "./library.js";
 import { Metronome, TempoLadder, tempoName } from "./metronome.js";
 import { PageEditor, remapMarks } from "./pages.js";
 import { pairFiles } from "./importer.js";
@@ -1144,7 +1144,7 @@ function updateButtons() {
   followBtn.dataset.ready = String(!!state.lesson);
   followBtn.disabled = !state.pdf || mode === "teach" || mode === "replay";
   $("teachDone").hidden = mode !== "teach";
-  $("pieceTitle").textContent = state.pdf ? fileName.textContent : "ScoreAtlas";
+  $("pieceTitle").textContent = state.pdf ? keepKeys(fileName.textContent) : "ScoreAtlas";
   $("shareRecording").hidden = !lastRecording;
   scoreBtn.disabled = !state.pdf || mode !== "idle";
   applyBtn.disabled = mode !== "idle";
@@ -1801,7 +1801,7 @@ function setHistoryTab(tab) {
   if (tab === "session") {
     if (lastReport) renderReport();
     else {
-      $("reportBody").replaceChildren(el("p", "note", "No session yet. Tap Follow, play, and tap Stop: the report of your session shows here (bars you practiced most, where you hesitated, your tempo, and Check my notes)."));
+      $("reportBody").replaceChildren(empty("practice", "No session yet", "Tap Follow, play, and tap Stop: the report of your session shows here (bars you practiced most, where you hesitated, your tempo, and Check my notes)."));
     }
     $("heatWrap").hidden = !lastReport;
   } else if (tab === "takes") showTakes();
@@ -2561,7 +2561,7 @@ async function showTakes() {
   const key = state.key;
   const list = key ? ((await loadLesson(`${key}|takes`)) || {}).list || [] : [];
   if (!list.length) {
-    body.append(el("p", "note", "No takes kept for this piece yet. After practicing with Follow, tap Keep this take in the practice report (or while listening back)."));
+    body.append(empty("mic", "No takes kept yet", "After practicing this piece with Follow, tap Keep this take in the practice report (or while listening back)."));
     return;
   }
   const total = list.reduce((n, t) => n + t.duration, 0);
@@ -2931,7 +2931,7 @@ const library = new LibraryUI($("library"), {
 });
 
 // A small picture of page 1, for the library (of the given document: the one open when the piece was kept)
-const THUMB = 420; // pixels across: the library's covers on a sharp screen (160 until 2026-12-23)
+const THUMB = 422; // pixels across: the library's covers on a sharp screen (160 until 2026-12-23; 420 until 12-24, with a scan's black edges)
 async function thumbnailOf(pdf = state.pdf) {
   try {
     const page = await pdf.getPage(1);
@@ -2944,6 +2944,11 @@ async function thumbnailOf(pdf = state.pdf) {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, c.width, c.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    // a scan's black edges (the open lid of the copier) are cut away, at most a fifth from each side
+    const { data } = ctx.getImageData(0, 0, c.width, c.height), dark = (x, y) => data[(y * c.width + x) * 4 + 1] < 90;
+    const edge = (long, across, at) => { let cut = 0; for (let k = 0; k < long / 5; k++) { let n = 0; for (let q = 0; q < across; q++) if (at(k, q)) n++; if (n > across * 0.45) cut = k + 1; else if (k > cut + 3) break; } return cut && cut < long / 5 - 4 ? cut + 2 : 0; }; // (dark to the end: a dark page, not an edge)
+    const w = c.width, h = c.height, top = edge(h, w, (k, q) => dark(q, k)), low = edge(h, w, (k, q) => dark(q, h - 1 - k)), left = edge(w, h, (k, q) => dark(k, q)), right = edge(w, h, (k, q) => dark(w - 1 - k, q));
+    if (top || low || left || right) { const cut = ctx.getImageData(left, top, w - left - right, h - top - low); c.width = cut.width; c.height = cut.height; ctx.putImageData(cut, 0, 0); }
     const url = c.toDataURL("image/jpeg", 0.7);
     c.width = c.height = 0;
     return url;
@@ -2962,7 +2967,7 @@ async function rememberPiece(name, bytes) {
     key, name: old ? old.name : name.replace(/\.pdf$/i, ""), pages,
     added: old ? old.added : Date.now(), opened: Date.now(), thumb: (await pic) || (old && old.thumb), wide: THUMB,
   };
-  savePiece(key, name, bytes, meta).catch(() => toast("Couldn’t keep this PDF in the library (the iPad may be out of space).", 3500));
+  return savePiece(key, name, bytes, meta).catch(() => toast("Couldn’t keep this PDF in the library (the iPad may be out of space).", 3500));
 }
 
 async function openFromLibrary(key) {
@@ -3890,8 +3895,7 @@ async function showTrouble() {
   const sessions = (data && data.sessions) || [];
   const spots = troubleSpots(sessions, sec.measures || sec.layout.length);
   if (!spots.length) {
-    body.append(el("p", "report-sum", sessions.length ? "No trouble spots: nothing tripped you up in your recent sessions." : "Nothing yet."),
-      el("p", "note", "Practice with Follow and tap Stop (and Check my notes, in the report). The bars where you hesitate, slow down or miss notes show up here."));
+    body.append(empty("target", sessions.length ? "No trouble spots" : "Nothing yet", `${sessions.length ? "Nothing tripped you up in your recent sessions. " : ""}Practice with Follow and tap Stop (and Check my notes, in the report). The bars where you hesitate, slow down or miss notes show up here.`));
     return;
   }
   const list = el("ul", "trouble-list");
@@ -4036,6 +4040,7 @@ async function addFilesNow(files) {
     setStatus(`Couldn’t add the files: ${err.message || err}. If they’re in iCloud, download them to the iPad first.`, "error");
     return;
   }
+  if (library.isOpen) library.refresh(); // (added from the open library: it shows the new pieces)
   if (added + scores > 1) toast(`Added ${plural(added, "piece")}${scores ? ` (${scores} with sheet music)` : ""}`, 3200);
   if (plan.other.length) toast(`Skipped ${plan.other.map((f) => f.name).join(", ")}: not a PDF, MusicXML or ScoreAtlas file`, 3500);
   // sheet music added by hand for the open piece afterwards wins; only offer for those still without
