@@ -63,20 +63,23 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       const card = async (name) => { await p.click('#libraryBtn'); await p.click(`.lib-piece[data-piece="${name}"] .lib-name`); await file_(p, name); };
       await add(p, [file('one.pdf', pdf('one', 14))]); await file_(p, 'one'); await p.setInputFiles('#scoreInput', [file('one.musicxml', music(14, 'C'))]); await bars(56);
       await add(p, [file('two.pdf', pdf('two', 14))]); await file_(p, 'two'); await p.setInputFiles('#scoreInput', [file('two.musicxml', music(12, 'E'))]); await page(3);
-      await card('one'); check('another piece opened while sheet music is prepared: the app says it wasn’t finished', await says(p, /sheet music for “two” wasn’t finished/));
-      await p.waitForTimeout(4000); const k = await kept(); check('... and the other piece keeps its own', k.one === '56' && !k.two, JSON.stringify(k));
-      // a reading from the server, put in place when its piece is opened: the same, and nothing is lost
-      await p.evaluate(async (bytes) => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('two')); await s.saveLesson(`${m.key}|read`, { bytes: new Uint8Array(bytes), name: 'two.musicxml' }); }, [...music(12, 'E')]);
-      await card('two'); await page(3); await card('one'); await p.waitForTimeout(3000); const k2 = await kept(); check('... a reading from the server neither', k2.one === '56' && !k2.two, JSON.stringify(k2));
-      await card('two'); await bars(48); check('... and it is put in place the next time', (await kept()).two === '48');
-      // Edit pages prepares it again for the new pages: finished when the piece is opened the next time
-      await card('one'); await bars(56); for (let i = 0; i < 8 && (await p.isHidden('#pagesPanel')); i++) { if (await p.isHidden('#card')) await p.click('#helpBtn'); await p.click('#editPagesBtn'); await p.waitForTimeout(700); }
-      await p.click('.pe-page:nth-child(14)'); await p.click('.pe-tools [data-do="out"]'); await p.click('.pe-save'); await page(3); await card('two'); await bars(48); await p.waitForTimeout(1500);
-      await card('one'); await bars(56); await p.waitForFunction(() => window.pageTurner.reading, null, { timeout: 9000 }); check('... Edit pages neither', (await p.evaluate(() => document.querySelector('#pageNum').value)).endsWith('/ 13') && (await kept()).two === '48', JSON.stringify(await kept()));
-      await card('two'); await bars(48);
-      await p.evaluate(() => { const ear = navigator.mediaDevices; ear.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream; });
-      const was = await p.evaluate(() => window.pageTurner.tempo.taughtAt); await p.setInputFiles('#scoreInput', [file('new.musicxml', music(13, 'G'))]); await page(3); await p.click('#followBtn');
-      check('Follow started meanwhile: the sheet music being followed stays', (await says(p, /because you started playing/)) && (await p.evaluate(() => window.pageTurner.tempo.taughtAt)) === was);
+      await card('one'); const both = async () => { for (let i = 0; i < 120 && !(await kept()).two; i++) await p.waitForTimeout(500); };
+      check('another piece opened while sheet music is prepared: it is finished all the same', await says(p, /The sheet music for “two” is ready/));
+      const k = await kept(); check('... for the piece it was added to', k.one === '56' && k.two === '48' && (await p.textContent('#lessonInfo')).includes('56 measures'), JSON.stringify(k));
+      await card('two'); await bars(48); check('... and is there when that one is opened again', true);
+      // a reading from the server, put in place when its piece is opened
+      const reading = (n, step) => p.evaluate(async ([n, bytes]) => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('two')); await s.saveLesson(m.key, null); await s.saveLesson(`${m.key}|read`, { bytes: new Uint8Array(bytes), name: 'two.musicxml' }); }, [n, [...music(n, step)]]);
+      await card('one'); await bars(56); await reading(11, 'E'); await card('two'); await page(3); await card('one'); await both(); const k2 = await kept();
+      check('... a reading from the server too', k2.one === '56' && k2.two === '44', JSON.stringify(k2));
+      // Edit pages prepares it again for the new pages
+      await bars(56); for (let i = 0; i < 8 && (await p.isHidden('#pagesPanel')); i++) { if (await p.isHidden('#card')) await p.click('#helpBtn'); await p.click('#editPagesBtn'); await p.waitForTimeout(700); }
+      await p.click('.pe-page:nth-child(14)'); await p.click('.pe-tools [data-do="out"]'); await p.click('.pe-save'); await page(3); await card('two'); await bars(44); await says(p, /Saved: 13 pages/);
+      await card('one'); await bars(56); const k3 = await kept(); check('... and Edit pages', k3.one === '56' && k3.two === '44' && (await p.evaluate(() => document.querySelector('#pageNum').value)).endsWith('/ 13'), JSON.stringify(k3));
+      // the pianist plays meanwhile: it waits
+      await card('two'); await bars(44); await p.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream; });
+      const was = await p.evaluate(() => window.pageTurner.tempo.taughtAt), now = () => p.evaluate(() => window.pageTurner.tempo.taughtAt); await p.setInputFiles('#scoreInput', [file('new.musicxml', music(13, 'G'))]); await page(3); await p.click('#followBtn');
+      await p.waitForTimeout(5000); check('Follow started meanwhile: the sheet music being followed stays', (await now()) === was);
+      await p.click('#followBtn'); await bars(52); check('... and the new one comes after it', (await kept()).two === '52');
       check('... no page errors', !p.errors.length, p.errors[0] || '');
     },
     async storage() {
