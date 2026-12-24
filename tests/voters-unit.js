@@ -20,6 +20,7 @@ const once = (list, lead, showing) => new Vote().step(list, lead, showing, 0);
 }
 { // two or more pages away
   const A = at(1), all = [A, ...[20, 20, 20, 20].map((b) => at(b))], V = new Vote();
+  V.step([A, ...[1, 1, 1, 1].map((b) => at(b))], A, 1, 9.9);
   check("four of five far away: not at once", V.step(all, A, 1, 10).lead === A);
   check("... half a second later their page", V.step(all, A, 1, 10.4).page === 1 && V.step(all, A, 1, 10.5).page === 7);
   const far = Array.from({ length: 5 }, () => at(20));
@@ -33,6 +34,23 @@ const once = (list, lead, showing) => new Vote().step(list, lead, showing, 0);
   Y.step(move, A, 1, 0);
   check("another far place: the wait starts again", Y.step(other, A, 1, 0.5).page === 1 && Y.step(other, A, 1, 1).page === 10);
   check("one follower: as without a vote", once([B], B, 1).page === 7);
+}
+{ // sure first (owner, 2026-12-24): a jump counts once four of the five have been there for half a second
+  const go = (F, bar, moved = 1) => { F.position = bar * 4 + 1; F.page = F.lesson.pageAt[F.position]; F.moves = (F.moves || 0) + moved; F.unsure = false; };
+  const run = (V, list, s, from, to) => { for (let t = from; t < to - 1e-9; t += 0.02) { const r = V.step(list, s.lead, s.page, t); s.lead = r.lead; s.page = r.page; } return s; };
+  const five = () => [1, 1, 1, 1, 1].map((b) => at(b)), start = (list) => { const V = new Vote(), s = { lead: list[0], page: 1 }; run(V, list, s, 0, 1); return [V, s]; };
+  { const L = five(), [V, s] = start(L); for (const F of L) go(F, 9); run(V, L, s, 1, 1.45); const early = [s.page, V.held].join(); run(V, L, s, 1.45, 1.6); check("all five jump: the page stays for half a second, then turns", early === "1,true" && s.page === 4 && !V.held); }
+  { const L = five(), [V, s] = start(L); for (const F of L.slice(0, 3)) go(F, 9); run(V, L, s, 1, 2.5); const three = s.page; go(L[3], 9); run(V, L, s, 2.5, 2.9); const four = s.page; run(V, L, s, 2.9, 3.1); check("three are not enough for now, the fourth's half second counts from when it came", three === 1 && four === 1 && !V.held && s.page === 4); }
+  { const L = five(), [V, s] = start(L); for (const F of L.slice(0, 3)) go(F, 9); run(V, L, s, 1, 3.9); const three = s.page; run(V, L, s, 3.9, 4.1); check("... three alone need three seconds", three === 1 && s.page === 4 && !V.held); }
+  { const L = five(), [V, s] = start(L); for (const F of L) go(F, 9); run(V, L, s, 1, 1.3); for (const F of L) go(F, 1); run(V, L, s, 1.3, 1.6); check("a jump away and back again within half a second: nothing happened", s.page === 1 && !V.held); }
+  { const L = five(), [V, s] = start(L); for (const F of L) go(F, 9, 0); run(V, L, s, 1, 1.02); check("a long rest that is walked over is no jump", !V.held && s.page === 4); }
+  { const L = five(), [V, s] = start(L), three = (bar) => { for (const F of L.slice(0, 3)) go(F, bar); };
+    s.page = 4; for (const F of L) F.page = 4; V.told(); run(V, L, s, 1, 1.4); three(10); run(V, L, s, 1.4, 1.42);
+    check("a page the pianist turned to: a place found there counts at once", !V.held && s.page === 4 && L.indexOf(s.lead) < 3);
+    three(1); run(V, L, s, 1.42, 3); three(10); run(V, L, s, 3, 3.02); check("... the next jump waits again", V.held); }
+  { const L = five(), [V, s] = start(L); for (const F of L) go(F, 9); V.told(); run(V, L, s, 1, 1.02); check("\"I'm here\" counts at once", !V.held && s.lead === L[0] && s.page === 4); }
+  { const L = five(), [V, s] = start(L); for (const F of L) { go(F, 4); F.unsure = true; } run(V, L, s, 1, 3); check("jumped, but not sure of it: the page stays", s.page === 1); }
+  { const L = five(), [V, s] = start(L); for (const F of L) go(F, 3); run(V, L, s, 1, 1.02); check("two bars on: no wait", !V.held && s.page === 2); }
 }
 // two sections: a taught one of 100 frames, then the sheet music, bars of the given lengths
 const two = (bars, position = 0) => {

@@ -6,7 +6,14 @@ export const VOTE_SETTINGS = {
   others: [{ tempo: 0.96, window: 2 }, { tempo: 0.98, window: 3 }, { tempo: 1.02, window: 3 }, { tempo: 1.04, window: 2 }],
   near: 1, // bars apart that still count as the same place
   hold: [0, 0.5, 1, 3, 5], // seconds a place two or more pages away must hold before its page shows, by how many followers aren't there
+  // Sure first (owner, 2026-12-24: "I'd rather the app wait a little longer and be sure than jump to the wrong spot"): seconds a
+  // place that was jumped to must hold before it counts, by how many followers aren't there. Until then the page stays and no
+  // bar shows. Of the jumps in the owner's nine sessions 93% then land right instead of 83% (docs/history.md)
+  sure: [0.5, 0.5, 3, 9, 9],
 };
+
+// going on, bar after bar, or a few back: not a jump
+const goesOn = (from, to) => to - from >= -4 && to - from <= 6;
 
 // Where a follower is: the bar (written, or in played order: by = "played"). A section taught by playing has no bars:
 // every 2 seconds of it count as one, far from all bars
@@ -22,10 +29,44 @@ export function sureBar(F) {
 
 export class Vote {
   wait = null; // a place two or more pages away that has to hold first: { bar, time (since) }
+  held = false; // the one in charge has jumped, and it isn't sure yet that it is right: go by nothing it says
+  at = null; // the last place that counted: { bar, lead, moves (how often it had jumped by then) }
+  found = null; // the place most of them have jumped to since: { bar, since: [by how many of them: from when on so many were there] }
+
+  turned = null; // the page the pianist turned to by hand, until they have been found on it
+
+  // The pianist turned the page (after it shows), or told their place: what is found there counts at once
+  told() { this.at = this.found = null; this.held = false; this.turned = -1; }
+
+  step(list, lead, showing, time) {
+    if (this.turned !== null) this.turned = this.turned < 0 || this.turned === showing ? showing : null;
+    const old = this.at?.bar, there = old === undefined ? [] : list.map(sureBar).filter((b) => b >= 0 && !goesOn(old, b));
+    const count = (b) => there.filter((c) => Math.abs(c - b) <= 2).length, bar = there.reduce((a, b) => (count(b) > count(a) ? b : a), there[0]);
+    if (bar === undefined) this.found = null;
+    else {
+      const since = this.found && goesOn(this.found.bar, bar) ? this.found.since : [], n = count(bar);
+      this.found = { bar, since: list.map((_, i) => (i < n ? since[i] ?? time : undefined)) };
+    }
+    const r = this.choose(list, lead, showing, time), F = r.lead, now = sureBar(F);
+    this.held = now >= 0 && !this.counts(F, time);
+    if (this.held || (now < 0 && this.jumped(F))) return { lead: F, page: showing };
+    if (now >= 0) this.at = { bar: now, lead: F, moves: F.moves || 0 };
+    if (now >= 0 && this.turned === F.lesson.pageAt[F.position]) this.turned = null;
+    return r;
+  }
+
+  // (a rest of many bars that is walked over is no jump)
+  jumped(F) { return !!this.at && (F !== this.at.lead || (F.moves || 0) !== this.at.moves); }
+
+  // Does the place this one is at count by now?
+  counts(F, time) {
+    const { at, found } = this, bar = place(F);
+    return !this.jumped(F) || goesOn(at.bar, bar) || F.lesson.pageAt[F.position] === this.turned || (!!found && Math.abs(found.bar - bar) <= 2 && found.since.some((s, i) => time - s >= VOTE_SETTINGS.sure[found.since.length - 1 - i] - 1e-6));
+  }
 
   // list: the followers; lead: the one in charge; showing: the page on the screen; time: seconds of playing.
   // -> { lead: the one to go by now, page: the page to show now }
-  step(list, lead, showing, time) {
+  choose(list, lead, showing, time) {
     const { near, hold } = VOTE_SETTINGS, bars = list.map(sureBar);
     const votes = new Map(list.map((F, i) => [F, bars[i] < 0 ? 0 : bars.filter((b) => b >= 0 && Math.abs(b - bars[i]) <= near).length]));
     const most = (L) => L.reduce((a, F) => (votes.get(F) > votes.get(a) ? F : a)); // (the first of L stays when equal)
@@ -38,7 +79,7 @@ export class Vote {
     else {
       const bar = place(want);
       if (!this.wait || Math.abs(bar - this.wait.bar) > 4 + 3 * (time - this.wait.time)) this.wait = { bar, time };
-      go = time - this.wait.time >= hold[list.length - Math.max(1, votes.get(want))];
+      go = time - this.wait.time >= hold[list.length - Math.max(1, votes.get(want))] && this.counts(want, time);
       if (go) this.wait = null;
     }
     // meanwhile: one that is still on the page showing or next to it

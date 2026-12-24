@@ -481,7 +481,7 @@ function turn(step) {
     teach.turns.push({ frame: Math.max(0, teach.frames.length - 1), page: target });
     updateModebar();
   } else if (mode === "follow" && follower) {
-    for (const F of followers()) F.pianistTurned(target);
+    pianistTurned(target);
   }
 }
 
@@ -791,6 +791,10 @@ function warmPartner() {
 // tests (under webdriver only): pt-test-partner-sound lets the watch hear a partner by sound alone (no note recognizer)
 function partnerTest() { try { return navigator.webdriver && localStorage.getItem("pt-test-partner-sound") ? { notes: false } : undefined; } catch { return undefined; } }
 function voting() { return voters.length > 0 && !partnerLeads() && !pagesHeld(); }
+// is the follower in charge sure of its place, and are enough of them there after a jump (engine/voters.js, sure first)?
+const jumpHeld = () => voting() && vote.held, placeSure = () => follower.status === "following" && !follower.unsure && !jumpHeld();
+// the pianist turned to this page: what is heard on it counts at once
+function pianistTurned(page) { vote.told(); for (const F of followers()) F.pianistTurned(page); }
 // the page the follower in charge asks for
 function followTurn(page, why) {
   if (pagesHeld()) { holdTurn(page, why === "jump" ? "jump" : "auto"); return; }
@@ -870,8 +874,7 @@ async function startFollow() {
       if (why !== "jump" && page > loopEndPage() && !pagesHeld()) { F().page = state.page; return; }
       // a follower not in charge turns no pages: it stays on the page showing (one that votes keeps the page it would show)
       if (F() !== follower) { if (partnerLeads() || F() === partnerF) F().page = state.page; return; }
-      // (found two or more pages away: the vote decides, see takeVote)
-      if (voting() && why === "jump" && Math.abs(page - state.page) > 1) return;
+      if (voting() && why === "jump") return; // (found somewhere else: the vote decides, see takeVote)
       followTurn(page, why);
     };
   const startPage = state.page;
@@ -1079,9 +1082,9 @@ function onFrame(frame) {
     // Automatic: the partner's follower leads once a partner is heard
     if (partnerF && partnerWatch && !partnerLeads() && partnerChoice() === "auto" && partnerWatch.update(frame, partnerF, state.page)) leadWith(partnerF, "heard");
     if (practice) {
-      const F = partnerLeads() ? aloneF : follower, sure = F.status === "following" && !F.unsure, moves = partnerLeads() ? aloneF.moves || 0 : jumps;
+      const F = partnerLeads() ? aloneF : follower, sure = F === follower ? placeSure() : F.status === "following" && !F.unsure, moves = partnerLeads() ? aloneF.moves || 0 : jumps;
       practice.record(frame, steady.step(F, sure ? placeIn(aloneF, F) : -1, moves), moves, (metro.running && metro.sound) || frame.speech);
-      if (loop) loopFrame(frame, follower.status === "following" && !follower.unsure);
+      if (loop) loopFrame(frame, placeSure());
     }
     restTurn(frame);
     if (tape) tapeSample(frame.time);
@@ -1115,7 +1118,7 @@ let restQuiet = 0, restTurned = 0;
 function restTurn(frame) {
   restQuiet = frame.sounding ? 0 : restQuiet + 1;
   const sec = follower.lesson.layout ? scoreSectionOf() : null;
-  if (!sec || !sec.rests || !sec.layout || follower.status !== "following" || restTurned === state.page) return;
+  if (!sec || !sec.rests || !sec.layout || follower.status !== "following" || jumpHeld() || restTurned === state.page) return;
   if (restQuiet < 0.6 * FRAME_RATE || state.page >= state.count || isTwoUp() || view.half) return;
   const m = follower.lesson.order[follower.lesson.played[follower.position]];
   const box = sec.layout[m];
@@ -1156,7 +1159,7 @@ function updateModebar(st = follower && follower.state()) {
   } else if (mode === "follow" && st) {
     let text;
     if (st.status === "waiting") text = "Start playing anywhere on this page";
-    else if (st.status === "searching") text = "Listening for where you are";
+    else if (st.status === "searching" || jumpHeld()) text = "Listening for where you are";
     else if (st.unsure) text = "Not sure where you are";
     else {
       sure = true;
@@ -1355,7 +1358,7 @@ $("barsReadBtn").addEventListener("click", async () => {
 let movesSeen = 0, markerBar = -1, markGlide = null, markLast = -9; // markerBar: the bar the highlight is on (-1: none), for test sessions; markGlide: the bar and page it was last placed on
 function drawMarker() {
   const f = follower && follower.lesson;
-  const sure = f && follower.status === "following" && !follower.unsure;
+  const sure = f && placeSure();
   const moves = follower ? follower.moves || 0 : 0;
   let m = -1;
   if (f && f.order) { // smoothed, in the order the measures are played
@@ -1392,7 +1395,7 @@ function halfTurnCheck(box) {
 function halfTurnByTime() {
   if (!view.halfTurns || view.half || isTwoUp() || state.page >= state.count || pagesHeld()) return;
   if (state.page >= loopEndPage()) return;
-  if (follower.status !== "following" || follower.unsure) return;
+  if (!placeSure()) return;
   const f = follower.lesson, j = follower.position;
   if (f.pageAt[j] !== state.page) return;
   // the stretch of the lesson on this page: halfway through it
@@ -1524,6 +1527,7 @@ async function holdBar(x, y) {
   const p = ps.find((x) => x >= cur - 1) ?? ps[0];
   if (!follower.tellPlace(p)) return;
   for (const F of followers()) if (F !== follower) F.tellPlace(p);
+  vote.told();
   if (tape) tape.event(lastFrameTime, "imhere", { measure: m, played: p });
   if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
   flashMode(`Following from bar ${barName(sec, m)}`);
@@ -1585,7 +1589,7 @@ function loopFrame(frame, sure) {
     loopState.endReached = false;
     const sec = scoreSectionOf(), box = sec.layout && sec.layout[loop.from];
     const page = box ? box.page : null;
-    if (page && !showing(page, box.y0) && !pagesHeld()) { show(page); for (const F of followers()) F.pianistTurned(page); }
+    if (page && !showing(page, box.y0) && !pagesHeld()) { show(page); pianistTurned(page); }
   }
   if (frame.index % FRAME_RATE === 0) {
     const live = practice.report({ refine: false });
@@ -2395,7 +2399,7 @@ function tapeSample(t) {
     tape.event(t, "move", { why: mv.why || "?", fromBar: bar(mv.from), toBar: bar(mv.to), fromPage: follower.pageAt[mv.from] || 0, toPage: follower.pageAt[mv.to] || 0 });
   }
   const other = shown.find((e) => e.page !== state.page);
-  tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure, pos: j, played: f && f.played ? f.played[j] : -1 });
+  tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure || jumpHeld(), pos: j, played: f && f.played ? f.played[j] : -1 });
 }
 function tapeTick() {
   if (!tape || mode !== "follow" || !follower) return;
@@ -3209,7 +3213,7 @@ function setMarkMode(on) {
   marks.markMode = on;
   // Done while following: go on from the page showing (the page stayed put while marking)
   if (was && !on && mode === "follow" && follower) {
-    for (const F of followers()) F.pianistTurned(state.page);
+    pianistTurned(state.page);
     if (tape) tape.event(lastFrameTime, "markdone", { page: state.page, held: heldTurns });
     heldTurns = 0;
     flashMode(`Following from page ${state.page}`);
@@ -3739,7 +3743,7 @@ document.addEventListener("pointerdown", (e) => { if (!gotoMenu.hidden && !gotoM
 function goToPage(n) {
   n = Math.max(1, Math.min(state.count, n));
   show(n);
-  if (mode === "follow" && follower) for (const F of followers()) F.pianistTurned(n);
+  if (mode === "follow" && follower) pianistTurned(n);
 }
 
 /* ---------- The page scrubber along the bottom ---------- */
