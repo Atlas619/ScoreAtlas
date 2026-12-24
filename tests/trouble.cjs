@@ -80,6 +80,10 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       const was = await p.evaluate(() => window.pageTurner.tempo.taughtAt), now = () => p.evaluate(() => window.pageTurner.tempo.taughtAt); await p.setInputFiles('#scoreInput', [file('new.musicxml', music(13, 'G'))]); await page(3); await p.click('#followBtn');
       await p.waitForTimeout(5000); check('Follow started meanwhile: the sheet music being followed stays', (await now()) === was);
       await p.click('#followBtn'); await bars(52); check('... and the new one comes after it', (await kept()).two === '52');
+      // made again by the app itself (here: its bars were found by an older version), and removed meanwhile: it stays removed
+      await p.evaluate(async () => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('two')), l = await s.loadLesson(m.key); l.sections[0].layoutVersion = 1; await s.saveLesson(m.key, l); });
+      await card('one'); await bars(56); await card('two'); await page(3); await p.evaluate(() => { for (let i = 0; i < 2; i++) document.querySelector('#forgetBtn').click(); });
+      await p.waitForTimeout(6000); check('sheet music removed while it is made again: it stays removed', !(await kept()).two, JSON.stringify(await kept()));
       check('... no page errors', !p.errors.length, p.errors[0] || '');
     },
     async storage() {

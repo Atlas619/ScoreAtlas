@@ -1630,7 +1630,7 @@ async function learnClefs(log, heard, sec, key) {
     if (isSame(now.options)) return;
     const hadBars = new Set(((now.options && now.options.bars) || []).map((b) => b.measure)), newBars = bars.filter((b) => !hadBars.has(b.measure));
     const had = new Set(old.map((f) => `${f.measure}|${f.staff}`)), fresh = stretches.filter((s) => { for (let m = s.from; m <= s.to; m++) if (!had.has(`${m}|${s.staff}`)) return true; return false; });
-    if (!(await addScore(now.scoreFile, now.name, { ...now.options, clefs: fixes.length ? fixes : null, bars: bars.length ? bars : null, trills: trills.length ? trills : null, quiet: true, keepLearned: true, readByApp: now.readByApp, still: () => gen === ownGen })) || state.key !== key) return;
+    if (!(await addScore(now.scoreFile, now.name, { ...now.options, clefs: fixes.length ? fixes : null, bars: bars.length ? bars : null, trills: trills.length ? trills : null, quiet: true, keepLearned: true, readByApp: now.readByApp, from: now, still: () => gen === ownGen })) || state.key !== key) return;
     const said = [];
     if (fresh.length) said.push(`Found ${plural(fresh.length, "place")} where the reader missed a clef, from the notes you played (bar ${fresh.slice(0, 4).map((s) => (s.from === s.to ? barName(sec, s.from) : `${barName(sec, s.from)}–${barName(sec, s.to)}`)).join(", ")}${fresh.length > 4 ? "…" : ""}). They’re read right from now on.`);
     if (newBars.length) said.push(`Learned ${plural(newBars.length, "bar")} the reader got wrong, from the notes you played (bar ${newBars.slice(0, 5).map((b) => barName(sec, b.measure)).join(", ")}${newBars.length > 5 ? "…" : ""}). Following uses what you play there.`);
@@ -1737,7 +1737,7 @@ async function remakeAtTempo(sec, key, next) {
   await remakeTurn(async () => {
     const now = state.key === key ? scoreSectionOf() : null;
     if (!now || gen !== ownGen || now.scoreFile !== sec.scoreFile || (now.tempoScale || 1) !== (sec.tempoScale || 1)) return;
-    if ((await addScore(now.scoreFile, now.name, { ...now.options, tempoScale: next, quiet: true, keepLearned: true, readByApp: now.readByApp, still: () => gen === ownGen })) && state.key === key) toast("Following at your tempo now: the sheet music was made again at the pace you play it.", 4500);
+    if ((await addScore(now.scoreFile, now.name, { ...now.options, tempoScale: next, quiet: true, keepLearned: true, readByApp: now.readByApp, from: now, still: () => gen === ownGen })) && state.key === key) toast("Following at your tempo now: the sheet music was made again at the pace you play it.", 4500);
   });
 }
 // Trying other tempos (engine/tempo.js tryTempos, 1.2.5): a session that taught no tempo, on sheet music whose tempo
@@ -2663,15 +2663,21 @@ async function pageImage(n, pdf = state.pdf) {
 // sheet music whose pages don't match the PDF (the measures are then found on the PDF by counting barlines).
 // It takes a while for a long piece, and the app can be used meanwhile. So it belongs to the piece it was begun for, also
 // when another one is opened (until 2026-12-24 it then replaced that one's sheet music); it waits while the pianist plays;
-// and one is made at a time. True once it is in place
+// and one is made at a time. True once it is in place.
+// options.key: the piece it is for, when the caller waited for something before; options.from: the section the options were
+// taken from, when the app makes it again by itself (nothing happens once that one was changed, replaced or removed)
 const held = new Map(); // PDFs still needed here: how many times
 let adding = Promise.resolve();
 function addScore(bytes, name, options = {}) {
   if (!state.pdf || mode !== "idle") return Promise.resolve(false);
-  const { pdf, key } = state, title = fileName.textContent, from = scoreSectionOf();
+  if (options.key && options.key !== state.key) {
+    if (!options.quiet) toast(`${name} wasn’t added, because another piece was opened. Please add it again.`, 7000);
+    return Promise.resolve(false);
+  }
+  const { pdf, key } = state, title = fileName.textContent;
   held.set(pdf, (held.get(pdf) || 0) + 1);
   setStatus("Reading the sheet music…"); // (also while another piece's is still being made)
-  const run = adding.then(() => makeScore(bytes, name, options, { pdf, key, title, from })).finally(() => {
+  const run = adding.then(() => makeScore(bytes, name, options, { pdf, key, title })).finally(() => {
     if (held.get(pdf) > 1) held.set(pdf, held.get(pdf) - 1);
     else { held.delete(pdf); if (state.pdf !== pdf) pdf.destroy(); }
   });
@@ -2679,7 +2685,7 @@ function addScore(bytes, name, options = {}) {
   return run;
 }
 const sameBytes = (a, b) => a === b || !!(a && b && a.length === b.length && a.every((x, i) => x === b[i])); // (a piece opened again has a copy)
-async function makeScore(bytes, name, options, { pdf, key, title, from }) {
+async function makeScore(bytes, name, options, { pdf, key, title }) {
   const open = () => state.key === key, count = pdf.numPages;
   const kept = async () => (open() && state.lesson) || (await loadLesson(key).catch(() => null));
   const step = async (text) => {
@@ -2689,8 +2695,8 @@ async function makeScore(bytes, name, options, { pdf, key, title, from }) {
     while (mode !== "idle") await new Promise((done) => setTimeout(done, 500));
   };
   const before0 = sectionsOf(await kept()).find((x) => x.fromScore) || null;
-  // (made again by the app itself, for sheet music that has been replaced meanwhile)
-  if (options.quiet && from && before0 && !sameBytes(from.scoreFile, before0.scoreFile)) { if (open()) setStatus(null); return false; }
+  const over = (lesson) => (options.from && (sectionsOf(lesson).find((x) => x.fromScore) || {}).taughtAt !== options.from.taughtAt) || (options.still && !options.still());
+  if (over(await kept())) { if (open()) setStatus(null); return false; }
   scoreBtn.disabled = applyBtn.disabled = true;
   try {
     await step("Reading the sheet music…");
@@ -2830,8 +2836,8 @@ async function makeScore(bytes, name, options, { pdf, key, title, from }) {
     // evidence about misread notes belongs to this reading: another file starts afresh
     await step("Learning how the music sounds…"); // (nobody plays now)
     const takes = own && own.key === key ? own : await loadLesson(`${key}|own`).then((o) => o && { tag: o.scoreTag, takes: o.takes || [] }, () => null);
-    const old = await kept();
-    if (options.still && !options.still()) { if (open()) setStatus(null); return false; }
+    const there = open() || (await loadMeta(key).catch(() => null)), old = await kept();
+    if (!there || over(old)) { if (open()) setStatus(null); return false; } // (the piece was removed meanwhile, or see options.from)
     const lesson = { version: 2, sections: [section, ...sectionsOf(old).filter((s) => !s.fromScore && (keepLearned || !s.learned))] };
     if (open()) state.lesson = lesson;
     const saved = saveLesson(key, lesson);
@@ -2847,8 +2853,7 @@ async function makeScore(bytes, name, options, { pdf, key, title, from }) {
     // (a new reading of the same music with the same bars, 1.1: the pace still belongs to it)
     if (sameFile || (options.keepTempo && before0)) retagTempo(key, before0.taughtAt, section.taughtAt);
     else forgetLesson(`${key}|tempo`).catch(() => {});
-    if (open()) setStatus(null);
-    updateLessonInfo();
+    if (open()) { setStatus(null); updateLessonInfo(); }
     updateButtons();
     let note = "";
     if (score.pages > count || (firstPage === 1 && score.pages !== count)) {
@@ -2856,10 +2861,10 @@ async function makeScore(bytes, name, options, { pdf, key, title, from }) {
         ? ` Note: your bar numbers give ${plural(score.pages, "page")}, the PDF has ${plural(count, "page")}.`
         : ` Note: the sheet music has ${plural(score.pages, "page")}, the PDF ${plural(count, "page")}. If pages turn at the wrong places, type the first bar of each page under Sheet music options.`;
     }
+    if (!open()) await saved; // (kept nowhere else)
     if (!options.quiet) toast(open() ? `Sheet music ready: ${plural(score.measures.length, "measure")}. Tap Follow and play.${note}` : `The sheet music for “${title}” is ready.`, note ? 8000 : 4500);
     keepData();
-    saved.catch(() => toast("Couldn’t save the sheet music on this iPad.", 3000));
-    return true;
+    return await saved.then(() => true, () => { toast("Couldn’t save the sheet music on this iPad.", 3000); return "not saved"; });
   } catch (err) {
     if (open()) setStatus(`Couldn’t use ${name}: ${err.message || err}`, "error");
     else if (!options.quiet) toast(`Couldn’t use ${name} for “${title}”: ${err.message || err}`, 7000);
@@ -2874,7 +2879,8 @@ scoreInput.addEventListener("change", () => {
   scoreInput.value = "";
   backToMusic();
   if (!file) return;
-  file.arrayBuffer().then((buf) => addScore(new Uint8Array(buf), file.name),
+  const { key } = state;
+  file.arrayBuffer().then((buf) => addScore(new Uint8Array(buf), file.name, { key }),
     () => setStatus(`Couldn’t read ${file.name}. If it’s in iCloud, download it to the iPad first.`, "error"));
 });
 
@@ -2936,7 +2942,7 @@ $("forgetLearnedBtn").addEventListener("click", async () => {
   await forgetLesson(`${key}|clefs`).catch(() => {});
   const sec = scoreSectionOf();
   if (sec && sec.scoreFile && ((sec.tempoScale || 1) !== 1 || (sec.options && (sec.options.clefs || sec.options.bars || sec.options.trills))) && state.key === key)
-    await addScore(sec.scoreFile, sec.name, { ...sec.options, tempoScale: 1, clefs: null, bars: null, trills: null, quiet: true, keepLearned: true, readByApp: sec.readByApp });
+    await addScore(sec.scoreFile, sec.name, { ...sec.options, tempoScale: 1, clefs: null, bars: null, trills: null, quiet: true, keepLearned: true, readByApp: sec.readByApp, from: sec });
   updateLessonInfo();
   toast("Forgot what it learned from your playing. Following uses the sheet music again.", 3500);
 });
@@ -4031,12 +4037,21 @@ const pageEditor = new PageEditor($("pagesPanel"), {
     // markings and bookmarks move with their pages; the practice history stays with the piece
     const moved = remapMarks(marked, mapping);
     await saveLesson(`${key}|marks`, moved);
-    marks.load(moved);
+    if (state.key === key) marks.load(moved);
     if (booked && booked.list) {
       const where = (n) => mapping.findIndex((m) => m.src === 0 && m.page === n) + 1;
       await saveLesson(`${key}|bookmarks`, { list: booked.list.map((b) => ({ ...b, page: where(b.page) })).filter((b) => b.page > 0) });
     }
     if (practiced && !asCopy) await saveLesson(`${key}|practice`, practiced);
+    // the sheet music is matched to the new pages again; a taught playthrough can't be (its pages changed)
+    const sec = sectionsOf(lesson).find((x) => x.fromScore);
+    const taught = sectionsOf(lesson).some((x) => !x.fromScore);
+    if (sec && sec.scoreFile) {
+      await saveLesson(key, { version: 2, sections: [{ ...sec, layoutVersion: 1 }] }); // (its bars are found on the new pages below, or when it is opened again: relayout)
+      // (what its corrections rest on goes along: without it the next session would take them back)
+      if (heard) await saveLesson(`${key}|clefs`, heard);
+      if (evidence) await saveLesson(`${key}|evidence`, evidence);
+    }
     if (!asCopy) {
       const takes = ((await loadLesson(`${oldKey}|takes`)) || {}).list || [];
       for (const t of takes) { const full = await loadLesson(`${oldKey}|take|${t.id}`); if (full) await saveLesson(`${key}|take|${t.id}`, full); }
@@ -4049,16 +4064,7 @@ const pageEditor = new PageEditor($("pagesPanel"), {
       await saveSetlists(lists);
       await removePiece(oldKey);
     }
-    // the sheet music is matched to the new pages again; a taught playthrough can't be (its pages changed)
-    const sec = sectionsOf(lesson).find((x) => x.fromScore);
-    const taught = sectionsOf(lesson).some((x) => !x.fromScore);
-    if (sec && sec.scoreFile) {
-      if (state.key === key) await addScore(sec.scoreFile, sec.name || name, { ...sec.options });
-      else await saveLesson(key, { version: 2, sections: [{ ...sec, layoutVersion: 1 }] }); // (its bars are found on the new pages when it is opened again: relayout)
-      // (what its corrections rest on goes along: without it the next session would take them back)
-      if (heard) await saveLesson(`${key}|clefs`, heard);
-      if (evidence) await saveLesson(`${key}|evidence`, evidence);
-    }
+    if (sec && sec.scoreFile && state.key === key) await addScore(sec.scoreFile, sec.name || name, { ...sec.options });
     toast(`Saved: ${plural(pdf.numPages, "page")}.${taught ? " Teach it again, if you had taught it (its pages changed)." : ""}`, 4000);
   },
 });
@@ -4104,19 +4110,20 @@ async function addFilesNow(files) {
   // sheet music for pieces already kept: open each and add it
   await each(plan.toLibrary, async ({ score, name }) => {
     const meta = metas.find((m) => m.name === name);
-    if (meta && (await openFromLibrary(meta.key)) && (await addScore(await read(score), score.name))) scores++;
+    if (meta && (await openFromLibrary(meta.key)) && (await addScore(await read(score), score.name, { key: meta.key }))) scores++;
   });
   await each(plan.pieces, async ({ pdf, score }) => {
     const data = await read(pdf), copy = data.slice(), name = /^\s*\.pdf$/i.test(pdf.name) ? "Untitled.pdf" : pdf.name;
     if (!(await openPdf(data, name))) return;
+    const piece = state.key;
     saveLastFile(name, copy).catch(() => {});
     await rememberPiece(name, copy);
-    added.add(state.key);
-    if (score) { if (await addScore(await read(score), score.name)) scores++; }
-    else unread.push({ key: state.key, name: name.replace(/\.pdf$/i, ""), bytes: copy });
+    added.add(piece);
+    if (score) { if (await addScore(await read(score), score.name, { key: piece })) scores++; }
+    else unread.push({ key: piece, name: name.replace(/\.pdf$/i, ""), bytes: copy });
   });
   // sheet music that matched no PDF: for the piece that is open
-  if (state.pdf) await each(plan.loose.slice(0, 1).map((score) => ({ score })), async ({ score }) => { if (await addScore(await read(score), score.name)) scores++; });
+  if (state.pdf) await each(plan.loose.slice(0, 1).map((score) => ({ score })), async ({ score }) => { const { key } = state; if (await addScore(await read(score), score.name, { key })) scores++; });
   if (plan.loose.length > 1) failed.push(`${plan.loose.slice(1).map((f) => f.name).join(", ")}: no piece with that name. Name sheet music like its PDF, or open the piece first and add it alone.`);
   if (failed.length) setStatus(failed.join(" "), "error");
   if (library.isOpen) library.refresh(); // (added from the open library: it shows the new pieces)
@@ -4160,12 +4167,13 @@ async function applyRead(key) {
   setStatus("Checking the bars against the numbers printed on your pages…");
   const printed = await pageBarNumbers(key).catch(() => null);
   if (state.key !== key || mode !== "idle") return;
-  // (kept until it is in place: the app may be closed meanwhile; given up when that happened twice, so a reading the app can't take doesn't hold it up at every start)
-  if (r.tries > 1) await forgetLesson(`${key}|read`); else await saveLesson(`${key}|read`, { ...r, tries: (r.tries || 0) + 1 });
+  // (kept until it is in place: the app may be closed meanwhile; given up the third time, so a reading the app can't take doesn't hold it up at every start)
+  await (r.tries > 1 ? forgetLesson(`${key}|read`) : saveLesson(`${key}|read`, { ...r, tries: (r.tries || 0) + 1 })).catch(() => {});
+  if (state.key !== key || mode !== "idle") return;
   applying.add(key);
   const done = await addScore(r.bytes, r.name, { quiet: true, readByApp: true, printedCounts: printedCounts(printed), readerVersion: r.version || null, source: r.other ? "cleaner" : "own" });
   applying.delete(key);
-  await forgetLesson(`${key}|read`);
+  if (done === true) await forgetLesson(`${key}|read`);
   if (state.key !== key) return;
   const sk = r.skipped && r.skipped.length ? r.skipped : null;
   const skipped = !sk ? "" : ` The reader couldn’t read ${sk.length === 1 ? `page ${sk[0]}` : `pages ${sk.slice(0, -1).join(", ")} and ${sk[sk.length - 1]}`}: the app follows the others${sk.length === 1 ? " and turns past it" : ""}.`;
@@ -4596,7 +4604,7 @@ async function applyReread(key) {
   const name = (await loadMeta(key).catch(() => null) || {}).name || r.name;
   if (!(await addScore(r.bytes, r.name, {
     ...opts, parts, fixes: same ? opts.fixes : null, clefs: null, bars: null, trills: null, tempoScale: same ? sec.tempoScale || 1 : 1,
-    keepLearned: same, keepTempo: same, quiet: true, readByApp: true, readerVersion: r.version || null, source: r.other ? "cleaner" : "own",
+    keepLearned: same, keepTempo: same, quiet: true, readByApp: true, readerVersion: r.version || null, source: r.other ? "cleaner" : "own", key, from: sec,
   }))) return; // (not put in place: next time)
   await forgetLesson(`${key}|reread`);
   const reset = !same && (hadTakes || hadTempo);
@@ -4770,7 +4778,7 @@ async function correctFromPlaying(r) {
   const fixes = corrections(evidence);
   const fresh = fixes.filter((f) => !old.some((o) => o.measure === f.measure && o.beat === f.beat && o.midi === f.midi));
   if (!fresh.length) return;
-  if (!(await addScore(sec.scoreFile, sec.name, { ...sec.options, fixes: [...old, ...fresh], quiet: true, keepLearned: true, readByApp: sec.readByApp })) || state.key !== key) return;
+  if (!(await addScore(sec.scoreFile, sec.name, { ...sec.options, fixes: [...old, ...fresh], quiet: true, keepLearned: true, readByApp: sec.readByApp, from: sec })) || state.key !== key) return;
   const bars = [...new Set(fresh.map((f) => barName(sec, f.measure)))];
   toast(`Corrected ${plural(fresh.length, "note")} the reader misread (bar ${bars.join(", ")}): you played ${fresh.length > 1 ? "them" : "it"} the same way every time, on different days.`, 6000);
 }
@@ -5206,7 +5214,7 @@ async function relayout(key) {
     // bar numbers typed for another edition: read the numbers printed on the pages first (where each line starts)
     if (sec.options && sec.options.pageStarts && sec.options.pageStarts.length) await pageBarNumbers(key).catch(() => null);
     if (mode !== "idle" || state.key !== key) return;
-    if ((await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: recal && (sec.layoutVersion || 1) >= LAYOUT_VERSION, readByApp: sec.readByApp })) && state.key === key) toast(recal && (sec.layoutVersion || 1) >= LAYOUT_VERSION ? "Back to the standard piano sound for this piece" : "Improved where the bars are on the pages", 2600);
+    if ((await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: recal && (sec.layoutVersion || 1) >= LAYOUT_VERSION, readByApp: sec.readByApp, from: sec })) && state.key === key) toast(recal && (sec.layoutVersion || 1) >= LAYOUT_VERSION ? "Back to the standard piano sound for this piece" : "Improved where the bars are on the pages", 2600);
   } catch { /* stays as it was */ }
 }
 
@@ -5220,7 +5228,7 @@ async function refitMeters(key) {
   try {
     const read = readScore(sec.scoreFile);
     if (!read.keysMended && !fitMeters(keepParts(read, sec.options && sec.options.parts)).fitted) { sec.meters = METERS; return; }
-    if (!(await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp }))) return;
+    if (!(await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp, from: sec }))) return;
     // (a key signature put right gives the reading another tag: what the learned clefs and bars rest on goes along, or the next session would take them back)
     const kept = sec.options && (sec.options.clefs || sec.options.bars || sec.options.trills) && (await loadLesson(`${key}|clefs`));
     if (kept) await saveLesson(`${key}|clefs`, { ...kept, tag: readingTag(scoreAsFollowed(sec, false, true)) });
@@ -5243,7 +5251,7 @@ async function reorder(key) {
   try {
     const now = playOrder(scoreAsFollowed(sec));
     if (now.length === sec.order.length && now.every((m, i) => m === sec.order[i])) { sec.endings = PLAY_ORDER; return; }
-    await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, readByApp: sec.readByApp });
+    await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, readByApp: sec.readByApp, from: sec });
   } catch { /* stays as it was */ }
 }
 
@@ -5252,7 +5260,7 @@ async function reorder(key) {
 async function resound(key) {
   const sec = scoreSectionOf();
   if (!sec || !sec.scoreFile || (sec.refSound || "synth") === soundTag(SCORE_SETTINGS) || mode !== "idle" || state.key !== key) return;
-  try { await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp }); }
+  try { await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp, from: sec }); }
   catch { /* stays as it was */ }
 }
 
@@ -5261,7 +5269,7 @@ async function resound(key) {
 async function writtenNotes(key) {
   const sec = scoreSectionOf();
   if (!settings.notes || !sec || !sec.scoreFile || sec.written || mode !== "idle" || state.key !== key) return;
-  try { await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp }); }
+  try { await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp, from: sec }); }
   catch { /* follows by sound */ }
 }
 
@@ -5274,7 +5282,7 @@ async function fixSample() {
     if (readScore(sec.scoreFile).measures.some((m) => m.system > 1)) return;
     const res = await fetch(SAMPLE.score);
     if (!res.ok) return;
-    await addScore(new Uint8Array(await res.arrayBuffer()), "warm-ups.musicxml", { ...sec.options, quiet: true });
+    await addScore(new Uint8Array(await res.arrayBuffer()), "warm-ups.musicxml", { ...sec.options, quiet: true, from: sec });
   } catch { /* stays as it was */ }
 }
 
