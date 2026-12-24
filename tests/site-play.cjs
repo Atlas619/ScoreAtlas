@@ -121,6 +121,16 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   check('no page errors there', !phone.errors.length, phone.errors.join(' | '));
 
   // your own piano: a made-up take of the tune, played through a pretend microphone (only Chrome's engine has one)
+  // the markings on the page are written once, all of them, and with less motion they are simply there; the disc is under the pen
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const p = await browser.newPage({ viewport: { width: 1194, height: 834 }, reducedMotion }), bad = []; p.on('pageerror', (e) => bad.push(e.message)); await p.goto(`http://localhost:${PORT}/site/index.html`);
+    await p.evaluate(() => document.querySelector('.paper').scrollIntoView({ block: 'center' })); await p.waitForTimeout(4200);
+    const got = await p.evaluate(() => { const w = document.querySelector('.written'); return [w.tagName, w.querySelectorAll('path').length, [...w.querySelectorAll('path')].every((e) => getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).clipPath !== 'inset(-9px 100% -9px 0px)'), w.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length].join(); });
+    check(`${reducedMotion === 'reduce' ? 'less motion: the markings are there' : 'the markings are written'}`, got === (reducedMotion === 'reduce' ? 'IMG,0,true,0' : 'DIV,3,true,0') && !bad.length, got + bad.join());
+    for (const n of ['pen', 'high']) await p.click(`.tools [data-pen=${n}]`), await p.waitForTimeout(500);
+    const disc = await p.evaluate(() => { const r = document.querySelector('.tools'), b = r.querySelector('[data-pen=high]'), c = getComputedStyle(r, '::before'); return [c.opacity, Math.round(parseFloat(c.left) - b.offsetLeft)].join(); });
+    check('the disc is under the marker', disc === '1,0', disc); await p.close();
+  }
   if (browser.browserType().name() === 'chromium') {
     const { synthesize } = await import('../engine/synth.js'), fs = require('fs'), wav = path.join(require('os').tmpdir(), `site-play-${process.pid}.wav`), T = [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62], D = [...Array(12).fill(.6), .9, .3, 1.2];
     let t = 1.5; const x = synthesize(T.map((midi, i) => { const n = { midi, t0: t, t1: t + D[i] * .95 }; t += D[i]; return n; }), 44100), b = Buffer.alloc(44 + x.length * 2);

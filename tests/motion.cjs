@@ -90,6 +90,37 @@ const path = require('path');
       check('two pages that give way to one go whole', cut === '199,190,601,490 200,190,400,490 400,190,600,490', cut);
     }
 
+    // a finger on the page: it comes along, and what happens is decided when it lets go
+    const cdp = await ctx.newCDPSession(page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y }] });
+    const drag = async (xs, ms = 12) => { await touch('touchStart', xs[0], 700); for (let i = 1; i < xs.length; i++) for (let k = 1; k <= 6; k++) { await touch('touchMove', xs[i - 1] + (xs[i] - xs[i - 1]) * k / 6, 700); await page.waitForTimeout(ms); } };
+    const held = () => page.evaluate(() => { const s = document.querySelector('.stand .sheet, #sheet'), u = document.querySelector('.under'); return { x: Math.round(parseFloat(s.style.translate) || 0), under: u ? +u.querySelector('.page').dataset.page || 1 : 0, at: window.pageTurner.page }; });
+    const goTo = async (n) => { await page.evaluate((n) => { document.querySelector('#gotoPage').value = n; document.querySelector('#gotoPageForm').requestSubmit(); }, String(n)); await page.waitForTimeout(700); };
+    const go = async (name, at, xs, ms) => { await drag(xs, ms); await touch('touchEnd'); await page.waitForTimeout(800); x = await left(); check(say(name), clean(x, at) && await page.evaluate(() => !document.querySelector('.under') && !document.querySelector('#sheet').style.translate), JSON.stringify(x)); };
+    await goTo(1); await drag([800, 500]); await page.waitForTimeout(80); let h = await held();
+    check(say('a page follows the finger'), less ? h.x === 0 && !h.under : h.x < -230 && h.x > -310 && h.under > 0 && h.at === 1, JSON.stringify(h));
+    await touch('touchEnd'); await page.waitForTimeout(800); x = await left(); check(say('... and turns when it is let go'), clean(x, 2), JSON.stringify(x));
+    await go('pulled back to the right, the page before comes', 1, [300, 620]);
+    await go('at the first page there is nothing before it', 1, [300, 620]);
+    if (!less) await go('changed one’s mind: the page stays', 1, [800, 500, 790]);
+    await go('a quick flick is enough', 2, [800, 700], 4);
+    await goTo(4); await go('at the last page there is nothing after it', 4, [800, 450]);
+    await goTo(1); await drag([800, 500]); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150); await touch('touchEnd'); await page.waitForTimeout(800);
+    x = await left(); check(say('the pedal while a finger holds the page: one page on, not two'), clean(x, 2), JSON.stringify(x));
+    if (!less) { await goTo(1); await drag([800, 500]); await touch('touchCancel'); await page.waitForTimeout(700); x = await left(); check('taken away by the iPad, the page goes back', clean(x, 1) && !(await held()).x, JSON.stringify(x)); }
+
+    // a bar held down fills up; let go before it is full, nothing happens
+    await goTo(1); const bar = await page.evaluate(() => { const r = document.querySelector('.sheet > .page canvas').getBoundingClientRect(); return [r.left + r.width * .5, r.top + r.height * .23]; });
+    await touch('touchStart', ...bar); await page.waitForTimeout(330); const full = await page.evaluate(() => document.querySelectorAll('.hold-mark').length); await touch('touchEnd'); await page.waitForTimeout(500);
+    check(say('a bar held down shows it, and lets go of it'), full === 1 && await page.evaluate(() => !document.querySelector('.hold-mark') && document.querySelector('#followBtn').getAttribute('aria-pressed') === 'false'), full);
+    if (await page.evaluate(() => document.body.classList.contains('quiet'))) { await page.mouse.click(516, 900); await page.waitForTimeout(400); }
+
+    // the dark disc is under the chosen tool, whatever is picked, and there is no copy of a word left lying about
+    await page.click('#markBtn'); await page.waitForTimeout(500); const discs = [];
+    for (const n of [3, 5, 1, 6, 0]) { await page.locator('.markbar .tools .tool-btn').nth(n).click(); await page.waitForTimeout(550); discs.push(await page.evaluate(() => { const r = document.querySelector('.markbar .tools'), b = r.querySelector('[aria-pressed="true"]'), c = getComputedStyle(r, '::before'); return Math.round(Math.abs(parseFloat(c.left) - b.offsetLeft) + Math.abs(parseFloat(c.top) - b.offsetTop - 2)); })); }
+    check(say('the disc is under the chosen tool'), discs.every((d) => d < 2), discs.join()); await page.click('#markDone'); await page.waitForTimeout(400);
+    const words = await page.evaluate(async () => { const { say } = await import('./motion.js'), b = document.querySelector('#followBtn'), l = b.querySelector('.lbl'), was = l.textContent; say(l, 'Stop'); const now = l.textContent; say(l, was); await new Promise((r) => setTimeout(r, 600)); return [now, l.textContent, document.querySelectorAll('.ghost').length, b.getAnimations().length].join(); });
+    check(say('a button says its new word at once, and nothing of the old one stays'), words === 'Stop,Follow,0,0', words);
+
     // a menu that goes lets the next tap through
     await page.click('#viewBtn'); await page.waitForTimeout(350);
     const under = await page.evaluate(() => { const m = document.querySelector('#viewMenu'), r = m.getBoundingClientRect(), at = () => m.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 30)); const before = at(); m.hidden = true; return [before, at()]; });
