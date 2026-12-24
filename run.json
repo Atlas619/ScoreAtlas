@@ -1,94 +1,34 @@
 {
  "jobs": [
   {
-   "name": "units",
+   "name": "wk-motion",
    "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh --units"
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh tests 2d8fc29dff87ce082df86a57dd820f1a916b8ea0 motion quiet extras pager"
   },
   {
-   "name": "tester",
+   "name": "wk-marks",
    "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh tester.cjs"
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh tests 2d8fc29dff87ce082df86a57dd820f1a916b8ea0 mark-dock mark-transform phasec long-text"
   },
   {
-   "name": "notes-follow",
+   "name": "wk-site",
    "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh notes-follow.cjs"
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh tests 2d8fc29dff87ce082df86a57dd820f1a916b8ea0 site-play site-links site-demo a11y"
   },
   {
-   "name": "learn-takes",
+   "name": "wk-monkey1",
    "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh learn-takes.cjs"
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh brk 2d8fc29dff87ce082df86a57dd820f1a916b8ea0 \"monkey 11 150\" \"monkey 12 150\" \"monkey 13 150\""
   },
   {
-   "name": "tempo-learn",
+   "name": "wk-monkey2",
    "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh tempo-learn.cjs"
-  },
-  {
-   "name": "score-follow",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh score-follow.cjs meters.cjs"
-  },
-  {
-   "name": "tempo-tries",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh tempo-tries.cjs a11y.cjs open-race.cjs"
-  },
-  {
-   "name": "partner-auto",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh partner-auto.cjs mic-stall.cjs mark-transform.cjs"
-  },
-  {
-   "name": "teach-follow",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh teach-follow.cjs reader-app.cjs test16.cjs mark-edit.cjs"
-  },
-  {
-   "name": "im-here",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh im-here.cjs trouble.cjs run-tests.cjs barnumbers-app.cjs"
-  },
-  {
-   "name": "loop-turn",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh loop-turn.cjs site-demo.cjs phasec.cjs mark-dock.cjs"
-  },
-  {
-   "name": "long-text",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh long-text.cjs learnbars.cjs pager.cjs extras.cjs"
-  },
-  {
-   "name": "mark-hold",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh mark-hold.cjs motion.cjs test17.cjs endings.cjs native-sim.cjs"
-  },
-  {
-   "name": "clefs",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh clefs.cjs quiet.cjs update-reread.cjs pages-locked.cjs"
-  },
-  {
-   "name": "update",
-   "tag": "app",
-   "need": "app motion aaef7fc5eb2c1d1d53c70ec8fb33b9ba9f909f69",
-   "cmd": "bash jobs/app.sh update.cjs site-play.cjs site-links.cjs partner.cjs"
+   "need": "mac",
+   "cmd": "bash jobs/webkit.sh brk 2d8fc29dff87ce082df86a57dd820f1a916b8ea0 \"monkey 14 150\" \"monkey 15 150\" \"low\""
   }
  ]
 }
