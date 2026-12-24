@@ -73,7 +73,7 @@ export const loadSetlists = () => run("files", "readonly", (s) => s.get("setlist
 export const saveSetlists = (lists) => run("files", "readwrite", (s) => s.put(lists, "setlists"));
 
 export const entry = (storeName, key) => run(storeName, "readonly", (s) => s.get(key));
-// Everything in a store as [key, value] pairs, and putting pairs back (for backups)
+// Everything in a store as [key, value] pairs (the tests look at it)
 export const entries = (storeName) => connected((db) => new Promise((resolve, reject) => {
   const tx = db.transaction(storeName, "readonly");
   const st = tx.objectStore(storeName);
@@ -81,10 +81,18 @@ export const entries = (storeName) => connected((db) => new Promise((resolve, re
   tx.oncomplete = () => resolve(keys.result.map((k, i) => [k, values.result[i]]));
   tx.onerror = () => reject(tx.error);
 }));
-export const putEntries = (storeName, list) => connected((db) => new Promise((resolve, reject) => {
-  const tx = db.transaction(storeName, "readwrite");
-  const st = tx.objectStore(storeName);
-  for (const [k, v] of list) st.put(v, k);
+export const keysIn = (storeName) => run(storeName, "readonly", (s) => s.getAllKeys());
+// Puts a backup back: { store: [[key, a function that gives the value], ...] }. One value in memory at a time; all of
+// them are kept or, when one can't be, none
+export const putEntries = (all) => connected((db) => new Promise((resolve, reject) => {
+  const tx = db.transaction(Object.keys(all), "readwrite");
+  const list = Object.entries(all).flatMap(([name, pairs]) => pairs.map(([k, v]) => [tx.objectStore(name), k, v]));
+  const next = (i) => {
+    if (i === list.length) return;
+    const [st, k, v] = list[i];
+    try { st.put(v(), k).onsuccess = () => next(i + 1); } catch (err) { reject(err); tx.abort(); }
+  };
+  next(0);
   tx.oncomplete = () => resolve();
   tx.onerror = () => reject(tx.error);
   tx.onabort = () => reject(tx.error);

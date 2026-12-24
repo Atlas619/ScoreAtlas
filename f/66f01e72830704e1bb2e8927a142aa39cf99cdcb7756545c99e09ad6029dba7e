@@ -126,7 +126,7 @@ const marks = new Marks({
 });
 // text notes have a typeface of their own; nothing else on the page asks for it, so it is asked for here, and what was drawn without it is drawn again
 document.fonts?.load('700 16px "Atkinson Hyperlegible"').then(() => { for (const page of marks.layers.keys()) marks.draw(page); }).catch(() => {});
-let setlist = null; // { list: { id, name, items }, index } while playing a setlist
+let setlist = null; // { list: { id, name, items }, index, key: the piece there } while playing a setlist
 
 // Settings (kept on this iPad)
 const settings = { turnShift: 0, highlight: true, tapTurns: true, awake: true, theme: "auto", learn: true, notes: true, reread: true, testSend: true };
@@ -1985,7 +1985,8 @@ function tempoChart(run, sec) {
     add("text", { x: L - 6, y: y(v) + 4, class: "axis", "text-anchor": "end" }, String(v));
   }
   const every = Math.max(1, Math.ceil(run.length / 7));
-  run.forEach((b, i) => { if (i % every === 0 || i === run.length - 1) add("text", { x: x(i), y: H - 6, class: "axis", "text-anchor": "middle" }, barName(sec, b.measure)); });
+  const last = run.length - 1;
+  run.forEach((b, i) => { if (i === last || (i % every === 0 && last - i > every / 2)) add("text", { x: x(i), y: H - 6, class: "axis", "text-anchor": "middle" }, barName(sec, b.measure)); });
   if (marked) {
     add("line", { x1: L, x2: W - R, y1: y(marked), y2: y(marked), class: "marked" });
     add("text", { x: W - R, y: y(marked) - 4, class: "axis", "text-anchor": "end" }, `marked ${marked}`);
@@ -2939,12 +2940,13 @@ const library = new LibraryUI($("library"), {
   onShare: async (sl) => {
     toast("Packing the setlist…", 1500);
     try {
-      const { bytes, pieces } = await makeBackup({ keys: sl.items, setlist: { ...sl } });
-      const res = await shareFile(bytes, `${sl.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Setlist"}.scoreatlas`, "application/zip");
+      const { file, pieces } = await makeBackup({ keys: sl.items, setlist: { ...sl } });
+      const res = await shareFile(file, `${sl.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Setlist"}.scoreatlas`, "application/zip");
       if (res !== "cancelled") toast(`"${sl.name}" with ${plural(pieces, "piece")}: open it on the other iPad with Library → Add music`, 3600);
     } catch (err) { toast(`Couldn’t share the setlist: ${err.message || err}`, 3000); }
   },
   onPlay: (list, index) => playSetlist(list, index),
+  onClose: async () => { await freshSetlist(); if (setlist) showSetlistChip(); },
 });
 
 // A small picture of page 1, for the library (of the given document: the one open when the piece was kept)
@@ -3010,7 +3012,7 @@ async function openFromLibrary(key) {
 }
 
 async function playSetlist(list, index) {
-  setlist = { list, index };
+  setlist = { list, index, key: list.items[index] };
   const before = openToken;
   const ok = await openFromLibrary(list.items[index]);
   if (!ok && openToken <= before + 1) setlist = null; // it didn't open (not just overtaken by the pedal's next piece)
@@ -3020,20 +3022,40 @@ async function playSetlist(list, index) {
 // The pedal at the end (or start) of a piece in a setlist goes on to the next (or previous) piece. If Follow was on,
 // it carries on with the next piece. Returns false when not playing a setlist.
 function setlistStep(dir) {
-  if (!setlist) return false;
-  const i = setlist.index + dir;
-  if (i < 0) { toast("First piece of the setlist"); return true; }
-  if (i >= setlist.list.items.length) { toast("End of the setlist"); return true; }
+  if (setlist) stepSetlist(dir);
+  return !!setlist;
+}
+async function stepSetlist(dir) {
+  await freshSetlist();
+  if (!setlist) return;
+  const i = dir > 0 ? Math.floor(setlist.index) + 1 : Math.ceil(setlist.index) - 1; // (it can be between two pieces)
+  if (i < 0) { toast("First piece of the setlist"); return; }
+  if (i >= setlist.list.items.length) { toast("End of the setlist"); return; }
   const wasFollowing = mode === "follow";
   setlist.index = i;
-  openFromLibrary(setlist.list.items[i]).then((ok) => {
-    showSetlistChip();
-    if (!ok) return;
-    if (dir < 0) show(state.count);
-    toast(`${setlist.index + 1} of ${setlist.list.items.length}: ${fileName.textContent}`, 2000);
-    if (wasFollowing && state.lesson) startFollow();
-  });
-  return true;
+  setlist.key = setlist.list.items[i];
+  const ok = await openFromLibrary(setlist.key);
+  showSetlistChip();
+  if (!ok || !setlist) return;
+  if (dir < 0) show(state.count);
+  toast(`${setlist.index + 1} of ${setlist.list.items.length}: ${fileName.textContent}`, 2000);
+  if (wasFollowing && state.lesson) startFollow();
+}
+// the setlist as it is kept now: pieces added, taken out or moved while it is played, or saved anew by Edit pages
+async function freshSetlist() {
+  if (!setlist) return;
+  const list = (await loadSetlists()).find((s) => s.id === setlist?.list.id);
+  if (!list) return;
+  if (!list.items.length) { setlist = null; showSetlistChip(); return; }
+  // where the piece is now (in the setlist twice: its second time stays its second). Taken out: between the last piece
+  // before it that is still there and the next
+  let i = Math.floor(setlist.index), between = setlist.index - i;
+  const places = (items, key) => items.flatMap((k, j) => (k === key ? [j] : []));
+  const now = (key) => places(list.items, key)[places(setlist.list.items.slice(0, i), key).length] ?? list.items.lastIndexOf(key);
+  let at = now(setlist.key);
+  while (at < 0 && --i >= 0) at = now(setlist.list.items[i]);
+  if (list.items[at] !== setlist.key) between = 0.5;
+  Object.assign(setlist, { list, index: at + between, key: list.items[at] });
 }
 
 function showSetlistChip() {
@@ -3044,10 +3066,11 @@ function showSetlistChip() {
     // the setlist's name gives way (ellipsis) before the count, so "2/5" always shows
     const chipName = document.createElement("span"), chipCount = document.createElement("span");
     chipName.className = "chip-name"; chipName.textContent = setlist.list.name;
-    chipCount.className = "chip-count"; chipCount.textContent = ` · ${setlist.index + 1}/${setlist.list.items.length}`;
+    const place = Math.floor(setlist.index) + 1, at = Math.max(1, place);
+    chipCount.className = "chip-count"; chipCount.textContent = ` · ${at}/${setlist.list.items.length}`;
     $("setlistText").replaceChildren(chipName, chipCount);
-    $("setlistChip").title = `${setlist.list.name} · ${setlist.index + 1} of ${setlist.list.items.length}`;
-    const next = setlist.list.items[setlist.index + 1];
+    $("setlistChip").title = `${setlist.list.name} · ${at} of ${setlist.list.items.length}`;
+    const next = setlist.list.items[place];
     chip.title = next ? `Next: ${library.name(next)}` : "Last piece";
   }
   updateCounter();
@@ -3723,6 +3746,7 @@ $("viewBtn").addEventListener("click", () => {
 /* ---------- Metronome and the tempo ladder ---------- */
 const metroBar = $("metroBar");
 const metro = new Metronome({
+  listening: () => mode === "follow" || mode === "teach",
   onBeat: (beat, accent, strength) => {
     const dots = $("beatRow").children, d = dots[beat];
     if (!d) return;
@@ -3776,7 +3800,7 @@ $("metroUnitSel").addEventListener("change", (e) => { metro.unit = Number(e.targ
 for (const b of $("subdivChoice").querySelectorAll("button")) b.addEventListener("click", () => { metro.subdiv = Number(b.dataset.sub); drawMetro(); saveMetro(); });
 $("metroSound").addEventListener("change", (e) => {
   metro.sound = e.target.checked;
-  if (metro.sound && mode === "follow") toast("The click may confuse following a little; the flashing dots never do", 2600);
+  if (metro.sound && mode === "follow") toast("While the app listens, the click is higher, so it isn’t taken for a note", 2600);
 });
 $("ladderOn").addEventListener("change", (e) => {
   if (e.target.checked) {
@@ -3990,7 +4014,8 @@ const pageEditor = new PageEditor($("pagesPanel"), {
     }
     if (!asCopy) {
       const lists = await loadSetlists();
-      for (const sl of lists) sl.items = sl.items.map((k) => (k === oldKey ? key : k));
+      for (const sl of setlist ? [...lists, setlist.list] : lists) sl.items = sl.items.map((k) => (k === oldKey ? key : k));
+      if (setlist?.key === oldKey) setlist.key = key;
       await saveSetlists(lists);
       await removePiece(oldKey);
     }
@@ -4580,10 +4605,10 @@ async function showJournal() {
 $("backupSave").addEventListener("click", async () => {
   try {
     setStatus("Making a backup…");
-    const { bytes, pieces } = await makeBackup();
+    const { file, pieces } = await makeBackup();
     setStatus(null);
     const day = new Date().toISOString().slice(0, 10);
-    const how = await shareFile(bytes, `ScoreAtlas backup ${day}.scoreatlas`, "application/zip");
+    const how = await shareFile(file, `ScoreAtlas backup ${day}.scoreatlas`, "application/zip");
     if (how !== "cancelled") toast(`Backup of ${plural(pieces, "piece")} ${how === "shared" ? "ready" : "saved to Downloads"}`, 2600);
   } catch (err) {
     setStatus(null);
