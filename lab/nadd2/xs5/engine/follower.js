@@ -630,6 +630,7 @@ export class Follower {
 
   afterPause() {
     this.lastGood = null; // (copyCont) a stop ends the stretch of playing
+    this.heard = null; // (evidence) what was played before the pause says nothing about the next place
     if (this.belief) this.belief.restart(false);
     this.lastRestart = this.clock || 0;
     this.steady = 0; // a stop ends a run-through
