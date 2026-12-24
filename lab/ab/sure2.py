@@ -37,6 +37,7 @@ def gate(T, B, P, ST, L, F, flips, moves, R):
 q = lambda L, f: sorted(L)[min(len(L) - 1, int(f * len(L)))] if L else -1
 def show(name, c, H):
     n = c['n']; w = c['wait']; p = c['pwait']
+    if c.get('pj'): print(f"  {name:>16}  jumps to another page that land right {100*(1-c['badp']/c['pj']):5.1f}% of {c['pj']} | right bar within 2 s {100*sum(x<=2 for x in w)/len(w):5.1f}%, 4 s {100*sum(x<=4 for x in w)/len(w):5.1f}%" + (f" | right page within 2 s {100*sum(x<=2 for x in p)/len(p):5.1f}%, 4 s {100*sum(x<=4 for x in p)/len(p):5.1f}%" if p else ''))
     print(f"  {name:>16}  {100*c['right']/n:6.2f} {100*c['wrong']/n:5.2f} {100*(n-c['right']-c['wrong'])/n:5.2f} {100*c['page']/n:6.2f} | {c['jumps']/H:6.1f} {c['bad']/H:5.1f} {c['badp']/H:5.1f} | {q(w,.5):4.1f} {q(w,.75):4.1f} {q(w,.9):4.1f} {100*sum(x>5 for x in w)/max(1,len(w)):4.1f}% >5s of {len(w)} | {q(p,.5):4.1f} {q(p,.75):4.1f} {q(p,.9):4.1f} {100*sum(x>5 for x in p)/max(1,len(p)):4.1f}% of {len(p)}", flush=True)
 HEAD = '              rule   right wrong none wrong-page | jumps, wrong, to a wrong page (an hour) | s to the right bar 1/2 3/4 9/10 | s to the right page (when another is needed)'
 new = lambda: dict(n=0, right=0, wrong=0, page=0, jumps=0, bad=0, badp=0, wait=[], pwait=[])
@@ -46,7 +47,7 @@ def judge_pub(r, out, c, flip):
         if x[0] < 0 or x[3] < 0: last = b if b >= 0 else last; lp = p; continue
         c['n'] += 1; c['right'] += b >= 0 and abs(b - x[3]) <= 1; c['wrong'] += b >= 0 and abs(b - x[3]) > 1; c['page'] += p not in (x[4], x[5])
         if b >= 0 and last >= 0 and not -4 <= b - last <= 6: c['jumps'] += 1; c['bad'] += abs(b - x[3]) > 4
-        if p != lp and p != lp + 1 and p not in (x[4], x[5]) and not (flip and x[2] < .25): c['badp'] += 1
+        if p != lp and p != lp + 1 and not (flip and x[2] < .25): c['pj'] = c.get('pj', 0) + 1; c['badp'] += p not in (x[4], x[5])
         if b >= 0: last = b
         lp = p
     segs = collections.OrderedDict()
@@ -56,6 +57,7 @@ def judge_pub(r, out, c, flip):
         if r[ks[-1]][2] < 4: continue
         w = next((r[k][2] for k in ks if out[k][0] >= 0 and abs(out[k][0] - r[k][3]) <= 1 and out[k][1] in (r[k][4], r[k][5])), 99); c['wait'].append(w)
         if out[ks[0] - 1][1] not in (r[ks[0]][4], r[ks[0]][5]) and not flip: c['pwait'].append(next((r[k][2] for k in ks if out[k][1] in (r[k][4], r[k][5])), 99))
+ONLY = '--ran' in sys.argv  # only what the app showed
 def pub(dirs):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import voterule
     fs = sorted(sum((glob.glob(d + '/*/*.trk') for d in dirs), []))
@@ -65,10 +67,15 @@ def pub(dirs):
             r = [json.loads(l) for l in open(f) if l.strip()]; rows = [(x[1], [tuple(x[7][i:i + 3]) for i in range(0, len(x[7]), 3)], 0) for x in r]
             live = voterule.run(rows, dict(t=[5, 3, 1, .5, 0], lone='far')); tr[f] = (r, live)
         same = sum(a[1] == x[6] for r, l in tr.values() for a, x in zip(l, r)); tot = sum(len(r) for r, _ in tr.values()); print(f'  (the vote worked out again shows the page the app showed {100*same/tot:.1f}% of the time)')
+        if all(len(r[0]) > 8 for r, _ in tr.values()):  # the bar and page the app showed, as written down while it ran
+            c = new(); H = 0
+            for r, l in tr.values(): judge_pub(r, [(x[8], x[6]) for x in r], c, lab == 'sf'); H += (r[-1][1] - r[0][1]) / 3600
+            show('as it ran', c, H)
+            if ONLY: continue
         for name, R in RULES.items():
             c = new(); H = 0
             for r, l in tr.values():
                 T = [x[1] for x in r]; fl = [(x[1], x[4]) for a, x in zip(r, r[1:]) if x[0] >= 0 and x[0] != a[0] and x[4]] if lab == 'sf' else []
                 out = gate(T, [a[0] for a in l], [a[1] for a in l], [a[2] for a in l], [a[0] for a in l], [x[7] for x in r], fl, None, R); judge_pub(r, out, c, lab == 'sf'); H += (T[-1] - T[0]) / 3600
             show(name, c, H)
-if __name__ == '__main__': pub(sys.argv[1:])
+if __name__ == '__main__': pub([a for a in sys.argv[1:] if a[0] != '-'])

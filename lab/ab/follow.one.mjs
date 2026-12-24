@@ -290,7 +290,7 @@ function run(tag) {
     const fol = new Follower(lesson, { page: flips.length ? flips[0].page : 1, settings: SETTINGS });
     const V = VL ? [fol, ...(process.env.VSTRETCH ? VOTE.map((v) => ({ version: 2, sections: lesson.sections.map((s) => (s.fromScore ? VM.atTempo(s, v) : s)) })) : VL).map((l, i) => new Follower(l, { page: flips.length ? flips[0].page : 1, settings: vset(SETTINGS, i + 1) }))] : null; let lead = fol, vpage = fol.page; if (V && process.env.VSTAG) V.forEach((F, i) => { F.sinceLookup = i * +process.env.VSTAG; });
     const vshow = (pg) => { vpage = pg; if (process.env.VCOUPLE) for (const F of V) if (F !== lead && F.page !== pg) { F.page = pg; if (F.belief) F.belief.setPage(pg); if (F.noteBelief) F.noteBelief.setPage(pg); } };
-    const vote = V && new VM.Vote(); if (V) for (const F of V) F.onTurn = (pg, why) => { if (F === lead) { if (why !== "jump" || Math.abs(pg - vpage) < 2) vshow(pg); } else if (process.env.VCOUPLE) F.page = vpage; }; // (a jump two or more pages away waits for the vote)
+    const vote = V && new VM.Vote(); if (V) for (const F of V) F.onTurn = (pg, why) => { if (F === lead) { if (why !== "jump" || (!vote.told && Math.abs(pg - vpage) < 2)) vshow(pg); } else if (process.env.VCOUPLE) F.page = vpage; }; // (a jump two or more pages away waits for the vote)
     SH = process.env.ONESHADOW ? new OneShadow(fol, flips.length ? flips[0].page : 1, process.env.SHJ ? JSON.parse(process.env.SHJ) : {}) : null;
     if (ONEON) { const one = new OneBelief(fol.searcher, fol.lesson, ONEJ), p0 = flips.length ? flips[0].page : 1; one.flip(p0); let two = null; if (process.env.ONE2J) { two = new OneBelief(fol.searcher, fol.lesson, JSON.parse(process.env.ONE2J)); two.flip(p0); } if (process.env.PCOPIES) { const g = copyGroups(fol, lesson); if (g.t) one.setCopies(g.t); if (two && g.f) two.setCopies(g.f); } CUR = { fol, one, two, show: new OneShow(two || one, p0, SHOWJ), shown: null, pending: null, agLinks: process.env.AGREECOPY ? pageLinks(fol, lesson) : null }; }
     const js = [];
@@ -315,7 +315,7 @@ function run(tag) {
     let lo = 0;
     for (const f of frames) {
       now = f.time;
-      while (k < flips.length && flips[k].t <= now) { if ((k > 0 && !process.env.NOFLIP) || FLIP) { fol.pianistTurned(flips[k].page); if (V) { for (const F of V) if (F !== fol) F.pianistTurned(flips[k].page); vpage = flips[k].page; } if (CUR) CUR.flipT = now; if (ONEON) { CUR.one.flip(flips[k].page); if (CUR.two) CUR.two.flip(flips[k].page); CUR.show.flipped(flips[k].page); if (CUR.shown) CUR.shown = { ...CUR.shown, page: flips[k].page }; } } k++; }
+      while (k < flips.length && flips[k].t <= now) { if ((k > 0 && !process.env.NOFLIP) || FLIP) { fol.pianistTurned(flips[k].page); if (V) { for (const F of V) if (F !== fol) F.pianistTurned(flips[k].page); vpage = flips[k].page; vote.told?.(); } if (CUR) CUR.flipT = now; if (ONEON) { CUR.one.flip(flips[k].page); if (CUR.two) CUR.two.flip(flips[k].page); CUR.show.flipped(flips[k].page); if (CUR.shown) CUR.shown = { ...CUR.shown, page: flips[k].page }; } } k++; }
       fol.push(f);
       if (V) { for (const F of V) if (F !== fol) F.push(f); const r = vote.step(V, lead, vpage, (fol.clock || 0) / 50); lead = r.lead; if (r.page !== vpage) vshow(r.page); }
       if (perfNotes && (now >= nextNote || (process.env.HURRY && now >= lastNote + +(process.env.NB || 0.5) && (V ? lead : fol).needsNotes() === "burst"))) { lastNote = now; // (HURRY=1: a burst starts at once, not at the next listen)
@@ -328,7 +328,7 @@ function run(tag) {
       }
       if (rec) rec.push({ t: now, pos: fol.status === "following" && !fol.unsure ? fol.position : -1 }); // every frame, as the app logs
       // TRACK=1 (with VOTE and RAWLOG): every 0.1 s, each follower's own bar (true count), state (2 sure) and page, with the truth -> RAWLOG.trk, for trying vote rules afterwards (ab/voterule.py)
-      if (V && process.env.TRACK && segs.length > 1 && now >= (V.next || 0)) { V.next = now + 0.1; const sg = segs.find((s) => now >= s.a && now < s.b), tr0 = sg ? tr.at(now - sg.a + sg.off) : -1; TRK.push(JSON.stringify([segs.indexOf(sg), +now.toFixed(2), sg ? +(now - sg.a).toFixed(2) : -1, tr0, tr0 >= 0 ? S.pageOfTruth(tr0) : 0, tr0 >= 0 ? S.pageOfTruth(tr0 + 1) : 0, vpage, V.flatMap((F) => { const m = F.lesson.measure[F.position]; return [m >= 0 ? S.toTruth(m) : -1, F.status === "following" ? (F.unsure ? 1 : 2) : 0, F.page]; })])); }
+      if (V && process.env.TRACK && segs.length > 1 && now >= (V.next || 0)) { V.next = now + 0.1; const sg = segs.find((s) => now >= s.a && now < s.b), tr0 = sg ? tr.at(now - sg.a + sg.off) : -1; TRK.push(JSON.stringify([segs.indexOf(sg), +now.toFixed(2), sg ? +(now - sg.a).toFixed(2) : -1, tr0, tr0 >= 0 ? S.pageOfTruth(tr0) : 0, tr0 >= 0 ? S.pageOfTruth(tr0 + 1) : 0, vpage, V.flatMap((F) => { const m = F.lesson.measure[F.position]; return [m >= 0 ? S.toTruth(m) : -1, F.status === "following" ? (F.unsure ? 1 : 2) : 0, F.page]; }), ((b) => (b >= 0 ? S.toTruth(b) : -1))(vote.held || Math.abs(lead.page - vpage) > 1 ? -1 : VM.sureBar(lead))])); }
       if (now < next) continue;
       next = now + 0.5;
       if (noodles.length) { let pgN = fol.page; if (SH) { const c = SH.current(now); if (c) pgN = c.page; } const nd = noodles.find((x) => now >= x.a && now < x.b + 1);
@@ -343,7 +343,7 @@ function run(tag) {
       if (SH) { const c = SH.current(now); shownPage = c ? c.page : (flips.length ? flips[0].page : 1); if (c && c.measure >= 0) got = S.toTruth(c.measure); }
       else if (ONEON) { const sh = CUR.shown; shownPage = sh ? sh.page : (flips.length ? flips[0].page : 1); if (sh && sh.sure && sh.coarse >= 0) { let f0 = fol.searcher.endFrame[sh.coarse]; if (process.env.XTRA && CUR.tU !== undefined) f0 = Math.min(fol.lesson.endOf[f0] - 1, f0 + Math.max(0, Math.round((now - CUR.tU) * 50 * (CUR.tempo || 1)))); const m = fol.lesson.measure[f0]; got = m >= 0 ? S.toTruth(m) : -1; } }
       else if (fol.status === "following" && !fol.unsure) { const m = fol.lesson.measure[fol.position]; got = m >= 0 ? S.toTruth(m) : -1; }
-      if (V) { const b = Math.abs(lead.page - vpage) > 1 ? -1 : VM.sureBar(lead); got = b >= 0 ? S.toTruth(b) : -1; }
+      if (V) { const b = vote.held || Math.abs(lead.page - vpage) > 1 ? -1 : VM.sureBar(lead); got = b >= 0 ? S.toTruth(b) : -1; }
       // the page shown (lab, 2026-12-13): right when it is the true bar's page or the next bar's (a turn a little early)
       if (process.env.HYBB) { const cPage = shownPage, cGot = got; shownPage = fol.page; if (fol.status === "following" && !fol.unsure) { const mm = fol.lesson.measure[fol.position]; got = mm >= 0 ? S.toTruth(mm) : -1; } else got = cPage === fol.page ? cGot : -1; } // HYBB (lab): today's page always; C's bar on it while today is unsure
       if (process.env.HYB && fol.status === "following" && !fol.unsure) { shownPage = fol.page; const mm = fol.lesson.measure[fol.position]; got = mm >= 0 ? S.toTruth(mm) : -1; } // HYB (lab): today's display while it is sure
