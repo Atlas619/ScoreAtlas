@@ -137,7 +137,7 @@ it may download its own updated files. These requests contain no information abo
 
 <h2>Contact</h2>
 <p>Questions? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or open an issue at
-<a href="https://github.com/GodIsGood-code/ScoreAtlas/issues">github.com/GodIsGood-code/ScoreAtlas/issues</a>.</p>
+<a href="https://github.com/Atlas619/ScoreAtlas/issues">github.com/Atlas619/ScoreAtlas/issues</a>.</p>
 """
 
 SUPPORT = f"""<h1>Support</h1>
@@ -197,7 +197,7 @@ afresh. If a new reading comes out worse, the old one stays. Settings → Readin
 
 <h2>Contact</h2>
 <p>Found a problem or have an idea? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or open an issue at
-<a href="https://github.com/GodIsGood-code/ScoreAtlas/issues">github.com/GodIsGood-code/ScoreAtlas/issues</a>.</p>
+<a href="https://github.com/Atlas619/ScoreAtlas/issues">github.com/Atlas619/ScoreAtlas/issues</a>.</p>
 """
 
 TERMS = f"""<h1>Terms of Use</h1>
@@ -220,7 +220,7 @@ the maker of ScoreAtlas isn't liable for any loss from using it.</p>
 """
 
 OPEN_SOURCE = """<h1>Open source</h1>
-<p>ScoreAtlas's own code is public at <a href="https://github.com/GodIsGood-code/ScoreAtlas">github.com/GodIsGood-code/ScoreAtlas</a>.
+<p>ScoreAtlas's own code is public at <a href="https://github.com/Atlas619/ScoreAtlas">github.com/Atlas619/ScoreAtlas</a>.
 It is built on the following open-source software, with thanks.</p>
 <h2>The music reader: Audiveris</h2>
 <p>ScoreAtlas's reader (api.atlas619.com) runs <a href="https://github.com/Audiveris/audiveris">Audiveris</a> 5.9.0, an
@@ -233,7 +233,7 @@ as a separate program, built with these changes of ours:</p>
 <li>A one-line fix stops a crash on some tempo markings (in <code>MetronomeInter.java</code>; it made a whole PDF fail to read).</li>
 </ul>
 <p>And eighteen fixes to how it reads scans, each a patch file in
-<a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server/audiveris-patches">server/audiveris-patches</a> that says what
+<a href="https://github.com/Atlas619/ScoreAtlas/tree/main/server/audiveris-patches">server/audiveris-patches</a> that says what
 it changes and why:</p>
 <ol>
 <li>Octave lines (8va, 8vb) cover the whole dashed line, so the notes under it aren't read an octave off.</li>
@@ -265,7 +265,7 @@ the thinner beams of small notes.</li>
 ScoreAtlas's own code straightens curved pages, evens out their contrast, takes out pencil marks, and draws pages with
 very small or very large print at a size Audiveris can read; the program itself is unchanged by that. Exactly how the reader is built and run (the
 build recipe, Docker image and the small service around it) is public in
-<a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server">ScoreAtlas's server folder</a>. Its text recognition uses
+<a href="https://github.com/Atlas619/ScoreAtlas/tree/main/server">ScoreAtlas's server folder</a>. Its text recognition uses
 <a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a> language data (Apache 2.0), and the bar numbers printed on your
 pages are read by the Tesseract program itself (Apache 2.0, the Ubuntu package).</p>
 <h2>In the app</h2>
@@ -280,7 +280,7 @@ on the iPad's AI chip. MIT.</li>
 <li><a href="https://capacitorjs.com">Capacitor</a>: the iPad app around the web app. MIT.</li>
 <li>Atkinson Hyperlegible (Braille Institute): the typeface of text notes on the page. SIL Open Font License.</li>
 </ul>
-<p>Their license texts are in the app's <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/vendor">vendor folder</a>.</p>
+<p>Their license texts are in the app's <a href="https://github.com/Atlas619/ScoreAtlas/tree/main/vendor">vendor folder</a>.</p>
 """
 
 NOT_FOUND = """<h1>Page not found</h1>

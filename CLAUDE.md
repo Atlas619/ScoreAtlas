@@ -190,8 +190,8 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
 
 ## Services and places
 
-- **Repository:** GodIsGood-code/ScoreAtlas; cloud sessions push to the old address `GodIsGood-code/page-turner`, which forwards.
-- **Web app:** https://godisgood-code.github.io/ScoreAtlas/ · **Site:** https://atlas619.com · **Reader:** https://api.atlas619.com
+- **Repository:** Atlas619/ScoreAtlas (the owner's GitHub name was GodIsGood-code until 2026-12-24); cloud sessions push to the old addresses, which forward. The web app's old address doesn't.
+- **Web app:** https://atlas619.github.io/ScoreAtlas/ · **Site:** https://atlas619.com · **Reader:** https://api.atlas619.com
   (Hetzner, 2 cores, 4 GB: one reading at a time; pulls `main` every 15 minutes).
 - **App Store:** https://apps.apple.com/us/app/scoreatlas/id6844851225, app ID `com.atlas619.scoreatlas.app` (the older IDs in
   `project.pbxproj` stay as they are), built with the owner's dad's team. Xcode's Run button builds **ScoreAtlasDev**
@@ -199,6 +199,6 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
 - **Tester sessions:** ScoreAtlasDev sends each Follow to a private test box on the reader; `tools/tester_fetch.mjs
   list | get | drive | delete` (the password is this environment's network secret). Copy a session to Drive, then delete it there.
 - **Drive, folder "ScoreAtlas":** `Recordings` (with `Tester sessions`), `Sheet music`, `Daily copies of the lab` (a full copy every 30 days, then
-  the older ones go to the trash), `What's where.txt`. **Lab:** https://github.com/GodIsGood-Code/scoreatlas-lab (private). After a lost container: `add_repo` it, `restore.sh`; `lab/onef/STAGE2.md` says what was running.
+  the older ones go to the trash), `What's where.txt`. **Lab:** https://github.com/Atlas619/scoreatlas-lab (private). After a lost container: `add_repo` it, `restore.sh`; `lab/onef/STAGE2.md` says what was running.
 - **Scheduled tasks:** auto-continue (hourly, this roadmap), tester review (23:00 Pacific), daily maintenance (09:47 UTC, with the lab's copy to Drive).
 - **The owner's setup:** iPad, Bluetooth page-turn pedal, a Mac with Xcode; mostly scans and PDFs.
