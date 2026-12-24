@@ -141,26 +141,29 @@ export class PageEditor {
   async thumbs() {
     for (const it of this.items) {
       if (it.thumb || !this.isOpen) continue;
-      const page = await this.sources[it.src].doc.getPage(it.page);
-      const vp0 = page.getViewport({ scale: 1 });
-      const vp = page.getViewport({ scale: 150 / vp0.width });
-      const c = document.createElement("canvas");
-      c.width = Math.round(vp.width);
-      c.height = Math.round(vp.height);
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, c.width, c.height);
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
-      const px = ctx.getImageData(0, 0, c.width, c.height).data;
-      let dark = 0;
-      // the edges are left out: scans often have a dark border
-      const mx = Math.round(c.width * 0.06), my = Math.round(c.height * 0.05);
-      for (let y = my; y < c.height - my; y++) for (let x = mx; x < c.width - mx; x++) { const i = (y * c.width + x) * 4; if (px[i] + px[i + 1] + px[i + 2] < 3 * 150) dark++; }
-      it.ink = dark / ((c.width - 2 * mx) * (c.height - 2 * my));
-      it.thumb = c;
-      page.cleanup();
-      this.drawItem(it);
+      try { await this.thumb(it); } catch {} // (a page that can't be drawn doesn't keep the others back; saved meanwhile: the PDF is gone)
     }
+  }
+  async thumb(it) {
+    const page = await this.sources[it.src].doc.getPage(it.page);
+    const vp0 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: 150 / vp0.width });
+    const c = document.createElement("canvas");
+    c.width = Math.round(vp.width);
+    c.height = Math.round(vp.height);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const px = ctx.getImageData(0, 0, c.width, c.height).data;
+    let dark = 0;
+    // the edges are left out: scans often have a dark border
+    const mx = Math.round(c.width * 0.06), my = Math.round(c.height * 0.05);
+    for (let y = my; y < c.height - my; y++) for (let x = mx; x < c.width - mx; x++) { const i = (y * c.width + x) * 4; if (px[i] + px[i + 1] + px[i + 2] < 3 * 150) dark++; }
+    it.ink = dark / ((c.width - 2 * mx) * (c.height - 2 * my));
+    it.thumb = c;
+    page.cleanup();
+    this.drawItem(it);
   }
 
   removeBlank() {
@@ -214,14 +217,16 @@ export class PageEditor {
       grid.insertBefore(c, to > from ? over.nextSibling : over);
       carry();
     };
-    const scroll = () => { // near the top or bottom edge the pages scroll along
+    let before = 0;
+    const scroll = (now = performance.now()) => { // near the top or bottom edge the pages scroll along, as fast on every screen
       if (!g || !g.on) return;
+      const step = 0.54 * Math.min(60, now - before); before = now;
       const box = getComputedStyle(grid).overflowY === "visible" ? this.panel : grid; // (a low window: the whole panel scrolls)
-      const r = box.getBoundingClientRect(), by = g.y < r.top + 50 ? -9 : g.y > r.bottom - 50 ? 9 : 0;
+      const r = box.getBoundingClientRect(), by = g.y < r.top + 50 ? -step : g.y > r.bottom - 50 ? step : 0;
       if (by) { box.scrollTop += by; place(); }
       requestAnimationFrame(scroll);
     };
-    const lift = () => { place(); scroll(); };
+    const lift = () => { place(); before = performance.now(); scroll(); };
     const end = () => {
       if (!g) return;
       clearTimeout(g.timer);

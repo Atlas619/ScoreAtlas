@@ -9,6 +9,21 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **A noisy room, the metronome, setlists, big libraries (web app v72, 2026-12-24; the owner: "Try as hard as you can to break it ... and fix all the problems that you end up finding").** What was never tested before: how the app follows in a room
+  that isn't quiet. (1) **A fan, an air conditioner or a hum** kept the piano from being taken for music at all: the whole sound had to be 2.5 times louder than the room, and a rumble below the notes is most of a room's sound. Now
+  one note 12 times louder than its own background is enough (`noteMargin`). 59 public pieces, three tempo seeds, right / wrong bar / right page with page flips, checked twice: a fan (brown noise) 10 dB below the piano 81.9/4.7/96.8 ->
+  87.2/5.4/97.1 (23 scans), 80.6/5.7/96.9 -> 86.2/6.3/98.2 (36 lab pages); without flips 76.5/9.4/86.0 -> 81.8/10.0/87.9 and 76.3/9.0/87.4 -> 81.1/10.2/88.4. In a quiet room no difference (scans +0.20/+0.12/-0.13, lab +0.33/-0.20/+0.20,
+  each within its error). The owner's eight sessions as they are, checked twice: 89.39/5.86/93.57 -> 90.30/5.65/93.55 (on the screen 91.57/7.95 -> 91.63/7.93); with a fan 84.33/5.44/92.11 -> 87.69/5.71/93.23. Eight pieces: a fan as
+  loud as the piano 15.4/7.1/76.5 -> 71.8/6.8/94.3; the mains' hum 5 dB below 12.9/4.8/83.4 -> 81.0/11.1/95.7. Too loud a microphone, a very soft one (45 dB) and 24 dB of overload did no harm before either. 30 instead of 12: a third
+  less gained. **Talking next to the piano** confuses the app less than before: soft parts of a voice now count, so it is recognized as talking (taken for music 29% of the time -> 6%; six pieces, four voices: 11 wrong moves of
+  the place -> 2, no page turned). The website's listener has its own filter for voices and was fooled by the new rule (48 -> 273 moves), so it keeps the old one (`noteMargin: Infinity` in `site/play.js`; frame for frame as before). (2) **A fan switched on while playing** made every pause count as music for minutes, since the background estimate creeps up by 3 dB in ten seconds. Four seconds in which nothing changes are now the room
+  (`steadyChange`, `steadySeconds`): in 7 hours of recordings no playing did that; a held chord dies away. LATEFAN(3) **The metronome** clicked into the app's own ear: eight pieces 88.9/6.3/96.9, with clicks of 6 times the
+  average loudness 85.0/8.0/95.6; while the app listens the click is now a short soft one above the piano's notes (4.8 to 5.6 kHz): the same as without a click. Transkun never minded clicks, and still hears 97% of the notes with a
+  fan 10 dB below. (4) **A setlist changed while it is played** kept the old order for the pedal. (5) Edit pages: one page that can't be drawn no longer stops the others; pages scroll as fast on every screen while one is dragged.
+  (6) **The backup of a big library** was made in memory four times over: 320 MB of music took 1832 MB (now 406) and 1228 MB to put back (now 765); an iPad can end an app that takes that much. (7) Website, in Safari only: a page of
+  music that failed to load wasn't asked for again (Safari doesn't ask twice for one address). Tests: `tests/room-unit.js`, `test16-unit.js`, `phasec.cjs`, `trouble.cjs`. The practice suite: 42/45 restarts within 4 s (43 before: one
+  took 4.2 s instead of 1.5), 1 stray, all 45 on average 1.37 s (1.34). **A big echoing room** (22 scans; the echo as loud as the playing): dying away in 1.5 s 88.2/8.2/97.5, 2.5 s 87.1/9.5/97.1, a church's 4 s and 3 dB louder than the
+  playing 86.3/10.5/96.5, against 89.6/5.9/97.4 dry: pages stay right, not worth a change now; Transkun hears 98, 96 and 89% of the notes.
 - **App attacked and mended, 2026-12-24, web app v70 (the owner: "Try as hard as you can to break it ... and fix all the problems that you end up finding"; "You have my permission to publish all your fixes").** How: 27 kinds of broken,
   huge and strange files, 12 kinds of trouble (full iPad, no storage, storage that hangs, microphone refused or silent, no web sound, races), a reader in ten kinds of trouble, every screen at 14 sizes with a finger test,
   1,400 randomly damaged MusicXML files, random users with 1,500 steps (`lab/brk/`). Found and mended, each with a test (`tests/trouble.cjs`, `score-unit.js`): (1) the iPad can cut the app's connection to its storage

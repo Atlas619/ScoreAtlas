@@ -73,7 +73,7 @@ export const loadSetlists = () => run("files", "readonly", (s) => s.get("setlist
 export const saveSetlists = (lists) => run("files", "readwrite", (s) => s.put(lists, "setlists"));
 
 export const entry = (storeName, key) => run(storeName, "readonly", (s) => s.get(key));
-// Everything in a store as [key, value] pairs, and putting pairs back (for backups)
+// Everything in a store as [key, value] pairs (the tests look at it)
 export const entries = (storeName) => connected((db) => new Promise((resolve, reject) => {
   const tx = db.transaction(storeName, "readonly");
   const st = tx.objectStore(storeName);
@@ -81,10 +81,14 @@ export const entries = (storeName) => connected((db) => new Promise((resolve, re
   tx.oncomplete = () => resolve(keys.result.map((k, i) => [k, values.result[i]]));
   tx.onerror = () => reject(tx.error);
 }));
+// The keys of everything in a store, and putting [key, a function that gives the value] pairs back (for backups): one
+// value in memory at a time, all of them kept or none
+export const keysIn = (storeName) => run(storeName, "readonly", (s) => s.getAllKeys());
 export const putEntries = (storeName, list) => connected((db) => new Promise((resolve, reject) => {
   const tx = db.transaction(storeName, "readwrite");
   const st = tx.objectStore(storeName);
-  for (const [k, v] of list) st.put(v, k);
+  const next = (i) => { if (i < list.length) st.put(list[i][1](), list[i][0]).onsuccess = () => next(i + 1); };
+  next(0);
   tx.oncomplete = () => resolve();
   tx.onerror = () => reject(tx.error);
   tx.onabort = () => reject(tx.error);

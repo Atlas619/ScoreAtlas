@@ -20,7 +20,10 @@ export const SETTINGS = {
   noiseFall: 0.2, // while music plays, how quickly the estimate may drop to a quieter level
   noiseRiseDbPer10s: 3, // ... and how slowly it may creep up (so held notes aren't mistaken for noise)
   noiseMargin: 2.5, // a frequency must be this many times louder than the background to count
-  soundMargin: 2.5, // the whole sound must be this many times louder than the background to be music
+  soundMargin: 2.5, // the whole sound must be this many times louder than the background to be music ...
+  noteMargin: 12, // ... or one note this many times louder than its own background (a fan rumbles below the notes only)
+  steadyChange: 0.25, // a sound that changes less than this from second to second (natural log, all notes on average) ...
+  steadySeconds: 4, // ... for this long isn't music but the room: a fan switched on (0.13 to 0.18; no music did in 7 hours)
   compression: 30, // evens out loud and soft notes within a chord (phrasing, inner voices)
   onsetThreshold: 0.12, // smallest rise that counts as a new note (log10 units, about 1.2 dB)
   onsetDecay: 0.85, // how long a struck note stays "just struck" (per frame)
@@ -226,6 +229,27 @@ export class FeatureExtractor {
     }
   }
 
+  // The background estimate creeps up too slowly to learn a fan switched on while playing: every pause counted as music
+  // for minutes. No music stays the same for four seconds, so what does is the room.
+  learnRoom(loud) {
+    const { bins, pitchOf, weights, power, noise, cfg } = this;
+    this.second ||= { frames: 0, steady: 1, sum: new Float64Array(power.length), notes: null };
+    const S = this.second;
+    for (const k of bins) S.sum[k] += power[k];
+    if (++S.frames < FRAME_RATE) return;
+    const notes = new Float64Array(PITCHES).fill(1e-20), total = (v) => v.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < bins.length; i++) notes[pitchOf[i]] += weights[i] * S.sum[bins[i]];
+    if (S.notes) {
+      const change = total(notes.map((e, p) => Math.abs(Math.log(e / S.notes[p])))) / PITCHES;
+      const dying = Math.abs(Math.log(total(notes) / total(S.notes))); // (a held chord dies away: a few notes, so little on average)
+      S.steady = change < cfg.steadyChange && dying < 0.2 ? S.steady + 1 : 1;
+      if (loud && S.steady >= cfg.steadySeconds) for (const k of bins) noise[k] = Math.max(noise[k], S.sum[k] / FRAME_RATE);
+    }
+    S.notes = notes;
+    S.frames = 0;
+    S.sum.fill(0);
+  }
+
   compute() {
     const { ring, size, buf, window, power, cfg } = this;
     let sq = 0;
@@ -256,7 +280,17 @@ export class FeatureExtractor {
     let floor = 0;
     for (const k of this.bins) floor += noise[k];
     const warming = this.warm > 0;
-    const sounding = !warming && !deadInput && total > cfg.soundMargin * floor;
+    let sounding = !warming && !deadInput && total > cfg.soundMargin * floor;
+    if (!sounding && !warming && !deadInput) {
+      E.fill(0);
+      NE.fill(0);
+      for (let i = 0; i < this.bins.length; i++) {
+        const k = this.bins[i], q = this.pitchOf[i], c = power[k] - cfg.noiseMargin * noise[k];
+        NE[q] += this.weights[i] * noise[k];
+        if (c > 0) E[q] += this.weights[i] * c;
+      }
+      sounding = E.some((e, q) => e > cfg.noteMargin * NE[q]);
+    }
     const loud = sounding;
     const speech = cfg.speechCents > 0 && this.speech(power, loud); // (the follower ignores these moments)
     if (loud && cfg.tuneFrom > 0) this.learnTuning(); // (also while it may be talking: a voice's peaks sit anywhere, so nothing comes of it)
@@ -278,6 +312,7 @@ export class FeatureExtractor {
       if (c > 0) E[pitchOf[i]] += weights[i] * c;
     }
     if (this.warm > 0) this.warm--;
+    if (cfg.steadyChange > 0) this.learnRoom(loud);
 
     // Chroma, with loudness differences evened out so softer voices still count
     const chroma = new Float32Array(12);

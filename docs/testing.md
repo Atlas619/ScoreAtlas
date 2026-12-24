@@ -22,8 +22,8 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     tests/output/perf`: 18 practice sessions (start mid-piece with and without flipping, repeats, jump back with and
     without a flip, skip ahead, a repeated section, back over a page turn, fast, slow, noisy, and noodling: F-sharp
     pentatonic, plus scales, random notes, chords and a made-up tune in the piece's key, and a warm-up before
-    starting). Currently found within 4 s after 44/45 restarts (about 0.8 s typically), 31/32 page breaks on time,
-    0 stray page changes; the misses are the known identical-copy case (p_jump_back).
+    starting). Currently found within 4 s after 42/45 restarts (about 0.8 s typically), 31/32 page breaks on time,
+    1 stray page change (since web app v72; 43/45 and 0 with v71, one restart at 4.2 s instead of 1.5); the misses are the known identical-copy case (p_jump_back).
   - `python3 tools/synth_performances.py tests/output/perf --sections` then `node tests/sections-eval.js
     tests/output/perf`: teaching in sections (replacement, three overlapping sections, out of order, an untaught gap,
     practice sessions with sections). Currently all pass (14/14 found, 10/10 turns).
@@ -33,6 +33,8 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     redraw, one-finger pan without a turn, a turn keeps the zoom from the top, Whole page) and kept takes (keep after a
     session with the fake microphone, rename, play after a reload with the highlight, share as WAV, delete).
   - `NODE_PATH="$(npm root -g)" node tests/trouble.cjs`: what broke when the app was attacked on purpose: damaged files, a storage cut off or silent, music shared by somebody else, two windows, low windows. 15 s.
+  - `node tests/room-unit.js`: a room with a fan or the mains' hum: the playing is heard, the empty room isn't music, a fan switched on later is
+    learned as the room, a long held chord isn't.
   - `node tests/tuning-unit.js`: a piano off A440 gives the same note names; one in tune isn't touched.
   - `NODE_PATH="$(npm root -g)" node tests/site-links.cjs`: every page of the website at four widths: whatever can be tapped is really on top where a finger lands, the bar at the top clicked for real, every link leads somewhere.
   - `NODE_PATH="$(npm root -g)" node tests/site-demo.cjs`: the website's moving page (silent, tapped bars, page turns, the sound on and off). `tests/site-play.cjs`: the parts one can touch (the moving keys, Ode to Joy followed through wrong notes, jumps and the page turn, the scan's bars, drawing; also with a finger on a phone).

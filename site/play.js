@@ -148,7 +148,8 @@
     try {
       const { Ear, Microphone } = await import("./ear/ear.js"); if (asked !== mine) return;
       try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch { /* older Safari */ }
-      const m = new Microphone(hears); m.onTrouble = (what) => {
+      const m = new Microphone(hears, { noteMargin: Infinity }); // (its own filter for voices, ear.js, needs them to count as music as rarely as before)
+      m.onTrouble = (what) => {
         if (asked !== mine) return; if (what === "ended") deaf("The microphone was taken away. Tap the button to listen again.");
         else if (mic) say.textContent = what ? "Something else is using the microphone. This page listens again when it’s free." : LISTENING;
       };
