@@ -66,10 +66,10 @@ const shots = {
     const { ctx, page } = await open({ mic: true });
     await page.click('#followBtn');
     await page.waitForFunction(() => window.pageTurner.mode === 'follow');
-    await page.waitForTimeout(21000);
+    await page.waitForTimeout(52000); // (two page turns on)
     await quiet(page);
     await shot(page, '1-following');
-    await page.waitForTimeout(62000); // over a page turn and well into page 2
+    await page.waitForTimeout(40000);
     await page.click('#followBtn'); // Stop: the practice history opens
     await page.waitForSelector('#report:not([hidden])', { timeout: 30000 });
     await page.waitForTimeout(2500);

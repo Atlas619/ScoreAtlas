@@ -29,9 +29,9 @@ async function pool(list, n, port) {
 const t0 = Date.now(), res = [...await pool(units, 4, 8700), ...await pool(browser, jobs, 8765)];
 const bad = [];
 for (const r of res.filter((r) => !r.ok)) {
-  const again = await run(r.f, 8765);
-  if (again.ok) { console.log(`\n${r.f}: failed beside others, passed alone`); continue; }
-  bad.push(r.f); console.log(`\n=== ${r.f} FAILED twice\n${again.out.split("\n").filter((l) => !/^\s*(ok|✓|PASS)\b/i.test(l)).slice(-25).join("\n")}`);
+  const again = await run(r.f, 8765), wrong = (out) => out.split("\n").filter((l) => !/^\s*(ok|✓|PASS)\b/i.test(l)).slice(-25).join("\n");
+  if (again.ok) { console.log(`\n${r.f}: failed beside others, passed alone\n${wrong(r.out)}`); continue; }
+  bad.push(r.f); console.log(`\n=== ${r.f} FAILED twice\n${wrong(again.out)}`);
 }
 console.log(`\n${res.length - bad.length} of ${res.length} passed in ${Math.round((Date.now() - t0) / 1000)} s${bad.length ? `. NOT ALL PASSED: ${bad.join(", ")}` : ", all of them"}`); // (the last line says it all: a failure was once reported as a pass)
 process.exitCode = bad.length ? 1 : 0;

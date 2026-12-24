@@ -1985,7 +1985,8 @@ function tempoChart(run, sec) {
     add("text", { x: L - 6, y: y(v) + 4, class: "axis", "text-anchor": "end" }, String(v));
   }
   const every = Math.max(1, Math.ceil(run.length / 7));
-  run.forEach((b, i) => { if (i % every === 0 || i === run.length - 1) add("text", { x: x(i), y: H - 6, class: "axis", "text-anchor": "middle" }, barName(sec, b.measure)); });
+  const last = run.length - 1;
+  run.forEach((b, i) => { if (i === last || (i % every === 0 && last - i > every / 2)) add("text", { x: x(i), y: H - 6, class: "axis", "text-anchor": "middle" }, barName(sec, b.measure)); });
   if (marked) {
     add("line", { x1: L, x2: W - R, y1: y(marked), y2: y(marked), class: "marked" });
     add("text", { x: W - R, y: y(marked) - 4, class: "axis", "text-anchor": "end" }, `marked ${marked}`);
