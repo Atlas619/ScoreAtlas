@@ -58,6 +58,8 @@ export function scoreSection(score, settings = SCORE_SETTINGS) {
   // pedaling like the pianist: notes held to the end of their bar (pedal changed with the bar), or ringing longer
   if (settings.pedal === "bar") notes = notes.map((n) => ({ ...n, t1: Math.max(n.t1, starts[n.played + 1] ?? n.t1) }));
   if (!notes.length) throw new Error("No notes were found in the sheet music.");
+  // (a damaged file with a bar of a million beats: its sound would fill the iPad's memory and close the app)
+  if (!(starts[order.length] < 2 * 3600)) throw new Error("Its note lengths can’t be right: it would take over two hours to play.");
   const audio = synthesize(notes, settings.sampleRate, settings.ring !== undefined ? { ...SYNTH_SETTINGS, ring: settings.ring } : undefined, settings.voice || null);
   const frames = [];
   const fx = new FeatureExtractor(settings.sampleRate, (f) => frames.push(f));

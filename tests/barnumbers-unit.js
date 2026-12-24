@@ -1,6 +1,6 @@
 // The bar numbers printed at the start of each line, put together from imperfect OCR and barline counts
 //   node tests/barnumbers-unit.js
-import { solveBarNumbers, barsPerSystem } from "../engine/barnumbers.js";
+import { numberCorners, solveBarNumbers, barsPerSystem } from "../engine/barnumbers.js";
 
 const results = [];
 const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  (" + extra + ")" : ""}`);
@@ -49,6 +49,18 @@ const truth = (rows) => rows.map((r) => r[1]);
   check("a cadenza: the numbers read win over barline counts", r.starts[6] === 429 && r.pageStarts[2] === 434, r.starts.join(","));
 }
 check("nothing to read gives nothing", solveBarNumbers([]).starts.length === 0);
+
+{ // the corner's two pictures: as it is, and the number alone (no clef reaching in from below, no speck)
+  const w = 200, h = 120, gray = new Uint8Array(w * h).fill(255), ink = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) gray[y * w + x] = 0; };
+  const sys = { left: 50, top: 80, space: 10 };
+  ink(40, 50, 46, 64); // a digit
+  ink(60, 65, 72, 100); // a clef's tip
+  ink(20, 40, 22, 42); // a speck
+  const [plain, alone] = numberCorners({ gray, w, h }, sys), black = (p) => p.gray.reduce((n, v) => n + (v < 128), 0);
+  check("a bar number's corner, and the number alone", plain.w === 130 * 3 + 40 && alone.w === 6 * 3 + 40 && alone.h === 14 * 3 + 40 && black(alone) === 18 * 42 && black(plain) > black(alone), `${plain.w} x ${plain.h}, ${alone.w} x ${alone.h}, ${black(alone)}`);
+  gray.fill(255);
+  check("nothing printed there: one picture", numberCorners({ gray, w, h }, sys).length === 1);
+}
 
 console.log(results.join("\n"));
 process.exit(results.some((x) => x.startsWith("FAIL")) ? 1 : 0);

@@ -50,6 +50,7 @@ export function readScore(input) {
   const keysMended = sheetNumbers && mendKeys(parts).some((m) => m.notes);
 
   const count = Math.max(...parts.map((p) => children(p, "measure").length));
+  if (!count) throw new Error("This MusicXML file has no music in it.");
   const measures = Array.from({ length: count }, () => ({
     number: "", page: 1, system: 1, width: 0, quarters: 0, notes: [], tempo: 0, time: 0,
     forward: false, backward: false, times: 2, ending: null, segno: false, coda: false,
@@ -105,8 +106,8 @@ export function readScore(input) {
             const start = isChord ? lastStart : cursor;
             if (!isChord) { lastStart = cursor; lastX = parseFloat(el.attrs["default-x"]); }
             const pitch = child(el, "pitch");
-            if (pitch && !child(el, "rest")) {
-              const midi = 12 * (parseInt(textOf(pitch, "octave"), 10) + 1) + STEPS[textOf(pitch, "step")] + (parseFloat(textOf(pitch, "alter")) || 0);
+            const midi = pitch ? 12 * (parseInt(textOf(pitch, "octave"), 10) + 1) + STEPS[textOf(pitch, "step")] + (parseFloat(textOf(pitch, "alter")) || 0) : NaN;
+            if (midi >= 0 && midi <= 127 && !child(el, "rest")) { // (a damaged pitch would silence the whole piece's sound)
               const ties = children(el, "tie").map((t) => t.attrs.type);
               const key = `${midi}|${textOf(el, "staff") || 1}|${textOf(el, "voice") || 1}`;
               const length = isGrace ? 0.1 : dur / divisions;

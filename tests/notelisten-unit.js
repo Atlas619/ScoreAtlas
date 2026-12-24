@@ -65,5 +65,24 @@ async function why(recognizer) {
   check("times the page stuttered counted, then reset", r.behind === 1 && runs[1] && runs[1].behind === 0, JSON.stringify(runs.slice(0, 2)));
 }
 
+// a piano 50 cents flat: the recognizer hears its A at 440 Hz again, and a note's time is still the time it was played
+{
+  const rate = 48000, got = { hz: 0, notes: null };
+  const rec = { name: "test", rate: 22050, settings: { window: 2, trim: 0.1, keep: 30 }, follow: {}, async load() {}, async hear(x) {
+    let up = 0, first = -1; // (a tone that starts at 5.0 s: how high it is, and where it starts in the window)
+    for (let i = 1; i < x.length; i++) { if (first < 0 && Math.abs(x[i]) > 0.01) first = i; if (first >= 0 && x[i - 1] < 0 && x[i] >= 0) up++; }
+    if (first < 0) return [];
+    got.hz = up / ((x.length - first) / 22050);
+    return [{ t: first / 22050, midi: 69, dur: 1, amp: 1 }];
+  } };
+  const l = new NoteListener({ needs: () => "normal", onNotes: (n) => { got.notes = n; }, recognizer: rec, tuning: () => -50 });
+  await l.start(); clearTimeout(l.timer);
+  const f = 440 * 2 ** (-50 / 1200), x = Float32Array.from({ length: 6 * rate }, (_, i) => (i < 5 * rate ? 0 : 0.5 * Math.sin(2 * Math.PI * f * (i / rate - 5))));
+  for (let i = 0; i < x.length; i += 2048) l.push(x.subarray(i, i + 2048), rate, i / rate);
+  await l.run(); l.stop();
+  check("a flat piano is played to the recognizer in tune", Math.abs(got.hz - 440) < 3, got.hz.toFixed(1) + " Hz");
+  check("... and its notes keep their time", got.notes?.length === 1 && Math.abs(got.notes[0].t - 5) < 0.01, got.notes?.[0]?.t.toFixed(3) + " s");
+}
+
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);

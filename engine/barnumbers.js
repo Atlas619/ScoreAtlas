@@ -176,3 +176,52 @@ export function repairBars(score, counts) {
   out.forEach((m, i) => { for (const n of m.notes) n.measure = i; });
   return { score: { ...score, measures: out }, changed };
 }
+
+// The pictures the reading server gets of the corner above where a line of music starts, enlarged and with more
+// contrast (black and white broke thin digits on scans: 35% of the numbers read right against 71%): the corner as it is
+// and, when there is something that looks like digits, that alone, without the tips of clefs and signs that reach in
+// from below (they threw the digit reader off). Enlarged here and not by the browser: Safari and Chrome draw a little
+// differently, enough to lose most numbers in one of them (2026-12-24). img: { gray, w, h }, sys: { left, top, space }.
+// Returns [{ w, h, gray }], one or two.
+export function numberCorners(img, sys) {
+  const sp = sys.space, x0 = Math.max(0, Math.round(sys.left - 4 * sp)), y0 = Math.max(0, Math.round(sys.top - 5 * sp));
+  const w = Math.max(1, Math.min(img.w, Math.round(sys.left + 9 * sp)) - x0), h = Math.max(1, Math.round(sys.top - 0.3 * sp) - y0);
+  const g = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) g.set(img.gray.subarray((y0 + y) * img.w + x0, (y0 + y) * img.w + x0 + w), y * w);
+  const out = [enlarged(g, w, h, 0, 0, w, h)];
+  const alone = new Uint8Array(w * h).fill(255), seen = new Uint8Array(w * h);
+  let l = w, t = h, r = -1, b = -1;
+  for (let i = 0; i < g.length; i++) {
+    if (seen[i] || g[i] >= 225) continue;
+    const blob = [i];
+    let bl = w, bt = h, br = -1, bb = -1;
+    seen[i] = 1;
+    for (let k = 0; k < blob.length; k++) {
+      const x = blob[k] % w, y = (blob[k] - x) / w;
+      bl = Math.min(bl, x); br = Math.max(br, x); bt = Math.min(bt, y); bb = Math.max(bb, y);
+      for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) {
+        const j = v * w + u;
+        if (!seen[j] && g[j] < 225) { seen[j] = 1; blob.push(j); }
+      }
+    }
+    const tall = bb - bt + 1, wide = br - bl + 1;
+    if (bt === 0 || bb === h - 1 || tall < 0.8 * sp || tall > 2.6 * sp || wide > 2.2 * sp) continue; // (goes on outside, a dot, a line, a word)
+    for (const j of blob) alone[j] = g[j];
+    l = Math.min(l, bl); r = Math.max(r, br); t = Math.min(t, bt); b = Math.max(b, bb);
+  }
+  if (r >= 0) out.push(enlarged(alone, w, h, l, t, r - l + 1, b - t + 1));
+  return out;
+}
+
+// part of a gray picture three times as large (Catmull-Rom), more contrast, 20 white pixels around it
+function enlarged(g, w, h, x0, y0, cw, ch) {
+  const S = 3, pad = 20, W = cw * S + 2 * pad, H = ch * S + 2 * pad, gray = new Uint8ClampedArray(W * H).fill(255);
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 255 : g[y * w + x]);
+  const cubic = (a, b, c, d, f) => b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+  for (let y = 0; y < ch * S; y++) for (let x = 0; x < cw * S; x++) {
+    const sx = x0 + (x + 0.5) / S - 0.5, sy = y0 + (y + 0.5) / S - 0.5, ix = Math.floor(sx), iy = Math.floor(sy);
+    const row = (j) => cubic(at(ix - 1, j), at(ix, j), at(ix + 1, j), at(ix + 2, j), sx - ix);
+    gray[(y + pad) * W + x + pad] = (cubic(row(iy - 1), row(iy), row(iy + 1), row(iy + 2), sy - iy) - 60) * 1.6;
+  }
+  return { w: W, h: H, gray };
+}

@@ -23,7 +23,7 @@ import { readScore, keepParts, keepHand, withPageStarts, shiftPages, parsePageSt
 import { scoreSection, SCORE_SETTINGS, soundTag } from "./engine/scorelesson.js";
 import { playedPace, nextScale, TEMPO_TRIES, TEMPO_SETTINGS } from "./engine/tempo.js";
 import { findMeasures, findMeasuresByCount, systemCounts, systemsOnPage, staffInkInBoxes } from "./engine/layout.js";
-import { solveBarNumbers, barMap, printedToReading, readingToPrinted, repairBars } from "./engine/barnumbers.js";
+import { solveBarNumbers, numberCorners, barMap, printedToReading, readingToPrinted, repairBars } from "./engine/barnumbers.js";
 import { MeasureMarker } from "./engine/marker.js";
 import { PracticeLog, busiestPassages } from "./engine/practice.js";
 import { Recorder } from "./engine/recorder.js";
@@ -2134,6 +2134,7 @@ function startNoteListening() {
     onRun: (r) => { if (tape && session === followSession) tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r }); },
     recognizer,
     test,
+    tuning: () => mic.tuning,
   }); };
   noteListener = make(plugin && !slowT ? transkun(plugin) : basicPitch());
   noteListener.start();
@@ -4197,14 +4198,14 @@ async function pageBarNumbers(key, onProgress) {
       if (onProgress) onProgress(p, state.count);
       const img = await pageImage(p);
       for (const sys of systemsOnPage(img.gray, img.w, img.h)) {
-        systems.push({ page: p, bars: sys.bars, doubles: sys.doubles || [] });
-        crops.push(numberCorner(img, sys));
+        const corners = numberCorners(img, sys).map(grayPng);
+        systems.push({ page: p, bars: sys.bars, doubles: sys.doubles || [], crops: [crops.length, crops.push(...corners)] });
       }
       await breathe();
     }
     if (!systems.length) throw new Error("no lines of music were found on the pages");
     const texts = await readNumbers(crops);
-    systems.forEach((sys, i) => { sys.text = texts[i] || ""; });
+    for (const sys of systems) sys.text = [...new Set(texts.slice(...sys.crops).join(" ").split(" "))].join(" ").trim(); // (what was read in either picture)
     const solved = solveBarNumbers(systems);
     // bars that end at a double bar (where sections end), and the last bar: landmarks for matching another edition
     const doubles = [];
@@ -4221,35 +4222,15 @@ async function pageBarNumbers(key, onProgress) {
   barsReading = { key, promise };
   try { return await promise; } finally { if (barsReading && barsReading.promise === promise) barsReading = null; }
 }
-// the corner above where a line of music starts, enlarged and with more contrast, as a PNG for the reader (black and
-// white broke thin digits on scans: 35% of the numbers read right against 71%)
-function numberCorner(img, sys) {
-  const sp = sys.space, S = 3;
-  const x0 = Math.max(0, Math.round(sys.left - 4 * sp)), x1 = Math.min(img.w, Math.round(sys.left + 9 * sp));
-  const y0 = Math.max(0, Math.round(sys.top - 5 * sp)), y1 = Math.max(y0 + 1, Math.round(sys.top - 0.3 * sp));
-  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), pad = 20;
-  const src = document.createElement("canvas");
-  src.width = w; src.height = h;
-  const sctx = src.getContext("2d");
-  const id = sctx.createImageData(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const v = img.gray[(y0 + y) * img.w + x0 + x], o = 4 * (y * w + x);
-    id.data[o] = id.data[o + 1] = id.data[o + 2] = v; id.data[o + 3] = 255;
-  }
-  sctx.putImageData(id, 0, 0);
-  const big = document.createElement("canvas");
-  big.width = w * S + 2 * pad; big.height = h * S + 2 * pad;
-  const ctx = big.getContext("2d", { willReadFrequently: true });
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, big.width, big.height);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(src, pad, pad, w * S, h * S);
-  const px = ctx.getImageData(0, 0, big.width, big.height);
-  for (let i = 0; i < px.data.length; i += 4) { const v = Math.max(0, Math.min(255, (px.data[i] - 60) * 1.6)); px.data[i] = px.data[i + 1] = px.data[i + 2] = v; }
-  ctx.putImageData(px, 0, 0);
-  const url = big.toDataURL("image/png");
-  src.width = src.height = big.width = big.height = 0;
+// a gray picture as a PNG for the reader
+function grayPng({ w, h, gray }) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d"), id = ctx.createImageData(w, h);
+  gray.forEach((v, i) => { id.data[4 * i] = id.data[4 * i + 1] = id.data[4 * i + 2] = v; id.data[4 * i + 3] = 255; });
+  ctx.putImageData(id, 0, 0);
+  const url = c.toDataURL("image/png");
+  c.width = c.height = 0;
   return url.replace(/^data:image\/png;base64,/, "");
 }
 

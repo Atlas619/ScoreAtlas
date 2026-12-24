@@ -106,6 +106,9 @@ export class Microphone {
     try { await this.start(); } catch (err) { this.keep = ex; throw err; }
   }
 
+  // how many cents the piano is off A440, as far as heard (0: in tune)
+  get tuning() { return this.extractor ? this.extractor.tuning : 0; }
+
   // seconds of sound heard so far, on the engine's clock
   get time() { const e = this.extractor; return e ? (e.timeBase || 0) + e.samples / e.sampleRate : 0; }
 
