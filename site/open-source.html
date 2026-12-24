@@ -32,9 +32,9 @@ as a separate program, built with these changes of ours:</p>
 <li>One optional library Audiveris doesn’t use for exporting (jai-core) is left out.</li>
 <li>A one-line fix stops a crash on some tempo markings (in <code>MetronomeInter.java</code>; it made a whole PDF fail to read).</li>
 </ul>
-<p>And eighteen fixes to how it reads scans, each a patch file in
+<p>And our fixes to how it reads scans, each a patch file in
 <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server/audiveris-patches">server/audiveris-patches</a> that says what
-it changes and why:</p>
+it changes and why. The main ones:</p>
 <ol>
 <li>Octave lines (8va, 8vb) cover the whole dashed line, so the notes under it aren’t read an octave off.</li>
 <li>Three crashes that stopped a whole page (at the image border, past a stem’s end, a slur with no staff around).</li>

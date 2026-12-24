@@ -60,7 +60,8 @@ h2 { font-size: clamp(32px, 3.9vw, 52px); line-height: 1.1; letter-spacing: -.02
 .btn:hover, .top nav .pill:hover { background: #005bc2; }
 .btn.quiet { background: var(--fill); color: var(--ink); }
 .btn.quiet:hover { background: var(--fill-strong); }
-.btn:active { transform: scale(.97); }
+.btn:active, .badge:active { transform: scale(.97); }
+.badge { display: block; border-radius: 9px; transition: transform .16s; } .badge img { display: block; width: auto; height: 50px; }
 .small, .caption { color: var(--muted); font-size: 15px; line-height: 1.45; }
 .small { margin-top: 18px; }
 
@@ -123,14 +124,14 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .plain { margin-top: 22px; padding: 0; list-style: none; }
 .plain li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.45; }
 .split .ipad { max-width: 460px; justify-self: center; }
-.crop { overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
+.crop { overflow: clip; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
 .crop img { width: 100%; }
 .found { position: relative; }
 .found button { position: absolute; padding: 0; border: 1.5px solid var(--here-line); border-radius: 5px; background: rgba(0, 104, 219, .1); mix-blend-mode: multiply; cursor: pointer; opacity: 0; transform: scale(1.04); transition: opacity .18s calc(var(--n) * 45ms), transform .25s calc(var(--n) * 45ms) cubic-bezier(.23, 1, .32, 1), background-color .12s; }
 .found.seen button { opacity: 1; transform: none; } .found button:hover { background: rgba(0, 104, 219, .2); } .found button.on { background: rgba(0, 104, 219, .36); }
 @media (scripting: none) { .found button { opacity: 1; } #try, .tools { display: none; } }
 /* a page to draw on, with the app's Mark toolbar */
-.paper { position: relative; width: min(100%, (100svh - 84px) * 1.217); margin-inline: auto; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
+.paper { position: relative; container-type: inline-size; width: min(100%, max(300px, (100svh - 84px) * 1.217)); margin-inline: auto; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
 .paper > img { width: 100%; margin-top: 11%; } .paper > .written { position: absolute; inset: 0; height: 100%; margin: 0; }
 .ink { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; } .marking .ink { touch-action: none; }
 .mine .pen { stroke-width: 6; } .mine .high { stroke-width: 40; opacity: .3; mix-blend-mode: multiply; }
@@ -138,6 +139,7 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .tools button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); cursor: pointer; }
 .tools button:disabled { opacity: .3; cursor: default; } .tools button[data-pen][aria-pressed="true"] { background: var(--ink); color: #fff; }
 .tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@container (max-width: 310px) { .tools button { width: 37px; } }
 .tools span { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
 .tools [data-color]::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); } .tools [data-color][aria-pressed="true"]::before { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--ink); }
 
@@ -217,7 +219,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
         <h1>Sheet music that turns its own pages</h1>
         <p class="lede">Put your iPad on the music stand and play. ScoreAtlas listens, keeps your place, and turns the page just before you need it.</p>
         <div class="cta">
-          <a class="btn" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Download on the App Store</a>
+          <a class="badge" href="https://apps.apple.com/us/app/scoreatlas/id6844851225"><img src="img/app-store.svg" alt="Download on the App Store" width="150" height="50"></a>
           <a class="btn quiet" href="https://godisgood-code.github.io/ScoreAtlas/">Try it in Safari</a>
         </div>
       </div>
@@ -248,7 +250,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       <div class="ipad wide"><div class="screen">
         <div class="sheet"><img src="img/ode-1.svg" width="1400" height="966" alt="The first page of Beethoven’s Ode to Joy, eight bars, with the bar being played highlighted"></div>
         <div class="sheet after"><img data-src="img/ode-2.svg" width="1400" height="966" alt="The second page, bars 9 to 16"></div>
-        <div class="player"><button class="listen" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.8v14.4a.6.6 0 0 0 .9.5l11.6-7.2a.6.6 0 0 0 0-1L7.9 4.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg><span>Play it for me</span></button><span class="now" aria-hidden="true">Bar 1</span></div>
+        <div class="player"><button class="listen" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.8v14.4a.6.6 0 0 0 .9.5l11.6-7.2a.6.6 0 0 0 0-1L7.9 4.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg><span>Play it for me</span></button><span class="now" aria-live="polite">Bar 1</span></div>
       </div></div>
       <div class="keys" role="group" aria-label="Piano keys"></div>
       <p class="caption">Here the page is told which key you press. On your iPad, ScoreAtlas does this by ear, with your own piano and your own music.</p>
@@ -259,9 +261,9 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
     <div class="wrap split">
       <div>
         <h2>Use the PDFs you already have</h2>
-        <p class="lede">Scans, downloads, photos of a page: ScoreAtlas reads the notes and the bars in a minute or two, and the piece is ready to follow. Tap a bar it found to hear it.</p>
+        <p class="lede">Scans, downloads, photos of a page: ScoreAtlas reads the notes and the bars, in a minute or two for most pieces, and it is ready to follow. Tap a bar it found to hear it.</p>
       </div>
-      <div class="crop found"><img src="img/scan.webp" width="1500" height="1125" loading="lazy" alt="The top of an old scan of the étude, with a thin blue frame around every bar the reader found"><!-- frames --><button type="button" data-bar="0" aria-label="Hear bar 1" style="--n:0;left:8.92%;top:-7.46%;width:49.94%;height:23.39%"></button><button type="button" data-bar="1" aria-label="Hear bar 2" style="--n:1;left:58.85%;top:-7.46%;width:38.48%;height:23.39%"></button><button type="button" data-bar="2" aria-label="Hear bar 3" style="--n:2;left:1.45%;top:28.81%;width:35.53%;height:20.41%"></button><button type="button" data-bar="3" aria-label="Hear bar 4" style="--n:3;left:36.99%;top:28.81%;width:26.91%;height:20.41%"></button><button type="button" data-bar="4" aria-label="Hear bar 5" style="--n:4;left:64.00%;top:28.81%;width:33.33%;height:20.41%"></button><button type="button" data-bar="5" aria-label="Hear bar 6" style="--n:5;left:1.35%;top:61.91%;width:36.90%;height:23.58%"></button><button type="button" data-bar="6" aria-label="Hear bar 7" style="--n:6;left:38.35%;top:61.91%;width:29.96%;height:23.58%"></button><button type="button" data-bar="7" aria-label="Hear bar 8" style="--n:7;left:68.31%;top:61.91%;width:29.02%;height:23.58%"></button><button type="button" data-bar="8" aria-label="Hear bar 9" style="--n:8;left:1.45%;top:98.38%;width:37.53%;height:22.79%"></button><button type="button" data-bar="9" aria-label="Hear bar 10" style="--n:9;left:38.98%;top:98.38%;width:28.91%;height:22.79%"></button><button type="button" data-bar="10" aria-label="Hear bar 11" style="--n:10;left:67.89%;top:98.38%;width:29.44%;height:22.79%"></button><!-- /frames --></div>
+      <div class="crop found"><img src="img/scan.webp" width="1500" height="1125" loading="lazy" alt="The top of an old scan of the étude, with a thin blue frame around every bar the reader found"><!-- frames --><button type="button" data-bar="0" aria-label="Hear bar 1" style="--n:0;left:8.92%;top:-7.46%;width:49.94%;height:23.39%"></button><button type="button" data-bar="1" aria-label="Hear bar 2" style="--n:1;left:58.85%;top:-7.46%;width:38.48%;height:23.39%"></button><button type="button" data-bar="2" aria-label="Hear bar 3" style="--n:2;left:1.45%;top:28.81%;width:35.53%;height:20.41%"></button><button type="button" data-bar="3" aria-label="Hear bar 4" style="--n:3;left:36.99%;top:28.81%;width:26.91%;height:20.41%"></button><button type="button" data-bar="4" aria-label="Hear bar 5" style="--n:4;left:64.00%;top:28.81%;width:33.33%;height:20.41%"></button><button type="button" data-bar="5" aria-label="Hear bar 6" style="--n:5;left:1.35%;top:61.91%;width:36.90%;height:23.58%"></button><button type="button" data-bar="6" aria-label="Hear bar 7" style="--n:6;left:38.35%;top:61.91%;width:29.96%;height:23.58%"></button><button type="button" data-bar="7" aria-label="Hear bar 8" style="--n:7;left:68.31%;top:61.91%;width:29.02%;height:23.58%"></button><!-- /frames --></div>
     </div>
   </section>
 
@@ -340,10 +342,10 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       <img src="img/icon-192.png" alt="" width="104" height="104" loading="lazy">
       <h2>Keep both hands on the keys</h2>
       <div class="cta">
-        <a class="btn" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Download on the App Store</a>
+        <a class="btn" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Get ScoreAtlas</a>
         <a class="btn quiet" href="support.html">Questions? Support</a>
       </div>
-      <p class="small">Made by a pianist. Free for iPad.</p>
+      <p class="small">Made by a pianist. Free on the App Store, for iPad.</p>
     </div>
   </section>
 </main>
@@ -357,7 +359,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       <a href="terms.html">Terms</a>
       <a href="open-source.html">Open source</a>
     </nav>
-    <small>© 2026 Ethan Chen. The music is Chopin’s Étude Op. 10 No. 12, played by Edward Neeman for Musopen, in the Mutopia Project edition by Roland Goretzki, both in the public domain.</small>
+    <small>© 2026 Ethan Chen. The music is Chopin’s Étude Op. 10 No. 12, played by Edward Neeman for Musopen, in the Mutopia Project edition by Roland Goretzki, both in the public domain. iPad, Apple Pencil and Safari are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.</small>
   </div>
 </footer>
 
@@ -374,6 +376,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
     const here = document.createElement("div"); here.className = "here"; here.hidden = true;
     let at = START, since = 0, playing = false, wanted = !matchMedia("(prefers-reduced-motion: reduce)").matches, inView = false, audio = null, shown = null, timer = 0;
     const load = (p) => { const i = sheets[p] && sheets[p].querySelector("img[data-src]"); if (i) { i.src = i.dataset.src; i.removeAttribute("data-src"); } };
+    const there = (p) => { const i = sheets[p].querySelector("img"); return i.complete && i.naturalWidth > 0; };
     const time = () => (audio && audio.readyState ? audio.currentTime : audio ? at : playing ? at + (performance.now() - since) / 1000 : at);
     const seek = (t) => { at = t; since = performance.now(); if (audio && audio.readyState) audio.currentTime = t; show(); };
     const show = () => {
@@ -381,6 +384,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       const t = time();
       let entry = LINE[0]; for (const x of LINE) { if (x[0] > t) break; entry = x; }
       if (entry === shown) return;
+      if (!there(entry[1])) { load(entry[1]); return; } // (a slow connection: the page stays until the next one is there)
       shown = entry;
       const [, page, bar] = entry;
       load(page); if (document.readyState === "complete") load(page + 1);
@@ -394,7 +398,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       now.textContent = `Bar ${bar + 1}`;
     };
 
-    window.demo = { time, playing: () => playing, quiet: () => { if (audio) silent(audio); }, bar: (k) => { const i = LINE.findIndex((l) => l[2] === k), t = (l) => Math.max(0, l[0] - .35); return k ? [t(LINE[i]), t(LINE.slice(i + 1).find((l) => l[2] > k))] : [0, 2.6]; } }; // for play.js
+    window.demo = { time, playing: () => playing, quiet: () => { if (audio) silent(audio); } }; // for play.js
     const update = () => {
       const on = wanted && !document.hidden && (inView || !!audio); // the sound goes on while you read; the silent page rests
       button.textContent = wanted ? "Pause" : "Play";
@@ -428,9 +432,9 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       if (hit >= 0) seek(hit ? LINE.find((l) => l[2] >= hit)[0] : 0);
     });
     document.addEventListener("visibilitychange", update);
-    show();
-    new IntersectionObserver((e) => { inView = e[0].isIntersecting; update(); }).observe(screen);
-    addEventListener("load", () => load(shown[1] + 1)); // (the next page, once everything seen first is there)
+    const begin = () => { show(); new IntersectionObserver((e) => { inView = e[0].isIntersecting; update(); }).observe(screen); }; // (once the first page is there)
+    if (there(0)) begin(); else sheets[0].querySelector("img").addEventListener("load", begin, { once: true });
+    addEventListener("load", () => load((shown ? shown[1] : 0) + 1)); // (the next page, once everything seen first is there)
   })();
 </script>
 <script src="play.js" defer></script>

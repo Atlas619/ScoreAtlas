@@ -11,7 +11,7 @@
     const keys = {};
     for (let n = from; n <= to; n++) {
       const black = BLACK.includes(n % 12), k = el(tag, black ? "bk" : "wk");
-      if (tag === "button") { k.type = "button"; k.tabIndex = -1; k.dataset.n = n; k.setAttribute("aria-label", NAMES[n % 12]); }
+      if (tag === "button") { k.type = "button"; k.tabIndex = -1; k.dataset.n = n; k.setAttribute("aria-label", `${NAMES[n % 12]} ${Math.floor(n / 12) - 1}`); }
       if (black) box.lastElementChild.append(k); else { const w = el("span", "w"); w.append(k); box.append(w); }
       keys[n] = k;
     }
@@ -59,7 +59,7 @@
     if (best === N - 1) { say.textContent = "That was the whole piece, and the page turned itself. Play it again?"; start(); fresh = true; point(0); }
     else { point(best + 1); if (say.textContent !== hint) say.textContent = hint; }
   };
-  const point = (i) => { for (const k of Object.values(keys)) k.classList.remove("next"); if (keys[TUNE[i].n]) keys[TUNE[i].n].classList.add("next"); };
+  const point = (i) => { for (const [n, k] of Object.entries(keys)) { const on = +n === TUNE[i].n; k.classList.toggle("next", on); k.setAttribute("aria-label", k.getAttribute("aria-label").replace(", next", "") + (on ? ", next" : "")); } };
   const turn = (p) => { page = p; pages.forEach((s, i) => { s.classList.toggle("before", i < p); s.classList.toggle("after", i > p); }); };
   const show = (i, again) => {
     const bar = TUNE[i].bar, [p, x, y, w, h] = BOXES[bar], end = !TUNE[i + 1] || Math.floor(TUNE[i + 1].bar / PER_PAGE) > p;
@@ -73,18 +73,19 @@
 
   // the sound: recorded notes in one file, two and a half seconds each
   let sound = null, ready = null; const live = new Map();
+  const getReady = () => { fetchSound(); if (!ready) ready = file.then((b) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then((buf) => { ready.buf = buf; }).catch(() => { file = ready = null; }); };
   const wakeSound = () => {
     if (!sound) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* older Safari */ } sound = new (window.AudioContext || window.webkitAudioContext)(); }
     if (sound.state !== "running") sound.resume();
-    fetchSound(); if (!ready) ready = file.then((b) => sound.decodeAudioData(b)).then((buf) => { ready.buf = buf; }).catch(() => { file = ready = null; }); // (failed: the next key asks again)
+    getReady(); // (failed: the next key asks again)
   };
   let file = null; const fetchSound = () => { if (!file) { file = fetch("img/keys.mp3").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); file.catch(() => { file = null; }); } };
   const ring = (n) => {
     if (!ready || !ready.buf) return;
-    const src = sound.createBufferSource(), gain = sound.createGain(); src.buffer = ready.buf; src.connect(gain).connect(sound.destination);
+    const src = sound.createBufferSource(), gain = sound.createGain(); gain.from = sound.currentTime; src.buffer = ready.buf; src.connect(gain).connect(sound.destination);
     src.start(0, (n - 53) * 2.4 + .045, 2.3); damp(n); live.set(n, gain);
   };
-  const damp = (n) => { const g = live.get(n); if (g) { g.gain.setTargetAtTime(0, sound.currentTime, .09); live.delete(n); } };
+  const damp = (n) => { const g = live.get(n); if (g) { g.gain.setTargetAtTime(0, Math.max(sound.currentTime, g.from + .35), .09); live.delete(n); } };
   const only = (who) => { if (who !== "étude") demo.quiet(); if (who !== "keys") stop(); if (who !== "scan") hush(); }; // one music at a time
   demo.sounds = () => only("étude");
   const press = (n) => { if (!keys[n]) return; keys[n].classList.add("on"); only("keys"); wakeSound(); if (ready.buf) ring(n); else ready.then(() => { if (keys[n].classList.contains("on")) ring(n); }); follow(n); };
@@ -95,13 +96,14 @@
   board.addEventListener("pointerdown", (e) => { const n = under(e); if (n === null || e.button) return; stop(); if (e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId); held.set(e.pointerId, n); press(n); });
   addEventListener("pointermove", (e) => { if (!held.has(e.pointerId)) return; const n = under(e), was = held.get(e.pointerId); if (n === was) return; lift(was); held.set(e.pointerId, n); if (n !== null) press(n); });
   for (const up of ["pointerup", "pointercancel"]) addEventListener(up, (e) => { if (!held.has(e.pointerId)) return; if (sound) sound.resume(); lift(held.get(e.pointerId)); held.delete(e.pointerId); });
+  board.addEventListener("touchend", () => { if (sound) sound.resume(); }); // (a finger may only start the sound when it goes up; the note waits for it)
   board.addEventListener("click", (e) => { if (!e.detail && e.target.dataset.n) { stop(); const n = +e.target.dataset.n; press(n); setTimeout(() => lift(n), 300); } }); // (screen readers)
   const ROW = { KeyA: 55, KeyS: 57, KeyD: 59, KeyF: 60, KeyG: 62, KeyH: 64, KeyJ: 65, KeyK: 67, KeyL: 69 }; let near = false;
   addEventListener("keydown", (e) => { const n = ROW[e.code]; if (!near || !n || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; stop(); press(n); });
   addEventListener("keyup", (e) => { if (ROW[e.code]) lift(ROW[e.code]); });
   for (const [code, n] of Object.entries(ROW)) keys[n].dataset.key = code[3];
   new IntersectionObserver((e) => { near = e[0].isIntersecting; if (!near) stop(); }, { threshold: .35 }).observe(board);
-  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { fetchSound(); for (const i of box.querySelectorAll("img[data-src]")) i.src = i.dataset.src; o.disconnect(); } }, { rootMargin: "900px" }).observe(box);
+  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { getReady(); for (const i of box.querySelectorAll("img[data-src]")) i.src = i.dataset.src; o.disconnect(); } }, { rootMargin: "900px" }).observe(box);
 
   // tap a bar to begin there; or let it play by itself
   pages.forEach((s, p) => s.addEventListener("click", (e) => {
@@ -118,14 +120,19 @@
   });
   start(); point(0); BOXES.length && show(0); at = -1;
 
+  const letGo = () => { for (const n of new Set([...held.values(), ...Object.values(ROW)])) if (n !== null) lift(n); held.clear(); };
+  addEventListener("blur", letGo); document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); hush(); letGo(); } });
+
   /* ---------- the scan: every bar that was found can be heard ---------- */
   const scan = $(".found"); let voice = null, begin = 0, end = 0, lit = null;
+  const BEGIN = [.68, 2.31, 4.05, 5.67, 7.54, 9.31, 10.77, 12.27, 14.06]; // when each bar begins in the recording (its written notes lined up with the played ones)
+  const watch = () => { if (!lit) return; if (voice && !voice.seeking && voice.currentTime >= end) hush(); else requestAnimationFrame(watch); };
   const hush = () => { if (voice) voice.pause(); if (lit) lit.classList.remove("on"); lit = null; };
   scan.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return; const again = b === lit; hush(); if (again) return;
-    only("scan"); const [from, to] = demo.bar(+b.dataset.bar);
-    if (!voice) { voice = new Audio("img/etude.m4a"); voice.addEventListener("loadedmetadata", () => { voice.currentTime = begin; }); voice.addEventListener("timeupdate", () => { if (voice.currentTime >= end) hush(); }); voice.addEventListener("error", () => { hush(); voice = null; }); }
-    end = to; lit = b; b.classList.add("on"); const play = () => voice.play().catch((e) => { if (e.name !== "AbortError") hush(); }); // (AbortError: another bar was tapped meanwhile)
+    only("scan"); const from = BEGIN[+b.dataset.bar] - .05, to = BEGIN[+b.dataset.bar + 1] - .06;
+    if (!voice) { voice = new Audio("img/etude.m4a"); voice.addEventListener("loadedmetadata", () => { voice.currentTime = begin; }); voice.addEventListener("error", () => { hush(); voice = null; }); }
+    end = to; lit = b; b.classList.add("on"); requestAnimationFrame(watch); const play = () => voice.play().catch((e) => { if (e.name !== "AbortError") hush(); }); // (AbortError: another bar was tapped meanwhile)
     if (voice.readyState) { voice.currentTime = from; play(); } else { begin = from; play(); }
   });
   if (!calm) new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { scan.classList.add("seen"); o.disconnect(); } }, { threshold: .45 }).observe(scan); else scan.classList.add("seen");

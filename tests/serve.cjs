@@ -15,7 +15,14 @@ function serve(root, port = +process.env.PORT || 8765) {
         res.writeHead(404);
         return res.end('not found');
       }
-      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      const head = { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store', 'accept-ranges': 'bytes' };
+      const size = fs.statSync(file).size, part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''); // (a browser jumps inside a sound file with these, as on the real servers)
+      if (part && +part[1] < size) {
+        const start = +part[1], end = Math.min(part[2] ? +part[2] : size - 1, size - 1);
+        res.writeHead(206, { ...head, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': end - start + 1 });
+        return fs.createReadStream(file, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { ...head, 'content-length': size });
       fs.createReadStream(file).pipe(res);
     });
     server.on('error', reject);

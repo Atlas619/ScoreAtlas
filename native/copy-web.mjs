@@ -11,7 +11,7 @@ const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const list = JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
 const extra = [
   "vendor/pdfjs/LICENSE", "vendor/fflate/LICENSE", "vendor/tfjs/LICENSE", "vendor/basic-pitch/LICENSE",
-  "vendor/pdf-lib/LICENSE.md", "vendor/fonts/OFL.txt",
+  "vendor/pdf-lib/LICENSE.md", "vendor/fonts/OFL.txt", "vendor/transkun/LICENSE", "vendor/capacitor/LICENSE",
 ];
 fs.rmSync(www, { recursive: true, force: true });
 let n = 0, bytes = 0;

@@ -43,10 +43,14 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   check('a computer’s keys play too', (await bar()) === 2, `bar ${await bar()}`);
   await page.waitForTimeout(700); // (the page is still coming back)
   const box = await page.locator('#try .sheet').first().boundingBox(); await page.mouse.click(box.x + box.width * .85, box.y + box.height * .8);
+  check('a screen reader hears which key is next', (await page.getAttribute('.keys .next', 'aria-label')) === 'D 4, next' && new Set(await page.$$eval('.keys button', (k) => k.map((x) => x.getAttribute('aria-label')))).size === 20);
   check('a tapped bar is gone to', (await bar()) === 8 && (await page.locator('.keys .next').getAttribute('data-n')) === '62', `bar ${await bar()}`);
   await page.click('#try .listen'); await page.waitForTimeout(3400);
   check('it can play by itself', (await bar()) === 9 && (await shown()) === 2 && (await page.textContent('#try .listen')).trim() === 'Stop', `bar ${await bar()}`);
-  await page.click('#try .listen'); check('and stop', (await page.textContent('#try .listen')).trim() === 'Play it for me' && !(await page.$$('.keys .on')).length);
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  check('and it stops when the page is left', (await page.textContent('#try .listen')).trim() === 'Play it for me'); await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.keyboard.down('a'); await page.evaluate(() => dispatchEvent(new Event('blur'))); check('a key held while the window goes away comes up', !(await page.$$('.keys .on')).length); await page.keyboard.up('a');
+  await page.click('#try .listen'); await page.waitForTimeout(400); await page.click('#try .listen'); check('and stop', (await page.textContent('#try .listen')).trim() === 'Play it for me' && !(await page.$$('.keys .on')).length);
   check('all twenty keys sound', await page.evaluate(async () => {
     const b = await fetch('img/keys.mp3').then((r) => r.arrayBuffer()), a = await new OfflineAudioContext(1, 1, 32000).decodeAudioData(b), x = a.getChannelData(0);
     const loud = (k) => { let m = 0; for (let i = Math.round((k * 2.4 + .045) * a.sampleRate); i < (k * 2.4 + .4) * a.sampleRate; i++) m = Math.max(m, Math.abs(x[i])); return m; };
@@ -54,13 +58,16 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   }));
 
   await page.locator('.found').scrollIntoViewIfNeeded(); await page.waitForTimeout(1200);
-  check('every bar of the scan is a button', (await page.$$('.found button')).length === 11 && (await page.$eval('.found button:nth-of-type(11)', (b) => getComputedStyle(b).opacity)) === '1');
-  const asked = page.waitForRequest('**/etude.m4a', { timeout: 3000 }).catch(() => null);
-  await page.evaluate(() => { const b = document.querySelectorAll('.found button'); b[2].click(); b[4].click(); }); await page.waitForTimeout(400);
-  check('and asks for its sound; a quick second tap is the one that counts', !!(await asked) && (await page.$$eval('.found button', (b) => b.findIndex((x) => x.classList.contains('on')))) === 4);
+  const scanned = await page.$$eval('.found button', (b) => [b.length, getComputedStyle(b[b.length - 1]).opacity, Math.round(Math.min(...b.map((x) => x.getBoundingClientRect().height)))]);
+  check('every whole bar of the scan is a button', scanned[0] === 8 && scanned[1] === '1' && scanned[2] > 40, scanned.join(', '));
+  const playing = () => page.$$eval('.found button', (b) => b.findIndex((x) => x.classList.contains('on')));
+  await page.click('.found button:nth-of-type(3)'); await page.click('.found button:nth-of-type(5)'); await page.waitForTimeout(500);
+  check('a quick second tap is the one that counts', (await playing()) === 4);
+  await page.waitForTimeout(2200); check('and it ends with its bar', (await playing()) === -1); // (bar 5 lasts 1.8 s)
+  await page.focus('.found button:last-of-type'); check('the picture stays where it is when the last bar has the focus', await page.$eval('.found', (f) => f.scrollTop === 0 && f.parentElement.scrollTop === 0)); await page.click('.found button:nth-of-type(5)'); await page.waitForTimeout(200);
   await page.click('#try .listen'); await page.waitForTimeout(300); check('one music at a time: the tune ends the bar', !(await page.$$('.found .on')).length && (await page.textContent('#try .listen')).trim() === 'Stop');
-  await page.evaluate(() => document.querySelector('#demo .listen').click()); await page.waitForTimeout(300); check('and the étude ends the tune', (await page.textContent('#try .listen')).trim() === 'Play it for me' && (await page.getAttribute('#demo .listen', 'aria-pressed')) === 'true');
-  await page.evaluate(() => document.querySelectorAll('.found button')[1].click()); check('and a bar ends the étude', (await page.getAttribute('#demo .listen', 'aria-pressed')) === 'false'); await page.evaluate(() => document.querySelectorAll('.found button')[1].click());
+  await page.click('#demo .listen'); await page.waitForTimeout(400); check('and the étude ends the tune', (await page.textContent('#try .listen')).trim() === 'Play it for me' && (await page.getAttribute('#demo .listen', 'aria-pressed')) === 'true');
+  await page.click('.found button:nth-of-type(2)'); check('and a bar ends the étude', (await page.getAttribute('#demo .listen', 'aria-pressed')) === 'false'); await page.click('.found button:nth-of-type(2)');
 
   await page.locator('.paper').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
   const p = await page.locator('.paper').boundingBox();
@@ -78,6 +85,11 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   check('a resting palm neither draws nor cuts the pencil’s stroke', palm[0] === 1 && Math.abs(palm[1] - 200) < 4, palm.join(' line, long '));
   check('no page errors', !page.errors.length, page.errors.join(' | '));
 
+  // a slow connection: the first page starts once it is there, and is turned only when the next one is
+  const weak = await browser.newPage(); let let2; const wait2 = new Promise((r) => { let2 = r; }); await weak.route('**/etude-2.webp', async (r) => { await wait2; r.continue(); });
+  await weak.goto(`http://localhost:${PORT}/site/index.html`, { waitUntil: 'domcontentloaded' }); await weak.waitForTimeout(9500);
+  const first = () => weak.$$eval('#demo .sheet', (s) => s.findIndex((x) => !x.matches('.before, .after')) + 1), kept = await first(); let2(); await weak.waitForTimeout(1200);
+  check('no blank page is ever turned to', kept === 1 && (await first()) === 2, `page ${kept}, then ${await first()}`); await weak.close();
   // a slow or lost connection: the keys that are no longer held stay silent, and a failed sound is asked for again
   const slow = await browser.newPage(); let asks = 0, go; const gate = new Promise((r) => { go = r; });
   await slow.addInitScript(() => { window.rings = 0; const s = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.rings++; return s.apply(this, a); }; });
@@ -92,6 +104,8 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   const wide = await phone.$$eval('.keys .wk', (k) => k.map((x) => x.getBoundingClientRect().width).filter(Boolean)), over = await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check('on a phone the keys are wide enough for a finger, and nothing sticks out', wide.length === 9 && wide[0] > 34 && over === 0, `${wide.length} keys of ${Math.round(wide[0])}, ${over}`);
   for (const n of [64, 64, 65, 67, 67]) await phone.locator(`.keys [data-n="${n}"]`).tap({ position: { x: 12, y: 120 } });
+  for (const [w, h] of [[320, 568], [667, 290]]) { await phone.setViewportSize({ width: w, height: h }); await phone.waitForTimeout(150); const out = await phone.evaluate(() => { const a = document.querySelector('.tools').getBoundingClientRect(), b = document.querySelector('.paper').getBoundingClientRect(); return [Math.round(a.left - b.left), Math.round(b.right - a.right), document.documentElement.scrollWidth - innerWidth]; }); check(`the marking buttons fit at ${w} by ${h}`, out[0] >= 0 && out[1] >= 0 && out[2] === 0, out.join(', ')); }
+  await phone.setViewportSize({ width: 390, height: 844 });
   check('and play', (await phone.textContent('#try .now')) === 'Bar 2', await phone.textContent('#try .now'));
   check('the drawing page lets a finger scroll until a pen is picked', await phone.evaluate(() => { const f = () => getComputedStyle(document.querySelector('.ink')).touchAction, a = f(); document.querySelector('[data-pen="pen"]').click(); return a === 'auto' && f() === 'none'; }));
   await phone.setViewportSize({ width: 844, height: 390 }); await phone.locator('.paper').scrollIntoViewIfNeeded(); await phone.waitForTimeout(300);

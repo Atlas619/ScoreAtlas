@@ -7,7 +7,7 @@ import os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.join(ROOT, "site")
 EMAIL = "heart.of.Eitanium@gmail.com"  # published at the owner's request
-UPDATED = "December 2026"
+UPDATED = "December 24, 2026"  # the day the privacy policy or the terms last changed
 
 def site_page(title, desc, body):
     return f"""<!doctype html>
@@ -83,7 +83,8 @@ including notes it corrected from your playing;</li>
 <li>recordings you chose to keep (Keep this take);</li>
 <li>your settings.</li>
 </ul>
-<p>Deleting a piece from the library deletes what the app kept about it; deleting the app deletes everything.</p>
+<p>Deleting a piece from the library deletes what the app kept about it; deleting the app deletes everything. The web version keeps
+the same things in your browser's own storage on your device; clearing the website's data in the browser deletes them.</p>
 
 <h2>Reading the music in a PDF</h2>
 <p>When you tap <b>Read the music for me</b> (or allow ScoreAtlas to read PDFs as you add them), the app sends that PDF over a
@@ -123,17 +124,37 @@ Recordings leave your iPad only when you share one yourself.</p>
 
 <h2>No accounts, ads or tracking</h2>
 <p>There is no sign-in. ScoreAtlas contains no advertising, no analytics and no third-party tracking, and it does not sell or
-share personal information of any kind. This website sets no cookies and uses no analytics.</p>
+share personal information of any kind. This website sets no cookies and uses no analytics. Since nobody is tracked, everything
+works the same whether or not your browser sends a Do Not Track or Global Privacy Control signal.</p>
 
 <h2>Network use</h2>
 <p>Apart from reading PDFs as described above, the app works without an internet connection. On the website version, when online,
-it may download its own updated files. These requests contain no information about you or your music.</p>
+it may download its own updated files. These requests contain no information about you or your music beyond the internet address
+every request has.</p>
+
+<h2>The companies whose computers we use</h2>
+<ul>
+<li><b>Hetzner</b> runs the computer, in Finland, that this website and ScoreAtlas's reader are on.</li>
+<li><b>GitHub</b> (GitHub Pages) hosts the web version of the app. GitHub records visitors' internet addresses for security, as its
+<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a> explains.</li>
+<li><b>Apple</b> delivers the iPad app through the App Store, under
+<a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>.</li>
+</ul>
+
+<h2>Your rights</h2>
+<p>You decide what is sent: the reader works only on what you ask it to read, and uses your internet address only to answer you and to
+keep the service from being overloaded. In many places, such as the European Union, the United Kingdom and California, the law gives you
+the right to see, correct or delete what someone holds about you, and to complain to your data protection authority. ScoreAtlas keeps
+nothing about you on its server, so everything there is to see or delete is on your own device. If you write to us, we keep your
+message only to answer it, and delete it if you ask. For any question or request, use the address below.</p>
 
 <h2>Children</h2>
-<p>ScoreAtlas is suitable for all ages and collects no personal information from anyone, including children.</p>
+<p>ScoreAtlas is suitable for all ages. It never asks anyone, children included, for a name, an address or anything else about
+themselves.</p>
 
 <h2>Changes</h2>
-<p>If this policy ever changes, the new version will be posted on this page with a new date.</p>
+<p>If this policy ever changes, the new version will be posted on this page with a new date, and an important change is announced on
+the app's What's New page.</p>
 
 <h2>Contact</h2>
 <p>Questions? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or open an issue at
@@ -202,7 +223,9 @@ afresh. If a new reading comes out worse, the old one stays. Settings → Readin
 
 TERMS = f"""<h1>Terms of Use</h1>
 <p class="updated">Last updated: {UPDATED}</p>
-<p>ScoreAtlas is free. By using the app or its music reader you agree to these few terms.</p>
+<p>ScoreAtlas is made by Ethan Chen and is free: there is nothing to buy, so nothing to refund. By using the app or its music reader
+you agree to these few terms. The iPad app from the App Store also comes with
+<a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Apple's standard license agreement</a>.</p>
 <h2>Your music</h2>
 <p>Use ScoreAtlas with music you have the right to use: music you bought, own, wrote, or that is in the public domain. ScoreAtlas
 reads a PDF only to give you its notes for your own practice and performance; it doesn't keep, publish or share your files.</p>
@@ -212,7 +235,10 @@ bulk, automate it, or use it for anything other than ScoreAtlas. Readings can co
 <h2>No warranty</h2>
 <p>ScoreAtlas is provided as is, without warranty of any kind. Page turns, readings and note checks are done by software and
 can be wrong, so keep your own copy of the music close at hand when it matters, such as on stage. To the extent the law allows,
-the maker of ScoreAtlas isn't liable for any loss from using it.</p>
+the maker of ScoreAtlas isn't liable for any loss from using it. Nothing here takes away rights the law where you live gives you.</p>
+<h2>If something here is yours</h2>
+<p>The music, recordings and pictures on this website are in the public domain, licensed, or our own. If you believe something of yours is
+used here without permission, write to the address below, say what it is and where, and it will be looked at right away.</p>
 <h2>Changes</h2>
 <p>These terms may be updated; the new version will be posted here with a new date.</p>
 <h2>Contact</h2>
@@ -232,9 +258,9 @@ as a separate program, built with these changes of ours:</p>
 <li>One optional library Audiveris doesn't use for exporting (jai-core) is left out.</li>
 <li>A one-line fix stops a crash on some tempo markings (in <code>MetronomeInter.java</code>; it made a whole PDF fail to read).</li>
 </ul>
-<p>And eighteen fixes to how it reads scans, each a patch file in
+<p>And our fixes to how it reads scans, each a patch file in
 <a href="https://github.com/GodIsGood-code/ScoreAtlas/tree/main/server/audiveris-patches">server/audiveris-patches</a> that says what
-it changes and why:</p>
+it changes and why. The main ones:</p>
 <ol>
 <li>Octave lines (8va, 8vb) cover the whole dashed line, so the notes under it aren't read an octave off.</li>
 <li>Three crashes that stopped a whole page (at the image border, past a stem's end, a slur with no staff around).</li>

@@ -43,7 +43,8 @@ h2 { font-size: clamp(32px, 3.9vw, 52px); line-height: 1.1; letter-spacing: -.02
 .btn:hover, .top nav .pill:hover { background: #005bc2; }
 .btn.quiet { background: var(--fill); color: var(--ink); }
 .btn.quiet:hover { background: var(--fill-strong); }
-.btn:active { transform: scale(.97); }
+.btn:active, .badge:active { transform: scale(.97); }
+.badge { display: block; border-radius: 9px; transition: transform .16s; } .badge img { display: block; width: auto; height: 50px; }
 .small, .caption { color: var(--muted); font-size: 15px; line-height: 1.45; }
 .small { margin-top: 18px; }
 
@@ -106,14 +107,14 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .plain { margin-top: 22px; padding: 0; list-style: none; }
 .plain li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.45; }
 .split .ipad { max-width: 460px; justify-self: center; }
-.crop { overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
+.crop { overflow: clip; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
 .crop img { width: 100%; }
 .found { position: relative; }
 .found button { position: absolute; padding: 0; border: 1.5px solid var(--here-line); border-radius: 5px; background: rgba(0, 104, 219, .1); mix-blend-mode: multiply; cursor: pointer; opacity: 0; transform: scale(1.04); transition: opacity .18s calc(var(--n) * 45ms), transform .25s calc(var(--n) * 45ms) cubic-bezier(.23, 1, .32, 1), background-color .12s; }
 .found.seen button { opacity: 1; transform: none; } .found button:hover { background: rgba(0, 104, 219, .2); } .found button.on { background: rgba(0, 104, 219, .36); }
 @media (scripting: none) { .found button { opacity: 1; } #try, .tools { display: none; } }
 /* a page to draw on, with the app's Mark toolbar */
-.paper { position: relative; width: min(100%, (100svh - 84px) * 1.217); margin-inline: auto; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
+.paper { position: relative; container-type: inline-size; width: min(100%, max(300px, (100svh - 84px) * 1.217)); margin-inline: auto; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
 .paper > img { width: 100%; margin-top: 11%; } .paper > .written { position: absolute; inset: 0; height: 100%; margin: 0; }
 .ink { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; } .marking .ink { touch-action: none; }
 .mine .pen { stroke-width: 6; } .mine .high { stroke-width: 40; opacity: .3; mix-blend-mode: multiply; }
@@ -121,6 +122,7 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .tools button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); cursor: pointer; }
 .tools button:disabled { opacity: .3; cursor: default; } .tools button[data-pen][aria-pressed="true"] { background: var(--ink); color: #fff; }
 .tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@container (max-width: 310px) { .tools button { width: 37px; } }
 .tools span { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
 .tools [data-color]::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); } .tools [data-color][aria-pressed="true"]::before { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--ink); }
 
