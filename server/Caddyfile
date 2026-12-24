@@ -5,8 +5,8 @@
 	root * /srv/site
 	encode zstd gzip
 	# (kept on the visitor's device: pictures and sound for a day, pages for five minutes; after that, shown at once and checked meanwhile)
-	@files path *.webp *.png *.jpg *.m4a
-	@pages not path *.webp *.png *.jpg *.m4a
+	@files path *.webp *.png *.jpg *.svg *.m4a *.mp3
+	@pages not path *.webp *.png *.jpg *.svg *.m4a *.mp3
 	header @files Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
 	header @pages Cache-Control "public, max-age=300, stale-while-revalidate=86400"
 	file_server

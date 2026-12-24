@@ -33,6 +33,7 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   await play('CxCDEEDD'); check('a wrong note does no harm', (await bar()) === 4, `bar ${await bar()}`);
   await play('EEFGGFEDCCDEDC'); check('on in the same way', (await bar()) === 8 && (await shown()) === 1, `bar ${await bar()}`);
   await play('C'); await page.waitForTimeout(700); check('the page turns by itself at its last note', (await shown()) === 2 && (await bar()) === 8);
+  await play('C'); const back = await shown(); await page.waitForTimeout(600); check('its last note once more: the next page stays', back === 2 && (await shown()) === 2);
   await play('DDEC'); check('and it goes on there', (await bar()) === 9, `bar ${await bar()}`);
   await play('EEFGGFEDCCDEED'); check('back to the top without a word: found again, page and all', (await bar()) === 4 && (await shown()) === 1, `bar ${await bar()}, page ${await shown()}`);
   await play('DEFECDEFED'); check('and a skip ahead', (await bar()) === 11 && (await shown()) === 2, `bar ${await bar()}`);
@@ -54,8 +55,12 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
 
   await page.locator('.found').scrollIntoViewIfNeeded(); await page.waitForTimeout(1200);
   check('every bar of the scan is a button', (await page.$$('.found button')).length === 11 && (await page.$eval('.found button:nth-of-type(11)', (b) => getComputedStyle(b).opacity)) === '1');
-  const asked = page.waitForRequest('**/etude.m4a', { timeout: 3000 }).catch(() => null); await page.click('.found button:nth-of-type(5)');
-  check('and asks for its sound', !!(await asked));
+  const asked = page.waitForRequest('**/etude.m4a', { timeout: 3000 }).catch(() => null);
+  await page.evaluate(() => { const b = document.querySelectorAll('.found button'); b[2].click(); b[4].click(); }); await page.waitForTimeout(400);
+  check('and asks for its sound; a quick second tap is the one that counts', !!(await asked) && (await page.$$eval('.found button', (b) => b.findIndex((x) => x.classList.contains('on')))) === 4);
+  await page.click('#try .listen'); await page.waitForTimeout(300); check('one music at a time: the tune ends the bar', !(await page.$$('.found .on')).length && (await page.textContent('#try .listen')).trim() === 'Stop');
+  await page.evaluate(() => document.querySelector('#demo .listen').click()); await page.waitForTimeout(300); check('and the étude ends the tune', (await page.textContent('#try .listen')).trim() === 'Play it for me' && (await page.getAttribute('#demo .listen', 'aria-pressed')) === 'true');
+  await page.evaluate(() => document.querySelectorAll('.found button')[1].click()); check('and a bar ends the étude', (await page.getAttribute('#demo .listen', 'aria-pressed')) === 'false'); await page.evaluate(() => document.querySelectorAll('.found button')[1].click());
 
   await page.locator('.paper').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
   const p = await page.locator('.paper').boundingBox();
@@ -64,7 +69,22 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   const drawn = JSON.stringify(await page.$$eval('.mine path', (x) => x.map((l) => [l.getAttribute('class'), l.getAttribute('stroke'), l.getTotalLength() > 100])));
   check('the page can be drawn on, in colors, with the highlighter', drawn === '[["pen","#c62626",true],["high","#0b57b7",true]]', drawn);
   await page.click('.undo'); await page.click('.undo'); check('and undone', !(await page.$$('.mine path')).length && (await page.isDisabled('.undo')));
+  const palm = await page.evaluate(() => {
+    const ink = document.querySelector('.ink'), r = ink.getBoundingClientRect(), n = () => document.querySelectorAll('.mine path').length; ink.setPointerCapture = () => {};
+    const at = (type, id, kind, x) => ink.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: id, pointerType: kind, clientX: r.x + x, clientY: r.y + 100 }));
+    at('pointerdown', 7, 'touch', 200); at('pointerdown', 8, 'pen', 40); at('pointermove', 8, 'pen', 90); at('pointercancel', 7, 'touch', 200); at('pointermove', 8, 'pen', 240); at('pointerup', 8, 'pen', 240);
+    const l = document.querySelector('.mine path'), out = [n(), Math.round(l.getTotalLength() * r.width / 1400)]; document.querySelector('.undo').click(); return out;
+  });
+  check('a resting palm neither draws nor cuts the pencil’s stroke', palm[0] === 1 && Math.abs(palm[1] - 200) < 4, palm.join(' line, long '));
   check('no page errors', !page.errors.length, page.errors.join(' | '));
+
+  // a slow or lost connection: the keys that are no longer held stay silent, and a failed sound is asked for again
+  const slow = await browser.newPage(); let asks = 0, go; const gate = new Promise((r) => { go = r; });
+  await slow.addInitScript(() => { window.rings = 0; const s = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.rings++; return s.apply(this, a); }; });
+  await slow.route('**/keys.mp3', async (r) => { asks++; if (asks === 1) return r.abort(); await gate; r.continue(); });
+  await slow.goto(`http://localhost:${PORT}/site/index.html`); await slow.locator('#try .keys').scrollIntoViewIfNeeded(); await slow.waitForTimeout(500);
+  for (const k of 'hhj') { await slow.keyboard.press(k); await slow.waitForTimeout(60); } await slow.keyboard.down('k'); go(); await slow.waitForTimeout(900);
+  check('a sound that failed is asked for again, and only the key still held rings when it comes', asks === 2 && (await slow.evaluate(() => window.rings)) === 1, `${asks} asked, ${await slow.evaluate(() => window.rings)} rang`); await slow.close();
 
   // a phone: a finger on a key plays, a finger on the drawing page scrolls until a pen is picked
   const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -74,6 +94,10 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   for (const n of [64, 64, 65, 67, 67]) await phone.locator(`.keys [data-n="${n}"]`).tap({ position: { x: 12, y: 120 } });
   check('and play', (await phone.textContent('#try .now')) === 'Bar 2', await phone.textContent('#try .now'));
   check('the drawing page lets a finger scroll until a pen is picked', await phone.evaluate(() => { const f = () => getComputedStyle(document.querySelector('.ink')).touchAction, a = f(); document.querySelector('[data-pen="pen"]').click(); return a === 'auto' && f() === 'none'; }));
+  await phone.setViewportSize({ width: 844, height: 390 }); await phone.locator('.paper').scrollIntoViewIfNeeded(); await phone.waitForTimeout(300);
+  const side = await phone.$eval('.paper', (x) => { const r = x.getBoundingClientRect(); return [Math.round(r.height), Math.round(r.left)]; });
+  await phone.evaluate(() => { document.querySelector('[data-pen="pen"]').getAttribute('aria-pressed') === 'true' || document.querySelector('[data-pen="pen"]').click(); scrollBy(0, 900); }); await phone.waitForTimeout(400);
+  check('held sideways the page to draw on leaves room to scroll, and the pen is put away with it', side[0] < 320 && side[1] > 60 && !(await phone.$('.marking')), side.join(' high, room '));
   check('no page errors there', !phone.errors.length, phone.errors.join(' | '));
   await browser.close(); server.close(); console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
 })();

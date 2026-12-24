@@ -130,7 +130,7 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .found.seen button { opacity: 1; transform: none; } .found button:hover { background: rgba(0, 104, 219, .2); } .found button.on { background: rgba(0, 104, 219, .36); }
 @media (scripting: none) { .found button { opacity: 1; } #try, .tools { display: none; } }
 /* a page to draw on, with the app's Mark toolbar */
-.paper { position: relative; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
+.paper { position: relative; width: min(100%, (100svh - 84px) * 1.217); margin-inline: auto; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
 .paper > img { width: 100%; margin-top: 11%; } .paper > .written { position: absolute; inset: 0; height: 100%; margin: 0; }
 .ink { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; } .marking .ink { touch-action: none; }
 .mine .pen { stroke-width: 6; } .mine .high { stroke-width: 40; opacity: .3; mix-blend-mode: multiply; }
@@ -413,6 +413,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
     listen.addEventListener("click", () => {
       if (audio) return silent(audio);
       at = time();
+      if (window.demo.sounds) window.demo.sounds();
       audio = new Audio("img/etude.m4a");
       audio.loop = true;
       audio.addEventListener("loadedmetadata", (e) => { if (e.target === audio) audio.currentTime = at; });

@@ -55,18 +55,19 @@
     const s = q.reduce((a, c) => a + c, 0); belief = q.map((x) => x / s); fresh = false;
     let best = 0; belief.forEach((x, i) => { if (x > belief[best]) best = i; });
     if (belief[best] < .3) return; // (not sure: stay)
-    at = best; show(best);
+    const again = at === best; at = best; show(best, again);
     if (best === N - 1) { say.textContent = "That was the whole piece, and the page turned itself. Play it again?"; start(); fresh = true; point(0); }
     else { point(best + 1); if (say.textContent !== hint) say.textContent = hint; }
   };
   const point = (i) => { for (const k of Object.values(keys)) k.classList.remove("next"); if (keys[TUNE[i].n]) keys[TUNE[i].n].classList.add("next"); };
   const turn = (p) => { page = p; pages.forEach((s, i) => { s.classList.toggle("before", i < p); s.classList.toggle("after", i > p); }); };
-  const show = (i) => {
+  const show = (i, again) => {
     const bar = TUNE[i].bar, [p, x, y, w, h] = BOXES[bar], end = !TUNE[i + 1] || Math.floor(TUNE[i + 1].bar / PER_PAGE) > p;
     pages[p].append(here); here.style.cssText = `left:${x / 10}%;top:${y / 10}%;width:${w / 10}%;height:${h / 10}%`;
     word.textContent = `Bar ${bar + 1}`;
-    clearTimeout(timer); if (page !== p && !end) turn(p);
-    if (end && TUNE[i + 1]) { if (page !== p) turn(p); timer = setTimeout(() => turn(p + 1), 450); } // (on the page's last note, a beat before the next page is needed)
+    if (again && page === p + 1) return; // (the last note of the page once more, after its turn: the next page stays)
+    clearTimeout(timer); if (page !== p) turn(p);
+    if (end && TUNE[i + 1]) { timer = setTimeout(() => turn(p + 1), 450); } // (on the page's last note, a beat before the next page is needed)
   };
   const hint = say.textContent;
 
@@ -75,16 +76,18 @@
   const wakeSound = () => {
     if (!sound) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* older Safari */ } sound = new (window.AudioContext || window.webkitAudioContext)(); }
     if (sound.state !== "running") sound.resume();
-    if (!ready && file) ready = file.then((b) => sound.decodeAudioData(b)).then((buf) => { ready.buf = buf; }).catch(() => {});
+    fetchSound(); if (!ready) ready = file.then((b) => sound.decodeAudioData(b)).then((buf) => { ready.buf = buf; }).catch(() => { file = ready = null; }); // (failed: the next key asks again)
   };
-  let file = null; const fetchSound = () => { file = file || fetch("img/keys.mp3").then((r) => r.arrayBuffer()); file.catch(() => {}); };
+  let file = null; const fetchSound = () => { if (!file) { file = fetch("img/keys.mp3").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); file.catch(() => { file = null; }); } };
   const ring = (n) => {
     if (!ready || !ready.buf) return;
     const src = sound.createBufferSource(), gain = sound.createGain(); src.buffer = ready.buf; src.connect(gain).connect(sound.destination);
     src.start(0, (n - 53) * 2.4 + .045, 2.3); damp(n); live.set(n, gain);
   };
   const damp = (n) => { const g = live.get(n); if (g) { g.gain.setTargetAtTime(0, sound.currentTime, .09); live.delete(n); } };
-  const press = (n) => { if (!keys[n]) return; keys[n].classList.add("on"); if (demo.quiet) demo.quiet(); wakeSound(); if (ready && !ready.buf) ready.then(() => ring(n)); else ring(n); follow(n); };
+  const only = (who) => { if (who !== "étude") demo.quiet(); if (who !== "keys") stop(); if (who !== "scan") hush(); }; // one music at a time
+  demo.sounds = () => only("étude");
+  const press = (n) => { if (!keys[n]) return; keys[n].classList.add("on"); only("keys"); wakeSound(); if (ready.buf) ring(n); else ready.then(() => { if (keys[n].classList.contains("on")) ring(n); }); follow(n); };
   const lift = (n) => { if (keys[n]) keys[n].classList.remove("on"); if (sound) damp(n); };
 
   // fingers and the mouse, several at once, sliding from key to key; and the row A to L of a computer's keyboard
@@ -109,26 +112,26 @@
   const stop = () => { if (!playing) return; clearTimeout(playing); playing = 0; for (const n of Object.keys(keys)) lift(+n); auto.lastElementChild.textContent = "Play it for me"; };
   auto.addEventListener("click", () => {
     if (playing) return stop();
-    wakeSound(); auto.lastElementChild.textContent = "Stop"; let i = at + 1 < TUNE.length && at >= 0 ? at + 1 : 0;
+    only("keys"); wakeSound(); auto.lastElementChild.textContent = "Stop"; let i = at + 1 < TUNE.length && at >= 0 ? at + 1 : 0;
     const step = () => { const t = TUNE[i]; press(t.n); setTimeout(() => lift(t.n), t.d * 430 - 60); i++; playing = setTimeout(i < TUNE.length ? step : stop, t.d * 430); };
-    playing = setTimeout(step, 150);
+    const mine = playing = setTimeout(() => {}); ready.then(() => { if (playing === mine) playing = setTimeout(step, 150); });
   });
   start(); point(0); BOXES.length && show(0); at = -1;
 
   /* ---------- the scan: every bar that was found can be heard ---------- */
-  const scan = $(".found"); let voice = null, end = 0, lit = null;
+  const scan = $(".found"); let voice = null, begin = 0, end = 0, lit = null;
   const hush = () => { if (voice) voice.pause(); if (lit) lit.classList.remove("on"); lit = null; };
   scan.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return; const again = b === lit; hush(); if (again) return;
-    if (demo.quiet) demo.quiet(); const [from, to] = demo.bar(+b.dataset.bar);
-    if (!voice) { voice = new Audio("img/etude.m4a"); voice.addEventListener("timeupdate", () => { if (voice.currentTime >= end) hush(); }); }
-    end = to; lit = b; b.classList.add("on"); const go = () => { voice.currentTime = from; voice.play().catch(hush); };
-    if (voice.readyState) go(); else { voice.play().catch(hush); voice.addEventListener("loadedmetadata", () => { voice.currentTime = from; }, { once: true }); }
+    only("scan"); const [from, to] = demo.bar(+b.dataset.bar);
+    if (!voice) { voice = new Audio("img/etude.m4a"); voice.addEventListener("loadedmetadata", () => { voice.currentTime = begin; }); voice.addEventListener("timeupdate", () => { if (voice.currentTime >= end) hush(); }); voice.addEventListener("error", () => { hush(); voice = null; }); }
+    end = to; lit = b; b.classList.add("on"); const play = () => voice.play().catch((e) => { if (e.name !== "AbortError") hush(); }); // (AbortError: another bar was tapped meanwhile)
+    if (voice.readyState) { voice.currentTime = from; play(); } else { begin = from; play(); }
   });
   if (!calm) new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { scan.classList.add("seen"); o.disconnect(); } }, { threshold: .45 }).observe(scan); else scan.classList.add("seen");
 
   /* ---------- mark it: a page to draw on ---------- */
-  const paper = $(".paper"), ink = $("svg.ink", paper), tools = $(".tools", paper), mine = $(".mine", ink); let pen = null, color = "#c62626", line = null, pts = [];
+  const paper = $(".paper"), ink = $("svg.ink", paper), tools = $(".tools", paper), mine = $(".mine", ink); let pen = null, color = "#c62626", line = null, by = null, pts = [];
   const pick = (t) => { pen = t; paper.classList.toggle("marking", !!t); for (const b of tools.querySelectorAll("[data-pen]")) b.setAttribute("aria-pressed", String(b.dataset.pen === t)); };
   const count = () => { $(".undo", tools).disabled = !mine.childElementCount; };
   tools.addEventListener("click", (e) => {
@@ -141,11 +144,13 @@
   const draw = () => { let d = `M${pts[0]}`; for (let i = 1; i < pts.length - 1; i++) d += `Q${pts[i]} ${(pts[i][0] + pts[i + 1][0]) / 2},${(pts[i][1] + pts[i + 1][1]) / 2}`; line.setAttribute("d", d + `L${pts[pts.length - 1]}`); };
   ink.addEventListener("touchstart", (e) => { if (pen || e.touches[0].touchType === "stylus") e.preventDefault(); }, { passive: false }); // (a finger scrolls until a pen is picked; the Apple Pencil always writes)
   ink.addEventListener("pointerdown", (e) => {
-    if (e.button || line || (!pen && e.pointerType === "touch")) return;
-    if (!pen) pick("pen");
-    line = document.createElementNS("http://www.w3.org/2000/svg", "path"); line.setAttribute("class", pen); line.setAttribute("stroke", color); mine.append(line); line.id = "";
+    if (e.button || (!pen && e.pointerType === "touch")) return;
+    if (line) { if (by.type === "touch" && e.pointerType === "pen") line.remove(); else return; } // (the hand that rests on the page)
+    if (!pen) pick("pen"); by = { id: e.pointerId, type: e.pointerType };
+    line = document.createElementNS("http://www.w3.org/2000/svg", "path"); line.setAttribute("class", pen); line.setAttribute("stroke", color); mine.append(line);
     ink.setPointerCapture(e.pointerId); pts = [spot(e)]; draw(); count();
   });
-  ink.addEventListener("pointermove", (e) => { if (!line || !ink.hasPointerCapture(e.pointerId)) return; for (const c of e.getCoalescedEvents ? e.getCoalescedEvents() : [e]) pts.push(spot(c)); if (pts.length > 1) draw(); });
-  for (const up of ["pointerup", "pointercancel"]) ink.addEventListener(up, () => { line = null; });
+  ink.addEventListener("pointermove", (e) => { if (!line || e.pointerId !== by.id) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of all.length ? all : [e]) pts.push(spot(c)); if (pts.length > 1) draw(); });
+  for (const up of ["pointerup", "pointercancel"]) ink.addEventListener(up, (e) => { if (line && e.pointerId === by.id) line = null; });
+  new IntersectionObserver((e) => { if (e[0].intersectionRatio < .5 && !line) pick(null); }, { threshold: .5 }).observe(paper); // (scrolled away: a finger scrolls again)
 })();
