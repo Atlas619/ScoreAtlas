@@ -35,9 +35,9 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
   };
   const add = async (p, files, until) => { await p.setInputFiles('#fileInput', files); if (until) await p.waitForFunction(until, null, { timeout: 15000 }).catch(() => {}); };
   const names = (p) => p.evaluate(async () => (await (await import('./store.js')).listMeta()).map((m) => m.name).sort().join(', '));
-  const says = (p, re) => p.waitForFunction((r) => new RegExp(r).test(document.body.innerText), re.source, { timeout: 8000 }).then(() => true, () => false);
+  const says = (p, re) => p.waitForFunction((r) => new RegExp(r).test(document.body.innerText), re.source, { timeout: 25000 }).then(() => true, () => false);
   const file_ = (p, t) => p.waitForFunction((x) => document.querySelector('#fileName').textContent === x, t, { timeout: 8000 }).then(() => true, () => false);
-  const line = async (p, y) => { await p.bringToFront(); await p.click('#markBtn'); await p.click('[data-tool="pen"]'); await p.mouse.move(250, y); await p.mouse.down(); await p.mouse.move(420, y + 30, { steps: 5 }); await p.mouse.up(); await p.click('#markDone'); await p.waitForTimeout(700); };
+  const line = async (p, y) => { await p.bringToFront(); await p.click('#markBtn'); await p.click('[data-tool="pen"]'); await p.waitForTimeout(500); await p.mouse.move(250, y); await p.mouse.down(); await p.mouse.move(420, y + 30, { steps: 5 }); await p.mouse.up(); await p.click('#markDone'); await p.waitForTimeout(700); };
   const strokes = (p) => p.evaluate(async () => (await (await import('./store.js')).entries('lessons')).filter(([k]) => /\|marks$/.test(k)).reduce((n, [, v]) => n + Object.values(v.pages).flat().length, 0));
 
   const parts = {
@@ -59,7 +59,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       const p = await open(() => { const o = IDBFactory.prototype.open; window.dbs = []; IDBFactory.prototype.open = function (...a) { const r = o.apply(this, a); r.addEventListener('success', () => window.dbs.push(r.result)); return r; }; });
       await p.evaluate(() => window.dbs.forEach((d) => d.close()));
       await add(p, [file('after.pdf', pdf('after'))], () => document.querySelector('#fileName').textContent === 'after');
-      await p.waitForTimeout(600);
+      for (let i = 0; i < 20 && !/after/.test(await names(p)); i++) await p.waitForTimeout(300);
       check('the iPad cut the storage off: the next piece is kept all the same', /after/.test(await names(p)), await names(p));
       const q = await open(() => { IDBFactory.prototype.open = () => ({}); });
       check('a storage that never answers: the app starts without it', /\d \/ \d/.test(await q.textContent('#pageNum')));
@@ -71,7 +71,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await line(p, 500);
       const bytes = await p.evaluate(async () => {
         const { makeBackup } = await import('./share.js'), { unzipSync, zipSync, strFromU8, strToU8 } = await import('./vendor/fflate/fflate.js');
-        const files = unzipSync((await makeBackup({ keys: [(await (await import('./store.js')).listMeta()).find((m) => m.name === 'mine').key] })).bytes), d = JSON.parse(strFromU8(files['scoreatlas.json']));
+        const files = unzipSync(new Uint8Array(await (await makeBackup({ keys: [(await (await import('./store.js')).listMeta()).find((m) => m.name === 'mine').key] })).file.arrayBuffer())), d = JSON.parse(strFromU8(files['scoreatlas.json']));
         const marks = d.stores.lessons.find(([k]) => /\|marks$/.test(k))[1], pg = Object.keys(marks.pages)[0], theirs = JSON.parse(JSON.stringify(marks.pages[pg][0]));
         theirs.color = '#c62828';
         marks.pages[pg] = [theirs];
@@ -95,6 +95,18 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.waitForTimeout(500);
       await line(p, 800);
       check('the next line drawn keeps all of them', (await strokes(p)) === 3, await strokes(p));
+      const whole = await p.evaluate(async () => [...new Uint8Array(await (await (await import('./share.js')).makeBackup()).file.arrayBuffer())]);
+      const less = await p.evaluate(async (b) => { // the backup without one of its PDFs
+        const { unzipSync, zipSync } = await import('./vendor/fflate/fflate.js'), files = unzipSync(new Uint8Array(b));
+        delete files[Object.keys(files).filter((k) => k.startsWith('bin/')).pop()];
+        return [...zipSync(files)];
+      }, whole);
+      const kept = () => p.evaluate(async () => { const st = await import('./store.js'); return JSON.stringify([...await st.entries('files'), ...await st.entries('lessons')].map(([k, v]) => [k, v?.bytes ? v.bytes.length : v])); });
+      const had = await kept();
+      const restore = (bytes) => p.evaluate(async (b) => { try { return (await (await import('./share.js')).restoreBackup(new Uint8Array(b))).pieces; } catch (e) { return e.message; } }, [...bytes]);
+      check('a damaged backup says so and changes nothing', /damaged/.test(await restore(less)) && (await kept()) === had);
+      check('half a backup isn’t taken for one', /isn’t a ScoreAtlas backup/.test(await restore(whole.slice(0, whole.length / 2))) && (await kept()) === had);
+      check('a whole one puts everything back as it was', (await restore(whole)) === 2 && (await kept()) === had);
     },
     async windows() {
       const p = await open();
@@ -107,7 +119,9 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await line(p, 500); await line(q, 800);
       check('the same piece in two windows: both windows’ markings are kept', (await strokes(p)) === 2, await strokes(p));
       const chosen = () => p.isVisible('#markEdit');
-      await p.bringToFront(); await p.click('#markBtn'); await p.click('[data-tool="move"]'); await p.mouse.click(335, 515); await p.waitForTimeout(300);
+      await p.bringToFront(); await p.click('#markBtn'); await p.click('[data-tool="move"]'); await p.waitForTimeout(500);
+      const at = await p.evaluate(() => { const m = Object.values(window.pageTurner.marks().pages).flat()[0].p, i = 3 * Math.floor(m.length / 6), r = document.querySelector('#sheet .page canvas').getBoundingClientRect(); return [r.x + m[i] * r.width, r.y + m[i + 1] * r.height]; });
+      await p.mouse.click(...at); await p.waitForTimeout(300);
       const before = await chosen();
       await line(q, 950);
       await p.waitForTimeout(500);
@@ -125,7 +139,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.waitForSelector('#pagesPanel .pe-page', { timeout: 8000 }); await p.waitForTimeout(400);
       const card = await p.evaluate(() => { const e = document.querySelector('.pe-page'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
       const top0 = await p.evaluate(() => document.querySelector('#pagesPanel').scrollTop);
-      await p.mouse.move(...card); await p.mouse.down(); await p.mouse.move(card[0], 300, { steps: 4 }); await p.mouse.move(card[0], 380, { steps: 4 }); await p.waitForTimeout(500); await p.mouse.up();
+      await p.mouse.move(...card); await p.mouse.down(); await p.mouse.move(card[0], 300, { steps: 4 }); await p.mouse.move(card[0], 380, { steps: 4 }); for (let i = 0; i < 16; i++) { await p.waitForTimeout(250); if (i && await p.evaluate((t) => document.querySelector('#pagesPanel').scrollTop > t + 50, top0)) break; } await p.mouse.up();
       const top1 = await p.evaluate(() => document.querySelector('#pagesPanel').scrollTop);
       check('a low window: a page dragged to the edge takes the pages along', top1 > top0 + 50, `${top0.toFixed(0)}, then ${top1.toFixed(0)}`);
       await p.mouse.move(400, 250); await p.mouse.wheel(0, 9000); await p.waitForTimeout(300); // (as a finger scrolls: not scrollIntoView, which also moves what a finger can’t)

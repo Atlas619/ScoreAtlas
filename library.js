@@ -20,9 +20,9 @@ export function empty(sign, title, text) {
 
 export class LibraryUI {
   // panel: the <aside>; onOpen(key); onAdd(): pick new files; onPlay(setlist, index); onShare(setlist): send it with its
-  // music; reading(key): { text, failed } while the reader is reading that piece's music, else null
-  constructor(panel, { onOpen, onAdd, onPlay, onShare, reading }) {
-    Object.assign(this, { panel, onOpen, onAdd, onPlay, onShare, reading });
+  // music; reading(key): { text, failed } while the reader is reading that piece's music, else null; onClose()
+  constructor(panel, { onOpen, onAdd, onPlay, onShare, reading, onClose }) {
+    Object.assign(this, { panel, onOpen, onAdd, onPlay, onShare, reading, onClose });
     this.tab = "pieces";
     this.editing = null; // the setlist being edited
     this.pieces = [];
@@ -62,6 +62,7 @@ export class LibraryUI {
   close() {
     this.opening = (this.opening || 0) + 1;
     this.panel.hidden = true;
+    this.onClose();
   }
 
   async refresh() {

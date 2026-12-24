@@ -59,7 +59,8 @@ const FIX = (f) => path.join(__dirname, 'fixtures', f);
     check('the copy saves with the page taken out', saved1, await page.textContent('#toast'));
     await page.waitForFunction(() => document.querySelector('#pageNum').value === '1 / 1', null, { timeout: 15000 }).catch(() => {});
     check('the piece now has 1 page', (await page.evaluate(() => document.querySelector('#pageNum').value)) === '1 / 1', await page.evaluate(() => document.querySelector('#pageNum').value));
-    const ink = await page.evaluate(() => { const c = document.querySelector('.page canvas'); if (!c) return -1; const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) k++; return k / (d.length / 4); });
+    const inked = () => page.evaluate(() => { const c = document.querySelector('.page canvas'); if (!c) return -1; const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) k++; return k / (d.length / 4); });
+    let ink = await inked(); for (let i = 0; i < 20 && ink < 0.005; i++) { await page.waitForTimeout(300); ink = await inked(); } // (drawn a moment later)
     check('... and its page shows the music', ink > 0.005 && ink < 0.5, ink.toFixed(4));
     await page.waitForTimeout(800);
     await openEditor();

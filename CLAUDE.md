@@ -98,14 +98,14 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ## Where things stand (2026-12-24; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v71**, everything on `main`: the redesign of app and website, and the website that plays (it turns pages to your own piano: `site/ear/`), the new sign, library and setlist fixes, clearer privacy and terms (published 2026-12-24, owner's yes; the look's rules: `docs/code.md`). v70: what attacking app and website found, pianos out of tune (`docs/history.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v72**, everything on `main`: the redesign of app and website, and the website that plays (it turns pages to your own piano: `site/ear/`), the new sign, library and setlist fixes, clearer privacy and terms (published 2026-12-24, owner's yes; the look's rules: `docs/code.md`). v70 and v72: what attacking app and website found, pianos out of tune (`docs/history.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 16, patches 32** (2026-12-23, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
-  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 and 16; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts; the new look; bar numbers read in Safari; pianos out of tune; trills learned from playing.
-- **Waiting for the owner's yes:** (1) reader 17 (patch 33: signs that touch a note; a little more right, a little more wrong) and (2) the six-second listener (needs their Xcode), both on `claude/next` (web app v72) and in ScoreAtlasDev as far as an update brings them.
+  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 and 16; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts; the new look; bar numbers read in Safari; pianos out of tune; trills learned from playing; the metronome's click no longer disturbs following; setlists changed while played; big backups.
+- **Waiting for the owner's yes:** (1) reader 17 (patch 33: signs that touch a note; a little more right, a little more wrong) and (2) the six-second listener (needs their Xcode), both on `claude/next` (web app v73) and in ScoreAtlasDev as far as an update brings them.
 - **App icon: decided** (owner, 2026-12-24: "I like icon 1a and 1b but make the world on top of the music note a globe with lines going around it"): two joined notes carry the globe, by day, dark and tinted (`icons/logo*.svg`, drawn in the lab by `icon/fin5.py`), on `main`; it changes on the iPad only with an App Store upload.
 - **To check on the next tester session:** the iPad's warmth and battery with bursts (`listen` events: a listen every 0.55 s after a restart?), far pages flashing up; clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
@@ -125,7 +125,7 @@ The first four roadmaps (2026-12-21 to 23) are done. When this one is done: a ne
 
 - **Following:** the one follower and its hybrids (its lead was a scoring artifact), a note-first follower, letting a belief
   decide alone, hiding unsure guesses, restart memory, recently played places favored, line starts favored, a longer
-  search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density, a limit to how much one note look can say, far moves only when the sound agrees clearly, the highlight going on by itself while unsure (2026-12-23).
+  search, two agreeing note looks, pedal filter, tempo per bar, tempo guessed from density, a limit to how much one note look can say, far moves only when the sound agrees clearly, the highlight going on by itself while unsure (2026-12-23), a noise that starts later learned as the room (2026-12-24).
 - **Sound:** a trained comparison model, learned reference sound, sampled piano, sound translation, calibration, bass and
   treble apart, rhythm (onset density), low-trust bars counting less.
 - **Reading:** notes placed by where they are printed in the bar (2026-12-22), Audiveris 5.10 and 5.11, 400 dpi, black-and-white pages, implicit tuplets, "poor quality" mode, keeping ledger
@@ -177,7 +177,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
    ```
    Or on GitHub's computers, away from the lab's own work (`docs/testing.md`, "On GitHub's computers").
    For a follower change also the synthetic suites, unchanged from their baselines: engine 24/24, practice 43/45 and 31/32
-   with 1 stray, sections 14/14, rondo 42/42, score 34/34 (`docs/testing.md` says how).
+   with 0 stray, sections 14/14, rondo 42/42, score 34/34 (`docs/testing.md` says how).
 2. **`node tests/release-unit.js`** passes: it checks the points that went wrong before. So: new files go in `sw.js`'s list and
    the cache version goes up; `cd native && npm run build` and commit `native/ios/App/App/public/`; `engine/layout.js` is
    copied to `server/layout.js`; versions agree; nothing private is tracked.

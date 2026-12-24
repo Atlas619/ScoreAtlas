@@ -22,7 +22,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     tests/output/perf`: 18 practice sessions (start mid-piece with and without flipping, repeats, jump back with and
     without a flip, skip ahead, a repeated section, back over a page turn, fast, slow, noisy, and noodling: F-sharp
     pentatonic, plus scales, random notes, chords and a made-up tune in the piece's key, and a warm-up before
-    starting). Currently found within 4 s after 44/45 restarts (about 0.8 s typically), 31/32 page breaks on time,
+    starting). Currently found within 4 s after 43/45 restarts (about 0.8 s typically), 31/32 page breaks on time,
     0 stray page changes; the misses are the known identical-copy case (p_jump_back).
   - `python3 tools/synth_performances.py tests/output/perf --sections` then `node tests/sections-eval.js
     tests/output/perf`: teaching in sections (replacement, three overlapping sections, out of order, an untaught gap,
@@ -186,5 +186,5 @@ the lab's tools and public material only (scores from ASAP, readings of them, no
 - `PUSH=1 bash gh/pack.sh "message" INST` packs, checks that nothing private is in it, and sends. `INST` is the reader build the jobs need.
 - `bash gh/st.sh RUN` says how it is going, `gh/wait.sh RUN` waits, `gh/get.sh RUN FOLDER` fetches the results (kept there 5 days), `node gh/merge.mjs FOLDER PREFIX` puts a grid together for `ab/verdict.mjs`.
 - **Macs** (`"need": "mac", "on": "macos-26"` in `gh/top/run.json`, `bash jobs/mac.sh PART REF ...`): `native REF` compiles the iPad app unsigned and starts it in the simulator, with pictures in light and dark; `tests REF NAME ...` runs browser tests in
-  Safari's engine (not those that need a fake microphone); `safari pad` the real Safari of an iPad; `notes REF` the note listener in Swift. `bash jobs/speed.sh URL ...` (an ordinary job): how fast a page comes, seen from the US.
+  Safari's engine (not those that need a fake microphone); `safari pad` the real Safari of an iPad; `notes REF` the note listener in Swift. Macs can be short for hours; then **Safari's engine on GitHub's ordinary computers** does most of it (`"need": "mac"` without `on`, `bash jobs/webkit.sh PART ...`): `tests REF NAME ...` browser tests, `brk REF "FILE.cjs ARGS" ...` the attacks on the app, `site "FILE.cjs ARGS" ...` the attacks on the live website (tools in the lab's `brk/`). `bash jobs/speed.sh URL ...` (an ordinary job): how fast a page comes, seen from the US.
 - Computers without AVX-512 run the plain engine: the same results, slower. GitHub e-mails the owner when a run fails; it means nothing for the app.
