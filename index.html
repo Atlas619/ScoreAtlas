@@ -42,6 +42,7 @@
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
     <symbol id="i-here" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-look" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="M12 3.3a8.7 8.7 0 0 1 0 17.4z" fill="currentColor"/></symbol>
     <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.3 19.7l1.1-4.3L16.2 4.6a2.2 2.2 0 0 1 3.2 3.2L8.6 18.6z"/><path d="M14.4 6.4l3.2 3.2"/></symbol>
     <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11.5V11a5 5 0 0 1 5-5h11"/><path d="M7 21l-3-3 3-3"/><path d="M20 12.5v.5a5 5 0 0 1-5 5H4"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></symbol>
@@ -414,7 +415,7 @@
           <a class="row-btn web-only" href="https://apps.apple.com/us/app/scoreatlas/id6844851225" target="_blank" rel="noopener">Get the iPad app</a>
           <a class="row-btn app-only" href="https://apps.apple.com/app/id6844851225?action=write-review" target="_blank" rel="noopener">Rate ScoreAtlas</a>
         </div>
-        <p class="note" id="aboutText">ScoreAtlas version 1.1 (build 37) · free · your music stays on this iPad (only PDFs you ask it to read, sent once more when its reader improves unless you turn that off, and pictures of where bar numbers are printed, go to its reader, and are deleted right after).</p>
+        <p class="note" id="aboutText">ScoreAtlas version 1.2 (build 38) · free · your music stays on this iPad (only PDFs you ask it to read, sent once more when its reader improves unless you turn that off, and pictures of where bar numbers are printed, go to its reader, and are deleted right after).</p>
         <details class="licenses">
           <summary>Open-source software</summary>
           <p class="note">ScoreAtlas is built with these, and thanks their authors. Each license allows use in free and paid apps.</p>
@@ -591,10 +592,11 @@
         <h2 id="wnTitle">What’s new in ScoreAtlas</h2>
         <div class="wn-body" id="wnBody" tabindex="0" aria-label="What’s new">
           <ul class="intro">
-            <li><svg class="i"><use href="#i-here"/></svg><span><b>Finds you faster</b>When you start again from the top, jump, or follow a D.S. al Coda.</span></li>
-            <li><svg class="i"><use href="#i-mic"/></svg><span><b>Listens for notes <span class="beta">Beta</span></b>It hears the notes you play as well as the sound, so it gets lost less in busy music. You can turn it off in Settings.</span></li>
-            <li><svg class="i"><use href="#i-metro"/></svg><span><b>Learns how you play</b>After a session it keeps your tempo and the passages it is sure of.</span></li>
-            <li><svg class="i"><use href="#i-pages"/></svg><span><b>Reads scans better</b>Clefs, key signatures, chords and repeat signs come out right more often, and pages that used to fail now work.</span></li>
+            <li><svg class="i"><use href="#i-look"/></svg><span><b>A new look</b>Easier to read on the music stand, in light and dark.</span></li>
+            <li><svg class="i"><use href="#i-here"/></svg><span><b>Steadier following</b>In busy music, with a fan in the room, or on a piano a little out of tune.</span></li>
+            <li><svg class="i"><use href="#i-mic"/></svg><span><b>Playing with a partner</b>ScoreAtlas notices a second pianist, or you choose Alone or With a partner.</span></li>
+            <li><svg class="i"><use href="#i-pages"/></svg><span><b>Reads scans better</b>And clefs, bars and trills it got wrong are corrected once you’ve played them a few times.</span></li>
+            <li><svg class="i"><use href="#i-pen"/></svg><span><b>Markings you can change</b>Select one to move, resize, turn, recolor or edit it.</span></li>
           </ul>
           <label class="switch cells"><span><b>Read my pieces again with the new reader</b><small>Only PDFs you already asked it to read. You can change this in Settings</small></span><input id="wnReread" type="checkbox"></label>
         </div>

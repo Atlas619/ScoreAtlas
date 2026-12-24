@@ -83,10 +83,10 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 (94 characters.)
 
-## What's New (next version, DRAFT; the owner decides when and which number: by the version rule 1.2)
+## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). Left out until they have the owner's yes: reader 17 and the six-second listener. At the upload: the app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) gets the same
-text, the version and build go up (`Info.plist`, About), the new pictures go in. 1591 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. If photos of
+pages or the six-second listener go in, add their line. 1591 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.

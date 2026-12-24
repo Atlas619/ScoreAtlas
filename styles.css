@@ -576,7 +576,8 @@ h3:has(+ .tempo-chart .chart-tip:not([hidden])) { visibility: hidden; } /* (the 
 .welcome { width: min(560px, 100%); padding: 52px 56px 32px; gap: 32px; overflow: auto; }
 .welcome .sign { display: block; margin: 0 auto -8px; border-radius: 19px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 8px 22px rgba(0, 0, 0, .12); }
 .welcome h2 { font-size: 34px; text-align: center; text-wrap: balance; }
-.wn-body { display: grid; gap: 24px; min-height: 0; }
+.welcome:has(.wn-body) { grid-template-rows: auto minmax(0, 1fr) auto; }
+.wn-body { display: grid; grid-auto-rows: max-content; gap: 24px; min-height: 0; overflow: auto; } /* (the button stays in sight) */
 .welcome .switch.cells { display: flex; padding: 14px 18px; background: var(--panel); }
 .welcome > .note { text-align: center; text-wrap: balance; }
 .intro { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; }

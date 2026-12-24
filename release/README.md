@@ -55,6 +55,8 @@ Everything written so far for the release, and what's left. The app will launch 
    the tour, and every test. In App Store Connect: a new version 1.1, paste the description and What's New, pick build
    37, submit. Releases after this one are numbered from the App Store's 1.1. Upload from Xcode as at 1.0 (if Distribute App does nothing, `xcodebuild -exportArchive` from
    Terminal), always with the paid team (not the Personal Team) selected.
+10. **The next upload: version 1.2, build 38** (owner, 2026-12-24: Friday 25 or Saturday 26 December). Ready: the number (`Info.plist`, About), the What's New page, `app-store.md`,
+    the ten pictures with the new look (all ten have to be replaced in App Store Connect), the icon. Same privacy answers as 1.1; if photos of pages go in, the camera's sentence is in `Info.plist`.
 
 ## Done since the groundwork
 
