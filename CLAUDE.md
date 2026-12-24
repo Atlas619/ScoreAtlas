@@ -61,7 +61,7 @@ conflict, quality wins."
 2. "Look up what you've already tried first, so nothing gets tested twice."
 3. "Before building an idea, test its best possible case. If even that gains little, drop it and move on."
 4. "Try ideas in quick simulations first. Save full replays for the ones that survive, and the full public test with three
-   tempo seeds for finalists." (Noise: the same follower with tempos moved by 0.01 swings about half a point, single pieces by 10.)
+   tempo seeds for finalists." (Noise: tempos moved by 0.01 swing about half a point, single pieces 10.)
 5. "Always report wrong bars next to right bars, and check that the scoring is fair before trusting a big gain." "Right
    bar" alone rewards always showing a guess. Test inputs must come from what the app would really have, never from the answer key.
 6. "Stop a test as soon as it clearly can't pass."
@@ -73,11 +73,11 @@ real or luck, and refuses two runs that differ in more than what is tested (ever
 **GitHub's free computers** (the owner's yes, 2026-12-22: "run the public tests on GitHub's free computers"): 20 at once with 4 cores each, for readings and following of the
 public pieces and for the app's own tests. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
 private: the owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`. **Macs too** (2026-12-24): the iPad app compiled and started, the real Safari of an iPad and an iPhone, the
-browser tests in Safari's engine (the lab's own browser is Chrome's, the owner's iPad is Safari's): before every release that changes the look or the native part.
+browser tests in Safari's engine (the lab's is Chrome's, the iPad's is Safari's): before every release that changes the look or the native part.
 **Never just wait** (owner, 2026-12-24). Keep a short list of light work and start on it as soon as a long test runs in the background; don't check on it. **Code, small tests, code review, only then the big tests.**
-One heavy job at a time here, everything public on GitHub. Never skip reviews, app tests or the second check of a number to save time. No busywork: with nothing useful left, waiting is fine and saves usage. A new session still goes first.
-The list now: the upload of 1.2; sure first merged into it; the scanner plan; the next idea for faster jumps, best case first.
-**Usage:** most of it is re-reading the conversation at every step: calls that don't depend on each other go in one step.
+One heavy job at a time here, all public ones on GitHub. Never skip reviews, app tests or a number's second check to save time. No busywork: with nothing useful left, waiting is fine. A new session goes first.
+The list now: the upload of 1.2; sure first merged into it; the scanner plan; the next idea for faster jumps.
+**Usage:** mostly re-reading the conversation at every step: independent calls go in one step.
 
 **Two standing checks** (owner, 2026-12-22), for every session and scheduled task:
 1. **The test material, before every big test:** `node ab/check.mjs --readings SET --logs nadd2/pubown5` (public) or `--keys nadd2/keys7` (the owner's
