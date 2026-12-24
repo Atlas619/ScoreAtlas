@@ -176,8 +176,8 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
    AXE=/path/to/axe.min.js node tests/all.mjs
    ```
    Or on GitHub's computers, away from the lab's own work (`docs/testing.md`, "On GitHub's computers").
-   For a follower change also the synthetic suites, unchanged from their baselines: engine 24/24, practice 42/45 and 31/32
-   with 1 stray, sections 14/14, rondo 42/42, score 34/34 (`docs/testing.md` says how).
+   For a follower change also the synthetic suites, unchanged from their baselines: engine 24/24, practice 43/45 and 31/32
+   with 0 stray, sections 14/14, rondo 42/42, score 34/34 (`docs/testing.md` says how).
 2. **`node tests/release-unit.js`** passes: it checks the points that went wrong before. So: new files go in `sw.js`'s list and
    the cache version goes up; `cd native && npm run build` and commit `native/ios/App/App/public/`; `engine/layout.js` is
    copied to `server/layout.js`; versions agree; nothing private is tracked.
