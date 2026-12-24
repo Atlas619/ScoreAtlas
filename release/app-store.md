@@ -85,13 +85,14 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. Photos of pages are not in it (owner, 2026-12-24: they come with the scanner). 1,783 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. Photos of pages are not in it (owner, 2026-12-24: they come with the scanner). 1,935 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
 
 FOLLOWING
-• Steadier in busy music and when you jump around: five followers now vote on where you are.
+• Steadier in busy music: five followers now vote on where you are.
+• Surer when you start somewhere else: the page waits until ScoreAtlas knows where you are, instead of jumping to the wrong spot. A page you turn yourself still counts at once.
 • Hears the notes you play sooner: listening to them takes half the time it did.
 • Hears you better: soft notes after loud ones, a fan or air conditioner in the room, a piano that is a little out of tune, and a clicking metronome no longer throw it off.
 • Playing with a partner: ScoreAtlas notices a second pianist by itself, or you choose Alone or With a partner.

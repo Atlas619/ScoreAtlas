@@ -61,6 +61,7 @@ Moved out of `CLAUDE.md` word for word on 2026-12-22 (the short table is there).
   - `testsession.js`: `SessionTape`, what a tester build records while following (tester sessions, 2026-12-16).
   - `voters.js`: `VOTE_SETTINGS`, `Vote`, `pageFor`, `placeIn`: five followers of the same sheet music, made at tempos a little apart
     (`makeVoters` in `app.js`, in the background with `partnerworker.js`); the place most of them name is shown (`takeVote`).
+    A place that was jumped to counts once four of them have agreed on it for half a second (`sure`); until then the page stays (`jumpHeld`). What the pianist turned to or told counts at once (`told`).
   - `partnerwatch.js`: `PartnerWatch`, hearing a partner (Practice → Playing → Automatic, 2026-12-19).
   - `reread.js`: pieces read again with today's reader (App Store 1.1): `REREAD` limits, `rereadReason`, `clearlyWorse`,
     `readingSize`, `mapParts`, `sameBars`, the daily budget (`withinBudget`, `spend`), `due`.

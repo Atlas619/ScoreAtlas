@@ -61,21 +61,23 @@ conflict, quality wins."
 2. "Look up what you've already tried first, so nothing gets tested twice."
 3. "Before building an idea, test its best possible case. If even that gains little, drop it and move on."
 4. "Try ideas in quick simulations first. Save full replays for the ones that survive, and the full public test with three
-   tempo seeds for finalists." (Noise: the same follower with tempos moved by 0.01 swings about half a point, single pieces by 10.)
+   tempo seeds for finalists." (Noise: tempos moved by 0.01 swing about half a point, single pieces 10.)
 5. "Always report wrong bars next to right bars, and check that the scoring is fair before trusting a big gain." "Right
    bar" alone rewards always showing a guess. Test inputs must come from what the app would really have, never from the answer key.
-6. "Stop a test early once it clearly can't pass." "While a long test runs, work on something else useful."
+6. "Stop a test as soon as it clearly can't pass."
 7. "Run all the usual tests before anything goes live." "Ask me before anything changes what users see."
 
-**Lab speed** (2026-12-22): lab runs keep a recording's frames and a sheet music's reference on disk (`ab/cache.mjs`) and run the
-follower's hot loops in C (`fast/`), bit for bit the same results, about 2.5 times faster; `ab/verdict.mjs` says whether a gain is
+**Lab speed** (2026-12-22): lab runs keep frames and references on disk (`ab/cache.mjs`) and run the
+follower's hot loops in C (`fast/`), with the same results; `ab/verdict.mjs` says whether a gain is
 real or luck, and refuses two runs that differ in more than what is tested (every run writes down what it ran with, `ab/prov.mjs`). If those loops change in the engine, `fast/fast.c` has to change with them.
 **GitHub's free computers** (the owner's yes, 2026-12-22: "run the public tests on GitHub's free computers"): 20 at once with 4 cores each, for readings and following of the
-public pieces and for the app's own tests; same results as in the lab. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
-private. The owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`. **Macs too** (2026-12-24): the iPad app compiled and started, the real Safari of an iPad and an iPhone, the
-browser tests in Safari's engine (the lab's own browser is Chrome's, the owner's iPad is Safari's): before every release that changes the look or the native part.
-**Usage** (measured 2026-12-24): 62% of a day's cost is re-reading the conversation at every step, 13% is what gets written. So: calls that don't depend on each other go in one step; never look whether something is done (one step in
-ten was that): start it in the background, or `gh/wait.sh RUN`, and work on something else; screenshots small and side by side. `tools/usage.py` in the lab measures it.
+public pieces and for the app's own tests. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
+private: the owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`. **Macs too** (2026-12-24): the iPad app compiled and started, the real Safari of an iPad and an iPhone, the
+browser tests in Safari's engine (the lab's is Chrome's, the iPad's is Safari's): before every release that changes the look or the native part.
+**Never just wait** (owner, 2026-12-24). Keep a short list of light work and start on it as soon as a long test runs in the background; don't check on it. **Code, small tests, code review, only then the big tests.**
+One heavy job at a time here, all public ones on GitHub. Never skip reviews, app tests or a number's second check to save time. No busywork: with nothing useful left, waiting is fine. A new session goes first.
+The list now: the upload of 1.2; sure first merged into it; the scanner plan; the next idea for faster jumps.
+**Usage:** mostly re-reading the conversation at every step: independent calls go in one step.
 
 **Two standing checks** (owner, 2026-12-22), for every session and scheduled task:
 1. **The test material, before every big test:** `node ab/check.mjs --readings SET --logs nadd2/pubown5` (public) or `--keys nadd2/keys7` (the owner's
@@ -104,14 +106,14 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ## Where things stand (2026-12-24; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v81**, everything on `main`: the transitions (`motion.js`; two rounds, 2026-12-24), the redesign of app and website, and the website that plays (`site/ear/`) to your own piano, the new sign, library and setlist fixes, clearer privacy and terms (the look's rules: `docs/code.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v84**, everything on `main`: sure first, the transitions (`motion.js`; two rounds, 2026-12-24), the redesign of app and website, and the website that plays (`site/ear/`) to your own piano, the new sign, library and setlist fixes, clearer privacy and terms (the look's rules: `docs/code.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 17, patches 33** (2026-12-24, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
   following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 to 17; five followers that vote; listening for notes in bursts; the new look; bar numbers read in Safari; pianos out of tune; trills learned from playing; the metronome's click no longer disturbs following; what attacking app and website found; updates that come whole; the transitions; the new ear for noisy rooms; sessions longer than half an hour (the last half hour is kept).
-- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2, from `claude/next`: with the six-second listener and, if its replays pass, sure first (below). **Not in 1.2: Photos;** it comes with the built-in scanner
+- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2, from `claude/next`: with the six-second listener and sure first. **Not in 1.2: Photos;** it comes with the built-in scanner
   (owner, 2026-12-24: like Genius Scan, live tips, photos checked before use, limits by how well the notes are read; show how it looks and ask before it goes live; no upload waits for it).
 - **App icon: decided**: two joined notes carry a globe (`icons/logo*.svg`, drawn in the lab by `icon/fin5.py`), on `main`; it changes on the iPad only with an App Store upload.
 - **The last session (2026-12-24, 72 min, six-second listener), what the iPad showed:** right bar 91.9%, wrong 2.1%, right page 97.8%. A listen takes 0.19 s (0.38 before), the iPad listens 32% of the time (50 before) and kept its pace to the end.
@@ -122,9 +124,9 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 Right/wrong bar and right page at the pace of the six-second listener, reader 17, with page flips / without: 23 scans 90.3/5.6/97.3 / 84.4/10.6/88.7; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 85.6/8.7/96.9 / 76.3/16.4/83.4.
 The owner's nine sessions 94.1/1.7/97.8. **No follower can reach more than about 96% in the practice test:** 3.5 to 4 points are the first second after a jump, before a note can have arrived.
 
-1. **Sure first** (`engine/voters.js`): a place that was jumped to counts once 4 of the 5 followers agree on it for half a second; the page and the highlight wait. Owner's yes of 2026-12-24 for the web app, ScoreAtlasDev and 1.2, **if** replays with
-   the real code confirm the simulation, all tests pass, and the pianist's own page turns and "I'm here" still count at once; clearly worse: show the numbers, don't publish.
-2. **Then faster:** bring the wait down step by step; a speed-up ships only if wrong jumps don't go up.
+1. **Sure first: done** (web app v84, `engine/voters.js`): a place that was jumped to counts once 4 of the 5 followers have agreed on it for half a second. Page jumps that land right: owner's sessions 82.7 -> 93.3%, scans 75.2 -> 84.2, unseen pieces 60.6 -> 71.1 (without flips);
+   right page after a restart within 2 s / 4 s: 50 / 87% (68 / 92 before).
+2. **Then faster** (now), step by step. Half the time the first follower is there after 1.0 s, four after 1.3, the page after 1.9: skip the wait when the evidence is strong (`ab/evid.mjs`).
 3. **Hard music the reader wasn't tuned with:** a perfect reading would bring +2 points on the scans, +5 on the unseen pieces, nearly all in a few bars: cadenzas in small notes, bars without bar lines, sextuplets.
 4. **Another piece, another piano:** the owner's sessions are nearly all one concerto.
 

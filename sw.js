@@ -3,7 +3,7 @@
 // A new version is fetched beside them and takes over only when every file has arrived whole (SUMS, their fingerprints):
 // at once if nothing was touched since the app opened (index.html), else when it's opened next. Until 2026-12-24 every file
 // came from the network by itself: on bad Wi-Fi an update left old and new files together, and the app didn't start.
-const CACHE = "page-turner-v83";
+const CACHE = "page-turner-v85";
 const FILES = [
   "./", "index.html", "styles.css", "app.js", "listen.js", "store.js", "marks.js", "library.js", "motion.js", "share.js", "journal.js", "metronome.js", "pitch.js", "engine/notecheck.js", "pages.js", "importer.js", "reader.js", "pager.js", "notelisten.js", "tempoworker.js", "partnerworker.js", "tester.js", "engine/trouble.js",
   "audio/capture-worklet.js",
@@ -14,7 +14,7 @@ const FILES = [
   "samples/warm-ups.pdf", "samples/warm-ups.musicxml", "privacy.html", "support.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
 ];
 
-const SUMS = "5ec2722c6b 5ec2722c6b 28dc790e92 a86c395c0b 58abdd4557 71e476ecbb 87cd547832 45e2636c48 5ed9b3fbde 12b2e580a8 585ed5c26e f9574f6c30 67f33f2f6e 4c7254b1d7 f6b16b56b9 c32e5382e1 ba10a9450d 0ff2c87308 2c40e31929 475f597551 fa8f2655b4 a352bdac4c d925504750 816645b854 6dace09d2c f4fd820f84 d1edd1506b 03517c9287 be16c110c9 16edbee340 332c7ff690 88d94817c2 b7399b1bf4 6b37d83401 51e9f86d65 442e428566 f2cca34eb0 de0198f2f8 fdf529fb3f 923901758f 95aa39c26c 6cf0f03767 9a8c1cfe37 5d98898353 5e1e8c203b 3d52656af7 0254bafe4a 48be86a3dc c556200231 3fc45f3178 a392ac58ca 70f4c10685 60509f7cba 5452dd78f5 4f05e1007c 44ec6f0110 bd88805178 8cc1f687e0 3812726cca d8e8b1e0e9 e58dd9b797 a184b4eb76 7e51311b70 eb5bd69250 1ed1aaee34 b142a95737 00d9cdb1b3 3fb953aff6 62e93e7de2 c2d0efdbad 74122a5ceb d8294512d5 2b0463cef1 a94f5e6277"; // written by `cd native && npm run build`
+const SUMS = "e74cdf1df0 e74cdf1df0 28dc790e92 a9631cd226 58abdd4557 71e476ecbb 87cd547832 45e2636c48 5ed9b3fbde 12b2e580a8 585ed5c26e f9574f6c30 67f33f2f6e 4c7254b1d7 f6b16b56b9 c32e5382e1 ba10a9450d 0ff2c87308 2c40e31929 475f597551 fa8f2655b4 a352bdac4c d925504750 816645b854 6dace09d2c f4fd820f84 95eee19186 03517c9287 be16c110c9 b51aa8f692 332c7ff690 911a43951e b7399b1bf4 6b37d83401 51e9f86d65 442e428566 f2cca34eb0 de0198f2f8 fdf529fb3f 923901758f b41fadd5b9 6cf0f03767 9a8c1cfe37 5d98898353 5e1e8c203b 3d52656af7 0254bafe4a 2ef99a1d41 c556200231 3fc45f3178 a392ac58ca 70f4c10685 60509f7cba 5452dd78f5 4f05e1007c 44ec6f0110 bd88805178 8cc1f687e0 3812726cca d8e8b1e0e9 e58dd9b797 a184b4eb76 7e51311b70 eb5bd69250 1ed1aaee34 b142a95737 00d9cdb1b3 3fb953aff6 62e93e7de2 c2d0efdbad 74122a5ceb d8294512d5 2b0463cef1 a94f5e6277"; // written by `cd native && npm run build`
 
 const WHOLE = "every-file-is-here"; // (kept beside the files, written last)
 const numberOf = (cache) => +cache.split("-v")[1];

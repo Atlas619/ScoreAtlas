@@ -56,10 +56,13 @@ export class PracticeLog {
     this.chroma.set(frame.chroma, i * 12);
     this.onset.set(frame.onset, i * 12);
     this.sound[i] = frame.sounding ? 1 : 0;
-    this.pos[i] = position >= 0 && this.lesson.played[position] >= 0 ? position : -1;
+    this.placeAt(i, position);
     this.moves[i] = moves;
     this.flag[i] = flag ? 1 : 0;
   }
+
+  // a frame's place (one that jumped is known only later: HeldPlaces in voters.js)
+  placeAt(i, position) { this.pos[i] = position >= 0 && this.lesson.played[position] >= 0 ? position : -1; }
 
   frameAt(i) {
     return { chroma: this.chroma.subarray(i * 12, i * 12 + 12), onset: this.onset.subarray(i * 12, i * 12 + 12), sounding: this.sound[i] === 1 };

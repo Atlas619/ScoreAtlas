@@ -6,7 +6,7 @@ import { scoreSection } from "../engine/scorelesson.js";
 import { NoteMatcher } from "../engine/notematch.js";
 import { NoteBelief, NOTE_BELIEF } from "../engine/notebelief.js";
 import { Searcher } from "../engine/search.js";
-import { FOLLOW_SETTINGS, flatten } from "../engine/follower.js";
+import { FOLLOW_SETTINGS, Follower, flatten } from "../engine/follower.js";
 
 let fails = 0;
 const check = (name, ok, detail = "") => { if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`); };
@@ -106,6 +106,20 @@ const near = (a, b) => a >= 0 && b >= 0 && Math.abs(measureAt(a) - measureAt(b))
   };
   const on3 = pick(3), on1 = pick(1);
   check("prefers the page showing for copies", on3 >= 24 && on1 >= 0 && on1 < 24, `page 3 -> played ${on3}, page 1 -> played ${on1}`);
+}
+
+{ // what speaks for a place (for the vote), looked up where they were when the notes were played: much there, nothing elsewhere
+  let here = null, away = null, bel = null; const p = perform([{ from: 16, to: 24 }]);
+  run(p, (t, upTo, b) => { const f = p.truth(upTo); if (f >= 0 && t > 5) { bel = b; here = b.evidence(f); away = b.evidence(firstFrame(4)); } });
+  check("the evidence for the place played, and against another one", here.mass > 0.9 && here.margin > 0.1 && away.mass < 0.1 && away.margin < -0.1, JSON.stringify([here, away]));
+  // the A part comes again later (D.C.): the same bars another time through count as the same place
+  const q = perform([{ from: 4, to: 14 }]); let twice = null; run(q, (t, upTo, b) => { const f = q.truth(upTo), again = f >= 0 ? flat.measure.lastIndexOf(flat.measure[f]) : -1; if (t > 8 && again > f + 400) twice = [b.evidence(f), b.evidence(again)]; });
+  check("another time through the same bars is the same place", twice && Math.abs(twice[0].mass - twice[1].mass) < 0.05 && twice[0].margin === twice[1].margin, JSON.stringify(twice));
+  // the follower: from where it was when the notes were played; nothing once they are old
+  const F = Object.assign(Object.create(Follower.prototype), { lesson: flat, noteBelief: { evidence: (f) => f }, cfg: { notes: { vouchFresh: 2.5 } }, position: 600, clock: 1000, heard: { clock: 980, lag: 50 } });
+  check("it looks where it was when the notes were played", F.evidence() === 530, F.evidence());
+  F.clock = 1106; check("old notes say nothing", F.evidence() === null);
+  F.clock = 1000; Object.assign(F, { frames: 1000, noteClock: 1000 }); F.cfg = { ...FOLLOW_SETTINGS, notes: F.cfg.notes }; F.afterPause(); check("notes from before a pause say nothing", F.evidence() === null);
 }
 
 console.log(fails ? `${fails} FAILED` : "all passed");
