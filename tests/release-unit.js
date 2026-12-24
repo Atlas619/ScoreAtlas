@@ -39,6 +39,8 @@ if (live) {
   check(`the cache version is raised when the web app changes (${changed.length} files differ from what is live)`, changed.length && cache(sw) <= cache(live) ? `still v${cache(sw)}` : "");
 }
 
+check("the website's first page carries today's site.css (python3 tools/make_site_pages.py)", String(fs.readFileSync(at("site/index.html"))).includes(String(fs.readFileSync(at("site/site.css")))) ? "" : "old copy");
+
 // recordings and sheet music only where our own samples and test pieces are (and the website's Étude: Edward Neeman for Musopen, public domain)
 const own = /^(samples|tests\/fixtures|native\/ios\/App\/App\/public\/samples)\//;
 const tracked = String(git("ls-files", "--cached", "--others", "--exclude-standard") || "").split("\n");

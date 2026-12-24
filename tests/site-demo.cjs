@@ -20,16 +20,14 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   await page.goto(`http://localhost:${PORT}/site/index.html`);
   const bar = () => page.$eval('.now', (x) => +x.textContent.slice(4)), front = () => page.$$eval('.sheet', (s) => s.findIndex((x) => !x.matches('.before, .after')) + 1);
   const tap = async (k) => { const [, x, y, w, h] = BARS[k], r = await (await page.$('.sheet:not(.before):not(.after) img')).boundingBox(); await page.mouse.click(r.x + r.width * (x + w / 2) / 1000, r.y + r.height * (y + h / 2) / 1000); };
-  await page.waitForFunction(() => +document.querySelector('.now').textContent.slice(4) >= 3, null, { timeout: 15000 });
-  await page.waitForTimeout(1200);
-  // up close: the bar being played is in the middle of the picture, large; then back to the whole iPad
-  const seen = () => page.evaluate(() => { const h = document.querySelector('.here').getBoundingClientRect(), i = document.querySelector('.ipad').getBoundingClientRect(); return { x: h.left + h.width / 2, w: h.width, top: h.top, bottom: h.bottom, ipad: [i.left, i.top, i.right, i.bottom] }; });
-  const near = await seen();
-  check('the opening is close to the bar being played', near.w > 200 && near.x > 200 && near.x < 1080 && near.top > 300 && near.bottom < 900, JSON.stringify(near));
-  await page.evaluate(() => { const d = document.getElementById('demo'); scrollTo({ top: d.offsetHeight - innerHeight - 5, behavior: 'instant' }); });
-  await page.waitForTimeout(900);
-  const [l, t, rr, b] = (await seen()).ipad;
-  check('scrolled on, the whole iPad is in view', l > 500 && t >= 60 && rr <= 1280 && b <= 900, [l, t, rr, b].map(Math.round).join(' '));
+  // the first screen: the whole iPad, a few bars before the page turns by itself
+  check('it starts just before a page turn', (await bar()) >= 9 && (await bar()) <= 11 && (await front()) === 1, `bar ${await bar()}`);
+  const seen = await page.evaluate(() => { const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }; return { ipad: r('.ipad'), sheet: r('.sheet'), player: r('.player'), screen: r('.screen') }; });
+  check('the whole iPad is in the first screen', seen.ipad[1] >= 60 && seen.ipad[2] <= 1280 && seen.ipad[3] <= 900, seen.ipad.map(Math.round).join(' '));
+  check('the page is clear of the controls', seen.sheet[3] <= seen.player[1] && seen.player[3] <= seen.screen[3] && seen.sheet[0] >= seen.screen[0]);
+  await page.waitForFunction(() => document.querySelectorAll('.sheet')[0].matches('.before'), null, { timeout: 15000 }).catch(() => {});
+  check('and the page turns, with the next one loaded', (await front()) === 2 && (await page.$$eval('.sheet img', (x) => x[1].complete && x[1].naturalWidth > 0)));
+  await page.reload(); await page.waitForTimeout(600);
   await tap(0);
   check('the very first bar can be tapped', (await page.textContent('.now')) === 'Listening' && (await page.isHidden('.here')));
   check('it moves along by itself, without a sound', asked === 0);
@@ -57,19 +55,17 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   check('no page errors', !errors.length, errors.join(' | '));
   await page.locator('.both input').fill('80');
   check('the divider between light and dark pages moves', (await page.evaluate(() => getComputedStyle(document.querySelector('.day')).clipPath)) !== 'none' && (await page.evaluate(() => document.querySelector('.both').style.getPropertyValue('--v'))) === '0.8');
-  const low = await browser.newPage({ viewport: { width: 844, height: 340 } });
-  await low.goto(`http://localhost:${PORT}/site/index.html`); await low.waitForTimeout(600);
-  const plain = () => low.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return !document.querySelector('.live') && r('.ipad').top >= r('.opening').bottom && r('.player').top >= r('.ipad').bottom; });
-  check('a phone held sideways: no camera, one thing below the other', await plain());
-  await low.setViewportSize({ width: 390, height: 844 }); await low.waitForTimeout(300);
-  check('turned upright: the camera', await low.evaluate(() => !!document.querySelector('.live') && document.querySelector('.ipad').getBoundingClientRect().width > 600));
-  await low.setViewportSize({ width: 844, height: 340 }); await low.waitForTimeout(300);
-  check('and sideways again', await plain());
+  for (const [w, h] of [[844, 340], [390, 844], [320, 640], [1024, 1366]]) {
+    const p = await browser.newPage({ viewport: { width: w, height: h } });
+    await p.goto(`http://localhost:${PORT}/site/index.html`); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => { const b = (q) => document.querySelector(q).getBoundingClientRect(), pl = b('.player'), sc = b('.screen'); return { wide: document.documentElement.scrollWidth - innerWidth, inside: pl.left >= sc.left && pl.right <= sc.right, clear: b('.sheet').bottom <= pl.top + 1, below: b('.ipad').top >= b('.opening').bottom || b('.ipad').left >= b('.opening').right }; });
+    check(`${w} by ${h}: nothing overlaps or sticks out`, !r.wide && r.inside && r.clear && r.below, JSON.stringify(r)); await p.close();
+  }
   const calm = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   await calm.clock.install();
   await calm.goto(`http://localhost:${PORT}/site/index.html`); await calm.clock.runFor(600);
-  check('with reduced motion there is no camera, and the page rests until Play', await calm.evaluate(() => !document.querySelector('.live') && !document.querySelector('.here').hidden && document.querySelector('.pause').textContent === 'Play'));
-  await calm.click('.pause'); await calm.clock.runFor(166000);
+  check('with reduced motion the page rests until Play', await calm.evaluate(() => !document.querySelector('.here').hidden && document.querySelector('.pause').textContent === 'Play'));
+  await calm.click('.pause'); await calm.clock.runFor(148000);
   const again = await calm.textContent('.now');
   check('played to the end, it begins again there too', /^Bar [1-9]$/.test(again), again);
   await browser.close(); server.close();

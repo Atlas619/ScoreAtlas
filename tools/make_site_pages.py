@@ -26,7 +26,7 @@ def site_page(title, desc, body):
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img src="img/icon-192.png" alt="" width="30" height="30">ScoreAtlas</a>
+    <a class="brand" href="./"><img src="img/icon-64.png" alt="" width="30" height="30">ScoreAtlas</a>
     <nav aria-label="Site"><a href="./#practice">Practice</a><a href="privacy.html">Privacy</a><a class="always" href="support.html">Support</a><a class="pill always" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Get the app</a></nav>
   </div>
 </header>
@@ -35,7 +35,7 @@ def site_page(title, desc, body):
 </main>
 <footer>
   <div class="wrap">
-    <a class="brand" href="./"><img src="img/icon-192.png" alt="" width="24" height="24">ScoreAtlas</a>
+    <a class="brand" href="./"><img src="img/icon-64.png" alt="" width="24" height="24">ScoreAtlas</a>
     <nav aria-label="More"><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="terms.html">Terms</a><a href="open-source.html">Open source</a></nav>
     <small>© 2026 Ethan Chen</small>
   </div>
@@ -305,3 +305,8 @@ for name, title, body in (("privacy.html", "ScoreAtlas Privacy Policy", PRIVACY)
     with open(os.path.join(ROOT, name), "w") as f:
         f.write(app_page(title, body.replace('href="privacy.html"', 'href="https://atlas619.com/privacy.html"')))
 print("pages written")
+
+# the first page carries its style sheet with it, so it shows after one trip to the server
+page, css = (open(os.path.join(HERE, n)).read() for n in ("index.html", "site.css"))
+a = page.index("<style>") + 7
+open(os.path.join(HERE, "index.html"), "w").write(page[:a] + "\n" + css + page[page.index("</style>"):])
