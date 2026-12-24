@@ -3,10 +3,11 @@
 import { FeatureExtractor, SETTINGS } from "./engine/features.js";
 
 export class Microphone {
-  constructor(onFrame) {
+  constructor(onFrame, hearing = {}) {
     this.onFrame = onFrame;
     this.onSamples = null; // (samples, sampleRate, time of the first one on the engine's clock): for recording
     this.onTrouble = null; // (what): the system took the microphone away ("interrupted", "muted", "ended") or gave it back (null)
+    this.hearing = hearing; // (settings of engine/features.js to be different)
     this.tune = true; // false: notes are looked for at A440 even when the piano isn't there
     this.ctx = null;
     this.lastFeed = 0; // performance.now() when sound last arrived
@@ -50,7 +51,7 @@ export class Microphone {
           if (this.ctx !== ctx) return;
           if (t0) { frame.time += t0; frame.index += i0; }
           this.onFrame(frame);
-        }, this.tune ? SETTINGS : { ...SETTINGS, tuneFrom: 0 });
+        }, { ...SETTINGS, ...(this.tune ? {} : { tuneFrom: 0 }), ...this.hearing });
         extractor.timeBase = t0;
       }
       // the system can take the microphone away while the app stays on screen (a recording app in Slide Over, a call,
