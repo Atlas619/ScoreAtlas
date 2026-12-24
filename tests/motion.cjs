@@ -17,7 +17,7 @@ const path = require('path');
     await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
     await page.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
     await page.keyboard.press('Escape');
-    const left = () => page.evaluate(() => ({ over: document.querySelectorAll('.leaving, .flight, .backdrop, .lib-thumb.away').length, pages: document.querySelectorAll('.sheet > .page').length, drawn: [...document.querySelectorAll('.sheet > .page canvas')].every((c) => c.width > 100), body: document.body.classList.contains('growing'), at: window.pageTurner.page }));
+    const left = () => page.evaluate(() => ({ over: document.querySelectorAll('.leaving, .flight, .backdrop, .away').length, pages: document.querySelectorAll('.sheet > .page').length, drawn: [...document.querySelectorAll('.sheet > .page canvas')].every((c) => c.width > 100), body: document.body.classList.contains('growing'), at: window.pageTurner.page }));
     const clean = (x, at) => !x.over && x.pages === 1 && x.drawn && !x.body && x.at === at;
 
     // one turn: the new page is there at once, under the old one
@@ -38,7 +38,7 @@ const path = require('path');
     await page.evaluate(() => document.querySelector('.lib-open').click());
     await page.evaluate(() => document.querySelector('#libraryBtn').click());
     await page.waitForTimeout(2600);
-    check(say('opened a piece and the library in one breath: the library is there'), await page.evaluate(() => !document.querySelector('#library').hidden && !document.querySelectorAll('.flight, .backdrop, .lib-thumb.away').length && !document.body.classList.contains('growing')));
+    check(say('opened a piece and the library in one breath: the library is there'), await page.evaluate(() => !document.querySelector('#library').hidden && !document.querySelectorAll('.flight, .backdrop, .away').length && !document.body.classList.contains('growing')));
     await page.click('.lib-open'); await page.waitForTimeout(2600);
     x = await left(); check(say('a piece opened from the library'), clean(x, 1) && await page.evaluate(() => document.querySelector('#library').hidden && getComputedStyle(document.querySelector('#library')).display === 'none'), JSON.stringify(x));
 

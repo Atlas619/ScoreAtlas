@@ -3102,11 +3102,11 @@ async function growing(thumb, pages, opening) {
   if (!img || !img.naturalWidth || calm()) return;
   const a = thumb.getBoundingClientRect(), s = stage.getBoundingClientRect(), two = isTwoUp() && pages > 1, W = isTwoUp() ? s.width / 2 : s.width, k = Math.min(W / img.naturalWidth, s.height / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
   const back = document.createElement("div"); back.className = "backdrop"; document.body.append(back);
-  document.body.classList.add("growing");
+  document.body.classList.add("growing"); thumb.classList.add("away");
   const { el, there } = fly(img.cloneNode(), a, new DOMRect(s.left + s.width / 2 - (two ? w + 1 : w / 2), s.top + (s.height - h) / 2, w, h), "a");
   el.classList.toggle("dark", !!view.darkPages);
   await Promise.allSettled([there, Promise.race([opening, new Promise((go) => setTimeout(go, 1500))])]); // (a big file that takes longer says so on the stand)
-  document.body.classList.remove("growing");
+  document.body.classList.remove("growing"); thumb.classList.remove("away");
   for (const e of [el, back]) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).finished.finally(() => e.remove());
 }
 // … and the page goes back to its place in the library, turning into the small page that stands there (the piece's first) on the way
@@ -3114,11 +3114,11 @@ async function goingHome(canvas, from, key) {
   const thumb = [...document.querySelectorAll("#library .lib-piece")].find((e) => e.dataset.glide === key)?.querySelector(".lib-thumb"), b = thumb && thumb.getBoundingClientRect();
   if (!b || b.top < 0 || b.bottom > innerHeight) return;
   const c = document.createElement("canvas"); c.width = Math.round(from.width); c.height = Math.round(from.height); c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height);
-  thumb.classList.add("away");
+  for (const e of [thumb, sheet]) e.classList.add("away");
   const { el, there } = fly(c, from, b, "b"), img = thumb.querySelector("img");
   if (img) { const first = img.cloneNode(); el.append(first); first.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .8 }, { opacity: 1 }], { duration: 400, fill: "both" }); }
   el.classList.toggle("dark", !!view.darkPages);
-  await there; thumb.classList.remove("away"); el.remove();
+  await there; el.remove(); for (const e of [thumb, sheet]) e.classList.remove("away");
 }
 
 async function playSetlist(list, index) {

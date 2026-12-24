@@ -511,7 +511,7 @@ h3:has(+ .tempo-chart .chart-tip:not([hidden])) { visibility: hidden; } /* (the 
 .flight.dark { filter: invert(.92) hue-rotate(180deg); }
 .backdrop { position: fixed; inset: 0; z-index: 14; pointer-events: none; background: var(--stand); transition: opacity .22s ease; }
 @starting-style { .backdrop { opacity: 0; } }
-.lib-thumb.away { visibility: hidden; }
+.away { visibility: hidden; } /* (its place, while it is on its way) */
 body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stays until the stand has covered it) */
 .lib-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: calc(var(--top) + 28px); }
 .library h2 { font-size: 34px; letter-spacing: -.025em; }
