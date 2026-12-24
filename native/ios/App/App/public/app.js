@@ -1601,8 +1601,9 @@ async function learnClefs(log, heard, sec, key) {
   // keep the reading (scoreAsFollowed leaves these out)
   const right = applyClefs(read, fixes), barEvidence = addBarEvidence(same && kept.bars ? kept.bars : {}, right, spans, heard);
   const bars = barFixes(right, barEvidence, sec.rests);
-  // ... and the trills it left out (engine/learntrills.js)
-  const trillEvidence = addTrillEvidence(same ? kept.trills : null, right, spans, heard), trills = trillFixes(right, trillEvidence);
+  // ... and the trills it left out (engine/learntrills.js), on the notes as they are followed: corrected, and in the bars learned
+  const followed = applyBars(scoreAsFollowed({ ...sec, options: { ...sec.options, clefs: fixes } }), bars);
+  const trillEvidence = addTrillEvidence(same ? kept.trills : null, followed, spans, heard), trills = trillFixes(followed, trillEvidence);
   if (gen !== ownGen) return; // (Forget what it learned, meanwhile)
   await saveLesson(`${key}|clefs`, { tag, evidence, bars: barEvidence, trills: trillEvidence });
   lastClefs = { key, stretches, bars, trills, heard: heard.length, spans: spans.slice(0, 40) };
