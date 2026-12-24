@@ -20,6 +20,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   const page = await browser.newPage({ viewport: { width: 820, height: 1180 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  let sent = 0; if (process.env.OUT_DIR) page.on('request', (q) => { if (/v1\/numbers/.test(q.url()) && q.postData()) fs.writeFileSync(path.join(process.env.OUT_DIR, `numbers-${++sent}.json`), q.postData()); }); // (the little pictures, to look at)
   await page.addInitScript(() => localStorage.setItem('pt-reader-url', 'http://localhost:8795'));
   await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
   await page.waitForTimeout(1200);
