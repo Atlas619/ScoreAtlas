@@ -12,7 +12,7 @@ export const VOTE_SETTINGS = {
   sure: [0.5, 0.5, 9, 9, 9],
   // ... or sooner, when what they hear speaks clearly for that place: once it is right with this chance, for `hold` seconds;
   // below `weak` the wait goes on (up to the longest). The chance: a logistic model of 2,033 jumps in 23 public pieces
-  clear: { chance: 0.85, hold: 0.3, weak: 0.5, weights: { base: -0.838, four: 0.708, five: 0.996, mass: 1.75, margin: 3.518, near: 0.783, sound: -4.545 } },
+  clear: { chance: 0.85, hold: 0.3, weak: 0.4, weights: { base: -0.953, four: 0.616, five: 1.055, mass: 1.68, margin: 3.248, sound: -2.034 } },
 };
 
 // where a follower is: in the bars as written, and in the order they are played (over a repeat sign the one jumps, the other goes on)
@@ -32,14 +32,14 @@ export function sureBar(F) {
   return F.status === "following" && !F.unsure ? place(F) : -1;
 }
 
-// How likely it is that a place most of them have jumped to (Vote.found) is right, by how many are sure of it, how well the
-// notes fit there and nowhere else, and how well the sound does; null when no notes were heard, not all of them are
-// listening yet, no more than half are there, or none of those is sure
+// How likely it is that a place most of them have jumped to (Vote.found) is right, by how many are sure of it, how much of
+// the notes' belief is there, how much better the notes fit there than elsewhere, and how well the sound fits; null when no
+// notes were heard, not all of them are listening yet, no more than half are there, or none of those is sure
 function chance(list, found) {
   const E = list.filter((F) => F.status === "following" && together(where(F), found)).map((F) => ({ ...F.evidence?.(), sound: F.recentCost }));
-  const heard = E.filter((e) => e.near !== undefined), w = VOTE_SETTINGS.clear.weights, low = (L, k) => Math.min(1.5, ...L.map((e) => e[k])), high = (k) => Math.min(1, Math.max(-1, ...heard.map((e) => e[k])));
+  const heard = E.filter((e) => e.mass !== undefined), w = VOTE_SETTINGS.clear.weights, best = (k) => Math.min(1, Math.max(-1, ...heard.map((e) => e[k])));
   if (!heard.length || !found.sure || 2 * E.length <= list.length || list.length <= VOTE_SETTINGS.others.length) return null;
-  const x = w.base + (found.sure > 3 ? w.four : 0) + (found.sure > 4 ? w.five : 0) + w.mass * high("mass") + w.margin * high("margin") + w.near * low(heard, "near") + w.sound * low(E, "sound");
+  const x = w.base + (found.sure > 3 ? w.four : 0) + (found.sure > 4 ? w.five : 0) + w.mass * best("mass") + w.margin * best("margin") + w.sound * Math.min(1.5, ...E.map((e) => e.sound));
   return 1 / (1 + Math.exp(-x));
 }
 
@@ -67,7 +67,8 @@ export class Vote {
     else {
       const old = this.found && goesOn(this.found, best) ? this.found : { held: [], time }, n = count(best, there), sure = count(best, there.filter((F) => !F.unsure));
       this.found = { ...best, sure, time, held: list.map((_, i) => (i < n ? (old.held[i] || 0) + (i < sure && old.held[i] !== undefined ? time - old.time : 0) : undefined)) };
-      const c = (this.found.chance = chance(list, this.found));
+      const c = chance(list, this.found);
+      this.found.chance = c ?? old.chance ?? null; // (what the notes last said about this place still holds once they are old)
       this.found.clear = c === null ? old.clear : c < VOTE_SETTINGS.clear.chance ? undefined : old.clear === undefined ? 0 : old.clear + time - old.time;
     }
     const r = this.choose(list, lead, showing, time), F = r.lead;

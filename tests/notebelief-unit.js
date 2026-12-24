@@ -111,7 +111,7 @@ const near = (a, b) => a >= 0 && b >= 0 && Math.abs(measureAt(a) - measureAt(b))
 { // what speaks for a place (for the vote), looked up where they were when the notes were played: much there, nothing elsewhere
   let here = null, away = null, bel = null; const p = perform([{ from: 16, to: 24 }]);
   run(p, (t, upTo, b) => { const f = p.truth(upTo); if (f >= 0 && t > 5) { bel = b; here = b.evidence(f); away = b.evidence(firstFrame(4)); } });
-  check("the evidence for the place played, and against another one", here.mass > 0.9 && here.margin > 0.1 && here.near < 0.1 && away.mass < 0.1 && away.margin < -0.1, JSON.stringify([here, away]));
+  check("the evidence for the place played, and against another one", here.mass > 0.9 && here.margin > 0.1 && away.mass < 0.1 && away.margin < -0.1, JSON.stringify([here, away]));
   // the A part comes again later (D.C.): the same bars another time through count as the same place
   const q = perform([{ from: 4, to: 14 }]); let twice = null; run(q, (t, upTo, b) => { const f = q.truth(upTo), again = f >= 0 ? flat.measure.lastIndexOf(flat.measure[f]) : -1; if (t > 8 && again > f + 400) twice = [b.evidence(f), b.evidence(again)]; });
   check("another time through the same bars is the same place", twice && Math.abs(twice[0].mass - twice[1].mass) < 0.05 && twice[0].margin === twice[1].margin, JSON.stringify(twice));
@@ -119,7 +119,7 @@ const near = (a, b) => a >= 0 && b >= 0 && Math.abs(measureAt(a) - measureAt(b))
   const F = Object.assign(Object.create(Follower.prototype), { lesson: flat, noteBelief: { evidence: (f) => f }, cfg: { notes: { vouchFresh: 2.5 } }, position: 600, clock: 1000, heard: { clock: 980, lag: 50 } });
   check("it looks where it was when the notes were played", F.evidence() === 530, F.evidence());
   F.clock = 1106; check("old notes say nothing", F.evidence() === null);
-  F.heard = undefined; check("no notes yet: nothing", F.evidence() === null);
+  F.clock = 1000; Object.assign(F, { frames: 1000, noteClock: 1000 }); F.cfg = { ...FOLLOW_SETTINGS, notes: F.cfg.notes }; F.afterPause(); check("notes from before a pause say nothing", F.evidence() === null);
 }
 
 console.log(fails ? `${fails} FAILED` : "all passed");
