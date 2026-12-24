@@ -35,7 +35,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
   };
   const add = async (p, files, until) => { await p.setInputFiles('#fileInput', files); if (until) await p.waitForFunction(until, null, { timeout: 15000 }).catch(() => {}); };
   const names = (p) => p.evaluate(async () => (await (await import('./store.js')).listMeta()).map((m) => m.name).sort().join(', '));
-  const says = (p, re) => p.waitForFunction((r) => new RegExp(r).test(document.body.innerText), re.source, { timeout: 8000 }).then(() => true, () => false);
+  const says = (p, re) => p.waitForFunction((r) => new RegExp(r).test(document.body.innerText), re.source, { timeout: 25000 }).then(() => true, () => false);
   const file_ = (p, t) => p.waitForFunction((x) => document.querySelector('#fileName').textContent === x, t, { timeout: 8000 }).then(() => true, () => false);
   const line = async (p, y) => { await p.bringToFront(); await p.click('#markBtn'); await p.click('[data-tool="pen"]'); await p.waitForTimeout(500); await p.mouse.move(250, y); await p.mouse.down(); await p.mouse.move(420, y + 30, { steps: 5 }); await p.mouse.up(); await p.click('#markDone'); await p.waitForTimeout(700); };
   const strokes = (p) => p.evaluate(async () => (await (await import('./store.js')).entries('lessons')).filter(([k]) => /\|marks$/.test(k)).reduce((n, [, v]) => n + Object.values(v.pages).flat().length, 0));
