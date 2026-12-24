@@ -72,7 +72,10 @@ follower's hot loops in C (`fast/`), bit for bit the same results, about 2.5 tim
 real or luck, and refuses two runs that differ in more than what is tested (every run writes down what it ran with, `ab/prov.mjs`). If those loops change in the engine, `fast/fast.c` has to change with them (it refuses to run otherwise).
 **GitHub's free computers** (the owner's yes, 2026-12-22: "run the public tests on GitHub's free computers"): 20 at once with 4 cores each, for readings and following of the
 public pieces and for the app's own tests; same results as in the lab. Everything sent there is public (branch `lab-runs`): only through `gh/pack.sh`, whose guard stops on anything
-private. The owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`.
+private. The owner's recordings, sheet music, sessions, keys and readings never go there. How: `docs/testing.md`. **Macs too** (2026-12-24): the iPad app compiled and started, the real Safari of an iPad and an iPhone, the
+browser tests in Safari's engine (the lab's own browser is Chrome's, the owner's iPad is Safari's): before every release that changes the look or the native part.
+**Usage** (measured 2026-12-24): 62% of a day's cost is re-reading the conversation at every step, 13% is what gets written. So: calls that don't depend on each other go in one step; never look whether something is done (one step in
+ten was that): start it in the background, or `gh/wait.sh RUN`, and work on something else; screenshots small and side by side. `tools/usage.py` in the lab measures it.
 
 **Two standing checks** (owner, 2026-12-22), for every session and scheduled task:
 1. **The test material, before every big test:** `node ab/check.mjs --readings SET --logs nadd2/pubown5` (public) or `--keys nadd2/keys7` (the owner's
@@ -95,15 +98,15 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ## Where things stand (2026-12-24; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v65**, everything on `main`: the redesign of app and website (published 2026-12-24, owner's yes of 2026-12-23; the look's rules: `docs/code.md`). The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v66**, everything on `main` (v66: the owner's new GitHub name, nothing else): the redesign of app and website (published 2026-12-24, owner's yes of 2026-12-23; the look's rules: `docs/code.md`). The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 16, patches 32** (2026-12-23, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
   following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 and 16; notes of bars read too long placed by where they are printed, key signatures put right; five followers that vote; listening for notes in bursts; the new look.
-- **Waiting for the owner's yes**, on branch `claude/next`: (1) trills learned from playing (`engine/learntrills.js`), in ScoreAtlasDev since update 6; (2) reader 17 (patch 33: signs that touch a note). Before publishing: a second `code-review` round, all tests. (3) A new app icon: six drawings sent 2026-12-24
-  (`lab/icon/new9.py`), the owner picks; it changes only with an App Store upload.
+- **Waiting for the owner's yes**, on branch `claude/next`: (1) trills learned from playing (`engine/learntrills.js`), in ScoreAtlasDev since update 6; (2) reader 17 (patch 33: signs that touch a note). Before publishing: a second `code-review` round, all tests. (3) Branch `claude/site`, one release: the website in the app's look, whose pictures can be touched and which listens to a visitor's own piano; the new sign (Atlas with a globe, the owner's pick 1a and 1b; on the iPad only with an App Store upload); the app's
+  welcome screen, empty screens and launch screen; the clearer privacy and terms pages. (4) The six-second listener (`claude/listen6`), needs their Xcode.
 - **To check on the next tester session:** the iPad's warmth and battery with bursts (`listen` events: a listen every 0.55 s after a restart?), far pages flashing up; clefs corrected; bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; stray moves while
   playing something else (calmer following), and how fast a real restart is found.
 
@@ -130,7 +133,7 @@ The first four roadmaps (2026-12-21 to 23) are done. When this one is done: a ne
 - **Learning from playing:** within a session, learned sections as places, single missed notes, trills as one note, bars read mostly
   right put right too (2026-12-22).
 - **Claude Code plug-ins** (over 30 tested or read 2026-12-22, `docs/history.md`). In use: **Ponytail** (the smallest change that does the job: same fixes, a third of the code) and the built-in `code-review`, two independent rounds before a
-  release. Off for this project in `.claude/settings.json`: Superpowers and data, and the connectors Canva, Google Docs, Sheets and Slides (owner, 2026-12-22; Drive and Gmail stay: backups, daily maintenance). Left out: Graphify, OmniRoute, Free Claude Code (send our code to other companies' AI or other models), Caveman, Headroom, Claude-Mem, gstack, ECC, GSD, BMAD.
+  release. Off for this project in `.claude/settings.json` (read only from the folder a chat starts in: a chat that starts above the repository needs the same file there, `/home/user/.claude/settings.json`): Superpowers and data, and the connectors Canva, Google Docs, Sheets and Slides (owner, 2026-12-22; Drive and Gmail stay: backups, daily maintenance). Left out: Graphify, OmniRoute, Free Claude Code (send our code to other companies' AI or other models), Caveman, Headroom, Claude-Mem, gstack, ECC, GSD, BMAD.
 
 ## Versions
 
@@ -187,8 +190,8 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
 
 ## Services and places
 
-- **Repository:** GodIsGood-code/ScoreAtlas; cloud sessions push to the old address `GodIsGood-code/page-turner`, which forwards.
-- **Web app:** https://godisgood-code.github.io/ScoreAtlas/ · **Site:** https://atlas619.com · **Reader:** https://api.atlas619.com
+- **Repository:** Atlas619/ScoreAtlas (the owner's GitHub name was GodIsGood-code until 2026-12-24); cloud sessions push to the old addresses, which forward. The web app's old address doesn't: whoever kept a library there opens it with the internet off and saves a backup. A chat that has the repositories under the old name can't use GitHub's API (`gh`); a new one can.
+- **Web app:** https://atlas619.github.io/ScoreAtlas/ · **Site:** https://atlas619.com · **Reader:** https://api.atlas619.com
   (Hetzner, 2 cores, 4 GB: one reading at a time; pulls `main` every 15 minutes).
 - **App Store:** https://apps.apple.com/us/app/scoreatlas/id6844851225, app ID `com.atlas619.scoreatlas.app` (the older IDs in
   `project.pbxproj` stay as they are), built with the owner's dad's team. Xcode's Run button builds **ScoreAtlasDev**
@@ -196,6 +199,6 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
 - **Tester sessions:** ScoreAtlasDev sends each Follow to a private test box on the reader; `tools/tester_fetch.mjs
   list | get | drive | delete` (the password is this environment's network secret). Copy a session to Drive, then delete it there.
 - **Drive, folder "ScoreAtlas":** `Recordings` (with `Tester sessions`), `Sheet music`, `Daily copies of the lab` (a full copy every 30 days, then
-  the older ones go to the trash), `What's where.txt`. **Lab:** https://github.com/GodIsGood-Code/scoreatlas-lab (private). After a lost container: `add_repo` it, `restore.sh`; `lab/onef/STAGE2.md` says what was running.
+  the older ones go to the trash), `What's where.txt`. **Lab:** https://github.com/Atlas619/scoreatlas-lab (private). After a lost container: `add_repo` it, `restore.sh`; `lab/onef/STAGE2.md` says what was running.
 - **Scheduled tasks:** auto-continue (hourly, this roadmap), tester review (23:00 Pacific), daily maintenance (09:47 UTC, with the lab's copy to Drive).
 - **The owner's setup:** iPad, Bluetooth page-turn pedal, a Mac with Xcode; mostly scans and PDFs.

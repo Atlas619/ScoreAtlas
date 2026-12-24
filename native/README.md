@@ -13,7 +13,7 @@ Everything is already built and kept in git, so a Mac needs only **Xcode**: no N
 **Once:**
 
 1. Get the project onto the Mac. The easiest way is **GitHub Desktop** (free, desktop.github.com): sign in, then
-   **File → Clone repository → GodIsGood-code/ScoreAtlas** (the folder may be called `page-turner` or `ScoreAtlas`).
+   **File → Clone repository → Atlas619/ScoreAtlas** (the folder may be called `page-turner` or `ScoreAtlas`).
    Later, to get updates, open GitHub Desktop and click **Fetch origin**, then **Pull origin**.
 2. On the iPad: **Settings → Privacy & Security → Developer Mode → On** (the iPad restarts; confirm when asked). This
    option appears after the iPad has been connected to Xcode once (step 5), so come back to it if you don't see it.

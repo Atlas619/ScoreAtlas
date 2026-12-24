@@ -8,7 +8,7 @@ side in the **ScoreAtlas** folder in iCloud Drive, ready for the iPad.
 
 1. Install **Audiveris** (free) from https://github.com/Audiveris/audiveris/releases: the `.dmg` for macOS, dragged
    into Applications. Open it once so macOS knows it.
-2. Download https://godisgood-code.github.io/ScoreAtlas/mac/ScoreAtlas-Reader.zip and double-click it to unzip.
+2. Download https://atlas619.github.io/ScoreAtlas/mac/ScoreAtlas-Reader.zip and double-click it to unzip.
 3. Double-click **Install ScoreAtlas Reader.command**. The first time, macOS may say it can't check the developer:
    right-click the file, choose **Open**, then **Open** again.
 4. A window shows what it did and ends with "Done". There's now **ScoreAtlas Reader** on your Desktop.

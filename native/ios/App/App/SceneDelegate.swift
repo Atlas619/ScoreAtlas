@@ -101,7 +101,7 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
     private let feed: URL, builtIn: URL, home: URL, keep: UserDefaults
     private var running: Build?, busy = false, lastCheck = Date.distantPast
 
-    init(feed: URL = URL(string: "https://raw.githubusercontent.com/GodIsGood-code/ScoreAtlas/dev-build/")!,
+    init(feed: URL = URL(string: "https://raw.githubusercontent.com/Atlas619/ScoreAtlas/dev-build/")!,
          builtIn: URL = Bundle.main.resourceURL!.appendingPathComponent("public", isDirectory: true),
          home: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("DevUpdate", isDirectory: true),
          keep: UserDefaults = .standard) {
