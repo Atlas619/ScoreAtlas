@@ -33,8 +33,8 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     redraw, one-finger pan without a turn, a turn keeps the zoom from the top, Whole page) and kept takes (keep after a
     session with the fake microphone, rename, play after a reload with the highlight, share as WAV, delete).
   - `NODE_PATH="$(npm root -g)" node tests/trouble.cjs`: what broke when the app was attacked on purpose: damaged files, a storage cut off or silent, music shared by somebody else, two windows, low windows. 15 s.
-  - `node tests/room-unit.js`: a room with a fan or the mains' hum: the playing is heard, the empty room isn't music, a fan switched on later is
-    learned as the room, a long held chord isn't.
+  - `node tests/room-unit.js`: a room with a fan or the mains' hum: the playing is heard with the right notes, the empty room
+    isn't music.
   - `node tests/tuning-unit.js`: a piano off A440 gives the same note names; one in tune isn't touched.
   - `NODE_PATH="$(npm root -g)" node tests/site-links.cjs`: every page of the website at four widths: whatever can be tapped is really on top where a finger lands, the bar at the top clicked for real, every link leads somewhere.
   - `NODE_PATH="$(npm root -g)" node tests/site-demo.cjs`: the website's moving page (silent, tapped bars, page turns, the sound on and off). `tests/site-play.cjs`: the parts one can touch (the moving keys, Ode to Joy followed through wrong notes, jumps and the page turn, the scan's bars, drawing; also with a finger on a phone).

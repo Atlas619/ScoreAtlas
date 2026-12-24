@@ -91,23 +91,24 @@ function bothMarks(mine, theirs) {
 // its own (their own were lost before 2026-12-24), and it changes no settings.
 export async function restoreBackup(bytes) {
   const part = (name) => unzipSync(bytes, { filter: (f) => f.name === name })[name];
-  const names = new Set();
   let json, data;
-  try { json = part("scoreatlas.json"); unzipSync(bytes, { filter: (f) => { names.add(f.name); return false; } }); } catch {}
+  try { json = part("scoreatlas.json"); } catch {}
   if (!json) throw new Error("This isn’t a ScoreAtlas backup file.");
-  try { data = JSON.parse(json = strFromU8(json)); } catch { throw new Error("This backup is damaged."); }
+  try { data = JSON.parse(strFromU8(json)); } catch { throw new Error("This backup is damaged."); }
   if (!data || data.app !== "ScoreAtlas" || !data.stores) throw new Error("This isn’t a ScoreAtlas backup file.");
   const decode = (v) => {
     if (v && typeof v === "object" && !Array.isArray(v) && "__bin" in v) {
-      const raw = part(`bin/${v.__bin}`), T = TYPED[v.t] || Uint8Array;
+      const T = TYPED[v.t] || Uint8Array;
+      let raw;
+      try { raw = part(`bin/${v.__bin}`); } catch {}
+      if (!raw) throw new Error("This backup is damaged.");
       return new T(raw.buffer, raw.byteOffset, raw.byteLength / T.BYTES_PER_ELEMENT);
     }
     if (Array.isArray(v)) return v.map(decode);
     if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) o[k] = decode(v[k]); return o; }
     return v;
   };
-  // (a damaged file changes nothing: everything is there before anything is written. Unpacked one piece at a time)
-  for (const [, n] of json.matchAll(/"__bin":(\d+)/g)) if (!names.has(`bin/${n}`)) throw new Error("This backup is damaged.");
+  const put = {}; // (all written in one go, each piece unpacked when its turn comes: a damaged file changes nothing)
   const lists = ["lessons", "files"].map((name) => [name, (data.stores[name] || []).map(([k, v]) => [String(k), () => decode(v)])]);
   for (const [name, all] of lists) {
     let list = all;
@@ -128,8 +129,9 @@ export async function restoreBackup(bytes) {
         theirs[1] = () => [...lists, ...mine.filter((s) => !ids.has(s.id))];
       }
     }
-    await putEntries(name, list);
+    put[name] = list;
   }
+  await putEntries(put);
   // only the settings a backup writes: a file made by somebody else could otherwise send the pianist's PDFs to another reader
   if (!data.shared) for (const k of SETTINGS_KEYS) { const v = (data.settings || {})[k]; try { if (typeof v === "string") localStorage.setItem(k, v); } catch {} }
   const keys = (data.stores.files || []).map(([k]) => String(k)).filter((k) => k.startsWith("meta|")).map((k) => k.slice(5));

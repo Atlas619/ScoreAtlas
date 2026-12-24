@@ -89,6 +89,35 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.click('.lib-order li:nth-child(2) button[aria-label="Take out of the setlist"]'); await page.click('#library .lib-close');
   for (let i = 0; i < 12 && (await page.textContent('#fileName')) === 'warm-ups'; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(250); }
   check('the piece being played taken out: the pedal goes to the one after it', (await page.textContent('#setlistText')) === 'Sunday · 2/2' && (await page.textContent('#fileName')) === 'scan-test', `${await page.textContent('#setlistText')}, ${await page.textContent('#fileName')}`);
+  // changed in other ways while it is played: where the pedal goes from there
+  const keep = (items) => page.evaluate(async (names) => {
+    const st = await import('./store.js'), metas = await st.listMeta(), lists = await st.loadSetlists();
+    lists[0].items = names.map((n) => metas.find((m) => m.name === n).key);
+    await st.saveSetlists(lists);
+  }, items);
+  const file = () => page.textContent('#fileName'), chip = () => page.textContent('#setlistText');
+  const pedal = async (key, name) => { for (let i = 0; i < 6; i++) { await page.keyboard.press(key); await page.waitForTimeout(500); if ((await file()) === name) return true; } return false; };
+  const A = 'aba_dc', B = 'warm-ups', C = 'scan-test';
+  const playing = async (items, ...on) => { // the setlist from its first piece, then on with the pedal
+    await keep(items);
+    await page.click('#libraryBtn'); await page.click('.lib-tab[data-tab="setlists"]'); await page.click('.lib-list >> text=Play');
+    for (let i = 0; i < 20 && ((await file()) !== items[0] || !(await chip()).includes(`1/${items.length}`)); i++) await page.waitForTimeout(200);
+    for (const n of on) await pedal('ArrowRight', n);
+  };
+  await playing([A, B, C], B);
+  await keep([A, C]);
+  check('the piece being played taken out: the back pedal goes to the one before it', await pedal('ArrowLeft', A), await file());
+  await playing([A, B, C], B);
+  await keep([C]);
+  check('it and the one before it taken out: the pedal goes to what is left', await pedal('ArrowRight', C), await file());
+  await playing([A, B, A], B, A);
+  await keep([C, A, B, A]);
+  check('a piece that is in the setlist twice: the place stays at its second time', !(await pedal('ArrowRight', B)) && (await file()) === A, await file());
+  await playing([A, B], B);
+  await keep([]);
+  for (let i = 0; i < 6 && !(await page.isHidden('#setlistChip')); i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500); }
+  check('a setlist emptied while it is played ends', await page.isHidden('#setlistChip'));
+  await playing([A, B]);
   await page.click('#setlistEnd');
   check('the setlist can be ended', await page.isHidden('#setlistChip'));
   // carry on with the three-page scan

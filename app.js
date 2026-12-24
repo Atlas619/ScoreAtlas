@@ -3027,7 +3027,7 @@ function setlistStep(dir) {
 async function stepSetlist(dir) {
   await freshSetlist();
   if (!setlist) return;
-  const i = setlist.index + dir;
+  const i = dir > 0 ? Math.floor(setlist.index) + 1 : Math.ceil(setlist.index) - 1; // (it can be between two pieces)
   if (i < 0) { toast("First piece of the setlist"); return; }
   if (i >= setlist.list.items.length) { toast("End of the setlist"); return; }
   const wasFollowing = mode === "follow";
@@ -3045,11 +3045,16 @@ async function freshSetlist() {
   if (!setlist) return;
   const list = (await loadSetlists()).find((s) => s.id === setlist?.list.id);
   if (!list) return;
-  setlist.list = list;
-  if (list.items[setlist.index] === setlist.key) return;
-  const at = list.items.indexOf(setlist.key);
-  setlist.index = at >= 0 ? at : setlist.index - 1; // (taken out: the next one has moved up to its place)
-  setlist.key = list.items[setlist.index];
+  if (!list.items.length) { setlist = null; showSetlistChip(); return; }
+  // where the piece is now (in the setlist twice: its second time stays its second). Taken out: between the last piece
+  // before it that is still there and the next
+  let i = Math.floor(setlist.index), between = setlist.index - i;
+  const places = (items, key) => items.flatMap((k, j) => (k === key ? [j] : []));
+  const now = (key) => places(list.items, key)[places(setlist.list.items.slice(0, i), key).length] ?? list.items.lastIndexOf(key);
+  let at = now(setlist.key);
+  while (at < 0 && --i >= 0) at = now(setlist.list.items[i]);
+  if (list.items[at] !== setlist.key) between = 0.5;
+  Object.assign(setlist, { list, index: at + between, key: list.items[at] });
 }
 
 function showSetlistChip() {
@@ -3060,11 +3065,11 @@ function showSetlistChip() {
     // the setlist's name gives way (ellipsis) before the count, so "2/5" always shows
     const chipName = document.createElement("span"), chipCount = document.createElement("span");
     chipName.className = "chip-name"; chipName.textContent = setlist.list.name;
-    const at = Math.max(1, setlist.index + 1);
+    const place = Math.floor(setlist.index) + 1, at = Math.max(1, place);
     chipCount.className = "chip-count"; chipCount.textContent = ` · ${at}/${setlist.list.items.length}`;
     $("setlistText").replaceChildren(chipName, chipCount);
     $("setlistChip").title = `${setlist.list.name} · ${at} of ${setlist.list.items.length}`;
-    const next = setlist.list.items[setlist.index + 1];
+    const next = setlist.list.items[place];
     chip.title = next ? `Next: ${library.name(next)}` : "Last piece";
   }
   updateCounter();
@@ -4008,7 +4013,7 @@ const pageEditor = new PageEditor($("pagesPanel"), {
     }
     if (!asCopy) {
       const lists = await loadSetlists();
-      for (const sl of lists) sl.items = sl.items.map((k) => (k === oldKey ? key : k));
+      for (const sl of setlist ? [...lists, setlist.list] : lists) sl.items = sl.items.map((k) => (k === oldKey ? key : k));
       if (setlist?.key === oldKey) setlist.key = key;
       await saveSetlists(lists);
       await removePiece(oldKey);
