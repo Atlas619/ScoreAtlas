@@ -2986,7 +2986,7 @@ $("noteSpeedBtn").addEventListener("click", async () => {
     await hearNotes(audio.subarray(0, 22050 * 15), 22050);
     const x = 15 / ((performance.now() - t0) / 1000);
     try { localStorage.setItem("pt-note-speed", String(x)); } catch {}
-    out.textContent = `This iPad recognizes notes at ${x.toFixed(1)}× real time (${m.backend === "webgl" ? "graphics chip" : "processor"}). Following by notes would need about 3×. Please tell us this number.`;
+    out.textContent = `This iPad recognizes notes at ${x.toFixed(1)}× real time (${m.backend === "webgl" ? "graphics chip" : "processor"}). Listen for notes needs about 3×.`;
   } catch (err) {
     out.textContent = `The test couldn’t run: ${err.message || err}`;
   } finally { btn.disabled = false; }

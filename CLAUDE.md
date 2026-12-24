@@ -104,14 +104,14 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ## Where things stand (2026-12-24; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v81**, everything on `main`: the transitions (`motion.js`; two rounds, 2026-12-24), the redesign of app and website, and the website that plays (`site/ear/`) to your own piano, the new sign, library and setlist fixes, clearer privacy and terms (the look's rules: `docs/code.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v84**, everything on `main`: sure first, the transitions (`motion.js`; two rounds, 2026-12-24), the redesign of app and website, and the website that plays (`site/ear/`) to your own piano, the new sign, library and setlist fixes, clearer privacy and terms (the look's rules: `docs/code.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 17, patches 33** (2026-12-24, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
   following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 to 17; five followers that vote; listening for notes in bursts; the new look; bar numbers read in Safari; pianos out of tune; trills learned from playing; the metronome's click no longer disturbs following; what attacking app and website found; updates that come whole; the transitions; the new ear for noisy rooms; sessions longer than half an hour (the last half hour is kept).
-- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2, from `claude/next`: with the six-second listener and, if its replays pass, sure first (below). **Not in 1.2: Photos;** it comes with the built-in scanner
+- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2, from `claude/next`: with the six-second listener and sure first. **Not in 1.2: Photos;** it comes with the built-in scanner
   (owner, 2026-12-24: like Genius Scan, live tips, photos checked before use, limits by how well the notes are read; show how it looks and ask before it goes live; no upload waits for it).
 - **App icon: decided**: two joined notes carry a globe (`icons/logo*.svg`, drawn in the lab by `icon/fin5.py`), on `main`; it changes on the iPad only with an App Store upload.
 - **The last session (2026-12-24, 72 min, six-second listener), what the iPad showed:** right bar 91.9%, wrong 2.1%, right page 97.8%. A listen takes 0.19 s (0.38 before), the iPad listens 32% of the time (50 before) and kept its pace to the end.
@@ -122,9 +122,9 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 Right/wrong bar and right page at the pace of the six-second listener, reader 17, with page flips / without: 23 scans 90.3/5.6/97.3 / 84.4/10.6/88.7; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 85.6/8.7/96.9 / 76.3/16.4/83.4.
 The owner's nine sessions 94.1/1.7/97.8. **No follower can reach more than about 96% in the practice test:** 3.5 to 4 points are the first second after a jump, before a note can have arrived.
 
-1. **Sure first** (`engine/voters.js`): a place that was jumped to counts once 4 of the 5 followers agree on it for half a second; the page and the highlight wait. Owner's yes of 2026-12-24 for the web app, ScoreAtlasDev and 1.2, **if** replays with
-   the real code confirm the simulation, all tests pass, and the pianist's own page turns and "I'm here" still count at once; clearly worse: show the numbers, don't publish.
-2. **Then faster:** bring the wait down step by step; a speed-up ships only if wrong jumps don't go up.
+1. **Sure first: done** (web app v84, `engine/voters.js`): a place that was jumped to counts once 4 of the 5 followers have agreed on it for half a second. Page jumps that land right: owner's sessions 82.7 -> 93.3%, scans 75.2 -> 84.2, unseen pieces 60.6 -> 71.1 (without flips);
+   right page after a restart within 2 s / 4 s: 50 / 87% (68 / 92 before).
+2. **Then faster** (now), step by step. Half the time the first follower is there after 1.0 s, four after 1.3, the page after 1.9: skip the wait when the evidence is strong (`ab/evid.mjs`).
 3. **Hard music the reader wasn't tuned with:** a perfect reading would bring +2 points on the scans, +5 on the unseen pieces, nearly all in a few bars: cadenzas in small notes, bars without bar lines, sextuplets.
 4. **Another piece, another piano:** the owner's sessions are nearly all one concerto.
 
