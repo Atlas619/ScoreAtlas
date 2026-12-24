@@ -9,6 +9,11 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **The owner's GitHub name is Atlas619 (was GodIsGood-code), 2026-12-24; web app v66, ScoreAtlasDev update 8, the owner's yes ("Publish any change that is needed to reflect my new username").** GitHub forwards the repositories' old addresses, for git and for
+  ScoreAtlasDev's updates, but not the web app's: godisgood-code.github.io is gone, atlas619.github.io took its place. Broken by it: the website's Try it in Safari, and reading PDFs in the web app (the reader only answered the old address). Not touched: the
+  App Store app, atlas619.com, the reader for the iPad app. Changed: the reader's list of addresses, every link, where the server and ScoreAtlasDev fetch their updates (docs.github.com: anyone may take a freed name, and a repository of the same name there ends the
+  forwarding, so nothing of ours may depend on it), the Mac helper's download, the lab's tools, the three scheduled tasks. A library kept at the web app's old address isn't lost: with the internet off the page still opens there, and Settings has Save a backup
+  (tried in Chrome's engine, `lab/ui/gone.cjs`).
 - **App icon, fourth round: Atlas with a real globe (2026-12-24, on `claude/site`; the owner's pick: "I like icon 1a and 1b but make the world on top of the music note a globe with lines going around it").** `lab/icon/globe.py` draws a true
   globe (tilted 23.5 degrees like the earth, so its equator runs like the note heads), its lines thick in front and thinning out to the edge like slurs; `atlas.py` the notes that carry it; `fin4.py` the result. Seven rounds (`r4.py` to `r10.py`).
   Dropped: stripes instead of a grid (another company's sign), leaning right (against the heads), upright, one lit field, notes stepped like stairs, no gap between globe and notes, thin lines. Tried to break it (`break4.cjs`): among real icons
