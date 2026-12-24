@@ -2939,7 +2939,7 @@ async function thumbnailOf(pdf = state.pdf) {
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
     // a scan's black edges (the open lid of the copier) are cut away, at most a fifth from each side
     const { data } = ctx.getImageData(0, 0, c.width, c.height), dark = (x, y) => data[(y * c.width + x) * 4 + 1] < 90;
-    const edge = (long, across, at) => { let cut = 0; for (let k = 0; k < long / 5; k++) { let n = 0; for (let q = 0; q < across; q++) if (at(k, q)) n++; if (n > across * 0.45) cut = k + 1; else if (k > cut + 3) break; } return cut && cut + 2; };
+    const edge = (long, across, at) => { let cut = 0; for (let k = 0; k < long / 5; k++) { let n = 0; for (let q = 0; q < across; q++) if (at(k, q)) n++; if (n > across * 0.45) cut = k + 1; else if (k > cut + 3) break; } return cut && cut < long / 5 - 4 ? cut + 2 : 0; }; // (dark to the end: a dark page, not an edge)
     const w = c.width, h = c.height, top = edge(h, w, (k, q) => dark(q, k)), low = edge(h, w, (k, q) => dark(q, h - 1 - k)), left = edge(w, h, (k, q) => dark(k, q)), right = edge(w, h, (k, q) => dark(w - 1 - k, q));
     if (top || low || left || right) { const cut = ctx.getImageData(left, top, w - left - right, h - top - low); c.width = cut.width; c.height = cut.height; ctx.putImageData(cut, 0, 0); }
     const url = c.toDataURL("image/jpeg", 0.7);
@@ -2960,7 +2960,7 @@ async function rememberPiece(name, bytes) {
     key, name: old ? old.name : name.replace(/\.pdf$/i, ""), pages,
     added: old ? old.added : Date.now(), opened: Date.now(), thumb: (await pic) || (old && old.thumb), wide: THUMB,
   };
-  savePiece(key, name, bytes, meta).catch(() => toast("Couldn’t keep this PDF in the library (the iPad may be out of space).", 3500));
+  return savePiece(key, name, bytes, meta).catch(() => toast("Couldn’t keep this PDF in the library (the iPad may be out of space).", 3500));
 }
 
 async function openFromLibrary(key) {
@@ -4033,6 +4033,7 @@ async function addFilesNow(files) {
     setStatus(`Couldn’t add the files: ${err.message || err}. If they’re in iCloud, download them to the iPad first.`, "error");
     return;
   }
+  if (library.isOpen) library.refresh(); // (added from the open library: it shows the new pieces)
   if (added + scores > 1) toast(`Added ${plural(added, "piece")}${scores ? ` (${scores} with sheet music)` : ""}`, 3200);
   if (plan.other.length) toast(`Skipped ${plan.other.map((f) => f.name).join(", ")}: not a PDF, MusicXML or ScoreAtlas file`, 3500);
   // sheet music added by hand for the open piece afterwards wins; only offer for those still without

@@ -126,16 +126,28 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     let t = 1.5; const x = synthesize(T.map((midi, i) => { const n = { midi, t0: t, t1: t + D[i] * .95 }; t += D[i]; return n; }), 44100), b = Buffer.alloc(44 + x.length * 2);
     b.write('RIFF', 0); b.writeUInt32LE(36 + x.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(x.length * 2, 40);
     const loud = x.reduce((a, v) => Math.max(a, Math.abs(v)), 0); x.forEach((v, i) => b.writeInt16LE(Math.round((v / loud * .5 + (Math.random() - .5) * .002) * 32000), 44 + i * 2)); fs.writeFileSync(wav, b);
-    const other = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`] }), p = await (await other.newContext({ viewport: { width: 1194, height: 834 }, permissions: ['microphone'] })).newPage(); p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message));
+    const other = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`] }), p = await (await other.newContext({ viewport: { width: 1194, height: 834 }, permissions: ['microphone'] })).newPage(); p.errors = [];
+    await p.addInitScript(() => { Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } }); const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async (a) => { const s = await get(a); window.track = s.getAudioTracks()[0]; return s; }; });
+    p.on('pageerror', (e) => p.errors.push(e.message));
     const asked = []; p.on('request', (r) => asked.push(r.url().split('/site/')[1])); await p.goto(`http://localhost:${PORT}/site/index.html`); await p.locator('#try .own').scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
     check('nothing for the microphone is loaded before it is asked for', !asked.some((u) => /^ear\//.test(u || '')));
     await p.click('.own .btn'); const seen = []; for (let i = 0; i < 125; i++) { await p.waitForTimeout(100); const n = +(await p.textContent('#try .now')).slice(4); if (seen[seen.length - 1] !== n) seen.push(n); }
     check('it listens to a real piano, bar for bar', seen.join(' ') === '1 2 3 4', seen.join(' '));
+    const told = await p.evaluate(() => { const say = () => document.querySelector('#try .say').textContent, t = window.track; t.onmute(); const a = say(); t.onunmute(); return [a, say(), navigator.audioSession.type]; });
+    check('a microphone taken away for a while is said, and that it is back', /Something else/.test(told[0]) && /^Listening/.test(told[1]) && told[2] === 'play-and-record', told.join(' | '));
     check('the button says how to stop, and stops', (await p.textContent('.own .btn')).trim() === 'Stop listening'); await p.click('.own .btn');
+    check('and the iPad plays the other sounds as before', (await p.evaluate(() => navigator.audioSession.type)) === 'auto');
     check('stopped, it is as before', (await p.textContent('.own .btn')).trim() === 'Use my own piano' && /blue dot/.test(await p.textContent('#try .say')) && !p.errors.length, p.errors.join(' | '));
+    const dot = () => p.$eval('.keys .next', (k) => k.dataset.n); await p.locator(`.keys [data-n="${await dot()}"]`).first().click({ position: { x: 12, y: 120 } }); check('and the keys go on from where the piano stopped', /^Bar [45]$/.test(await p.textContent('#try .now')), await p.textContent('#try .now'));
     await p.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); }); await p.click('.own .btn'); await p.waitForTimeout(400);
     check('a microphone that is not allowed is explained', /blocked/.test(await p.textContent('#try .say')) && (await p.getAttribute('.own .btn', 'aria-pressed')) === 'false');
     await other.close(); fs.unlinkSync(wav);
+    // the ear alone: a voice (its pitch glides, with overtones) moves nothing; a tapped note counts only until the place is found
+    const { Ear } = await import('../site/ear/ear.js'), { FeatureExtractor } = await import('../engine/features.js'), tune = T.map((n, i) => ({ n, d: D[i] / .6, bar: i < 4 ? 0 : i < 8 ? 1 : i < 12 ? 2 : 3 }));
+    const listen = (ear, y) => { const seen = []; const fx = new FeatureExtractor(44100, (f) => seen.push(ear.push(f))); for (let i = 0; i < y.length; i += 1024) fx.push(y.subarray(i, i + 1024)); return seen; };
+    let turn = 0; const voice = Float32Array.from({ length: 44100 * 8 }, (_, i) => { const s = i / 44100; turn += 2 * Math.PI * (135 + 38 * Math.sin(s * 5.1) + 17 * Math.sin(s * 12.7)) / 44100; let v = (Math.random() - .5) * .002; for (let h = 1; h < 9; h++) v += .05 / h * Math.sin(turn * h) * (.6 + .4 * Math.sin(s * 9)); return v; });
+    const ear = new Ear(tune); ear.from(8, 0); check('somebody talking moves nothing', listen(ear, voice).every((i) => i < 0) && ear.tapped === 8);
+    const found = listen(ear, Float32Array.from(x, (v) => v / loud * .5 + (Math.random() - .5) * .002)); check('and then the piano is found, wherever a note was tapped', Math.max(...found) === 14 && found.find((i) => i >= 0) < 4 && ear.tapped === -1, `first note ${found.find((i) => i >= 0)}, last ${Math.max(...found)}`);
   }
   await browser.close(); server.close(); console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
 })();

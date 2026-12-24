@@ -40,6 +40,13 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('both PDFs are in the library', names.includes('aba_dc') && names.includes('scan-test'), names.join(', '));
   check('library pieces have a picture of page 1', (await page.$$('.lib-thumb img')).length >= 2);
   // the two files were opened back to back: each card must show its own page 1, never the other file's
+  // covers: a scan's black edges are cut away, a dark first page is not taken for one
+  const pdfOf = (draw) => { const o = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Contents 4 0 R>>', `<</Length ${draw.length}>>stream\n${draw}\nendstream`]; let s = '%PDF-1.4\n'; const at = o.map((x, i) => { const p = s.length; s += `${i + 1} 0 obj${x}endobj\n`; return p; }); const x = s.length; return Buffer.from(`${s}xref\n0 5\n0000000000 65535 f \n${at.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size 5/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); };
+  const cover = async (name, draw) => { await page.setInputFiles('#fileInput', { name: `${name}.pdf`, mimeType: 'application/pdf', buffer: pdfOf(draw) }); await page.waitForSelector(`.lib-piece[data-piece="${name}"] .lib-thumb img`, { timeout: 5000 });
+    return page.$eval(`.lib-piece[data-piece="${name}"] .lib-thumb img`, async (i) => { await i.decode(); return [i.naturalWidth, i.naturalHeight].join(' by '); }); };
+  const scan = await cover('Black edges', '0 g 0 0 600 800 re f 1 g 30 0 570 760 re f'), night = await cover('Dark cover', '.05 .05 .2 rg 0 0 600 800 re f 1 g 200 380 200 40 re f');
+  check('a piece added from the open library shows up there at once', true); // (cover() waits for it)
+  check('a cover loses a scan’s black edges, but a dark first page stays whole', scan === '399 by 533' && night === '422 by 563', `${scan}, ${night}`);
   const pics = await page.$$eval('.lib-piece', (els) => els.map((e) => { const i = e.querySelector('.lib-thumb img'); return i ? i.src : ''; }));
   check('... each piece shows its own picture', pics.length >= 2 && pics.every((p) => p) && new Set(pics).size === pics.length);
   await page.click('.lib-piece[data-piece="aba_dc"] .lib-name');

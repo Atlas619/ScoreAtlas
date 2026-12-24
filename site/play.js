@@ -129,12 +129,14 @@
   own.hidden = !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const deaf = (why = hint) => {
     if (!asked) return; asked = ear = null; clearTimeout(still); if (mic) mic.stop(); mic = null; say.textContent = why;
+    try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch { /* older Safari */ } // (the page's other sounds are played as before)
     talk.classList.remove("hears"); talk.setAttribute("aria-pressed", "false"); talk.lastElementChild.textContent = "Use my own piano";
   };
   const hears = (frame) => {
-    if (!ear) return; talk.classList.toggle("hears", frame.sounding); if (frame.sounding && still) { clearTimeout(still); still = 0; }
-    const was = at, i = ear.push(frame); if (i < 0 || i === was) return;
-    at = i; show(i); point(Math.min(i + 1, TUNE.length - 1)); const k = keys[TUNE[i].n]; k.classList.add("on"); setTimeout(() => k.classList.remove("on"), 180);
+    if (!ear) return; talk.classList.toggle("hears", frame.sounding);
+    const was = at, i = ear.push(frame); if (i < 0) return; if (still) { clearTimeout(still); still = 0; } if (i === was) return;
+    const next = (i + 1) % TUNE.length; at = i; show(i); point(next); belief = TUNE.map((x, j) => +(j === next)); fresh = true; // (the keys go on from here)
+    const k = keys[TUNE[i].n]; k.classList.add("on"); setTimeout(() => k.classList.remove("on"), 180);
     if (i === TUNE.length - 1) say.textContent = "That was the whole piece, and the page turned itself. Play it again?"; else if (say.textContent !== LISTENING) say.textContent = LISTENING;
   };
   const LISTENING = "Listening. Play Ode to Joy, both hands or only the melody. Start wherever you like, or stop and go back: it finds you.";
@@ -144,9 +146,12 @@
     try {
       const { Ear, Microphone } = await import("./ear/ear.js"); if (asked !== mine) return;
       try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch { /* older Safari */ }
-      const m = new Microphone(hears); m.onTrouble = (what) => { if (what === "ended" && asked === mine) deaf("The microphone was taken away. Tap the button to listen again."); };
+      const m = new Microphone(hears); m.onTrouble = (what) => {
+        if (asked !== mine) return; if (what === "ended") deaf("The microphone was taken away. Tap the button to listen again.");
+        else if (mic) say.textContent = what ? "Something else is using the microphone. This page listens again when it’s free." : LISTENING;
+      };
       await m.start(); if (asked !== mine) return m.stop();
-      mic = m; ear = new Ear(TUNE); if (at >= 0) ear.from(at, page); say.textContent = LISTENING;
+      mic = m; ear = new Ear(TUNE); if (at >= 0 && at < TUNE.length - 1) ear.from(at, page); say.textContent = LISTENING;
       still = setTimeout(() => { say.textContent = "Nothing heard yet. Play a little louder, or move closer to the piano."; }, 9000);
     } catch (e) {
       if (asked === mine) deaf(e.name === "NotAllowedError" ? "The microphone is blocked for this page. Allow it in your browser’s settings, or play the keys here." : e.name === "NotFoundError" ? "No microphone was found. You can still play the keys here." : "Listening didn’t start. Try again, or play the keys here.");
@@ -193,12 +198,15 @@
   new IntersectionObserver((e) => { if (e[0].intersectionRatio < .5 && !line) pick(null); }, { threshold: .5 }).observe(paper); // (scrolled away: a finger scrolls again)
 
   /* ---------- the sign at the end: a globe one can turn ---------- */
-  const sign = $(".sign"), rad = Math.PI / 180, view = 13 * rad, tilt = 23.5 * rad;
-  // one line through the poles, as wide as a slur in the middle and nothing at the edge (the drawing is tools/make_icons.cjs's)
+  const sign = $(".sign"), rad = Math.PI / 180, view = 24 * rad, tilt = 23.5 * rad;
+  // one line from the pole down, as wide as a slur in the middle and nothing at the edge or behind the pole (the drawing is tools/make_icons.cjs's)
   const pole = (lon) => {
-    const at = (i) => { const u = i / 90, up = u <= .5, la = (up ? -90 + 360 * u : 270 - 360 * u) * rad, lo = (lon + (up ? 0 : 180)) * rad, x = Math.cos(la) * Math.sin(lo), y0 = Math.sin(la), z0 = Math.cos(la) * Math.cos(lo), y = y0 * Math.cos(view) - z0 * Math.sin(view); return [545.8 + 259.5 * (x * Math.cos(tilt) - y * Math.sin(tilt)), 366.8 - 259.5 * (x * Math.sin(tilt) + y * Math.cos(tilt)), y0 * Math.sin(view) + z0 * Math.cos(view)]; };
-    const all = Array.from({ length: 90 }, (_, i) => at(i)), from = all.findIndex((p, i) => p[2] > 0 && all[(i + 89) % 90][2] <= 0), run = []; for (let i = from; all[i % 90][2] > 0; i++) run.push(all[i % 90]);
-    const side = (s) => run.map((p, i) => { const a = run[Math.max(0, i - 1)], b = run[Math.min(run.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], w = s * 17.2 * p[2] / Math.hypot(dx, dy); return `${(p[0] - dy * w).toFixed(1)} ${(p[1] + dx * w).toFixed(1)}`; });
+    const lo = lon * rad, w = 18.9 * Math.max(0, Math.min(1, (Math.cos(lo) + .2) / .5)), run = []; if (!w) return "";
+    for (let la = 90; la > -90; la -= 2) {
+      const x = Math.cos(la * rad) * Math.sin(lo), y0 = Math.sin(la * rad), z0 = Math.cos(la * rad) * Math.cos(lo), y = y0 * Math.cos(view) - z0 * Math.sin(view), z = y0 * Math.sin(view) + z0 * Math.cos(view); if (z <= 0) break;
+      run.push([545.8 + 249.1 * (x * Math.cos(tilt) - y * Math.sin(tilt)), 366.8 - 249.1 * (x * Math.sin(tilt) + y * Math.cos(tilt)), z]);
+    }
+    const side = (s) => run.map((p, i) => { const a = run[Math.max(0, i - 1)], b = run[Math.min(run.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], k = s * w * p[2] / Math.hypot(dx, dy); return `${(p[0] - dy * k).toFixed(1)} ${(p[1] + dx * k).toFixed(1)}`; });
     return `M${side(1).join("L")}L${side(-1).reverse().join("L")}Z`;
   };
   const globe = (svg) => {

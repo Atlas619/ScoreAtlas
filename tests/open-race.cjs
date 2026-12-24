@@ -60,8 +60,7 @@ const FILES = { aba_dc: ['tests/fixtures/aba_dc.pdf', 2], 'scan-test': ['tests/f
   //    under the wrong piece
   await openLibrary();
   await page.setInputFiles('#fileInput', file('warm-ups'));
-  const target = (await page.$('.lib-piece[data-piece="aba_dc"] .lib-name')) || (await page.$('.lib-piece .lib-name'));
-  if (target) await target.click();
+  await page.$eval('.lib-piece[data-piece="aba_dc"] .lib-name', (e) => e.click()); // (at once: the library draws itself again when the new piece is in)
   await page.waitForTimeout(3000);
   await openLibrary();
   lib = await library();
