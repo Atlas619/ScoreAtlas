@@ -92,6 +92,7 @@ const path = require('path');
 
     // a finger on the page: it comes along, and what happens is decided when it lets go
     const cdp = await ctx.newCDPSession(page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y }] });
+    await page.evaluate(() => document.addEventListener('pointerdown', (e) => { if (e.isTrusted) window.finger = e.pointerId; }, true));
     const drag = async (xs, ms = 12) => { await touch('touchStart', xs[0], 700); for (let i = 1; i < xs.length; i++) for (let k = 1; k <= 6; k++) { await touch('touchMove', xs[i - 1] + (xs[i] - xs[i - 1]) * k / 6, 700); await page.waitForTimeout(ms); } };
     const held = () => page.evaluate(() => { const s = document.querySelector('.stand .sheet, #sheet'), u = document.querySelector('.under'); return { x: Math.round(parseFloat(s.style.translate) || 0), under: u ? +u.querySelector('.page').dataset.page || 1 : 0, at: window.pageTurner.page }; });
     const goTo = async (n) => { await page.evaluate((n) => { document.querySelector('#gotoPage').value = n; document.querySelector('#gotoPageForm').requestSubmit(); }, String(n)); await page.waitForTimeout(700); };
@@ -107,6 +108,24 @@ const path = require('path');
     await goTo(1); await drag([800, 500]); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150); await touch('touchEnd'); await page.waitForTimeout(800);
     x = await left(); check(say('the pedal while a finger holds the page: one page on, not two'), clean(x, 2), JSON.stringify(x));
     if (!less) { await goTo(1); await drag([800, 500]); await touch('touchCancel'); await page.waitForTimeout(700); x = await left(); check('taken away by the iPad, the page goes back', clean(x, 1) && !(await held()).x, JSON.stringify(x)); }
+
+    // the app goes elsewhere at the very moment the finger lets go: there it is, not one page further
+    await goTo(1); await drag([800, 500]); await page.evaluate(() => { document.querySelector('#gotoPage').value = '3'; document.querySelector('#gotoPageForm').requestSubmit(); const s = document.querySelector('.sheet > .page canvas'), up = new PointerEvent('pointerup', { bubbles: true, pointerId: window.finger, pointerType: 'touch', clientX: 500, clientY: 700 }); s.dispatchEvent(up); }); await touch('touchEnd'); await page.waitForTimeout(900);
+    x = await left(); check(say('sent to page 3 as the finger lets go of page 1: page 3 it is, not one further'), clean(x, 3), JSON.stringify(x));
+    // (page 3 asked for, page 2 still there: a swipe back in that moment must not take page 2 out of the sheet)
+    await goTo(2); const there = await page.evaluate(() => { const c = document.querySelector('.sheet > .page canvas'), r = c.getBoundingClientRect(), at = { bubbles: true, pointerId: 78, pointerType: 'touch', isPrimary: true, clientY: r.top + 300 }; document.querySelector('#nextBtn').click(); c.dispatchEvent(new PointerEvent('pointerdown', { ...at, clientX: 300 })); for (const x of [330, 380, 430]) c.dispatchEvent(new PointerEvent('pointermove', { ...at, clientX: x })); return new Promise((r) => { Promise.resolve().then(() => 0).then(() => setTimeout(() => r(!!document.querySelector('.sheet > .page canvas')), 0)); c.dispatchEvent(new PointerEvent('pointercancel', { ...at, clientX: 430 })); }); });
+    await page.waitForTimeout(900); x = await left(); check(say('a swipe while a page is still being drawn leaves no empty screen'), there && clean(x, 3), JSON.stringify(x));
+    if (!less) {
+      // the Pencil touches while a finger pulls: the page goes back
+      await goTo(1); await drag([800, 500]); await page.evaluate(() => { const o = { bubbles: true, pointerId: 77, pointerType: 'pen', clientX: 500, clientY: 900, isPrimary: true }; const c = document.querySelector('.sheet > .page canvas'); c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', { ...o, clientY: 780 })); }); await touch('touchEnd'); await page.waitForTimeout(800);
+      x = await left(); h = await held(); check('the Pencil comes down while a finger holds the page: it goes back', clean(x, 1) && !h.x && !h.under, JSON.stringify([x, h]));
+      // on its way back in, a page brings along what is marked on it: it doesn't move within its sheet
+      await goTo(2); await drag([300, 560]); await touch('touchEnd'); const off = []; for (let i = 0; i < 8; i++) { off.push(await page.evaluate(() => { const s = document.querySelector('#sheet').getBoundingClientRect(), c = document.querySelector('.sheet > .page canvas').getBoundingClientRect(); return [Math.round(s.left), Math.round((c.left - s.left) * 10) / 10, window.pageTurner.page].join(':'); })); await page.waitForTimeout(25); }
+      const one = off.filter((o) => o.endsWith(':1')).map((o) => o.split(':')); await page.waitForTimeout(600);
+      check('a page that comes back brings its marks along', one.length > 2 && new Set(one.map((o) => o[1])).size === 1 && new Set(one.map((o) => o[0])).size > 1, off.join(' '));
+      const come = await page.evaluate(async () => { const { glide } = await import('./motion.js'), b = document.createElement('div'); b.style.cssText = 'position:fixed;inset:0 auto auto 0;width:200px;height:200px'; const row = (n) => { const d = document.createElement('div'); d.dataset.glide = n; d.style.height = '20px'; return d; }; b.append(row('a'), row('b')); document.body.append(b); glide(b, () => b.append(row('c'))); const n = [...b.children].map((e) => e.getAnimations().length).join(''); glide(b, () => b.children[0].remove()); const g = document.querySelectorAll('.ghost').length; b.remove(); await new Promise((r) => setTimeout(r, 400)); return [n, g, document.querySelectorAll('.ghost').length].join(); });
+      check('one put into a list is seen coming, one taken out is seen going', come === '001,1,0', come);
+    }
 
     // a bar held down fills up; let go before it is full, nothing happens
     await goTo(1); const bar = await page.evaluate(() => { const r = document.querySelector('.sheet > .page canvas').getBoundingClientRect(); return [r.left + r.width * .5, r.top + r.height * .23]; });

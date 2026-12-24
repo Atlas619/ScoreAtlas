@@ -27,8 +27,8 @@ export function slide(sheet, old, size, back, at, done) {
   const how = { duration: Math.min(420, Math.max(200, (2.25 * left) / Math.max(.01, Math.abs(at.v)))), easing: MOVE, fill: "backwards" }; // (2.25: how steeply MOVE begins)
   let run;
   if (back) {
-    for (const e of sheet.children) run = e.animate({ translate: [`${-left}px`, "0px"] }, how);
-    cover.style.zIndex = "auto"; sheet.prepend(cover);
+    // (the whole sheet comes in, with what is marked on the page; the old page in it stays where it is)
+    cover.style.zIndex = "auto"; sheet.prepend(cover); run = sheet.animate({ translate: [`${-left}px`, "0px"] }, how); cover.animate({ translate: [`${left}px`, "0px"] }, how);
   } else { sheet.append(cover); run = cover.animate({ transform: [`translateX(${left - at.far}px)`, `translateX(${-at.far}px)`] }, { ...how, fill: "both" }); }
   const end = () => { cover.remove(); done(); };
   run.finished.then(end, end);
@@ -69,11 +69,11 @@ export function glide(box, draw, ms = 320) {
   draw();
   const now = was.size ? find() : [], left = new Set(now.map((e) => e.dataset.glide)), v = box.getBoundingClientRect();
   const gone = now.length ? before.filter((e) => !left.has(e.dataset.glide)) : [], come = now.filter((e) => !was.has(e.dataset.glide));
+  now.forEach(stop); // (still on its way from before: it goes on from where it is to the new place)
   if (gone.length + come.length <= 2) {
     for (const e of gone) { const r = was.get(e.dataset.glide); if (r.bottom > v.top && r.top < v.bottom) ghost(e, r, { opacity: [1, 0], scale: [1, .92] }, 180); }
     for (const e of come) e.animate({ opacity: [0, 1], scale: [.94, 1] }, { duration: 260, easing: MOVE, id: ours });
   }
-  now.forEach(stop); // (still on its way from before: it goes on from where it is to the new place)
   for (const e of now) {
     const a = was.get(e.dataset.glide), b = e.getBoundingClientRect(), dx = a ? a.left - b.left : 0, dy = a ? a.top - b.top : 0;
     if (Math.hypot(dx, dy) > 1) e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: ms, easing: MOVE, id: ours });

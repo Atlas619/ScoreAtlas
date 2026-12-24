@@ -5239,7 +5239,7 @@ function markHold(x, y) {
 let pull = null; // { step, under: the neighbor on its way in, end: there is none, far: how far it goes, x: how far it is, v: how fast (px of the stage, a millisecond) }
 function startPull(step) {
   const two = isTwoUp(), to = (two ? spreadStart(state.page) : state.page) + step * (two ? 2 : 1), pages = [to, to + 1].slice(0, two ? 2 : 1).filter((p) => p >= 1 && p <= state.count);
-  if (!settings.tapTurns || calm() || zoom.z > 1.01 || marks.markMode || loopPick || (view.halfTurns && !two) || !shown.length) return;
+  if (!settings.tapTurns || calm() || zoom.z > 1.01 || marks.markMode || loopPick || (view.halfTurns && !two) || shown[0]?.page !== (two ? spreadStart(state.page) : state.page)) return; // (another page is still being drawn)
   const r = sheet.getBoundingClientRect(), k = r.width / sheet.offsetWidth, mine = pull = { step, k, end: !pages.length, far: (r.right - stand.getBoundingClientRect().left + 24) / k, x: 0, v: 0, t: 0 };
   Promise.all(pages.map(render)).then((drawn) => {
     if (pull !== mine || mine.end) return;
@@ -5271,6 +5271,7 @@ function settlePull() {
   if (under) under.animate({ translate: step < 0 ? [`${Math.min(0, x - far)}px`, `${-far}px`] : ["0px", "0px"] }, how).finished.finally(() => under.remove());
 }
 stand.addEventListener("pointerdown", (e) => {
+  if (pull && !pull.go) { letGo(down); settlePull(); } // (a second finger, or the Pencil: the page that was pulled goes back)
   if (e.button > 0 || locked) return;
   if (e.target.closest && e.target.closest("button, input, label, .markbar, .mark-edit, .replaybar, .unlock, .modebar, .pager")) { down = null; return; } // controls over the music
   if (pinch || touches.size > 1) { down = null; return; } // two fingers: a pinch
@@ -5311,6 +5312,7 @@ stand.addEventListener("pointerup", (e) => {
   down = null;
   if (pulled) { // the page is on its way: it goes on, or back (a quick flick is enough)
     if (!pull) return; // (the app turned the page meanwhile)
+    if (page !== state.page) return settlePull(); // (... or is about to)
     if (e.timeStamp - pull.t > 80) pull.v = 0;
     const { step, end } = pull, go = -step * (dx + pull.v * pull.k * 120) > 40;
     if (go && !end) { pull.go = true; return turnAside(step); }
