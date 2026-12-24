@@ -42,7 +42,7 @@ const errors = [];
 
   // ---------------- 1.0: a library ----------------
   let server = await serve(oldRoot);
-  let ctx = await chromium.launchPersistentContext(profile, { viewport: { width: 1032, height: 1376 } });
+  let ctx = await chromium.launchPersistentContext(profile, { reducedMotion: 'reduce', viewport: { width: 1032, height: 1376 } });
   await ctx.addInitScript((u) => { try { localStorage.setItem('pt-reader-url', u); localStorage.setItem('pt-test-read', '1'); localStorage.setItem('pt-read-always', '1'); localStorage.setItem('pt-test-sample', '1'); } catch {} }, READER);
   let page = ctx.pages()[0] || (await ctx.newPage());
   page.on('pageerror', (e) => errors.push(`1.0: ${e.message}`));
@@ -110,7 +110,7 @@ const errors = [];
   // ---------------- 1.1: the update ----------------
   server = await serve(ROOT);
   fs.writeFileSync(failFile, 'fail'); // the first reading again fails
-  ctx = await chromium.launchPersistentContext(profile, { viewport: { width: 1032, height: 1376 } });
+  ctx = await chromium.launchPersistentContext(profile, { reducedMotion: 'reduce', viewport: { width: 1032, height: 1376 } });
   await ctx.addInitScript((u) => { try { localStorage.setItem('pt-reader-url', u); localStorage.setItem('pt-test-whatsnew', '1'); localStorage.setItem('pt-test-reread', '1'); localStorage.setItem('pt-test-notes-default', '1'); } catch {} }, READER);
   page = ctx.pages()[0] || (await ctx.newPage());
   page.on('pageerror', (e) => errors.push(`1.1: ${e.message}`));
@@ -243,7 +243,7 @@ const errors = [];
   await ctx.close();
 
   // a brand-new pianist: the welcome tour, no What's new, Listen for notes on
-  const fresh = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-fresh-')), { viewport: { width: 1032, height: 1376 } });
+  const fresh = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-fresh-')), { reducedMotion: 'reduce', viewport: { width: 1032, height: 1376 } });
   await fresh.addInitScript(() => { try { localStorage.setItem('pt-test-whatsnew', '1'); localStorage.setItem('pt-test-notes-default', '1'); } catch {} });
   const fp = fresh.pages()[0] || (await fresh.newPage());
   await fp.goto(`${ORIGIN}/`);

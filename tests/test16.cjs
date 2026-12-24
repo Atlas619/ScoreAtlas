@@ -13,7 +13,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 
 (async () => {
   const server = await serve(ROOT);
-  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-t16-')), { viewport: { width: 820, height: 1180 }, acceptDownloads: true });
+  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-t16-')), { reducedMotion: 'reduce', viewport: { width: 820, height: 1180 }, acceptDownloads: true });
   await ctx.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await ctx.route('https://fonts.gstatic.com/**', (r) => r.abort());
   const page = ctx.pages()[0] || (await ctx.newPage());

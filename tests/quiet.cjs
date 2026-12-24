@@ -31,7 +31,7 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
   // the player folds into its corner and unfolds, also when tapped again on the way; unfolded, it is clear of the page
   const foot = () => page.evaluate(() => { const p = document.querySelector('#player').getBoundingClientRect(), c = document.querySelector('.sheet > .page').getBoundingClientRect(); return [Math.round(p.left), Math.round(p.width), Math.round(p.top - c.bottom)]; });
   await page.waitForTimeout(700); const folded = await foot();
-  await tap(417); await page.waitForTimeout(130); await tap(417); await page.waitForTimeout(60);
+  await page.mouse.click(417, 600); await page.waitForTimeout(130); await page.mouse.click(417, 600);
   const going = await foot(); await page.waitForTimeout(800); const back = await foot();
   check('tapped twice quickly: the player is on its way back, then in its corner', going[1] > folded[1] && Math.abs(back[0] - folded[0]) < 3, `${folded} / ${going} / ${back}`);
   await tap(417); await page.waitForTimeout(800); const open = await foot();

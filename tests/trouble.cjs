@@ -25,7 +25,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
 (async () => {
   const server = await serve(ROOT, PORT), browser = await chromium.launch();
   const open = async (init, size = { width: 820, height: 1180 }) => {
-    const ctx = await browser.newContext({ viewport: size, serviceWorkers: 'block' }), p = await ctx.newPage();
+    const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: size, serviceWorkers: 'block' }), p = await ctx.newPage();
     p.errors = [];
     p.on('pageerror', (e) => p.errors.push(e.message));
     if (init) await p.addInitScript(init);

@@ -52,6 +52,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
   - `NODE_PATH="$(npm root -g)" node tests/learn-takes.cjs`: the same in the browser with the Warm-ups recording (takes
     kept after Stop, the Piece panel says so, Follow listens with them, Forget clears them, setting off learns nothing).
   - `NODE_PATH="$(npm root -g)" node tests/motion.cjs`: the motion (`motion.js`), with and without less motion: fast turns, library and piece in one breath, half-page turns; the right page is up at once and nothing is left over it.
+    Tests that look right after a tap ask for less motion (`reducedMotion: 'reduce'`): a menu that is going still counts as visible for a moment. `motion.cjs`, `quiet.cjs` and the rest run with it.
   - `NODE_PATH="$(npm root -g)" node tests/pager.cjs [--shots]`: the page scroll bar (opens without moving, drag and let
     go, first tap only opens, Home/End, hidden when locked or zoomed), light and dark.
   - `NODE_PATH="$(npm root -g)" node tests/im-here.cjs`: I'm here, the last place kept, the speed test, the setting.
