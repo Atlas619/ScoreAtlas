@@ -19,9 +19,9 @@ export function empty(sign, title, text) {
 }
 
 export class LibraryUI {
-  // panel: the <aside>; onOpen(key); onAdd(): pick new files; onPlay(setlist, index); onShare(setlist): send it with its
+  // panel: the <aside>; onOpen(key); onAdd(): pick new files; onPhotos(): take or pick photos of pages; onPlay(setlist, index); onShare(setlist): send it with its
   // music; reading(key): { text, failed } while the reader is reading that piece's music, else null; onClose()
-  constructor(panel, { onOpen, onAdd, onPlay, onShare, reading, onClose }) {
+  constructor(panel, { onOpen, onAdd, onPhotos, onPlay, onShare, reading, onClose }) {
     Object.assign(this, { panel, onOpen, onAdd, onPlay, onShare, reading, onClose });
     this.tab = "pieces";
     this.editing = null; // the setlist being edited
@@ -31,6 +31,7 @@ export class LibraryUI {
     this.search = panel.querySelector(".lib-search");
     panel.querySelector(".lib-close").addEventListener("click", () => this.close());
     panel.querySelector(".lib-add").addEventListener("click", () => this.onAdd());
+    panel.querySelector(".lib-photos").addEventListener("click", () => onPhotos());
     for (const b of panel.querySelectorAll(".lib-tab")) b.addEventListener("click", () => { this.tab = b.dataset.tab; this.editing = null; this.render(); });
     this.search.addEventListener("input", () => this.render());
     panel.addEventListener("pointerdown", (e) => { if (!e.target.closest(".lib-menu, .lib-more")) this.closeMenus(); });

@@ -130,6 +130,9 @@ when you start a new session or close the app, unless you tap Keep this take: th
 With Listen for notes (on unless you turn it off in Settings), the notes you play are also recognized on your iPad as you play (in the iPad app, on its own
 AI chip); they are used only to follow you and are never sent anywhere.
 Recordings leave your iPad only when you share one yourself.</p>
+<h2>The camera and your photos</h2>
+<p>ScoreAtlas sees only the photos you take or choose when you tap Photos, to add pages of your sheet music. They become a piece in your
+library, kept on your iPad like any other.</p>
 <p>Our website, atlas619.com, listens only if you tap Use my own piano and your browser's question is answered with yes, and only until you
 stop it or leave the page. The sound is worked out in your browser as you play. It is not recorded or sent anywhere.</p>
 
