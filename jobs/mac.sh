@@ -6,7 +6,7 @@
 #   notes REF ...         the iPad's note listener by itself (main or a branch), against PyTorch's notes (tkwin/ref.py in the lab)
 W=$PWD; O=$W/out; J=$W/jobs/mac; mkdir -p $O; T() { perl -e 'alarm shift; exec @ARGV' "$@"; } # (macOS has no "timeout")
 say() { echo "$(date +%T) $*" | tee -a $O/summary.txt; }; part=$1; ref=$2; shift
-app() { git clone -q --filter=blob:none https://github.com/GodIsGood-code/ScoreAtlas $HOME/app; cd $HOME/app; git checkout -q "$1"; say "$(git log --oneline -1)"; }
+app() { git clone -q --filter=blob:none https://github.com/Atlas619/ScoreAtlas $HOME/app; cd $HOME/app; git checkout -q "$1"; say "$(git log --oneline -1)"; }
 pick() { xcrun simctl list devices available | grep -E "$1" | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}" | tail -1; }
 boot() { [ $1 = pad ] && u=$(pick "iPad Pro 11|iPad Air 11") || u=$(pick "iPhone 1[678] \(|iPhone 1[678] "); xcrun simctl boot $u; T 600 xcrun simctl bootstatus $u -b > /dev/null; sleep 20; xcrun simctl status_bar $u override --time 9:41 --batteryState charged --batteryLevel 100; say "$1 $u ready"; }
 see() { xcrun simctl io $u screenshot $O/$1.png > /dev/null 2>&1; }

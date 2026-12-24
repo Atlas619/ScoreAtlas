@@ -12,7 +12,7 @@ try {
   const H = report.site.page - report.site.h;
   for (let i = 1; i <= 12; i++) { await js("scrollTo({ top: arguments[0], behavior: 'instant' })", Math.round(H * i / 12)); await sleep(1500); shot(`site-${i}`); }
   for (const [n, y] of [["half", .25], ["most", .6]]) { await js("scrollTo({ top: innerHeight * arguments[0], behavior: 'instant' })", y); await sleep(900); shot("open-" + n); }
-  await wd("POST", P + "/url", { url: "https://godisgood-code.github.io/ScoreAtlas/" }); await sleep(12000); shot("app-0");
+  await wd("POST", P + "/url", { url: "https://atlas619.github.io/ScoreAtlas/" }); await sleep(12000); shot("app-0");
   report.app = await js("return { page: document.querySelector('#pageNum')?.value, w: innerWidth, h: innerHeight, wide: document.documentElement.scrollWidth - innerWidth, version: window.pageTurner && Object.keys(window.pageTurner).length }");
   for (const id of ["#practiceBtn", "#libraryBtn", "#markBtn", "#moreBtn"]) { await js("document.querySelector(arguments[0])?.click()", id); await sleep(1500); shot("app-" + id.slice(1)); await js("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); if (document.querySelector('#markDone')?.offsetParent) document.querySelector('#markDone').click()"); await sleep(600); }
 } catch (e) { report.error = String(e); shot("error"); }
