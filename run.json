@@ -1,10 +1,18 @@
 {
  "jobs": [
   {
-   "name": "webkit-linux",
+   "name": "mac-live-pad",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 67d23e1069d8a9cdb898b6df9c64034b23d2eacb reader-app"
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh safari pad"
+  },
+  {
+   "name": "mac-live-phone",
+   "tag": "app",
+   "need": "mac",
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh safari phone"
   }
  ]
 }
