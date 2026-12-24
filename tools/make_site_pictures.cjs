@@ -85,33 +85,6 @@ const shots = {
     await page.waitForTimeout(900); await page.mouse.move(5, 600); await page.waitForTimeout(400);
     await shot(page, 'history'); await ctx.close();
   },
-  async marks() {
-    const { ctx, page } = await open();
-    await page.click('#markBtn'); await page.waitForTimeout(500);
-    const boxes = await page.evaluate(() => window.pageTurner.layoutOnPage().filter(Boolean));
-    const at = (fx, fy) => page.$eval('#sheet .page canvas', (c, [fx, fy]) => { const r = c.getBoundingClientRect(); return [r.x + r.width * fx, r.y + r.height * fy]; }, [fx, fy]);
-    const tap = async (fx, fy) => { await page.mouse.click(...await at(fx, fy)); await page.waitForTimeout(150); };
-    await page.click('[data-tool="stamp"]'); await page.waitForTimeout(500);
-    for (const [k, fx, fy] of [['fermata', 0.868, 0.098], ['cresc.', 0.3, 0.418]]) {
-      const b = await page.$(`#stampRow [data-stamp="${k}"]`);
-      if (!b) { console.log('no stamp', k); continue; }
-      await b.click(); await tap(fx, fy);
-    }
-    await page.click('[data-tool="finger"]'); await page.click('#inkRow [data-color="#1f5fc4"]'); await page.waitForTimeout(400);
-    const digits = await page.$$('#digitRow button');
-    for (const [d, fx, fy] of [[4, 0.292, 0.253], [3, 0.316, 0.255], [2, 0.34, 0.257], [0, 0.364, 0.26], [3, 0.388, 0.262]]) { await digits[d].click(); await tap(fx, fy); }
-    // a red circle around a bar
-    await page.click('[data-tool="pen"]'); await page.click('#inkRow [data-color="#c62828"]'); await page.waitForTimeout(400);
-    const b = boxes[4], [x0, y0] = await at(b.x0, b.y0), [x1, y1] = await at(b.x1, b.y1);
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) * 0.54, ry = (y1 - y0) * 0.62;
-    await page.mouse.move(cx + rx * Math.cos(-2), cy + ry * Math.sin(-2)); await page.mouse.down();
-    for (let a = -2; a <= Math.PI * 2.1 - 2; a += 0.06) await page.mouse.move(cx + rx * Math.cos(a) * (1 + 0.012 * Math.sin(2 * a)), cy + ry * Math.sin(a) * (1 + 0.03 * Math.sin(3 * a)));
-    await page.mouse.up();
-    await page.click('[data-tool="text"]'); await tap(0.1, 0.443);
-    await page.fill('#noteText', 'Listen for the left hand'); await page.click('#noteOk');
-    await page.click('[data-tool="pen"]'); await page.waitForTimeout(500);
-    await shot(page, 'marks'); await ctx.close();
-  },
   async stage() {
     const { ctx, page } = await open({ landscape: true, theme: 'dark', mic: true });
     await page.click('#viewBtn'); await page.check('#twoUpToggle'); await page.check('#darkPagesToggle'); await page.keyboard.press('Escape'); await page.waitForTimeout(800);

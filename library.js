@@ -8,6 +8,16 @@ const ago = (t) => {
   return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 30 ? `${d} days ago` : new Date(t).toLocaleDateString();
 };
 
+// a key stays in one piece at the end of a line: "in G-flat", not "in G-" and "flat"
+export const keepKeys = (name) => name.replace(/-(flat|sharp|dur|moll|Dur|Moll)\b/g, "\u2011$1");
+
+// a screen with nothing on it yet: a sign, what is missing, how to change that
+export function empty(sign, title, text) {
+  const box = document.createElement("div"); box.className = "empty";
+  box.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${sign}"/></svg><b></b><p class="note"></p>`; box.children[1].textContent = title; box.children[2].textContent = text;
+  return box;
+}
+
 export class LibraryUI {
   // panel: the <aside>; onOpen(key); onAdd(): pick new files; onPlay(setlist, index); onShare(setlist): send it with its
   // music; reading(key): { text, failed } while the reader is reading that piece's music, else null
@@ -56,6 +66,7 @@ export class LibraryUI {
   async refresh() {
     this.pieces = (await listMeta()).sort((a, b) => (b.opened || 0) - (a.opened || 0));
     this.setlists = await loadSetlists();
+    if (this.editing) this.editing = this.setlists.find((s) => s.id === this.editing.id) || null; // (the one being made, as it is kept now)
     this.render();
   }
 
@@ -89,10 +100,10 @@ export class LibraryUI {
     const q = this.search.value.trim().toLowerCase();
     const list = this.pieces.filter((p) => !q || p.name.toLowerCase().includes(q));
     if (!this.pieces.length) {
-      this.body.append(this.el("p", "note", "No pieces yet. Tap “Add music” to put one in your library. Every PDF you open is kept here."));
+      this.body.append(empty("library", "No pieces yet", "Tap “Add music” to put one in your library. Every PDF you open is kept here."));
       return;
     }
-    if (!list.length) { this.body.append(this.el("p", "note", "No piece matches.")); return; }
+    if (!list.length) { this.body.append(empty("library", `No piece matches “${this.search.value.trim()}”`, "Try another word of its name.")); return; }
     const grid = this.el("div", "lib-grid");
     for (const p of list) {
       // the card: a button that opens the piece (picture and name), and the piece's own buttons beside it (buttons
@@ -105,7 +116,7 @@ export class LibraryUI {
       const thumb = this.el("div", "lib-thumb");
       if (p.thumb) { const img = this.el("img"); img.src = p.thumb; img.alt = ""; thumb.append(img); }
       const info = this.el("div", "lib-info");
-      const nameEl = this.el("b", "lib-name", p.name);
+      const nameEl = this.el("b", "lib-name", keepKeys(p.name));
       nameEl.title = p.name; // very long names are cut after three lines
       info.append(nameEl, this.el("span", "lib-meta", `${p.pages} page${p.pages === 1 ? "" : "s"} · ${ago(p.opened || p.added)}`));
       const r = this.reading && this.reading(p.key);
@@ -156,7 +167,7 @@ export class LibraryUI {
       this.render();
     }));
     this.body.append(top);
-    if (!this.setlists.length) { this.body.append(this.el("p", "note", "A setlist plays pieces one after another: on a piece’s last page, the pedal goes on to the next piece.")); return; }
+    if (!this.setlists.length) { this.body.append(empty("pages", "No setlists yet", "A setlist plays pieces one after another: on a piece’s last page, the pedal goes on to the next piece.")); return; }
     const list = this.el("ul", "lib-list");
     for (const s of this.setlists) {
       const li = this.el("li");

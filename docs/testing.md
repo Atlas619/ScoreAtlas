@@ -32,7 +32,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
   - `NODE_PATH="$(npm root -g)" node tests/test17.cjs`: pinch to zoom (synthetic two-finger pointers: 3x, sharper
     redraw, one-finger pan without a turn, a turn keeps the zoom from the top, Whole page) and kept takes (keep after a
     session with the fake microphone, rename, play after a reload with the highlight, share as WAV, delete).
-  - `NODE_PATH="$(npm root -g)" node tests/site-demo.cjs`: the website's moving page (silent, tapped bars, page turns, the sound on and off).
+  - `NODE_PATH="$(npm root -g)" node tests/site-demo.cjs`: the website's moving page (silent, tapped bars, page turns, the sound on and off). `tests/site-play.cjs`: the parts one can touch (the moving keys, Ode to Joy followed through wrong notes, jumps and the page turn, the scan's bars, drawing; also with a finger on a phone).
   - `AXE=…/axe.min.js NODE_PATH="$(npm root -g)" node tests/a11y.cjs`: accessibility (WCAG 2.1 AA) on the main screens.
   - `NODE_PATH="$(npm root -g)" node tests/long-text.cjs [--shots]`: long names and messages on every screen at four sizes
     (overlaps, cut-off text, text off the screen); run it after any UI change. Screenshots in tests/output/long-text/.

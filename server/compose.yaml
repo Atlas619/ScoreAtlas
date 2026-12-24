@@ -20,6 +20,8 @@ services:
     image: caddy:2
     restart: unless-stopped
     env_file: .env
+    environment:
+      CADDYFILE: 2   # raise when Caddyfile changes: that is what makes "docker compose up" start Caddy again with it
     ports:
       - "80:80"
       - "443:443"

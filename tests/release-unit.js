@@ -28,6 +28,7 @@ check(`all ${seen.size} files the app loads are kept offline (sw.js)`, [...seen]
 const pub = "native/ios/App/App/public/";
 check("the iPad app has today's files (cd native && npm run build)", files.filter((f) => !f.endsWith("sw.js") && fs.existsSync(at(f)) && !(fs.existsSync(at(pub + f)) && fs.readFileSync(at(f)).equals(fs.readFileSync(at(pub + f))))));
 check("server/layout.js is the app's layout.js", read("engine/layout.js") === read("server/layout.js") ? "" : "copy engine/layout.js to server/");
+check("the website listens with the app's own files", ["listen.js", "engine/features.js", "engine/fft.js", "audio/capture-worklet.js"].filter((f) => read(f) !== read("site/ear/" + f)).map((f) => `copy ${f} to site/ear/`));
 
 const plist = read("native/ios/App/App/Info.plist"), of = (k) => plist.match(new RegExp(`<key>${k}</key>\\s*<string>([^<]*)`))[1];
 const about = `version ${of("CFBundleShortVersionString")} (build ${of("CFBundleVersion")})`;
@@ -39,10 +40,12 @@ if (live) {
   check(`the cache version is raised when the web app changes (${changed.length} files differ from what is live)`, changed.length && cache(sw) <= cache(live) ? `still v${cache(sw)}` : "");
 }
 
-// recordings and sheet music only where our own samples and test pieces are (and the website's Étude: Edward Neeman for Musopen, public domain)
+check("the website's first page carries today's site.css (python3 tools/make_site_pages.py)", String(fs.readFileSync(at("site/index.html"))).includes(String(fs.readFileSync(at("site/site.css")))) ? "" : "old copy");
+
+// recordings and sheet music only where our own samples and test pieces are (and the website's Étude: Edward Neeman for Musopen, public domain; and the sound of its keys, made by tools/site_play/make.sh)
 const own = /^(samples|tests\/fixtures|native\/ios\/App\/App\/public\/samples)\//;
 const tracked = String(git("ls-files", "--cached", "--others", "--exclude-standard") || "").split("\n");
-check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && f !== "site/img/etude.m4a" && f !== "mac/ScoreAtlas-Reader.zip"));
+check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && !["site/img/etude.m4a", "site/img/keys.mp3"].includes(f) && f !== "mac/ScoreAtlas-Reader.zip"));
 check("CLAUDE.md stays short (history goes to docs/history.md)", fs.statSync(at("CLAUDE.md")).size > 24000 ? `${fs.statSync(at("CLAUDE.md")).size} bytes` : "");
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exitCode = fails ? 1 : 0;

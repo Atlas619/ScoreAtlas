@@ -3,7 +3,12 @@
 
 {$DOMAIN} {
 	root * /srv/site
-	encode gzip
+	encode zstd gzip
+	# (kept on the visitor's device: pictures and sound for a day, pages for five minutes; after that, shown at once and checked meanwhile)
+	@files path *.webp *.png *.jpg *.svg *.m4a *.mp3
+	@pages not path *.webp *.png *.jpg *.svg *.m4a *.mp3
+	header @files Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+	header @pages Cache-Control "public, max-age=300, stale-while-revalidate=86400"
 	file_server
 	header {
 		Strict-Transport-Security "max-age=31536000"
@@ -11,6 +16,7 @@
 		Referrer-Policy strict-origin-when-cross-origin
 	}
 	handle_errors {
+		header Cache-Control no-cache
 		rewrite * /404.html
 		file_server
 	}

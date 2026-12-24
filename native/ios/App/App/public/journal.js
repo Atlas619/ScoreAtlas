@@ -2,6 +2,8 @@
 // ({ date, seconds, plays, hesitations, tempo: [[measure, tempo]], loop, loopReps }).
 // Minutes a day for the last two weeks, bars getting faster, bars still tricky, and the sessions.
 
+import { empty } from "./library.js";
+
 const DAY = 86400000;
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const minutes = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
@@ -58,7 +60,7 @@ export function renderJournal(el, sessions, barName) {
   el.textContent = "";
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   if (!sessions.length) {
-    el.append(make("p", "note", "Nothing yet. Practice this piece with Follow (with its sheet music added) and tap Stop; each session is added here."));
+    el.append(empty("history", "Nothing yet", "Practice this piece with Follow (with its sheet music added) and tap Stop; each session is added here."));
     return;
   }
   const j = journal(sessions);
