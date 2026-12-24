@@ -17,6 +17,7 @@ const { Follower, FOLLOW_SETTINGS } = await import(ENG + "/follower.js");
 // FS='{"checkEvery":0.25,"score":{"goodRatio":0.65}}': settings over FOLLOW_SETTINGS (objects merged one level deep)
 const FS = process.env.FS ? JSON.parse(process.env.FS) : null;
 // VOTE="0.98,1.02" (lab, 2026-12-23): more followers at these tempos beside the first, and the place most of them name is shown (engine/voters.js); VCOUPLE=1: the others are told every page shown; VFIRST=1: no two agree -> back to the first
+const TRK = [], EVI = process.env.EV ? (await import("./evid.mjs")).evid : null; // (EV=1: what speaks for each follower's place, ab/evid.mjs)
 const VOTE = process.env.VOTE ? process.env.VOTE.split(/[,_]/).map(Number) : null, VM = VOTE ? await import(process.env.ENGINE + "/voters.js") : null; let VL = null;
 // how the voters differ besides their tempo (written down by prov.mjs: process.env.VWIN, process.env.VOFF): VWIN=2_3_2_3 the seconds of notes each lines up, VOFF=.25_.5 how much older the notes are that each goes by, VBAG=4 each leaves out another 4th of the notes
 const vl = (k, i) => (process.env[k] ? +process.env[k].split("_")[i - 1] : 0), vset = (st, i) => (vl("VWIN", i) ? { ...st, notes: { ...st.notes, match: { ...(st.notes.match || {}), window: vl("VWIN", i) } } } : st);
@@ -328,7 +329,7 @@ function run(tag) {
       }
       if (rec) rec.push({ t: now, pos: fol.status === "following" && !fol.unsure ? fol.position : -1 }); // every frame, as the app logs
       // TRACK=1 (with VOTE and RAWLOG): every 0.1 s, each follower's own bar (true count), state (2 sure) and page, with the truth -> RAWLOG.trk, for trying vote rules afterwards (ab/voterule.py)
-      if (V && process.env.TRACK && segs.length > 1 && now >= (V.next || 0)) { V.next = now + 0.1; const sg = segs.find((s) => now >= s.a && now < s.b), tr0 = sg ? tr.at(now - sg.a + sg.off) : -1; TRK.push(JSON.stringify([segs.indexOf(sg), +now.toFixed(2), sg ? +(now - sg.a).toFixed(2) : -1, tr0, tr0 >= 0 ? S.pageOfTruth(tr0) : 0, tr0 >= 0 ? S.pageOfTruth(tr0 + 1) : 0, vpage, V.flatMap((F) => { const m = F.lesson.measure[F.position]; return [m >= 0 ? S.toTruth(m) : -1, F.status === "following" ? (F.unsure ? 1 : 2) : 0, F.page]; }), ((b) => (b >= 0 ? S.toTruth(b) : -1))(vote.held || Math.abs(lead.page - vpage) > 1 ? -1 : VM.sureBar(lead))])); }
+      if (V && process.env.TRACK && segs.length > 1 && now >= (V.next || 0)) { V.next = now + 0.1; const sg = segs.find((s) => now >= s.a && now < s.b), tr0 = sg ? tr.at(now - sg.a + sg.off) : -1; TRK.push(JSON.stringify([segs.indexOf(sg), +now.toFixed(2), sg ? +(now - sg.a).toFixed(2) : -1, tr0, tr0 >= 0 ? S.pageOfTruth(tr0) : 0, tr0 >= 0 ? S.pageOfTruth(tr0 + 1) : 0, vpage, V.flatMap((F) => { const m = F.lesson.measure[F.position]; return [m >= 0 ? S.toTruth(m) : -1, F.status === "following" ? (F.unsure ? 1 : 2) : 0, F.page]; }), ((b) => (b >= 0 ? S.toTruth(b) : -1))(vote.held || Math.abs(lead.page - vpage) > 1 ? -1 : VM.sureBar(lead)), ...(EVI ? [V.flatMap(EVI)] : [])])); }
       if (now < next) continue;
       next = now + 0.5;
       if (noodles.length) { let pgN = fol.page; if (SH) { const c = SH.current(now); if (c) pgN = c.page; } const nd = noodles.find((x) => now >= x.a && now < x.b + 1);
@@ -522,7 +523,7 @@ function run(tag) {
 
 const results = [];
 const RAW = []; if (process.env.RAWLOG) process.on("exit", () => fs.writeFileSync(process.env.RAWLOG, RAW.join("\n") + "\n"));
-const TRK = []; if (process.env.TRACK) process.on("exit", () => fs.writeFileSync(process.env.RAWLOG + ".trk", TRK.join("\n") + "\n"));
+if (process.env.TRACK) process.on("exit", () => fs.writeFileSync(process.env.RAWLOG + ".trk", TRK.join("\n") + "\n"));
 let run0; { const { stamp } = await import("./prov.mjs"), skip = new Set(["--part", "--par", "--out"]); // what this run ran with, for verdict.mjs
   console.log(JSON.stringify({ run: run0 = stamp(import.meta.url, { engine: process.env.ENGINE || "/home/user/scoreatlas/engine", args: args.filter((a, i) => i > 0 && !skip.has(a) && !skip.has(args[i - 1])), inputs: { reading: fs.existsSync(SCORE) ? SCORE : path.join(HERE, SCORE) } }) })); }
 for (const tag of tags) {
