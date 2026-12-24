@@ -80,13 +80,16 @@ export function toBase64(x) {
 
 export class NoteListener {
   // needs(): "normal" or "burst" (the follower's needsNotes); onNotes(notes, upTo); onStatus(status)
-  constructor({ needs, onNotes, onStatus = () => {}, recognizer = basicPitch(), settings = recognizer.settings, test = {}, onRun = null }) {
+  // tuning(): how many cents the piano is off A440 (engine/features.js)
+  constructor({ needs, onNotes, onStatus = () => {}, recognizer = basicPitch(), settings = recognizer.settings, test = {}, onRun = null, tuning = () => 0 }) {
     this.rec = recognizer;
     this.rate = recognizer.rate;
     this.cfg = settings;
     this.needs = needs;
     this.onNotes = onNotes;
     this.onStatus = onStatus;
+    this.tuning = tuning;
+    this.speed = 1; // the sound is played to the recognizer this much faster, so that a flat piano sounds in tune
     this.onRun = onRun; // after each listen: { took, wait, mode, slow, notes, behind } (tester sessions log them)
     this.behind = 0; // times something else fell behind since the last listen
     this.test = test; // { fail: true } the recognizer won't load; { slow: s } each run takes s seconds longer; { anySpeed:
@@ -106,7 +109,8 @@ export class NoteListener {
   // Microphone samples at `rate`, the engine's clock at the block's first sample
   push(block, rate, time) {
     if (this.stopped || !block.length) return;
-    const step = rate / this.rate, buf = this.buf, N = buf.length;
+    this.speed = 2 ** (-this.tuning() / 1200);
+    const step = (rate / this.rate) * this.speed, buf = this.buf, N = buf.length;
     let x = this.phase;
     while (x < block.length - 1) {
       const i = Math.floor(x), f = x - i;
@@ -175,7 +179,7 @@ export class NoteListener {
     // no new sound since the last listen (the microphone went quiet: another app took it): nothing new to hear
     if (this.filled === this.lastRun) return this.schedule();
     this.lastRun = this.filled;
-    const end = this.time, upToSample = this.filled, t0 = performance.now();
+    const end = this.time, speed = this.speed, upToSample = this.filled, t0 = performance.now();
     const samples = this.rec.incremental ? this.between(this.sent, upToSample) : this.recent(W);
     let got;
     try {
@@ -188,9 +192,9 @@ export class NoteListener {
     if (this.stopped) return;
     const took = (performance.now() - t0) / 1000;
     this.pace.ran(took);
-    const upTo = end - this.cfg.trim, from = end - W;
+    const upTo = end - this.cfg.trim;
     for (const n of got) {
-      const t = from + n.t;
+      const t = end - (W - n.t) * speed;
       if (t >= this.cut && t < upTo) this.notes.push({ t, midi: n.midi, amp: n.amp });
     }
     this.cut = Math.max(this.cut, upTo);

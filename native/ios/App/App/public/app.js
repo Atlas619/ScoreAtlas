@@ -109,8 +109,19 @@ const ZOOM_MAX = 4;
 let mode = "idle"; // idle, teach, follow or replay
 let locked = false; // performance lock: taps and Pencil do nothing, only the pedal turns pages
 let marksKey = null; // the piece the markings belong to
+// The same piece in two browser windows: what is written in one shows in the other (which would otherwise save over it)
+const otherWindows = window.BroadcastChannel ? new BroadcastChannel("scoreatlas-marks") : null;
+if (otherWindows) otherWindows.onmessage = async ({ data: key }) => {
+  const kept = key === marksKey && (await loadLesson(`${key}|marks`).catch(() => null));
+  if (!kept || key !== marksKey || marks.saveTimer || marks.resizing || marks.active?.move) return;
+  marks.deselect(); // (it holds a marking of the old list: changing it would change nothing)
+  marks.load(kept);
+};
 const marks = new Marks({
-  save: (data) => { if (marksKey) saveLesson(`${marksKey}|marks`, data).catch(() => toast("Couldn’t save your markings on this iPad.", 3000)); },
+  save: (data) => {
+    const key = marksKey;
+    if (key) saveLesson(`${key}|marks`, data).then(() => otherWindows?.postMessage(key), () => toast("Couldn’t save your markings on this iPad.", 3000));
+  },
   enabled: () => !locked && mode !== "replay" && !pinch,
 });
 // text notes have a typeface of their own; nothing else on the page asks for it, so it is asked for here, and what was drawn without it is drawn again
@@ -167,6 +178,7 @@ async function openPdf(data, name) {
   try {
     const lib = await loadPdfLib();
     pdf = await lib.getDocument({ data, isEvalSupported: false }).promise;
+    if (!pdf.numPages) throw new Error("no pages");
   } catch (err) {
     if (token !== openToken) return false;
     const locked = err && err.name === "PasswordException";
@@ -544,6 +556,7 @@ function releaseMic() {
 
 async function startTeach() {
   if (!state.pdf || mode !== "idle") return;
+  mic.tune = true;
   const ready = startMic(); // must begin inside the tap
   stopNoteCheck(); // it would slow the listening down
   stopHear();
@@ -572,7 +585,7 @@ function finishTeach() {
   if (!t) return;
   let section;
   try {
-    section = makeLesson(t.frames, t.turns, { startPage: t.startPage, taughtAt: Date.now() });
+    section = makeLesson(t.frames, t.turns, { startPage: t.startPage, taughtAt: Date.now(), tuned: true });
   } catch {
     toast("No music was heard, so nothing was learned. Check the microphone and try again.", 4000);
     return;
@@ -807,6 +820,8 @@ for (const b of $("partnerChoice").querySelectorAll("button")) b.addEventListene
 async function startFollow() {
   if (!state.lesson || mode !== "idle") return;
   closePanels();
+  // (a section taught before 2026-12-24 on a piano out of tune holds what was heard at A440: the same is listened for)
+  mic.tune = sectionsOf(state.lesson).every((s) => s.fromScore || s.learned || s.tuned);
   const ready = startMic();
   stopNoteCheck(); // it would slow the listening down
   stopHear();
@@ -2131,6 +2146,7 @@ function startNoteListening() {
     onRun: (r) => { if (tape && session === followSession) tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r }); },
     recognizer,
     test,
+    tuning: () => mic.tuning,
   }); };
   noteListener = make(plugin && !slowT ? transkun(plugin) : basicPitch());
   noteListener.start();
@@ -4011,38 +4027,44 @@ async function addFilesNow(files) {
   const metas = await listMeta();
   const plan = pairFiles(files, metas.map((m) => m.name));
   const read = async (f) => new Uint8Array(await f.arrayBuffer());
-  let added = 0, scores = 0;
+  const added = new Set(), failed = [];
+  let scores = 0;
   const unread = []; // pieces added without sheet music: offer to read them
-  try {
-    for (const b of plan.bundles) {
-      const res = await restoreBackup(await read(b));
-      toast(res.shared ? `Added ${typeof res.shared === "string" ? `the setlist "${res.shared}"` : "the shared music"}: ${plural(res.pieces, "piece")}` : `Restored ${plural(res.pieces, "piece")}`, 3000);
-      library.refresh && library.refresh();
+  // (a file that can't be read doesn't keep the others out)
+  const each = async (list, work) => {
+    for (const x of list) try { await work(x); }
+    catch (err) {
+      const why = String((err && err.message) || err).replace(/\.$/, "");
+      failed.push(`Couldn’t add ${(x.name && x.arrayBuffer ? x : x.pdf || x.score).name}: ${why}.${err && err.name === "NotReadableError" ? " If it’s in iCloud, download it to the iPad first." : ""}`);
     }
-    // sheet music for pieces already kept: open each and add it
-    for (const { score, name } of plan.toLibrary) {
-      const meta = metas.find((m) => m.name === name);
-      if (meta && (await openFromLibrary(meta.key))) { await addScore(await read(score), score.name); scores++; }
-    }
-    for (const { pdf, score } of plan.pieces) {
-      const data = await read(pdf), copy = data.slice();
-      if (!(await openPdf(data, pdf.name))) continue;
-      saveLastFile(pdf.name, copy).catch(() => {});
-      await rememberPiece(pdf.name, copy);
-      added++;
-      if (score) { await addScore(await read(score), score.name); scores++; }
-      else unread.push({ key: state.key, name: pdf.name.replace(/\.pdf$/i, ""), bytes: copy });
-    }
-    // sheet music that matched no PDF: for the piece that is open
-    if (plan.loose.length && state.pdf) {
-      for (const score of plan.loose.slice(0, 1)) { await addScore(await read(score), score.name); scores++; }
-    }
-  } catch (err) {
-    setStatus(`Couldn’t add the files: ${err.message || err}. If they’re in iCloud, download them to the iPad first.`, "error");
-    return;
-  }
+  };
+  await each(plan.bundles, async (b) => {
+    marks.flush();
+    const res = await restoreBackup(await read(b));
+    if (res.keys.includes(state.key)) await openFromLibrary(state.key); // (as it is kept now, or the next marking would undo it)
+    toast(res.shared ? `Added ${typeof res.shared === "string" ? `the setlist "${res.shared}"` : "the shared music"}: ${plural(res.pieces, "piece")}` : `Restored ${plural(res.pieces, "piece")}`, 3000);
+    library.refresh && library.refresh();
+  });
+  // sheet music for pieces already kept: open each and add it
+  await each(plan.toLibrary, async ({ score, name }) => {
+    const meta = metas.find((m) => m.name === name);
+    if (meta && (await openFromLibrary(meta.key))) { await addScore(await read(score), score.name); scores++; }
+  });
+  await each(plan.pieces, async ({ pdf, score }) => {
+    const data = await read(pdf), copy = data.slice(), name = /^\s*\.pdf$/i.test(pdf.name) ? "Untitled.pdf" : pdf.name;
+    if (!(await openPdf(data, name))) return;
+    saveLastFile(name, copy).catch(() => {});
+    await rememberPiece(name, copy);
+    added.add(state.key);
+    if (score) { await addScore(await read(score), score.name); scores++; }
+    else unread.push({ key: state.key, name: name.replace(/\.pdf$/i, ""), bytes: copy });
+  });
+  // sheet music that matched no PDF: for the piece that is open
+  if (state.pdf) await each(plan.loose.slice(0, 1).map((score) => ({ score })), async ({ score }) => { await addScore(await read(score), score.name); scores++; });
+  if (plan.loose.length > 1) failed.push(`${plan.loose.slice(1).map((f) => f.name).join(", ")}: no piece with that name. Name sheet music like its PDF, or open the piece first and add it alone.`);
+  if (failed.length) setStatus(failed.join(" "), "error");
   if (library.isOpen) library.refresh(); // (added from the open library: it shows the new pieces)
-  if (added + scores > 1) toast(`Added ${plural(added, "piece")}${scores ? ` (${scores} with sheet music)` : ""}`, 3200);
+  if (added.size + scores > 1) toast(`Added ${plural(added.size, "piece")}${scores ? ` (${scores} with sheet music)` : ""}`, 3200);
   if (plan.other.length) toast(`Skipped ${plan.other.map((f) => f.name).join(", ")}: not a PDF, MusicXML or ScoreAtlas file`, 3500);
   // sheet music added by hand for the open piece afterwards wins; only offer for those still without
   const still = unread.filter((u) => !(u.key === state.key && scoreSectionOf()));
@@ -4575,6 +4597,7 @@ $("restoreInput").addEventListener("change", async () => {
   if (!file) return;
   try {
     setStatus("Restoring…");
+    marks.flush();
     const { pieces } = await restoreBackup(new Uint8Array(await file.arrayBuffer()));
     setStatus(null);
     toast(`Restored ${plural(pieces, "piece")}. Reloading…`, 2000);

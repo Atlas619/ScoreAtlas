@@ -290,6 +290,7 @@ input[type=range] { accent-color: var(--blue-fill); height: 28px; }
 }
 .view-menu { right: 0; top: calc(100% + 10px); width: 340px; padding: 8px 0; gap: 0; transform-origin: calc(100% - 40px) 0; max-height: calc(100dvh - var(--top) - 84px); overflow: auto; overscroll-behavior: contain; }
 @keyframes pop { from { opacity: 0; transform: scale(.94); } }
+.rail:has(.view-menu:not([hidden])) { z-index: 11; } /* over the player, where the window is low */
 .view-menu .cells, .menu-list { border-radius: 0; background: none; }
 .view-menu .cells + .menu-list, .view-menu .note + .menu-list { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .view-menu .cells > * + *::before { display: none; }
@@ -532,6 +533,7 @@ h3:has(+ .tempo-chart .chart-tip:not([hidden])) { visibility: hidden; } /* (the 
 .pages-panel > * { flex-shrink: 0; }
 .pages-panel > .pe-grid { flex: 0 1 auto; min-height: 140px; overflow: auto; overscroll-behavior: contain; padding: 4px; }
 .pages-panel .panel-head { cursor: default; }
+@media (max-height: 560px) { .panel.pages-panel { overflow: auto; } .pages-panel > .pe-grid { flex: none; overflow: visible; } }
 .pe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; }
 .pe-page { display: grid; gap: 8px; align-content: start; padding: 6px; border: 0; border-radius: 14px; background: none; font: inherit; color: inherit; text-align: center; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .pe-page[data-removed="1"] > * { opacity: .42; }

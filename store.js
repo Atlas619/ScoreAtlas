@@ -8,11 +8,12 @@ function database() {
   if (!opening) {
     opening = new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
+      setTimeout(() => reject(new Error("the storage doesn’t answer")), 6000); // (Safari sometimes never answers: the app starts without it, and asks again at the next save)
       req.onupgradeneeded = () => {
         req.result.createObjectStore("lessons");
         req.result.createObjectStore("files");
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => { req.result.onclose = () => { opening = null; }; resolve(req.result); };
       req.onerror = () => reject(req.error);
     });
     opening.catch(() => { opening = null; });
@@ -20,16 +21,24 @@ function database() {
   return opening;
 }
 
-async function run(storeName, mode, action) {
-  const db = await database();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, mode);
-    const req = action(tx.objectStore(storeName));
-    tx.oncomplete = () => resolve(req.result);
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
-  });
+// The iPad can cut the connection while the app is in the background ("Connection to Indexed Database server lost"): from
+// then on nothing was saved until the app was started again (2026-12-24). So: connect again and do it once more.
+async function connected(work) {
+  try { return await work(await database()); }
+  catch (err) {
+    if (err && !["InvalidStateError", "UnknownError", "AbortError"].includes(err.name)) throw err;
+    opening = null;
+    return work(await database());
+  }
 }
+
+const run = (storeName, mode, action) => connected((db) => new Promise((resolve, reject) => {
+  const tx = db.transaction(storeName, mode);
+  const req = action(tx.objectStore(storeName));
+  tx.oncomplete = () => resolve(req.result);
+  tx.onerror = () => reject(tx.error);
+  tx.onabort = () => reject(tx.error);
+}));
 
 export const loadLesson = (key) => run("lessons", "readonly", (s) => s.get(key)).catch(() => null);
 export const saveLesson = (key, lesson) => run("lessons", "readwrite", (s) => s.put(lesson, key));
@@ -63,25 +72,20 @@ export async function removePiece(key) {
 export const loadSetlists = () => run("files", "readonly", (s) => s.get("setlists")).then((x) => x || []).catch(() => []);
 export const saveSetlists = (lists) => run("files", "readwrite", (s) => s.put(lists, "setlists"));
 
+export const entry = (storeName, key) => run(storeName, "readonly", (s) => s.get(key));
 // Everything in a store as [key, value] pairs, and putting pairs back (for backups)
-export async function entries(storeName) {
-  const db = await database();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, "readonly");
-    const st = tx.objectStore(storeName);
-    const keys = st.getAllKeys(), values = st.getAll();
-    tx.oncomplete = () => resolve(keys.result.map((k, i) => [k, values.result[i]]));
-    tx.onerror = () => reject(tx.error);
-  });
-}
-export async function putEntries(storeName, list) {
-  const db = await database();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, "readwrite");
-    const st = tx.objectStore(storeName);
-    for (const [k, v] of list) st.put(v, k);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
-  });
-}
+export const entries = (storeName) => connected((db) => new Promise((resolve, reject) => {
+  const tx = db.transaction(storeName, "readonly");
+  const st = tx.objectStore(storeName);
+  const keys = st.getAllKeys(), values = st.getAll();
+  tx.oncomplete = () => resolve(keys.result.map((k, i) => [k, values.result[i]]));
+  tx.onerror = () => reject(tx.error);
+}));
+export const putEntries = (storeName, list) => connected((db) => new Promise((resolve, reject) => {
+  const tx = db.transaction(storeName, "readwrite");
+  const st = tx.objectStore(storeName);
+  for (const [k, v] of list) st.put(v, k);
+  tx.oncomplete = () => resolve();
+  tx.onerror = () => reject(tx.error);
+  tx.onabort = () => reject(tx.error);
+}));

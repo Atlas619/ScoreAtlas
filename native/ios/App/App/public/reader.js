@@ -106,6 +106,7 @@ export class Reader {
         if (!res.ok) continue;
         Object.assign(j, { page: s.page, pages: s.pages, position: s.position });
         if (s.state === "failed") { Object.assign(j, { state: "failed", error: s.error || "Audiveris couldn’t read this PDF.", reason: s.reason || null }); continue; }
+        if (s.state === "done" && !s.files?.length) { Object.assign(j, { state: "failed", error: "The reader found no music in this PDF." }); continue; }
         if (s.state === "done") {
           j.state = "fetching";
           j.skipped = s.skipped || [];

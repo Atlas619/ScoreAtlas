@@ -31,6 +31,11 @@ const until = async (id, ms) => {
 
 const h = await (await fetch(`${B}/v1/health`)).json();
 check("health", h.ok === true);
+{ // an address that isn't one ended the server, and with it every reading under way (2026-12-24)
+  const net = await import("node:net"), first = (text) => new Promise((done) => { const c = net.connect(new URL(B).port, "localhost", () => c.write(text)); let o = ""; c.on("data", (d) => { o += d; c.end(); }); c.on("error", () => {}); c.on("close", () => done(o.split("\r\n")[0])); });
+  const said = await first("GET // HTTP/1.1\r\nHost: x\r\n\r\n");
+  check("an address that isn't one is refused, the server goes on", / 400 /.test(said) && (await (await fetch(`${B}/v1/health`)).json()).ok === true, said);
+}
 { const fs = await import("node:fs"); check("health says how many Audiveris patches it was built with", h.patches === fs.readdirSync(new URL("../server/audiveris-patches/", import.meta.url)).filter((f) => f.endsWith(".patch")).length, String(h.patches)); }
 const pre = await fetch(`${B}/v1/read`, { method: "OPTIONS", headers: { Origin: "capacitor://localhost", "Access-Control-Request-Method": "POST" } });
 check("the iPad app may call it (CORS)", pre.status === 204 && pre.headers.get("access-control-allow-origin") === "capacitor://localhost");

@@ -9,15 +9,24 @@ HERE = os.path.join(ROOT, "site")
 EMAIL = "heart.of.Eitanium@gmail.com"  # published at the owner's request
 UPDATED = "December 24, 2026"  # the day the privacy policy or the terms last changed
 
-def site_page(title, desc, body):
+def rows(body):
+    """The page's opening on the gray stand, then a white list as in the app: each part's heading on the left, its text on the right"""
+    top, *parts = re.split(r"<h2>", body.strip())
+    cells = "".join(f"<section>\n<h2>{h}</h2>\n<div>\n{t.strip()}\n</div>\n</section>\n" for h, t in (x.split("</h2>", 1) for x in parts))
+    return f'<div class="wrap">\n<div class="top-text">\n{top.strip()}\n</div>\n' + (f'<div class="cells">\n{cells}</div>\n' if cells else "") + "</div>"
+
+def site_page(name, title, desc, body):
+    # (a wrong address can have slashes in it: that page finds its files from the top)
+    base = '<base href="/">\n' if name == "404.html" else ""
+    here = lambda html: html.replace(f'href="{name}"', f'href="{name}" aria-current="page"')
     return f"""<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+{base}<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#e8e8ec">
 <meta name="apple-itunes-app" content="app-id=6844851225">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -27,16 +36,16 @@ def site_page(title, desc, body):
 <header class="top">
   <div class="wrap">
     <a class="brand" href="./"><img src="img/icon-64.png" alt="" width="30" height="30">ScoreAtlas</a>
-    <nav aria-label="Site"><a href="./#practice">Practice</a><a href="privacy.html">Privacy</a><a class="always" href="support.html">Support</a><a class="pill always" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Get the app</a></nav>
+    <nav aria-label="Site"><a href="./#practice">Practice</a>{here('<a href="privacy.html">Privacy</a><a class="always" href="support.html">Support</a>')}<a class="pill always" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Get the app</a></nav>
   </div>
 </header>
 <main class="doc">
-{body}
+{rows(body)}
 </main>
 <footer>
   <div class="wrap">
     <a class="brand" href="./"><img src="img/icon-64.png" alt="" width="24" height="24">ScoreAtlas</a>
-    <nav aria-label="More"><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="terms.html">Terms</a><a href="open-source.html">Open source</a></nav>
+    <nav aria-label="More">{here('<a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="terms.html">Terms</a><a href="open-source.html">Open source</a>')}</nav>
     <small>© 2026 Ethan Chen</small>
   </div>
 </footer>
@@ -319,7 +328,8 @@ on the iPad's AI chip. MIT.</li>
 """
 
 NOT_FOUND = """<h1>Page not found</h1>
-<p>That page isn't here. <a href="./">Go to the ScoreAtlas home page</a>.</p>
+<p>That page isn't here.</p>
+<p class="cta"><a class="btn" href="./">Go to the home page</a></p>
 """
 
 # curly apostrophes, as in print
@@ -334,7 +344,7 @@ pages = {
 }
 for name, (title, desc, body) in pages.items():
     with open(os.path.join(HERE, name), "w") as f:
-        f.write(site_page(title, desc, body))
+        f.write(site_page(name, title, desc, body))
 # the app's own copies (the website's links are relative, so point them at atlas619.com)
 for name, title, body in (("privacy.html", "ScoreAtlas Privacy Policy", PRIVACY), ("support.html", "ScoreAtlas Support", SUPPORT)):
     with open(os.path.join(ROOT, name), "w") as f:
