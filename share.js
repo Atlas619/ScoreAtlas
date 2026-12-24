@@ -3,7 +3,7 @@
 // Files are handed to the iPad's share sheet (AirDrop, Mail, Save to Files, iCloud Drive) or downloaded.
 
 import { zipSync, unzipSync, strToU8, strFromU8 } from "./vendor/fflate/fflate.js";
-import { entries, putEntries } from "./store.js";
+import { entries, entry, putEntries } from "./store.js";
 
 // ---------- Handing a file to the person ----------
 export async function shareFile(bytes, name, type) {
@@ -66,16 +66,30 @@ export async function makeBackup(only = null) {
   return { bytes: zipSync(files, { level: 6 }), pieces };
 }
 
-// Puts a backup back (what's on the iPad is kept; pieces in both are replaced by the backup's)
+// The pianist's markings and the sender's on one page, each stroke once
+function bothMarks(mine, theirs) {
+  const pages = { ...((mine && mine.pages) || {}) };
+  for (const [p, list] of Object.entries((theirs && theirs.pages) || {})) {
+    const have = new Set((pages[p] || []).map((m) => JSON.stringify(m)));
+    pages[p] = [...(pages[p] || []), ...list.filter((m) => !have.has(JSON.stringify(m)))];
+  }
+  return { v: 1, ...mine, pages };
+}
+
+// Puts a backup back (what's on the iPad is kept; pieces in both are replaced by the backup's). Music shared by somebody
+// else replaces nothing: a piece the pianist has already keeps its sheet music and gets the sender's markings added to
+// its own (their own were lost before 2026-12-24), and it changes no settings.
 export async function restoreBackup(bytes) {
   let files;
   try { files = unzipSync(bytes); } catch { throw new Error("This isn’t a ScoreAtlas backup file."); }
   if (!files["scoreatlas.json"]) throw new Error("This isn’t a ScoreAtlas backup file.");
-  const data = JSON.parse(strFromU8(files["scoreatlas.json"]));
-  if (data.app !== "ScoreAtlas") throw new Error("This isn’t a ScoreAtlas backup file.");
+  let data;
+  try { data = JSON.parse(strFromU8(files["scoreatlas.json"])); } catch { throw new Error("This backup is damaged."); }
+  if (!data || data.app !== "ScoreAtlas" || !data.stores) throw new Error("This isn’t a ScoreAtlas backup file.");
   const decode = (v) => {
     if (v && typeof v === "object" && !Array.isArray(v) && "__bin" in v) {
       const raw = files[`bin/${v.__bin}`];
+      if (!raw) throw new Error("This backup is damaged.");
       const T = TYPED[v.t] || Uint8Array;
       const copy = raw.slice();
       return new T(copy.buffer, 0, copy.byteLength / T.BYTES_PER_ELEMENT);
@@ -84,20 +98,31 @@ export async function restoreBackup(bytes) {
     if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) o[k] = decode(v[k]); return o; }
     return v;
   };
-  for (const name of ["lessons", "files"]) {
-    const list = (data.stores[name] || []).map(([k, v]) => [k, decode(v)]);
+  // (everything unpacked before anything is written: a damaged file changes nothing)
+  const lists = ["lessons", "files"].map((name) => [name, (data.stores[name] || []).map(([k, v]) => [String(k), decode(v)])]);
+  for (const [name, all] of lists) {
+    let list = all;
+    if (data.shared) {
+      list = [];
+      for (const [k, v] of all) {
+        const mine = k === "setlists" ? undefined : await entry(name, k);
+        if (mine === undefined) list.push([k, v]);
+        else if (k.endsWith("|marks")) list.push([k, bothMarks(mine, v)]);
+      }
+    }
     // setlists are merged, not replaced
     if (name === "files") {
-      const mine = (await entries("files")).find(([k]) => k === "setlists");
+      const mine = await entry("files", "setlists");
       const theirs = list.find(([k]) => k === "setlists");
       if (mine && theirs) {
         const ids = new Set(theirs[1].map((s) => s.id));
-        theirs[1] = [...theirs[1], ...mine[1].filter((s) => !ids.has(s.id))];
+        theirs[1] = [...theirs[1], ...mine.filter((s) => !ids.has(s.id))];
       }
     }
     await putEntries(name, list);
   }
-  for (const [k, v] of Object.entries(data.settings || {})) { try { localStorage.setItem(k, v); } catch {} }
+  // only the settings a backup writes: a file made by somebody else could otherwise send the pianist's PDFs to another reader
+  if (!data.shared) for (const k of SETTINGS_KEYS) { const v = (data.settings || {})[k]; try { if (typeof v === "string") localStorage.setItem(k, v); } catch {} }
   return { pieces: (data.stores.files || []).filter(([k]) => String(k).startsWith("meta|")).length, made: data.made, shared: data.shared || null };
 }
 

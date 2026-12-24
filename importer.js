@@ -11,14 +11,14 @@ export const kindOf = (name) => {
   return "other";
 };
 
-// "Clair de Lune (1).mvt1.mxl" -> "clair de lune"
+// "Clair de Lune (1).mvt1.mxl" -> "clair de lune"; "Étude" and "Etude" are the same, and other alphabets keep their letters
 export function baseName(name) {
-  return name.toLowerCase()
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase()
     .replace(/\.(pdf|mxl|musicxml|xml|scoreatlas|zip)$/, "")
     .replace(/\.mvt\d+$/, "")
     .replace(/[-_ ]?\(\d+\)$/, "")
     .replace(/[-_ ]omr$/, "")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
@@ -34,9 +34,9 @@ export function pairFiles(files, libraryNames = []) {
   const toLibrary = [], loose = [];
   for (const score of scores) {
     const b = baseName(score.name);
-    const p = byName.get(b);
+    const p = b && byName.get(b);
     if (p && !p.score) { p.score = score; continue; }
-    if (kept.has(b)) { toLibrary.push({ score, name: kept.get(b) }); continue; }
+    if (b && kept.has(b)) { toLibrary.push({ score, name: kept.get(b) }); continue; }
     loose.push(score);
   }
   // one PDF and one sheet music file with different names: they surely go together

@@ -1,5 +1,6 @@
 // Unit checks of reading MusicXML and the order measures are played in.  node tests/score-unit.js
 import { readScore, playOrder, keepParts, withPageStarts, parsePageStarts, suggestParts, shiftPages, fitMeters, sameBars, tempoWord, wordTempos, timeline } from "../engine/score.js";
+import { scoreSection } from "../engine/scorelesson.js";
 import { clefUnits } from "../engine/clefs.js";
 import { repairBars } from "../engine/barnumbers.js";
 
@@ -253,5 +254,16 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   const clarinet = duo([[key(2), sharp], [line, rest], [line, note("C", 1)], [line, sharp]]), piano = duo([[key(0), note("G")], [line, note("G")], [line, note("G")], [line, note("G")]]).replace("P1", "P2");
   check("... a clarinet in another key than the piano", midis(readScore(aud(`<score-partwise version="3.1"><part-list><score-part id="P1"/><score-part id="P2"/></part-list>${clarinet}${piano}</score-partwise>`)).measures[2].notes), "61 67");
   check("... other software's files are left alone", readScore(xml([{ marks: key(2) }, { marks: line + key(0), notes: "F4" }, { marks: line + key(2) }])).measures[1].notes[0].midi, 65);
+}
+
+// Damaged files (random damage, 2026-12-24): read or refused in plain words, never an endless loop, never the iPad's whole memory
+{
+  const enc = (t) => new TextEncoder().encode(t), said = (f) => { try { f(); return "read"; } catch (e) { return e.message; } };
+  const one = (notes) => enc(`<score-partwise><part-list><score-part id="P1"/></part-list><part id="P1"><measure number="1">${notes}</measure></part></score-partwise>`);
+  const note = (step, dur = 1) => `<note><pitch>${step}<octave>4</octave></pitch><duration>${dur}</duration></note>`;
+  for (const cut of ["<!-- no end", "<![CDATA[ no end", "<?no end", "&#x110000;"]) check(`damaged: "${cut}" doesn't loop forever`, typeof said(() => readScore(enc(`<score-partwise><part id="P1"><measure>${cut}`))), "string");
+  check("damaged: a note without its letter is left out, the others stay", readScore(one(note("") + note("<step>A</step>"))).measures[0].notes.map((n) => n.midi), [69]);
+  check("damaged: music without bars", said(() => readScore(enc(`<score-partwise><part id="P1"></part></score-partwise>`))), "This MusicXML file has no music in it.");
+  check("damaged: a note of ten million beats", /two hours/.test(said(() => scoreSection(readScore(one(note("<step>A</step>", 1e7)))))), true);
 }
 process.exit(fails ? 1 : 0);
