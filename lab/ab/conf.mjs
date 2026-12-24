@@ -36,7 +36,7 @@ function features(V, F, time) {
 }
 const W = process.env.MODEL ? read(process.env.MODEL).w : null, TH = +(process.env.TH || .97), LOW = +(process.env.LOW || 0), HOLD = +(process.env.HOLD || 0), sig = (x) => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, x)))), P = (w, x) => sig(x.reduce((a, v, i) => a + v * w[i], 0));
 
-if (process.env.BUILT && W) VM.VOTE_SETTINGS.clear = { chance: TH, weak: LOW, hold: HOLD, weights: Object.fromEntries(["base", "four", "five", "mass", "margin", "near", "sound"].map((k, i) => [k, W[i]])) }; // (MODEL with ONLY=one,sure4,sure5,mass,margin,near,sound)
+if (process.env.BUILT && W) VM.VOTE_SETTINGS.clear = { chance: TH, weak: LOW, hold: HOLD, weights: Object.fromEntries(["base", "four", "five", "mass", "margin", "sound"].map((k, i) => [k, W[i]])) }; // (MODEL with ONLY=one,sure4,sure5,mass,margin,sound)
 
 // PAUSE=1: notes from before a pause say nothing. COPY=1: notes that fit a copy of this place better speak for it as well (never more than for its copy)
 const heard = (e) => (process.env.PAUSE && e[6] ? [-1, -1, -1, -1, e[4], 0] : process.env.COPY && e[7] && e[2] < e[1] ? [Math.min(100, e[0] + e[8]), e[2], e[2], ...e.slice(3)] : e);
