@@ -3,7 +3,7 @@
 //   ask    what the place most of them have jumped to is like, 0.1 s after 0.1 s, and how often it is right by what is known then
 //   fit    a logistic model of "this place is right" on those moments (half of the pieces to fit, the other half to look at), its weights as JSON on the last line
 //   run    the app's own Vote with MODEL=weights.json: a place counts once it is right with a chance of TH (0.97), or by the rule as it is when the chance is at least LOW (0); HOLD: for that many seconds: own -> a replay OUT (for ab/land.py), pub -> OUT/PIECE/*.trk (for ab/sure2.py --ran). OUT=... ; without MODEL the rule as it is
-//          BUILT=1: with the evidence as built into voters.js
+//          BUILT=1: with the evidence as built into voters.js (MODEL, TH, LOW, HOLD then set the app's own weights and limits)
 // VOTERS=path of voters.js (default nadd2/xs4/engine/voters.js)
 import fs from "node:fs";
 import path from "node:path";
@@ -36,6 +36,8 @@ function features(V, F, time) {
 }
 const W = process.env.MODEL ? read(process.env.MODEL).w : null, TH = +(process.env.TH || .97), LOW = +(process.env.LOW || 0), HOLD = +(process.env.HOLD || 0), sig = (x) => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, x)))), P = (w, x) => sig(x.reduce((a, v, i) => a + v * w[i], 0));
 
+if (process.env.BUILT && W) VM.VOTE_SETTINGS.clear = { chance: TH, weak: LOW, hold: HOLD, weights: Object.fromEntries(["base", "four", "five", "mass", "margin", "near", "sound"].map((k, i) => [k, W[i]])) }; // (MODEL with ONLY=one,sure4,sure5,mass,margin,near,sound)
+
 // the app's own vote on one recording; each(x): every moment at which a place that was jumped to is known
 function simulate(R, each) {
   const top = 1 + R.rows.reduce((a, x) => Math.max(a, x.tk[0], x.tk[3], x.tk[6], x.tk[9], x.tk[12]), 0), votes = Array.from({ length: top }, () => ({}));
@@ -43,7 +45,7 @@ function simulate(R, each) {
   let last = 1; const pageAt = votes.map((v) => (last = +(Object.entries(v).sort((a, b) => b[1] - a[1])[0] || [last])[0])), idx = pageAt.map((_, i) => i);
   const lesson = { length: top, measure: idx, played: idx, pageAt, starts: [0], ends: [top], startOf: idx.map(() => 0), endOf: idx.map(() => top), turns: [] };
   const F = Array.from({ length: 5 }, () => ({ lesson, position: 0, page: R.page, moves: 0, status: "following", unsure: false, ev: [-1, -1, -1, -1, 0, 0] })), V = new VM.Vote([R.page]); let lead = F[0], page = R.page, now = 0;
-  if (W) { const base = V.agreed.bind(V); V.agreed = (p) => { const b = base(p); if (!V.found || Math.abs(V.found.bar - p.bar) > 2) return b; const x = features(V, F, now); if (!x) return b; const q = P(W, x); if (q < TH || (V.strong && Math.abs(V.strong.bar - V.found.bar) > 6)) V.strong = null; if (q >= TH) V.strong ??= { t: now, bar: V.found.bar }; return (q >= TH && now - V.strong.t >= HOLD - 1e-6) || (b && (q >= LOW || V.found.held.some((s) => s >= 9))); }; }
+  if (W && !process.env.BUILT) { const base = V.agreed.bind(V); V.agreed = (p) => { const b = base(p); if (!V.found || Math.abs(V.found.bar - p.bar) > 2) return b; const x = features(V, F, now); if (!x) return b; const q = P(W, x); if (q < TH || (V.strong && Math.abs(V.strong.bar - V.found.bar) > 6)) V.strong = null; if (q >= TH) V.strong ??= { t: now, bar: V.found.bar }; return (q >= TH && now - V.strong.t >= HOLD - 1e-6) || (b && (q >= LOW || V.found.held.some((s) => s >= 9))); }; }
   // ORACLE=1: the best possible case, a place that is right counts at once (the rule as it is for the others); 2: and a wrong one never
   let row; if (process.env.ORACLE) { const base = V.agreed.bind(V); V.agreed = (p) => { const right = !!row.ok && row.ok.some((b) => Math.abs(b - R.toKey(p.bar)) <= 2); return right || (process.env.ORACLE === "1" && base(p)); }; }
   if (process.env.SURE) VM.VOTE_SETTINGS.sure = process.env.SURE.split(",").map(Number);
