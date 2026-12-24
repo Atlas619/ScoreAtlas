@@ -69,6 +69,11 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.evaluate(async (bytes) => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('two')); await s.saveLesson(`${m.key}|read`, { bytes: new Uint8Array(bytes), name: 'two.musicxml' }); }, [...music(12, 'E')]);
       await card('two'); await page(3); await card('one'); await p.waitForTimeout(3000); const k2 = await kept(); check('... a reading from the server neither', k2.one === '56' && !k2.two, JSON.stringify(k2));
       await card('two'); await bars(48); check('... and it is put in place the next time', (await kept()).two === '48');
+      // Edit pages prepares it again for the new pages: finished when the piece is opened the next time
+      await card('one'); await bars(56); for (let i = 0; i < 8 && (await p.isHidden('#pagesPanel')); i++) { if (await p.isHidden('#card')) await p.click('#helpBtn'); await p.click('#editPagesBtn'); await p.waitForTimeout(700); }
+      await p.click('.pe-page:nth-child(14)'); await p.click('.pe-tools [data-do="out"]'); await p.click('.pe-save'); await page(3); await card('two'); await bars(48); await p.waitForTimeout(1500);
+      await card('one'); await bars(56); await p.waitForFunction(() => window.pageTurner.reading, null, { timeout: 9000 }); check('... Edit pages neither', (await p.evaluate(() => document.querySelector('#pageNum').value)).endsWith('/ 13') && (await kept()).two === '48', JSON.stringify(await kept()));
+      await card('two'); await bars(48);
       await p.evaluate(() => { const ear = navigator.mediaDevices; ear.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream; });
       const was = await p.evaluate(() => window.pageTurner.tempo.taughtAt); await p.setInputFiles('#scoreInput', [file('new.musicxml', music(13, 'G'))]); await page(3); await p.click('#followBtn');
       check('Follow started meanwhile: the sheet music being followed stays', (await says(p, /because you started playing/)) && (await p.evaluate(() => window.pageTurner.tempo.taughtAt)) === was);

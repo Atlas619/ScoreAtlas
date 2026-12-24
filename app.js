@@ -4005,10 +4005,10 @@ const pageEditor = new PageEditor($("pagesPanel"), {
     const [lesson, marked, practiced, booked, heard, evidence] = await Promise.all(["", "|marks", "|practice", "|bookmarks", "|clefs", "|evidence"].map((x) => loadLesson(oldKey + x)));
     const copy = bytes.slice();
     if (!(await openPdf(bytes, `${name}.pdf`))) throw new Error("the new PDF didn’t open");
-    const key = state.key;
-    await savePiece(key, `${name}.pdf`, copy, { key, name, pages: state.count, added: oldMeta ? oldMeta.added : Date.now(), opened: Date.now(), thumb: await thumbnailOf() });
-    saveLastFile(`${name}.pdf`, copy).catch(() => {});
+    const { key, pdf } = state; // (another piece may be opened while this one is saved)
     fileName.textContent = name;
+    await savePiece(key, `${name}.pdf`, copy, { key, name, pages: pdf.numPages, added: oldMeta ? oldMeta.added : Date.now(), opened: Date.now(), thumb: await thumbnailOf(pdf).catch(() => null) });
+    if (state.key === key) saveLastFile(`${name}.pdf`, copy).catch(() => {});
     // markings and bookmarks move with their pages; the practice history stays with the piece
     const moved = remapMarks(marked, mapping);
     await saveLesson(`${key}|marks`, moved);
@@ -4040,7 +4040,7 @@ const pageEditor = new PageEditor($("pagesPanel"), {
       if (heard) await saveLesson(`${key}|clefs`, heard);
       if (evidence) await saveLesson(`${key}|evidence`, evidence);
     }
-    toast(`Saved: ${plural(state.count, "page")}.${taught ? " Teach it again, if you had taught it (its pages changed)." : ""}`, 4000);
+    toast(`Saved: ${plural(pdf.numPages, "page")}.${taught ? " Teach it again, if you had taught it (its pages changed)." : ""}`, 4000);
   },
 });
 $("editPagesBtn").addEventListener("click", async () => {
