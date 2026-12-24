@@ -1,82 +1,94 @@
 {
  "jobs": [
   {
-   "name": "thw_Balakirev_Islamey",
-   "tag": "Balakirev_Islamey",
+   "name": "tmw_Beethoven_Piano_Sonatas_11-1",
+   "tag": "Beethoven_Piano_Sonatas_11-1",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Beethoven_Piano_Sonatas_22-1",
-   "tag": "Beethoven_Piano_Sonatas_22-1",
+   "name": "tmw_Beethoven_Piano_Sonatas_3-1",
+   "tag": "Beethoven_Piano_Sonatas_3-1",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Beethoven_Piano_Sonatas_4-1",
-   "tag": "Beethoven_Piano_Sonatas_4-1",
+   "name": "tmw_Beethoven_Piano_Sonatas_31-1",
+   "tag": "Beethoven_Piano_Sonatas_31-1",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Beethoven_Piano_Sonatas_8-3",
-   "tag": "Beethoven_Piano_Sonatas_8-3",
+   "name": "tmw_Chopin_Ballades_1",
+   "tag": "Chopin_Ballades_1",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Chopin_Polonaises_53",
-   "tag": "Chopin_Polonaises_53",
+   "name": "tmw_Chopin_Etudes_op_10_1",
+   "tag": "Chopin_Etudes_op_10_1",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Debussy_Images_Book_1_1_Reflets_dans_lEau",
-   "tag": "Debussy_Images_Book_1_1_Reflets_dans_lEau",
+   "name": "tmw_Chopin_Etudes_op_10_5",
+   "tag": "Chopin_Etudes_op_10_5",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Glinka_The_Lark",
-   "tag": "Glinka_The_Lark",
+   "name": "tmw_Chopin_Etudes_op_10_8",
+   "tag": "Chopin_Etudes_op_10_8",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Haydn_Keyboard_Sonatas_39-1",
-   "tag": "Haydn_Keyboard_Sonatas_39-1",
+   "name": "tmw_Chopin_Etudes_op_25_11",
+   "tag": "Chopin_Etudes_op_25_11",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
-   "tag": "Liszt_Gran_Etudes_de_Paganini_6_Theme_and_Variations",
+   "name": "tmw_Haydn_Keyboard_Sonatas_50-1_no_repeat",
+   "tag": "Haydn_Keyboard_Sonatas_50-1_no_repeat",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Liszt_Mephisto_Waltz",
-   "tag": "Liszt_Mephisto_Waltz",
+   "name": "tmw_Liszt_Concert_Etude_S145_1",
+   "tag": "Liszt_Concert_Etude_S145_1",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Liszt_Transcendental_Etudes_11",
-   "tag": "Liszt_Transcendental_Etudes_11",
+   "name": "tmw_Liszt_Concert_Etude_S145_2",
+   "tag": "Liszt_Concert_Etude_S145_2",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Rachmaninoff_Preludes_op_32_5",
-   "tag": "Rachmaninoff_Preludes_op_32_5",
+   "name": "tmw_Mozart_Piano_Sonatas_12-1",
+   "tag": "Mozart_Piano_Sonatas_12-1",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   },
   {
-   "name": "thw_Schubert_Impromptu_op.90_D.899_2",
-   "tag": "Schubert_Impromptu_op.90_D.899_2",
+   "name": "tmw_Schubert_Impromptu_op.90_D.899_3",
+   "tag": "Schubert_Impromptu_op.90_D.899_3",
    "need": "sound",
-   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh h56 pubown5-h56 nadd2/xs5"
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
+  },
+  {
+   "name": "tmw_Schumann_Toccata",
+   "tag": "Schumann_Toccata",
+   "need": "sound",
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
+  },
+  {
+   "name": "tmw_Scriabin_Sonatas_5",
+   "tag": "Scriabin_Sonatas_5",
+   "need": "sound",
+   "cmd": "TRACK=1 VOTE=0.96_0.98_1.02_1.04 VWIN=2_3_3_2 TSHIFT=1 NB=0.33 NN=1.10 LATS=0.35 bash jobs/diag.sh m56 pubown5-m56 nadd2/xs5"
   }
  ]
 }
