@@ -2,14 +2,14 @@
  "jobs": [
   {
    "name": "speed-1",
-   "tag": "main",
-   "need": "app",
+   "tag": "app",
+   "need": "app main",
    "cmd": "bash jobs/speed.sh https://atlas619.com/ https://godisgood-code.github.io/ScoreAtlas/"
   },
   {
    "name": "speed-2",
-   "tag": "main",
-   "need": "app",
+   "tag": "app",
+   "need": "app main",
    "cmd": "bash jobs/speed.sh https://atlas619.com/ https://godisgood-code.github.io/ScoreAtlas/"
   }
  ]
