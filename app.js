@@ -31,6 +31,7 @@ import { hindsightTakes, keepTakes } from "./engine/hindsight.js";
 import { addEvidence, corrections, applyCorrections } from "./engine/autocorrect.js";
 import { clefUnits, addClefEvidence, clefFixes, applyClefs, HeardNotes, barSpans, readingTag } from "./engine/clefs.js";
 import { addBarEvidence, barFixes, applyBars, sameBarNotes } from "./engine/learnbars.js";
+import { addTrillEvidence, trillFixes, applyTrills } from "./engine/learntrills.js";
 import { FeatureExtractor, SETTINGS as FX_SETTINGS } from "./engine/features.js";
 import { Pager } from "./pager.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
@@ -607,11 +608,12 @@ const handCache = new Map(); // `${key}|${hand}` -> { sec, lesson }
 // The sheet music as it was added (parts chosen, pages placed), from a section
 // (bars mended to the printed counts and notes corrected as when it was added, so its bars are the section's own: the
 // one-hand and partner references and Hear the music share the section's bar boxes and play order; all: every part;
-// learned: with the bars learned from playing too, note for note what the first follower goes by)
+// learned: with the bars and trills learned from playing too, note for note what the first follower goes by)
 function scoreOf(sec, { all = false, learned = false } = {}) {
   let score = scoreAsFollowed(sec, all);
   const o = sec.options || {};
   if (learned && o.bars) score = applyBars(score, o.bars);
+  if (learned && o.trills) score = applyTrills(score, o.trills);
   if (o.pageStarts && o.pageStarts.length) score = withPageStarts(score, sec.barAnchors ? o.pageStarts.map((n) => printedToReading(n, sec.barAnchors)) : o.pageStarts, o.firstPage || 1);
   else score = shiftPages(score, o.firstPage || 1);
   return score;
@@ -1007,7 +1009,7 @@ window.pageTurner = {
   // the tempo the sheet music is made at (1: as printed; engine/tempo.js, 1.2.3), for tests
   get tempo() { const sec = scoreSectionOf(); return sec ? { scale: sec.tempoScale || 1, taughtAt: sec.taughtAt || 0 } : null; },
   get clefHeard() { return sessionNotes ? sessionNotes.notes : []; },
-  get clefs() { const sec = scoreSectionOf(); return { fixes: (sec && sec.options && sec.options.clefs) || [], bars: (sec && sec.options && sec.options.bars) || [], last: lastClefs, key: state.key, heard: sessionNotes ? sessionNotes.notes.length : 0 }; },
+  get clefs() { const sec = scoreSectionOf(); return { fixes: (sec && sec.options && sec.options.clefs) || [], bars: (sec && sec.options && sec.options.bars) || [], trills: (sec && sec.options && sec.options.trills) || [], last: lastClefs, key: state.key, heard: sessionNotes ? sessionNotes.notes.length : 0 }; },
   // the played order's length and the play order's version it was made with (1.2.3.1: 1, 1.2.4: 2), for tests
   get played() { const sec = scoreSectionOf(); return sec && sec.order ? { length: sec.order.length, endings: sec.endings || 0, taughtAt: sec.taughtAt || 0 } : null; },
   get meters() { const sec = scoreSectionOf(); return sec ? { fitted: !!sec.meters, taughtAt: sec.taughtAt || 0, quarters: (sec.barInfo || []).map((b) => b.quarters) } : null; },
@@ -1196,7 +1198,7 @@ function updateLessonInfo() {
   const fromScore = sections.find((s) => s.fromScore);
   const taught = sections.filter((s) => !s.fromScore && !s.learned);
   const learnedSecs = sections.filter((s) => s.learned);
-  $("forgetLearnedBtn").hidden = !(learnedSecs.length || ownTakes(fromScore) || (fromScore && ((fromScore.tempoScale || 1) !== 1 || (fromScore.options && (fromScore.options.clefs || fromScore.options.bars))))) || mode !== "idle";
+  $("forgetLearnedBtn").hidden = !(learnedSecs.length || ownTakes(fromScore) || (fromScore && ((fromScore.tempoScale || 1) !== 1 || (fromScore.options && (fromScore.options.clefs || fromScore.options.bars || fromScore.options.trills))))) || mode !== "idle";
   const parts = [];
   if (fromScore) {
     const placed = fromScore.layout ? fromScore.layout.filter(Boolean).length : 0;
@@ -1293,7 +1295,7 @@ applyBtn.addEventListener("click", () => {
   const old = section.options || {}, now = { parts, pageStarts, firstPage, printedCounts: old.printedCounts || null };
   const sameCount = mendsBars(old) === mendsBars(now), learned = sameCount && samePartsAs(section, parts);
   if (!sameCount) { forgetLesson(`${state.key}|evidence`).catch(() => {}); forgetLesson(`${state.key}|clefs`).catch(() => {}); } // (what they rest on is by bar too)
-  addScore(section.scoreFile, section.name, { ...now, fixes: (sameCount && old.fixes) || null, clefs: (learned && old.clefs) || null, bars: (learned && old.bars) || null });
+  addScore(section.scoreFile, section.name, { ...now, fixes: (sameCount && old.fixes) || null, clefs: (learned && old.clefs) || null, bars: (learned && old.bars) || null, trills: (learned && old.trills) || null });
   backToMusic();
 });
 
@@ -1614,10 +1616,13 @@ async function learnClefs(log, heard, sec, key) {
   // keep the reading (scoreAsFollowed leaves these out)
   const right = applyClefs(read, fixes), barEvidence = addBarEvidence(same && kept.bars ? kept.bars : {}, right, spans, heard);
   const bars = barFixes(right, barEvidence, sec.rests);
+  // ... and the trills it left out (engine/learntrills.js), on the notes as they are followed: corrected, and in the bars learned
+  const followed = applyBars(scoreAsFollowed({ ...sec, options: { ...sec.options, clefs: fixes } }), bars);
+  const trillEvidence = addTrillEvidence(same ? kept.trills : null, followed, spans, heard), trills = trillFixes(followed, trillEvidence);
   if (gen !== ownGen) return; // (Forget what it learned, meanwhile)
-  await saveLesson(`${key}|clefs`, { tag, evidence, bars: barEvidence });
-  lastClefs = { key, stretches, bars, heard: heard.length, spans: spans.slice(0, 40) };
-  const isSame = (o) => JSON.stringify((o && o.clefs) || []) === JSON.stringify(fixes) && sameBarNotes((o && o.bars) || [], bars);
+  await saveLesson(`${key}|clefs`, { tag, evidence, bars: barEvidence, trills: trillEvidence });
+  lastClefs = { key, stretches, bars, trills, heard: heard.length, spans: spans.slice(0, 40) };
+  const isSame = (o) => JSON.stringify((o && o.clefs) || []) === JSON.stringify(fixes) && sameBarNotes((o && o.bars) || [], bars) && JSON.stringify((o && o.trills) || []) === JSON.stringify(trills);
   if (isSame(sec.options)) return;
   await remakeTurn(async () => {
     const now = state.key === key ? scoreSectionOf() : null;
@@ -1626,10 +1631,12 @@ async function learnClefs(log, heard, sec, key) {
     if (isSame(now.options)) return;
     const hadBars = new Set(((now.options && now.options.bars) || []).map((b) => b.measure)), newBars = bars.filter((b) => !hadBars.has(b.measure));
     const had = new Set(old.map((f) => `${f.measure}|${f.staff}`)), fresh = stretches.filter((s) => { for (let m = s.from; m <= s.to; m++) if (!had.has(`${m}|${s.staff}`)) return true; return false; });
-    await addScore(now.scoreFile, now.name, { ...now.options, clefs: fixes.length ? fixes : null, bars: bars.length ? bars : null, quiet: true, keepLearned: true, readByApp: now.readByApp });
+    await addScore(now.scoreFile, now.name, { ...now.options, clefs: fixes.length ? fixes : null, bars: bars.length ? bars : null, trills: trills.length ? trills : null, quiet: true, keepLearned: true, readByApp: now.readByApp });
     const said = [];
     if (fresh.length) said.push(`Found ${plural(fresh.length, "place")} where the reader missed a clef, from the notes you played (bar ${fresh.slice(0, 4).map((s) => (s.from === s.to ? barName(sec, s.from) : `${barName(sec, s.from)}–${barName(sec, s.to)}`)).join(", ")}${fresh.length > 4 ? "…" : ""}). They’re read right from now on.`);
     if (newBars.length) said.push(`Learned ${plural(newBars.length, "bar")} the reader got wrong, from the notes you played (bar ${newBars.slice(0, 5).map((b) => barName(sec, b.measure)).join(", ")}${newBars.length > 5 ? "…" : ""}). Following uses what you play there.`);
+    const hadTrills = new Set(((now.options && now.options.trills) || []).map((x) => x.measure)), newTrills = [...new Set(trills.map((x) => x.measure))].filter((m) => !hadTrills.has(m));
+    if (newTrills.length) said.push(`Learned the trills you play in ${newTrills.length === 1 ? "bar" : "bars"} ${newTrills.slice(0, 5).map((m) => barName(sec, m)).join(", ")}${newTrills.length > 5 ? "…" : ""}.`);
     if (said.length) toast(said.join(" "), 6000);
   });
 }
@@ -2681,6 +2688,7 @@ async function addScore(bytes, name, options = {}) {
     if (options.fixes && options.fixes.length) score = applyCorrections(score, options.fixes);
     // bars the reader made too long (a missed triplet mark, an extra voice) squeezed back to the meter (1.2.1)
     score = fitMeters(score).score;
+    if (options.trills && options.trills.length) score = applyTrills(score, options.trills); // trills the reader left out (engine/learntrills.js)
     const firstPage = Math.max(1, Math.min(state.count, Math.round(options.firstPage || 1)));
     // with bar numbers typed or read from the pianist's pages: the numbers printed at the start of each line, when
     // the app has read them, say how many bars each line holds and which bar each box is
@@ -2778,7 +2786,7 @@ async function addScore(bytes, name, options = {}) {
     Object.assign(section, {
       layout, rests, measures: score.measures.length, pages: score.pages, name,
       order: Int16Array.from(playOrder(score)), // played-order index -> measure, for the highlight
-      scoreFile: bytes, options: { parts: options.parts || null, pageStarts: byBars ? options.pageStarts : [], firstPage, printedCounts: options.printedCounts || null, fixes: options.fixes || null, clefs: options.clefs || null, bars: options.bars || null, tempoScale: tempoScale !== 1 ? tempoScale : undefined },
+      scoreFile: bytes, options: { parts: options.parts || null, pageStarts: byBars ? options.pageStarts : [], firstPage, printedCounts: options.printedCounts || null, fixes: options.fixes || null, clefs: options.clefs || null, bars: options.bars || null, trills: options.trills || null, tempoScale: tempoScale !== 1 ? tempoScale : undefined },
       barAnchors: anchors,
       readByApp: !!(options.readByApp || (options.readByApp === undefined && sec0ReadByApp(bytes))),
       // which reader made it, and from what (1.1: pieces are read again when the reader improves; a cleaner copy is only
@@ -2896,8 +2904,8 @@ $("forgetLearnedBtn").addEventListener("click", async () => {
   await forgetLesson(`${key}|tempo`).catch(() => {});
   await forgetLesson(`${key}|clefs`).catch(() => {});
   const sec = scoreSectionOf();
-  if (sec && sec.scoreFile && ((sec.tempoScale || 1) !== 1 || (sec.options && (sec.options.clefs || sec.options.bars))) && state.key === key)
-    await addScore(sec.scoreFile, sec.name, { ...sec.options, tempoScale: 1, clefs: null, bars: null, quiet: true, keepLearned: true, readByApp: sec.readByApp });
+  if (sec && sec.scoreFile && ((sec.tempoScale || 1) !== 1 || (sec.options && (sec.options.clefs || sec.options.bars || sec.options.trills))) && state.key === key)
+    await addScore(sec.scoreFile, sec.name, { ...sec.options, tempoScale: 1, clefs: null, bars: null, trills: null, quiet: true, keepLearned: true, readByApp: sec.readByApp });
   updateLessonInfo();
   toast("Forgot what it learned from your playing. Following uses the sheet music again.", 3500);
 });
@@ -4527,7 +4535,7 @@ async function applyReread(key) {
   const name = (await loadMeta(key).catch(() => null) || {}).name || r.name;
   const before = sec.taughtAt;
   await addScore(r.bytes, r.name, {
-    ...opts, parts, fixes: same ? opts.fixes : null, clefs: null, bars: null, tempoScale: same ? sec.tempoScale || 1 : 1,
+    ...opts, parts, fixes: same ? opts.fixes : null, clefs: null, bars: null, trills: null, tempoScale: same ? sec.tempoScale || 1 : 1,
     keepLearned: same, keepTempo: same, quiet: true, readByApp: true, readerVersion: r.version || null, source: r.other ? "cleaner" : "own",
   });
   const now = scoreSectionOf();
@@ -5157,7 +5165,7 @@ async function refitMeters(key) {
     if (!read.keysMended && !fitMeters(keepParts(read, sec.options && sec.options.parts)).fitted) { sec.meters = METERS; return; }
     await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp });
     // (a key signature put right gives the reading another tag: what the learned clefs and bars rest on goes along, or the next session would take them back)
-    const kept = sec.options && (sec.options.clefs || sec.options.bars) && (await loadLesson(`${key}|clefs`));
+    const kept = sec.options && (sec.options.clefs || sec.options.bars || sec.options.trills) && (await loadLesson(`${key}|clefs`));
     if (kept) await saveLesson(`${key}|clefs`, { ...kept, tag: readingTag(scoreAsFollowed(sec, false, true)) });
   } catch { /* stays as it was */ }
 }

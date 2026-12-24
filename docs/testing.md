@@ -122,7 +122,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     Save off; Make an editable copy, then Save; its pages added to another piece as pictures) and an unlocked one.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
   - `node tests/clefs-unit.js` and `NODE_PATH="$(npm root -g)" node tests/clefs.cjs`: clefs put right from playing.
-  - `node tests/learnbars-unit.js` and `NODE_PATH="$(npm root -g)" node tests/learnbars.cjs`: badly read bars learned from playing.
+  - `node tests/learnbars-unit.js` and `NODE_PATH="$(npm root -g)" node tests/learnbars.cjs`: badly read bars learned from playing, and trills the reader left out (`node tests/learntrills-unit.js`).
   - `node tests/pass-unit.js`: which time through a repeated bar (second endings, D.S., coda) after a jump (passStay).
   - `node tests/session8-unit.js`: the session 8 fixes (copyExtend, beliefStartCont, flipFresh).
   - `node tests/calm-unit.js`: calmer following with random playing (strayFit, startFit, pageFit).
