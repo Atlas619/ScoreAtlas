@@ -25,6 +25,13 @@ export const SETTINGS = {
   noteMargin: 12, // ... or one note this many times louder than its own background (a fan rumbles below the notes only) ...
   noteHold: 5, // ... for this many moments on end, unless it follows playing (the room's hiss jumps that high at one note by chance) ...
   noteFade: 15, // ... and at most this many dB below its loudest just now (or a chord's last echo is taken for playing)
+  // A hum that starts in a pause stays level, a note is struck and dies away: while the whole sound is under this many
+  // times the background, notes that stand out are the room once nothing was struck for so many moments
+  noteNear: 10,
+  noteSteady: 150,
+  noteCalm: 50, // ... and after so many, what is between them is learned as the room again
+  strikeHold: 10, // struck: a note stands out for this many moments on end, or ...
+  noteStrike: 2.5, // ... gets this many times louder than it was on average
   compression: 30, // evens out loud and soft notes within a chord (phrasing, inner voices)
   onsetThreshold: 0.12, // smallest rise that counts as a new note (log10 units, about 1.2 dB)
   onsetDecay: 0.85, // how long a struck note stays "just struck" (per frame)
@@ -80,6 +87,9 @@ export class FeatureExtractor {
     this.noiseEnergy = new Float64Array(PITCHES);
     this.noteRun = new Uint8Array(PITCHES); // moments on end each note stood out of the room
     this.loudest = new Float64Array(PITCHES); // of each note lately, forgotten by 4 dB a second
+    this.usual = new Float64Array(PITCHES); // ... and on average in the last half second
+    this.held = new Uint32Array(PITCHES); // how long each note has stood out from the room
+    this.steady = 0; // moments since a note was struck, while the room is as loud as what may be played
     this.logEnergy = new Float64Array(PITCHES);
     this.prevLogEnergy = new Float64Array(PITCHES);
     this.onsetNow = new Float64Array(12);
@@ -137,10 +147,11 @@ export class FeatureExtractor {
   }
 
   // Is someone talking? (no music then: the follower ignores it)
-  speech(power, sounding) {
+  // room: its background, when it is louder than what is played (its peaks aren't the playing's)
+  speech(power, sounding, room) {
     const { spLo: lo, spHi: hi, spPeakHi, binHz, cfg } = this;
     const peaks = [];
-    for (let b = lo; b < spPeakHi; b++) if (power[b] > power[b - 1] && power[b] >= power[b + 1]) peaks.push(b);
+    for (let b = lo; b < spPeakHi; b++) if (power[b] > power[b - 1] && power[b] >= power[b + 1] && (!room || power[b] > this.cfg.noiseMargin * room[b])) peaks.push(b);
     peaks.sort((x, y) => power[y] - power[x]);
     const off = this.tuning ? this.tuning / 100 : Math.atan2(this.spTuneY, this.spTuneX) / (2 * Math.PI); // in semitones
     let dev = 0, n = 0, sx = 0, sy = 0;
@@ -263,7 +274,8 @@ export class FeatureExtractor {
     for (const k of this.bins) floor += noise[k];
     const warming = this.warm > 0;
     let sounding = !warming && !deadInput && total > cfg.soundMargin * floor;
-    if (!sounding && !warming && !deadInput) {
+    const under = !sounding && !warming && !deadInput; // the room is as loud as what may be played
+    if (under || (sounding && total < cfg.noteNear * floor)) {
       E.fill(0);
       NE.fill(0);
       for (let i = 0; i < this.bins.length; i++) {
@@ -271,13 +283,18 @@ export class FeatureExtractor {
         NE[q] += this.weights[i] * noise[k];
         if (c > 0) E[q] += this.weights[i] * c;
       }
-      const run = this.noteRun;
-      E.forEach((e, q) => { run[q] = e > cfg.noteMargin * NE[q] && e > this.loudest[q] * 10 ** (-cfg.noteFade / 10) ? run[q] + 1 : 0; });
-      sounding = run.some((n) => n >= cfg.noteHold);
-    }
+      const run = this.noteRun, held = this.held;
+      const level = ++this.steady > cfg.noteSteady;
+      E.forEach((e, q) => {
+        held[q] = e > cfg.noteMargin * NE[q] && e > this.loudest[q] * 10 ** (-cfg.noteFade / 10) ? held[q] + 1 : 0;
+        run[q] = held[q] && !(level && held[q] > cfg.strikeHold) ? run[q] + 1 : 0;
+        if (held[q] === cfg.strikeHold || (held[q] > cfg.strikeHold && e > cfg.noteStrike * this.usual[q])) this.steady = 0;
+      });
+      sounding = (sounding && (this.steady <= cfg.noteSteady || held.some((n) => n > 0 && n <= cfg.strikeHold))) || run.some((n) => n >= cfg.noteHold);
+    } else this.steady = 0;
     if (sounding) this.noteRun.fill(cfg.noteHold);
     const loud = sounding, rising = !loud && this.noteRun.some((n) => n > 0); // (a note that is just coming in isn't the room)
-    const speech = cfg.speechCents > 0 && this.speech(power, loud); // (the follower ignores these moments)
+    const speech = cfg.speechCents > 0 && this.speech(power, loud, under && noise); // (the follower ignores these moments)
     if (loud && cfg.tuneFrom > 0) this.learnTuning(); // (also while it may be talking: a voice's peaks sit anywhere, so nothing comes of it)
     const { bins, pitchOf, weights } = this;
     E.fill(0);
@@ -289,14 +306,14 @@ export class FeatureExtractor {
       if (deadInput) {
         // leave the estimate alone
       } else if (warming) n += 0.3 * (s - n);
-      else if (!loud) n += rising ? 0 : cfg.noiseFollow * (Math.min(s, cfg.noiseAhead * p) - n);
+      else if (!loud || (this.steady > cfg.noteCalm && !this.held[pitchOf[i]])) n += rising ? 0 : cfg.noiseFollow * (Math.min(s, cfg.noiseAhead * p) - n);
       else n = s < n ? n + cfg.noiseFall * (s - n) : n * this.noiseRise;
       noise[k] = n;
       NE[pitchOf[i]] += weights[i] * n;
       const c = p - cfg.noiseMargin * n;
       if (c > 0) E[pitchOf[i]] += weights[i] * c;
     }
-    for (let p = 0; p < PITCHES; p++) this.loudest[p] = Math.max(E[p], 0.98 * this.loudest[p]);
+    for (let p = 0; p < PITCHES; p++) { this.loudest[p] = Math.max(E[p], 0.98 * this.loudest[p]); this.usual[p] += 0.1 * (E[p] - this.usual[p]); }
     if (this.warm > 0) this.warm--;
 
     // Chroma, with loudness differences evened out so softer voices still count
