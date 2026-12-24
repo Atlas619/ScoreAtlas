@@ -42,9 +42,20 @@ let failed = 0; const check = (name, ok, info = "") => { console.log(`${ok ? "PA
   await page.route("https://**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "elsewhere" }));
   for (const [name, want] of [["Practice", /#practice$/], ["Privacy", /#privacy$|privacy\.html$/], ["Support", /support\.html$/], ["Get the app", /^https:\/\/apps\.apple\.com\//]]) for (const p of ["", "privacy.html"]) {
     await page.goto(base + p); const b = await page.locator(".top nav a", { hasText: name }).boundingBox();
-    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(400);
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForURL(want, { timeout: 5000 }).catch(() => {});
     check(`${name} on ${p || "the front page"} leads to its own place`, want.test(page.url()), page.url().replace(base, "/"));
   }
+  // bad luck: a page of the music that doesn't come the first time, no sound at all, a touch that ends unseen, play.js missing, a wrong address
+  const bad = async (setup, look) => { const g = await browser.newPage({ viewport: { width: 1180, height: 820 } }); g.errors = []; g.on("pageerror", (e) => g.errors.push(String(e))); await setup(g); await g.goto(base); const r = await look(g); await g.close(); return r; };
+  let asked = 0;
+  check("a page of the music that didn't come is asked for again", await bad((g) => g.route(/etude-2\.webp|etude2\.webp|page-2|-p2/, (r) => (asked++ ? r.continue() : r.abort())), async (g) => {
+    if (!asked) await g.waitForTimeout(1500); return !asked || g.waitForFunction(() => { const i = document.querySelectorAll("#demo .sheet img")[1]; return i.naturalWidth > 0; }, null, { timeout: 12000 }).then(() => true, () => false); }), asked ? `asked ${asked} times` : "never asked: name of the picture changed?"); if (!asked) failed++;
+  check("without web sound the keys still move the page's bar", await bad((g) => g.addInitScript(() => { delete window.AudioContext; delete window.webkitAudioContext; }), async (g) => {
+    await g.locator(".keys").scrollIntoViewIfNeeded(); await g.waitForTimeout(500); for (const n of [64, 64, 65, 67, 67]) { await g.locator(`.keys [data-n="${n}"]`).click({ position: { x: 8, y: 120 } }); await g.waitForTimeout(80); } return !g.errors.length && (await g.locator("#try .now").textContent()) === "Bar 2"; }));
+  check("a touch that ended unseen doesn't stop the drawing", await bad(async () => {}, async (g) => {
+    await g.locator(".ink").scrollIntoViewIfNeeded(); await g.locator('.tools [data-pen="pen"]').click(); return g.evaluate(() => { const i = document.querySelector(".ink"), r = i.getBoundingClientRect(); i.setPointerCapture = () => {}; const go = (id) => i.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: id, isPrimary: true, pointerType: "touch", clientX: r.x + 50, clientY: r.y + 90 })); go(5); go(6); return document.querySelectorAll(".mine path").length === 2; }); }));
+  check("without play.js nothing dead is left on the page", await bad((g) => g.route("**/play.js", (r) => r.abort()), async (g) => { await g.waitForTimeout(300); return !(await g.locator("#try").isVisible()) && !(await g.locator(".tools").isVisible()); }));
+  check("a wrong address with slashes shows the whole page", /<base href="\/">/.test(fs.readFileSync(path.join(ROOT, "404.html"), "utf8")));
   const gone = []; for (const l of links) if (l.startsWith(base)) { const [f, id] = l.slice(base.length).split("#"), file = path.join(ROOT, f || "index.html"); if (!fs.existsSync(file) || (id && !fs.readFileSync(file, "utf8").includes(`id="${id}"`))) gone.push(l.slice(base.length)); }
   check("every link within the site leads somewhere", !gone.length, gone.join(", ")); if (process.env.OUT) console.log([...links].filter((l) => !l.startsWith(base)).join("\n"));
   await browser.close(); srv.close(); console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);

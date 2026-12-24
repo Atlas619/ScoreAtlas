@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ScoreAtlas Open Source</title>
 <meta name="description" content="The open-source software ScoreAtlas is built on, including Audiveris.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#e8e8ec">
 <meta name="apple-itunes-app" content="app-id=6844851225">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,10 +19,16 @@
   </div>
 </header>
 <main class="doc">
+<div class="wrap">
+<div class="top-text">
 <h1>Open source</h1>
 <p>ScoreAtlas’s own code is public at <a href="https://github.com/Atlas619/ScoreAtlas">github.com/Atlas619/ScoreAtlas</a>.
 It is built on the following open-source software, with thanks.</p>
+</div>
+<div class="cells">
+<section>
 <h2>The music reader: Audiveris</h2>
+<div>
 <p>ScoreAtlas’s reader (api.atlas619.com) runs <a href="https://github.com/Audiveris/audiveris">Audiveris</a> 5.9.0, an
 optical music recognition program by Hervé Bitteur and contributors, licensed under the
 <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU Affero General Public License, version 3</a>. Its complete source code is
@@ -68,7 +74,11 @@ build recipe, Docker image and the small service around it) is public in
 <a href="https://github.com/Atlas619/ScoreAtlas/tree/main/server">ScoreAtlas’s server folder</a>. Its text recognition uses
 <a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a> language data (Apache 2.0), and the bar numbers printed on your
 pages are read by the Tesseract program itself (Apache 2.0, the Ubuntu package).</p>
+</div>
+</section>
+<section>
 <h2>In the app</h2>
+<div>
 <ul>
 <li><a href="https://github.com/mozilla/pdf.js">PDF.js</a>: shows PDFs. Apache 2.0.</li>
 <li><a href="https://github.com/Hopding/pdf-lib">pdf-lib</a>: edits pages and builds marked-up PDFs. MIT.</li>
@@ -81,19 +91,26 @@ on the iPad’s AI chip. MIT.</li>
 <li>Atkinson Hyperlegible (Braille Institute): the typeface of text notes on the page. SIL Open Font License.</li>
 </ul>
 <p>Their license texts are in the app’s <a href="https://github.com/Atlas619/ScoreAtlas/tree/main/vendor">vendor folder</a>.</p>
+</div>
+</section>
+<section>
 <h2>On this website</h2>
+<div>
 <ul>
 <li>The piano you can play: FluidR3 GM by Frank Wen. MIT.</li>
 <li>The Ode to Joy pages: engraved with <a href="https://lilypond.org">LilyPond</a>, whose Emmentaler music typeface is under the SIL Open Font License.</li>
 <li>The handwriting on the page to draw on: Caveat, by the Caveat Project Authors. SIL Open Font License.</li>
 </ul>
 <p>The license texts for this website: <a href="licenses.txt">licenses.txt</a>.</p>
-
+</div>
+</section>
+</div>
+</div>
 </main>
 <footer>
   <div class="wrap">
     <a class="brand" href="./"><img src="img/icon-64.png" alt="" width="24" height="24">ScoreAtlas</a>
-    <nav aria-label="More"><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="terms.html">Terms</a><a href="open-source.html">Open source</a></nav>
+    <nav aria-label="More"><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="terms.html">Terms</a><a href="open-source.html" aria-current="page">Open source</a></nav>
     <small>© 2026 Ethan Chen</small>
   </div>
 </footer>

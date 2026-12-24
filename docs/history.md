@@ -9,6 +9,13 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Website attacked and mended, 2026-12-24 (the owner: "ensure that there are absolutely NO BUGS or anything wrong with the website").** Found by the owner: Practice, Privacy and Support opened the App Store
+  (the blue button's taller touch area, `.pill::after`, was placed by the bar and lay over all of it: `position: relative` was missing), and the document pages looked old (browsers kept old copies: no
+  Cache-Control until that morning, then a day's `stale-while-revalidate`; now `no-cache`, a question that costs a few bytes; and they were plain text on white: now the front page's gray stand and white
+  list). Found by attacking it: "Page not found" without its design at an address with slashes; a page of the étude that failed to load once stayed missing; without web sound (Lockdown Mode) the small
+  piano's keys threw an error; a touch that ended unseen stopped the drawing; without `play.js` a dead keyboard stayed. How: 294 page sizes (320 to 2560 wide, phones sideways), 15 kinds of bad luck, four
+  monkeys with 1,617 steps (fingers, turning, other tabs, no connection, back and reload): `lab/brk/`. Why our tests had missed the buttons: they looked at links, never at what lies on top where a finger
+  lands. `tests/site-links.cjs` now does, on every page at four widths.
 - **The owner's GitHub name is Atlas619 (was GodIsGood-code), 2026-12-24; web app v66, ScoreAtlasDev update 8, the owner's yes ("Publish any change that is needed to reflect my new username").** GitHub forwards the repositories' old addresses, for git and for
   ScoreAtlasDev's updates, but not the web app's: godisgood-code.github.io is gone, atlas619.github.io took its place. Broken by it: the website's Try it in Safari, and reading PDFs in the web app (the reader only answered the old address). Not touched: the
   App Store app, atlas619.com, the reader for the iPad app. Changed: the reader's list of addresses, every link, where the server and ScoreAtlasDev fetch their updates (docs.github.com: anyone may take a freed name, and a repository of the same name there ends the

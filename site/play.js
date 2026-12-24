@@ -74,15 +74,17 @@
   // the sound: recorded notes in one file, two and a half seconds each
   let sound = null, ready = null; const live = new Map();
   const getReady = () => { fetchSound(); if (!ready) ready = file.then((b) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then((buf) => { ready.buf = buf; }).catch(() => { file = ready = null; }); };
+  const resume = () => { if (sound && sound.state !== "running") sound.resume().catch(() => {}); };
   const wakeSound = () => {
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* older Safari */ }
-    if (!sound) sound = new (window.AudioContext || window.webkitAudioContext)();
-    if (sound.state !== "running") sound.resume();
+    const Sound = window.AudioContext || window.webkitAudioContext;
+    if (!sound && Sound) sound = new Sound(); // (none in Lockdown Mode: the page still follows the keys)
+    resume();
     getReady(); // (failed: the next key asks again)
   };
   let file = null; const fetchSound = () => { if (!file) { file = fetch("img/keys.mp3").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); file.catch(() => { file = null; }); } };
   const ring = (n) => {
-    if (!ready || !ready.buf) return;
+    if (!sound || !ready || !ready.buf) return;
     const src = sound.createBufferSource(), gain = sound.createGain(); gain.from = sound.currentTime; src.buffer = ready.buf; src.connect(gain).connect(sound.destination);
     src.start(0, (n - 53) * 2.4 + .045, 2.3); damp(n); live.set(n, gain);
   };
@@ -96,8 +98,8 @@
   const held = new Map(), under = (e) => { const k = document.elementFromPoint(e.clientX, e.clientY); return k && board.contains(k) && k.dataset.n ? +k.dataset.n : null; };
   board.addEventListener("pointerdown", (e) => { const n = under(e); if (n === null || e.button) return; stop(); if (e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId); held.set(e.pointerId, n); press(n); });
   addEventListener("pointermove", (e) => { if (!held.has(e.pointerId)) return; const n = under(e), was = held.get(e.pointerId); if (n === was) return; lift(was); held.set(e.pointerId, n); if (n !== null) press(n); });
-  for (const up of ["pointerup", "pointercancel"]) addEventListener(up, (e) => { if (!held.has(e.pointerId)) return; if (sound) sound.resume(); lift(held.get(e.pointerId)); held.delete(e.pointerId); });
-  board.addEventListener("touchend", () => { if (sound) sound.resume(); }); // (a finger may only start the sound when it goes up; the note waits for it)
+  for (const up of ["pointerup", "pointercancel"]) addEventListener(up, (e) => { if (!held.has(e.pointerId)) return; resume(); lift(held.get(e.pointerId)); held.delete(e.pointerId); });
+  board.addEventListener("touchend", resume); // (a finger may only start the sound when it goes up; the note waits for it)
   board.addEventListener("click", (e) => { if (!e.detail && e.target.dataset.n) { stop(); const n = +e.target.dataset.n; press(n); setTimeout(() => lift(n), 300); } }); // (screen readers)
   const ROW = { KeyA: 55, KeyS: 57, KeyD: 59, KeyF: 60, KeyG: 62, KeyH: 64, KeyJ: 65, KeyK: 67, KeyL: 69 }; let near = false;
   addEventListener("keydown", (e) => { const n = ROW[e.code]; if (!near || !n || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; stop(); press(n); });
@@ -188,7 +190,7 @@
   ink.addEventListener("touchstart", (e) => { if (pen || e.touches[0].touchType === "stylus") e.preventDefault(); }, { passive: false }); // (a finger scrolls until a pen is picked; the Apple Pencil always writes)
   ink.addEventListener("pointerdown", (e) => {
     if (e.button || (!pen && e.pointerType === "touch")) return;
-    if (line) { if (by.type === "touch" && e.pointerType === "pen") line.remove(); else return; } // (the hand that rests on the page)
+    if (line && !(e.isPrimary && e.pointerType === by.type)) { if (by.type === "touch" && e.pointerType === "pen") line.remove(); else return; } // (the hand that rests on the page; a new first finger: the last line ended unseen)
     if (!pen) pick("pen"); by = { id: e.pointerId, type: e.pointerType };
     line = document.createElementNS("http://www.w3.org/2000/svg", "path"); line.setAttribute("class", pen); line.setAttribute("stroke", color); mine.append(line);
     ink.setPointerCapture(e.pointerId); pts = [spot(e)]; draw(); count();

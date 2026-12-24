@@ -116,6 +116,7 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .found button { position: absolute; padding: 0; border: 1.5px solid var(--here-line); border-radius: 5px; background: rgba(0, 104, 219, .1); mix-blend-mode: multiply; cursor: pointer; opacity: 0; transform: scale(1.04); transition: opacity .18s calc(var(--n) * 45ms), transform .25s calc(var(--n) * 45ms) cubic-bezier(.23, 1, .32, 1), background-color .12s; }
 .found.seen button { opacity: 1; transform: none; } .found button:hover { background: rgba(0, 104, 219, .2); } .found button.on { background: rgba(0, 104, 219, .36); }
 @media (scripting: none) { .found button { opacity: 1; } #try, .tools, .piano, #demo .player { display: none; } }
+.noplay .found button { opacity: 1; } .noplay :is(#try, .tools, .piano) { display: none; } /* (play.js didn't come) */
 /* a page to draw on, with the app's Mark toolbar */
 .paper { position: relative; container-type: inline-size; width: min(100%, max(300px, (100svh - 84px) * 1.217)); margin-inline: auto; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
 .paper > img { width: 100%; margin-top: 11%; } .paper > .written { position: absolute; inset: 0; height: 100%; margin: 0; }
@@ -165,21 +166,28 @@ footer nav a { display: inline-flex; align-items: center; min-height: 44px; colo
 footer nav a:hover { color: var(--ink); text-decoration: underline; }
 footer small { width: 100%; font-size: 13px; line-height: 1.5; }
 
-/* ---------- document pages (privacy, support, terms, open source) ---------- */
-.doc { width: min(720px, 100% - 48px); margin: 0 auto; padding: clamp(96px, 11vw, 124px) 0 clamp(72px, 8vw, 110px); }
-.doc p, .doc ul, .doc ol { margin: 0 0 1em; }
-.doc h1 { font-size: clamp(36px, 4.6vw, 52px); margin: 0 0 12px; }
-.doc h2 { font-size: 23px; line-height: 1.25; letter-spacing: -.022em; margin: 44px 0 10px; }
-.doc .updated { color: var(--muted); margin-bottom: 26px; font-size: 16px; }
-.doc .short { padding: 20px 24px; border-radius: 22px; background: var(--panel); }
-.doc details { border-top: 1px solid var(--line); }
-.doc details:last-of-type { border-bottom: 1px solid var(--line); margin-bottom: 28px; }
-.doc summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 0; font-weight: 600; cursor: pointer; list-style: none; }
+/* ---------- document pages (privacy, support, terms, open source): the first screen's gray stand, then the app's white list ---------- */
+.doc { min-height: calc(100svh - 150px); padding: clamp(96px, 9.5vw, 128px) 0 clamp(56px, 6vw, 88px); background: var(--stand); font-size: 17px; }
+.doc p, .doc ul, .doc ol { margin: 0 0 .85em; }
+.doc .cells div > :last-child, .top-text > :last-child { margin-bottom: 0; }
+.doc h1 { font-size: clamp(40px, 5vw, 64px); }
+.top-text { max-width: 760px; margin-left: 22px; }
+.top-text p { margin: 14px 0 0; font-size: 19px; }
+.top-text .updated { color: var(--muted); font-size: 16px; }
+.doc .cells > section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 8px clamp(20px, 4vw, 64px); margin-left: 22px; padding: 26px 22px 26px 0; }
+.doc .cells > section + section { border-top: 1px solid var(--line); }
+.doc h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.018em; }
+.doc ul, .doc ol { padding-left: 22px; }
+.doc li + li { margin-top: 6px; }
+.doc a, .doc code { overflow-wrap: anywhere; }
+.top nav [aria-current] { color: var(--blue); } footer nav [aria-current] { color: var(--ink); }
+.doc details + details { border-top: 1px solid var(--line); }
+.doc summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 12px 0; font-weight: 600; cursor: pointer; list-style: none; }
+.doc details:first-child summary { padding-top: 0; }
 .doc summary::-webkit-details-marker { display: none; }
 .doc summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
 .doc details[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
-.doc ul { padding-left: 22px; }
-.doc li + li { margin-top: 6px; }
+@media (max-width: 860px) { .doc .cells > section { grid-template-columns: minmax(0, 1fr); } .top-text { margin-left: 0; } }
 
 @media (prefers-reduced-motion: reduce) { .sheet, .btn, .wk, .bk, .found button { transition: none; } }
 @media (prefers-reduced-transparency: reduce) { :root { --float: #fff; } }
