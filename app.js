@@ -205,6 +205,7 @@ async function openPdf(data, name) {
   thumbs.clear();
   bookmarks = [];
   Object.assign(state, { pdf, count: pdf.numPages, page: 1, name, lesson: null });
+  loop = null; loopPick = 0; // (its bars are the other piece's)
   zoom.z = 1; zoom.x = 0; zoom.y = 0; zoom.res = 1; byHand = false; applyZoom(); state.layout = layoutKey();
   state.key = `${(pdf.fingerprints && pdf.fingerprints[0]) || name}:${pdf.numPages}`;
   fileName.textContent = name.replace(/\.pdf$/i, "");
@@ -3007,6 +3008,7 @@ forgetBtn.addEventListener("click", () => {
   }
   const key = state.key, music = scoreSectionOf(), taught = music ? sectionsOf(state.lesson).filter((s) => !s.fromScore && !s.learned) : [];
   state.lesson = taught.length ? { version: 2, sections: taught } : null;
+  if (music) { loop = null; loopPick = 0; }
   (taught.length ? saveLesson(key, state.lesson) : forgetLesson(key)).catch(() => {});
   updateLessonInfo();
   updateButtons();

@@ -19,7 +19,7 @@ const run = (f, port) => new Promise((done) => {
   const p = spawn("node", [path.join(dir, f)], { env: { ...process.env, TMPDIR: tmp, NODE_PATH, PORT: String(port), ...(f.endsWith(".cjs") && { ORIGINS: `http://localhost:${port},capacitor://localhost` }) }, cwd: path.join(dir, "..") });
   const kill = setTimeout(() => p.kill("SIGKILL"), 15 * 60e3);
   p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
-  p.on("close", (code) => { clearTimeout(kill); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch {} done({ f, ok: code === 0, s: Math.round((Date.now() - t) / 1000), out }); });
+  p.on("close", (code) => { clearTimeout(kill); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch {} done({ f, ok: code === 0, stopped: code === null, s: Math.round((Date.now() - t) / 1000), out }); });
 });
 async function pool(list, n, port) {
   const left = [...list], res = [];
@@ -30,7 +30,7 @@ const t0 = Date.now(), res = [...await pool(units, 4, 8700), ...await pool(brows
 const bad = [];
 for (const r of res.filter((r) => !r.ok)) {
   const again = await run(r.f, 8765), wrong = (out) => out.split("\n").filter((l) => !/^\s*(ok|✓|PASS)\b/i.test(l)).slice(-25).join("\n");
-  if (again.ok) { console.log(`\n${r.f}: failed beside others, passed alone\n${wrong(r.out)}`); continue; }
+  if (again.ok) { console.log(`\n${r.f}: failed beside others, passed alone\n${r.stopped ? `stood still after:\n${r.out.trimEnd().split("\n").slice(-8).join("\n")}` : wrong(r.out)}`); continue; }
   bad.push(r.f); console.log(`\n=== ${r.f} FAILED twice\n${wrong(again.out)}`);
 }
 console.log(`\n${res.length - bad.length} of ${res.length} passed in ${Math.round((Date.now() - t0) / 1000)} s${bad.length ? `. NOT ALL PASSED: ${bad.join(", ")}` : ", all of them"}`); // (the last line says it all: a failure was once reported as a pass)
