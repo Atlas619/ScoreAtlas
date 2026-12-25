@@ -111,7 +111,7 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   staying on the copy on your page; playing with a partner; marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; calmer following with random playing; missed clefs corrected from playing; badly read bars learned from playing; readers 15 to 17; five followers that vote; listening for notes in bursts; the new look; pianos out of tune; trills learned from playing; the metronome's click no longer disturbs following; updates that come whole; the transitions; the scanner; the new ear for noisy rooms; sessions longer than half an hour (the last half hour is kept); pages put right before reading; a far page drawn ahead.
-- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2 (build 38), from `claude/next`: six-second listener, sure first, the scanner, the iPhone (the owner adds it in Xcode: `release/README.md`). "85%" said on 2026-12-25: the full check, then the upload steps.
+- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2 (build 38), from `claude/next`: six-second listener, sure first, the scanner, the iPhone (the owner adds it in Xcode: `release/README.md`). The full check is done; the upload guide went to the owner on 2026-12-25. When it is live: `claude/next` goes to `main`.
 - **App icon: decided**: two joined notes carry a globe (`icons/logo*.svg`); on the iPad with the next App Store upload.
 - **The last long session (2026-12-24, 72 min):** right bar 91.9%, wrong 2.1%, right page 97.8%; a listen takes 0.19 s, the iPad kept its pace to the end.
 - **To check on the next tester session:** bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; bars 435-439 of the Schumann taken for 14-16 for 3 s (twice on 2026-12-24).
@@ -126,7 +126,7 @@ The owner's nine sessions 94.1/1.7/97.8. **No follower can reach more than about
 2. **Then faster: done** (2026-12-25): a far page is drawn while they still make sure. No waiting rule can beat 68 / 92%, an ear almost without delay brings 5 points: parked.
 3. **Hard music the reader wasn't tuned with (now):** a perfect reading would bring +2 points on the scans, +5 on the unseen pieces, nearly all in a few bars: cadenzas in small notes, bars without bar lines, sextuplets.
 4. **Another piece, another piano:** the owner's sessions are nearly all one concerto.
-5. **Silence** (owner's yes to build and test, 2026-12-25; session 915h51: a page turned in a silent room): (a) a minimum loudness for "music" (`minLevel`, `engine/features.js`): the numbers go to the owner before it goes live. (b) The iPad's Transkun hears notes in silence: ScoreAtlasDev keeps every listen's notes from update 23 on; then a new silent session says why.
+5. **Silence: done** (2026-12-25, web app 99, goes live with 1.2): sound under -80 dB isn't music, and notes that start in silence don't count (Apple's Neural Engine invents them; `docs/history.md`).
 
 When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
