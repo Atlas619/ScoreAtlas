@@ -129,6 +129,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     the handle tapped round the sides, sliding aside while a stroke comes near it.
   - `NODE_PATH="$(npm root -g)" node tests/mic-stall.cjs`: the microphone taken away while following: the notice, Listen
     again, the clock going on, back by itself.
+  - `NODE_PATH="$(npm root -g)" node tests/narrow.cjs`: every screen at five iPhone and three iPad sizes: nothing outside the screen, cut off or under something else (8 sizes, 15 screens each).
   - `NODE_PATH="$(npm root -g)" node tests/pages-locked.cjs`: Edit pages with a PDF locked against changes (note shown,
     Save off; Make an editable copy, then Save; its pages added to another piece as pictures) and an unlocked one.
   - `node tests/copycont-unit.js`: a far move goes to the copy next to the place last tracked well (copyCont).
