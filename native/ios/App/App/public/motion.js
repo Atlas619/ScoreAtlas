@@ -63,14 +63,14 @@ function ghost(el, r, frames, ms) {
 
 // A list drawn anew: what is in both goes on from where it was (rows and cards carry data-glide); one or two that are
 // taken out or put in are seen going and coming (more at once is another list, not a change to this one)
-export function glide(box, draw, ms = 320) {
-  const find = () => (calm() || !box.offsetWidth ? [] : [...box.querySelectorAll("[data-glide]:not(.lifted)")]); // (what is in the hand stays there)
+export function glide(box, draw, ms = 320, few = 2) {
+  const find = () => (calm() || !box.offsetWidth ? [] : [...box.querySelectorAll("[data-glide]:not(.lifted)")].filter((e) => e.offsetWidth)); // (what is in the hand stays there)
   const before = find(), was = new Map(before.map((e) => [e.dataset.glide, e.getBoundingClientRect()]));
   draw();
   const now = was.size ? find() : [], left = new Set(now.map((e) => e.dataset.glide)), v = box.getBoundingClientRect();
-  const gone = now.length ? before.filter((e) => !left.has(e.dataset.glide)) : [], come = now.filter((e) => !was.has(e.dataset.glide));
+  const gone = now.length ? before.filter((e) => !left.has(e.dataset.glide) && !e.isConnected) : [], come = now.filter((e) => !was.has(e.dataset.glide));
   now.forEach(stop); // (still on its way from before: it goes on from where it is to the new place)
-  if (gone.length + come.length <= 2) {
+  if (gone.length + come.length <= few) {
     for (const e of gone) { const r = was.get(e.dataset.glide); if (r.bottom > v.top && r.top < v.bottom) ghost(e, r, { opacity: [1, 0], scale: [1, .92] }, 180); }
     for (const e of come) e.animate({ opacity: [0, 1], scale: [.94, 1] }, { duration: 260, easing: MOVE, id: ours });
   }
@@ -105,19 +105,53 @@ export function say(el, text, sign) {
   if (Math.abs(now - wide) > 1) b.animate({ width: [`${wide}px`, `${now}px`] }, { ...how, duration: 300 });
 }
 
-// The pill of a row of choices glides to the chosen one: the edge in front first, the other catches up (styles.css .segmented, .tools)
+// The mark of the chosen one of several glides to the next one, the same everywhere: the edge in front first, the other catches up
+// (styles.css .pilled: pills, tools, the ring around a color, stamps)
 export function pills(rows) {
+  const last = new WeakMap(); // when a row's mark set off
   const place = (row, still) => {
-    const b = row.querySelector('[aria-pressed="true"]'), s = row.style;
+    const b = row.querySelector('[aria-pressed="true"], [data-on="true"]'), s = row.style;
     if (!b || !b.offsetWidth) { row.classList.remove("pilled"); return; }
-    s.setProperty("--y", `${b.offsetTop}px`); // (tools at the side of the screen stand in several lines)
-    const l = b.offsetLeft, r = row.clientWidth - l - b.offsetWidth, old = parseFloat(s.getPropertyValue("--l"));
+    const l = b.offsetLeft, old = parseFloat(s.getPropertyValue("--l"));
+    if (still && performance.now() - last.get(row) < 450) still = false; // (the chosen word is bolder: the row changes its size by a hair, and the mark goes on)
+    if (!still && row.classList.contains("pilled")) last.set(row, performance.now());
     row.classList.toggle("still", still || !row.classList.contains("pilled"));
-    row.classList.toggle("leftward", l < old);
-    s.setProperty("--l", `${l}px`); s.setProperty("--r", `${r}px`);
+    if (l !== old) row.classList.toggle("leftward", l < old);
+    for (const [k, v] of [["--l", l], ["--r", row.clientWidth - l - b.offsetWidth], ["--y", b.offsetTop], ["--h", b.offsetHeight]]) s.setProperty(k, `${v}px`);
     row.classList.add("pilled");
   };
   const sizes = new ResizeObserver((list) => list.forEach((e) => place(e.target, true))); // (also when its panel opens)
-  const choices = new MutationObserver((list) => new Set(list.map((m) => m.target.closest(".segmented, .tools"))).forEach((row) => row && place(row, false)));
-  for (const row of rows) { sizes.observe(row); choices.observe(row, { subtree: true, childList: true, attributeFilter: ["aria-pressed", "hidden"] }); }
+  const choices = new MutationObserver((list) => new Set(list.map((m) => m.target.closest(ROWS))).forEach((row) => row && place(row, false)));
+  for (const row of rows) { sizes.observe(row); choices.observe(row, { subtree: true, childList: true, attributeFilter: ["aria-pressed", "data-on", "hidden"] }); }
+}
+export const landed = () => new Promise((yes) => setTimeout(yes, calm() ? 0 : 440)); // for heavy work that would hold it up
+export const ROWS = ".segmented, .tools, .colors, .stamps";
+
+// What a choice shows below it comes in from the side the mark went to (1: from the right; deeper into something is to the right too)
+export function arrive(el, side) {
+  if (!side || calm() || !el.offsetWidth) return; stop(el);
+  el.animate({ opacity: [0, 1], translate: [`${28 * Math.sign(side)}px 0`, "0 0"] }, { duration: 320, easing: MOVE, id: ours });
+}
+// A box that is higher or lower than it `was` gets there in a moment
+export function stretch(el, was, now, how = {}) {
+  stop(el); now ??= el.offsetHeight; if (calm() || !was || Math.abs(now - was) < 2) return null;
+  return el.animate({ height: [`${was}px`, `${now}px`], overflow: ["hidden", "hidden"] }, { duration: 320, easing: MOVE, id: ours, ...how });
+}
+// A foldout (<details>) opens and closes like a drawer, wherever it is
+export function unfold(e) {
+  const d = e.target.closest?.("summary")?.parentElement; if (!d || e.defaultPrevented || calm()) return;
+  e.preventDefault(); const shut = d.open && !("shut" in d.dataset), was = d.offsetHeight; stop(d); delete d.dataset.shut;
+  if (!shut) { d.open = true; stretch(d, was); return; }
+  d.open = false; const low = d.offsetHeight; d.open = true; d.dataset.shut = ""; // (open until it is closed; its arrow turns at once)
+  const run = stretch(d, was, low, { fill: "forwards" }), end = () => { d.open = false; delete d.dataset.shut; run?.cancel(); };
+  if (run) run.finished.then(end, () => {}); else end();
+}
+// A bar whose contents or side change: its ground grows or shrinks to the new shape, what stays goes to its new place, what is new comes in
+export function reshape(bar, change) {
+  if (calm() || !bar.offsetWidth) return change();
+  const old = bar.previousElementSibling?.classList.contains("ground") ? bar.previousElementSibling : null, from = (old || bar).getBoundingClientRect(), home = bar.offsetParent.getBoundingClientRect(), ground = bar.cloneNode(false);
+  bar.style.transition = "none"; glide(bar, change, 320, 9); const to = bar.getBoundingClientRect(); bar.offsetWidth; bar.style.transition = ""; old?.remove();
+  const at = (r) => ({ left: `${r.left - home.left}px`, top: `${r.top - home.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  ground.removeAttribute("id"); ground.setAttribute("aria-hidden", "true"); delete ground.dataset.dock; ground.classList.remove("dragging", "dodge", "bare"); ground.classList.add("ground"); Object.assign(ground.style, at(to)); bar.before(ground); bar.classList.add("bare");
+  const end = () => { if (ground.isConnected) { ground.remove(); bar.classList.remove("bare"); } }; ground.animate([at(from), at(to)], { duration: 320, easing: MOVE }).finished.then(end, end);
 }

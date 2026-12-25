@@ -5,7 +5,7 @@ import { PageGrid, pagesToPdf } from "./pages.js";
 import { Live } from "./engine/scanlive.js";
 import { photoFault } from "./engine/photocheck.js";
 import { saveScan, loadScan, clearScan } from "./store.js";
-import { calm, glide } from "./motion.js";
+import { arrive, calm, glide, pills, ROWS, say } from "./motion.js";
 
 const icon = (n) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const SCREENS = `
@@ -80,11 +80,12 @@ async function encode(rgba, w, h) {
   const blob = await new Promise((done) => c.toBlob(done, "image/jpeg", 0.85)); c.width = c.height = 0; if (!blob) throw new Error("not enough memory for this page"); return blob;
 }
 
+const VIEWS = ["camera", "pages", "page", "corners"]; // (each deeper than the one before: it comes in from the right, and the one before from the left)
 export class Scanner extends PageGrid {
   // onSave(bytes, name): keeps the PDF as a new piece, true when it is kept; toast; awake(on): keeps the screen on; device: "iPad", "phone" ...
   constructor({ onSave, toast, awake = () => {}, device = "iPad" }) {
     super(); Object.assign(this, { onSave, toast, awake, device, items: [], session: 0, view: null });
-    const el = (this.el = document.createElement("section")); el.className = "scanner"; el.hidden = true; el.setAttribute("aria-label", "Scanner"); el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.innerHTML = SCREENS; document.body.append(el);
+    const el = (this.el = document.createElement("section")); el.className = "scanner"; el.hidden = true; el.setAttribute("aria-label", "Scanner"); el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.innerHTML = SCREENS; document.body.append(el); pills(el.querySelectorAll(ROWS));
     const $ = (this.$ = (s) => el.querySelector(s)), on = (s, f) => el.querySelectorAll(s).forEach((b) => b.addEventListener("click", f));
     this.video = $("video"); this.tip = $(".sc-tip"); this.grid = $(".sc-grid"); this.panel = $(".sc-pages"); this.name = $(".sc-name"); this.file = $(".sc-file"); this.small = document.createElement("canvas"); this.piece = document.createElement("canvas"); this.piece.width = this.piece.height = 320;
     try { this.auto = localStorage.getItem("pt-scan-auto") !== "0"; } catch { this.auto = true; }
@@ -92,7 +93,7 @@ export class Scanner extends PageGrid {
     on(".sc-anyway", () => { const f = this.anyway; this.offer(null); if (f) f(); });
     on(".sc-auto", () => { this.auto = !this.auto; try { localStorage.setItem("pt-scan-auto", this.auto ? "1" : "0"); } catch {} this.showAuto(); });
     on(".sc-light", async () => { const b = $(".sc-light"), lit = b.getAttribute("aria-pressed") !== "true"; try { await this.track.applyConstraints({ advanced: [{ torch: lit }] }); b.setAttribute("aria-pressed", String(lit)); } catch {} });
-    on(".sc-over", (e) => { const b = e.currentTarget; if (b.dataset.armed) { this.drop(); this.camera(); } else { b.dataset.armed = "1"; b.textContent = "Tap again to delete all pages"; setTimeout(() => this.calmDown(), 3000); } });
+    on(".sc-over", (e) => { const b = e.currentTarget; if (b.dataset.armed) { this.drop(); this.camera(); } else { b.dataset.armed = "1"; say(b, "Tap again to delete all pages"); setTimeout(() => this.calmDown(), 3000); } });
     on(".sc-back", () => this.show("pages")); on(".sc-prev", () => this.turnTo(-1)); on(".sc-next", () => this.turnTo(1)); on(".sc-now", () => this.camera(this.at)); on(".sc-keep", () => this.keep(this.at));
     on("[data-look]", (e) => { const it = this.at, look = e.currentTarget.dataset.look; if (it.look !== look) this.redo(it, { look }); });
     on("[data-do]", (e) => { const it = this.at; ({ retake: () => this.camera(it), corners: () => this.corners(it), turn: () => { it.rot = (it.rot + 90) % 360; this.showPage(); this.keepDraft(); }, delete: () => this.remove(it) })[e.currentTarget.dataset.do](); });
@@ -136,12 +137,12 @@ export class Scanner extends PageGrid {
   }
 
   show(view) {
-    if (view !== "camera") this.stopCamera(); this.view = this.el.dataset.view = view; this.calmDown();
+    const was = VIEWS.indexOf(this.view); if (view !== "camera") this.stopCamera(); this.view = this.el.dataset.view = view; this.calmDown(); if (was >= 0) arrive(this.$(`.sc-${view}`), VIEWS.indexOf(view) - was);
     if (view === "pages") { this.draw(); this.showInfo(); } if (view === "page") this.showPage(); if (view === "camera") { this.showTray(); this.showAuto(); }
     const first = { camera: ".sc-shutter", pages: ".sc-save", page: ".sc-back", corners: ".sc-dot" }[view]; this.$(first).focus({ preventScroll: true });
   }
   say(words) { this.$(".sc-info").textContent = words; }
-  calmDown() { const b = this.$(".sc-over"); delete b.dataset.armed; b.textContent = "Delete all pages"; }
+  calmDown() { const b = this.$(".sc-over"); delete b.dataset.armed; say(b, "Delete all pages"); }
   drop() { for (const it of this.items) if (it.url) URL.revokeObjectURL(it.url); this.items = []; this.live = null; if (!this.loose) clearScan().catch(() => {}); }
 
   /* ---------- Camera ---------- */
@@ -291,7 +292,7 @@ export class Scanner extends PageGrid {
   }
   // (a picture lying on its side turns around its middle: near, it is moved back to where it can be scrolled to)
   turnPicture() { const im = this.$(".sc-look img"), { rot } = this.at, off = rot % 180 && this.$(".sc-look").classList.contains("near") ? (im.offsetHeight - im.offsetWidth) / 2 : 0; im.style.transform = rot ? `translate(${off}px, ${-off}px) rotate(${rot}deg)` : ""; }
-  turnTo(d) { const it = this.items[this.items.indexOf(this.at) + d]; if (!it) return; this.at = it; this.showPage(); if (!calm()) this.$(".sc-look img").animate({ opacity: [0.2, 1], translate: [`${d * 30}px 0`, "0 0"] }, { duration: 200, easing: "ease-out" }); }
+  turnTo(d) { const it = this.items[this.items.indexOf(this.at) + d]; if (!it) return; this.at = it; this.showPage(); arrive(this.$(".sc-look img"), d); }
   zoom(e) { // tap: near enough to check the notes, where it was tapped; tap again: the whole page
     const box = this.$(".sc-look"), im = box.querySelector("img"); if (performance.now() - (this.swiped || -1e9) < 300) return; const r = im.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, near = box.classList.toggle("near"); this.turnPicture(); if (near) { const s = im.getBoundingClientRect(), b = box.getBoundingClientRect(); box.scrollLeft += s.left - b.left + x * s.width - b.width / 2; box.scrollTop += s.top - b.top + y * s.height - b.height / 2; }
   }

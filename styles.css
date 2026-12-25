@@ -179,7 +179,7 @@ body.quiet.live .player .btn.small { min-height: 36px; margin-right: 4px; }
 
 /* ---------- The music ---------- */
 .stand {
-  position: absolute; inset: 0; overflow: hidden; outline: none;
+  position: absolute; inset: 0; overflow: hidden; overflow: clip; outline: none; /* (clip: nothing can scroll it, not even by a few pixels) */
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .stage { position: absolute; inset: var(--top) 0 0; display: flex; align-items: center; justify-content: center; transform-origin: center; }
@@ -248,6 +248,8 @@ body.quiet .toast, body.locked .toast { bottom: calc(max(var(--bottom), 8px) + 1
 @starting-style { .floatbar { opacity: 0; translate: 0 var(--from, 12px); } }
 .floatbar[hidden] { opacity: 0; translate: 0 var(--from, 12px); pointer-events: none; transition-duration: .14s; }
 .floatbar[style*="left"] { transform: none; }
+.floatbar.ground { z-index: 5; right: auto; bottom: auto; max-width: none; max-height: none; pointer-events: none; transition: none; }
+.floatbar.bare { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } /* (its ground is on its way: motion.js, reshape) */
 .replaybar { width: min(720px, calc(100% - 2 * var(--edge))); min-height: 56px; padding-left: 10px; }
 .replaybar .btn.small { min-height: 44px; border-radius: 22px; }
 .replaybar input[type=range] { flex: 1 1 120px; min-width: 60px; }
@@ -290,9 +292,11 @@ input[type=range] { accent-color: var(--blue-fill); height: 28px; }
 .switch input:active::after, .mini-check input:active::after, .heat-toggle input:active::after { right: 18px; }
 .switch input:checked:active::after, .mini-check input:checked:active::after, .heat-toggle input:checked:active::after { left: 18px; right: 2px; }
 .segmented { position: relative; display: flex; padding: 2px; border-radius: 18px; background: var(--fill); }
-.segmented.pilled::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: var(--l); right: var(--r); border-radius: 16px; background: var(--pill, var(--pop)); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); transition: left .42s var(--move), right .26s var(--move); } /* (motion.js: the edge in front first) */
-.segmented.leftward::before { transition-duration: .26s, .42s; }
-.segmented.still::before { transition: none; }
+/* the mark of the chosen one of several glides to the next one, the same everywhere (motion.js: the edge in front first); --dx, --dy: how much smaller than its button it is */
+.pilled::before { content: ""; position: absolute; top: calc(var(--y) + var(--dy, 0px)); height: calc(var(--h) - 2 * var(--dy, 0px)); left: calc(var(--l) + var(--dx, 0px)); right: calc(var(--r) + var(--dx, 0px)); transition: left .42s var(--move), right .26s var(--move), top .3s var(--move), height .3s var(--move); }
+.pilled.leftward::before { transition-duration: .26s, .42s, .3s, .3s; }
+.pilled.still::before { transition: none; }
+.segmented.pilled::before { border-radius: 16px; background: var(--pill, var(--pop)); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
 .segmented button {
   position: relative; flex: 1 1 auto; min-height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: transparent; color: var(--ink); font-weight: 500; font-size: 14px; white-space: nowrap; cursor: pointer;
   transition: background .18s;
@@ -313,6 +317,11 @@ input[type=range] { accent-color: var(--blue-fill); height: 28px; }
 .view-menu, .goto-menu, .lib-menu, .panel.side { transition: opacity .22s var(--out), transform .26s var(--out), display .22s allow-discrete; }
 @starting-style { .view-menu, .goto-menu, .lib-menu, .panel.side { opacity: 0; transform: scale(.9); } }
 :is(.view-menu, .goto-menu, .lib-menu, .panel.side)[hidden] { opacity: 0; transform: scale(.94); pointer-events: none; transition-duration: .14s; }
+/* the small things that come up over the music do the same where they are */
+.setlist-chip, .modebar, .zoom-chip, .unlock, .note-input, .mark-edit, .panel.wide { transition: opacity .22s var(--out), scale .26s var(--out), display .22s allow-discrete; }
+.lib-search[hidden] { opacity: 0; pointer-events: none; transition-duration: .14s; }
+@starting-style { .lib-search { opacity: 0; } .setlist-chip, .modebar, .zoom-chip, .unlock, .note-input, .mark-edit, .panel.wide { opacity: 0; scale: .9; } }
+:is(.setlist-chip, .modebar, .zoom-chip, .unlock, .note-input, .mark-edit, .panel.wide)[hidden] { opacity: 0; scale: .94; pointer-events: none; transition-duration: .14s; }
 .rail:has(.view-menu:not([hidden])) { z-index: 11; } /* over the player, where the window is low */
 .view-menu .cells, .menu-list { border-radius: 0; background: none; }
 .view-menu .cells + .menu-list, .view-menu .note + .menu-list { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -419,7 +428,7 @@ input[type=range] { accent-color: var(--blue-fill); height: 28px; }
 summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 3px; border: solid var(--muted); border-width: 0 2px 2px 0; border-radius: 1px; transform: rotate(-45deg); transition: transform .2s var(--out); }
-details[open] > summary::after { transform: rotate(45deg); }
+details[open]:not([data-shut]) > summary::after { transform: rotate(45deg); }
 .score-opts fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 6px; }
 .score-opts legend { padding: 0; font-size: 15px; font-weight: 600; }
 .score-opts > *:not(summary) { margin-top: 10px; }
@@ -528,7 +537,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .lib-tools { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -32px; padding: 18px 32px 14px; background: linear-gradient(var(--pop) 85%, transparent); }
 :root[data-theme="dark"] .lib-tools { background: linear-gradient(#000 85%, transparent); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lib-tools { background: linear-gradient(#000 85%, transparent); } }
-.lib-search { flex: 1; max-width: 320px; margin-left: auto; min-height: 36px; padding: 6px 16px; border-radius: 18px; }
+.lib-search { transition: opacity .22s var(--out), display .22s allow-discrete; flex: 1; max-width: 320px; margin-left: auto; min-height: 36px; padding: 6px 16px; border-radius: 18px; }
 .lib-body { display: grid; gap: 14px; padding-top: 10px; }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 34px 26px; }
 .lib-piece { position: relative; min-width: 0; }
@@ -564,9 +573,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .lib-delete { justify-self: start; color: var(--red); }
 
 /* ---------- Edit pages ---------- */
-.panel.wide { left: 50%; transform: translateX(-50%); width: min(900px, calc(100% - 24px)); transition: opacity .2s var(--out), display .2s allow-discrete; }
-@starting-style { .panel.wide { opacity: 0; } }
-.panel.wide[hidden] { opacity: 0; pointer-events: none; }
+.panel.wide { left: 0; right: 0; margin-inline: auto; width: min(900px, calc(100% - 24px)); transform-origin: 50% 0; }
 .panel.pages-panel { display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
 .pages-panel > * { flex-shrink: 0; }
 .pages-panel > .pe-grid { flex: 0 1 auto; min-height: 140px; overflow: auto; overscroll-behavior: contain; padding: 4px; }
@@ -586,7 +593,9 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .pe-actions { justify-content: flex-end; }
 
 /* ---------- The scanner (scanner.js): dark around the camera, like the stand around the pages after it ---------- */
-.scanner { position: fixed; inset: 0; z-index: 25; background: var(--stand); overflow: hidden; }
+.scanner { position: fixed; inset: 0; z-index: 25; background: var(--stand); overflow: hidden; transition: opacity .24s var(--out), scale .3s var(--out), display .24s allow-discrete; } /* (opens as the library does) */
+@starting-style { .scanner { opacity: 0; scale: .985; } }
+.scanner[hidden] { opacity: 0; pointer-events: none; }
 .scanner > div { position: absolute; inset: 0; display: none; padding: var(--top) var(--right) var(--bottom) var(--left); }
 .scanner[data-view="camera"] > .sc-camera, .scanner[data-view="page"] > .sc-page, .scanner[data-view="corners"] > .sc-corners { display: flex; flex-direction: column; }
 .scanner[data-view="pages"] > .sc-pages { display: flex; flex-direction: column; gap: 14px; }
@@ -732,33 +741,35 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 /* the dark disc goes to the tool that is picked (motion.js, pills) */
 .tools { position: relative; }
 .tools .tool-btn { position: relative; transition: transform .14s var(--out), background .15s, color .16s; }
-.tools.pilled::before { content: ""; position: absolute; top: calc(var(--y) + 2px); height: 40px; left: var(--l); right: var(--r); border-radius: 20px; background: var(--ink); transition: left .42s var(--move), right .26s var(--move), top .3s var(--move); }
-.tools.leftward::before { transition-duration: .26s, .42s, .3s; }
-.tools.still::before { transition: none; }
+.tools.pilled::before { --dy: 2px; border-radius: 20px; background: var(--ink); }
 .tools.pilled .tool-btn[aria-pressed="true"] { background: none; }
 .mark-opts { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border-left: 1px solid var(--line); }
-.colors { gap: 0; }
+.colors { position: relative; gap: 0; }
+.colors.pilled::before { --dx: 3.5px; --dy: 7.5px; border: 2px solid var(--ink); border-radius: 15px; }
 .swatch { position: relative; display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .swatch i { display: block; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); transition: width .2s var(--out), height .2s var(--out), box-shadow .2s var(--out); }
-.swatch[aria-pressed="true"] i, .swatch.wheel[data-on="true"] i { box-shadow: 0 0 0 2.5px var(--pop), 0 0 0 4.5px var(--ink); width: 20px; height: 20px; }
+.swatch[aria-pressed="true"] i, .swatch.wheel[data-on="true"] i { width: 20px; height: 20px; }
 .swatch.wheel i { background: conic-gradient(#ff453a, #ffd60a, #32d74b, #0a84ff, #bf5af2, #ff453a); }
 .swatch.wheel input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
-.digits .btn { width: 36px; padding: 0; }
 .size-wrap { gap: 8px; }
 .size-wrap input { width: 88px; margin: 0; }
 .size-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px rgba(0, 0, 0, .1); }
 .mark-hint { max-width: 150px; }
 .mark-end { gap: 2px; }
 .markbar .btn.small { min-height: 44px; border-radius: 22px; padding-inline: 18px; }
-.markbar .digits { flex: 1 1 100%; justify-content: center; gap: 12px; padding: 4px 0 2px; border-top: 1px solid var(--line); }
-.markbar .digits .btn.small { width: 44px; min-height: 42px; padding: 0; font-size: 17px; }
+.markbar .digits { flex: 1 1 100%; justify-content: center; padding: 6px 0 2px; border-top: 1px solid var(--line); }
+.digits .segmented button { min-width: 54px; min-height: 38px; padding: 0; border-radius: 19px; font-size: 17px; }
+.digits .segmented { border-radius: 21px; }
+.digits .segmented.pilled::before { border-radius: 19px; }
 .stamps {
+  position: relative;
   flex: 1 1 100%; min-width: 0; width: 0; overflow-x: auto; overflow-y: hidden; gap: 2px; padding: 4px 4px 2px; border-top: 1px solid var(--line); touch-action: pan-x; overscroll-behavior-x: contain; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
-.stamp-btn { flex: none; display: grid; place-items: center; width: 62px; height: 42px; padding: 0; border: 0; border-radius: 14px; background: transparent; cursor: pointer; }
+.stamp-btn { position: relative; flex: none; display: grid; place-items: center; width: 62px; height: 42px; padding: 0; border: 0; border-radius: 14px; background: transparent; cursor: pointer; }
 .stamp-btn canvas { width: 56px; height: 29px; }
-.stamp-btn[aria-pressed="true"] { background: var(--fill-strong); }
+.stamps.pilled::before { border-radius: 14px; background: var(--fill-strong); }
+.stamps:not(.pilled) .stamp-btn[aria-pressed="true"] { background: var(--fill-strong); }
 .markbar[data-dock="bottom"] { --from: 12px; top: auto; bottom: calc(max(var(--bottom), 8px) + 2px); }
 /* at a side: a column of tools */
 .markbar[data-dock="left"], .markbar[data-dock="right"] { top: 50%; bottom: auto; transform: translateY(-50%); width: 100px; max-height: calc(100% - 24px); overflow-y: auto; padding: 4px 6px 8px; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; }
@@ -769,6 +780,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .markbar[data-dock="left"] .mark-grip span, .markbar[data-dock="right"] .mark-grip span { width: 32px; height: 4px; }
 .markbar[data-dock="left"] .tool-group, .markbar[data-dock="right"] .tool-group { flex-wrap: wrap; justify-content: center; }
 .markbar[data-dock="left"] .mark-opts, .markbar[data-dock="right"] .mark-opts { flex-direction: column; padding: 8px 0; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.markbar[data-dock="left"] .digits .segmented, .markbar[data-dock="right"] .digits .segmented { flex-direction: column; }
 .markbar[data-dock="left"] .size-wrap input, .markbar[data-dock="right"] .size-wrap input { width: 64px; }
 .markbar[data-dock="left"] .stamps, .markbar[data-dock="right"] .stamps { width: 100%; max-height: 232px; flex-wrap: wrap; justify-content: center; align-content: flex-start; padding: 6px 0; overflow: hidden auto; touch-action: pan-y; -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .markbar[data-dock="left"] .stamp-btn, .markbar[data-dock="right"] .stamp-btn { width: 42px; }
@@ -784,7 +796,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .note-input textarea { resize: vertical; min-height: 64px; border-radius: 14px; }
 .note-input .actions { justify-content: flex-end; }
 .note-input .note-delete { margin-right: auto; color: var(--red); }
-.mark-edit { position: absolute; z-index: 7; display: grid; gap: 2px; padding: 6px 10px; max-width: calc(100% - 16px); border-radius: 24px; transition: opacity .12s; }
+.mark-edit { position: absolute; z-index: 7; display: grid; gap: 2px; padding: 6px 10px; max-width: calc(100% - 16px); border-radius: 24px; }
 .me-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .me-size { display: flex; align-items: center; gap: 8px; flex: 1 1 120px; min-width: 120px; }
 .me-size input { flex: 1; min-width: 0; }

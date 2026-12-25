@@ -2,7 +2,7 @@
 // Pieces: tap to open; rename; remove (tap twice). Setlists: make one, add pieces, put them in order, play it.
 
 import { listMeta, putMeta, removePiece, loadSetlists, saveSetlists } from "./store.js";
-import { glide, say } from "./motion.js";
+import { arrive, glide, say } from "./motion.js";
 
 const ago = (t) => {
   const d = Math.floor((Date.now() - t) / 86400000);
@@ -33,7 +33,7 @@ export class LibraryUI {
     panel.querySelector(".lib-close").addEventListener("click", () => this.close());
     panel.querySelector(".lib-add").addEventListener("click", () => this.onAdd());
     panel.querySelector(".lib-scan").addEventListener("click", () => onScan());
-    for (const b of panel.querySelectorAll(".lib-tab")) b.addEventListener("click", () => { this.tab = b.dataset.tab; this.editing = null; this.render(); });
+    for (const b of panel.querySelectorAll(".lib-tab")) b.addEventListener("click", () => { const side = this.editing || b.dataset.tab === this.tab ? 0 : b.dataset.tab === "pieces" ? -1 : 1; this.tab = b.dataset.tab; this.edit(null, side); });
     this.search.addEventListener("input", () => this.render());
     panel.addEventListener("pointerdown", (e) => { if (!e.target.closest(".lib-menu, .lib-more")) this.closeMenus(); });
   }
@@ -94,6 +94,8 @@ export class LibraryUI {
   }
 
   render() { glide(this.body, () => this.draw()); }
+  // another view: a tab, a setlist (null: back out of it)
+  edit(setlist, side = setlist ? 1 : -1) { this.editing = setlist; this.draw(); arrive(this.body, side); }
 
   draw() {
     for (const b of this.panel.querySelectorAll(".lib-tab")) b.setAttribute("aria-pressed", String(b.dataset.tab === this.tab));
@@ -171,8 +173,7 @@ export class LibraryUI {
       const s = { id: `s${Date.now()}`, name: "New setlist", items: [] };
       this.setlists.push(s);
       await saveSetlists(this.setlists);
-      this.editing = s;
-      this.render();
+      this.edit(s);
     }));
     this.body.append(top);
     if (!this.setlists.length) { this.body.append(empty("pages", "No setlists yet", "A setlist plays pieces one after another: on a piece’s last page, the pedal goes on to the next piece.")); return; }
@@ -186,7 +187,7 @@ export class LibraryUI {
       play.disabled = !s.items.length;
       const share = this.button("Share", "", () => this.onShare && this.onShare(s), "Send this setlist with its music (to a choir, a band, another device)");
       share.disabled = !s.items.length;
-      actions.append(play, this.button("Edit", "", () => { this.editing = s; this.render(); }), share);
+      actions.append(play, this.button("Edit", "", () => this.edit(s)), share);
       li.append(text, actions);
       list.append(li);
     }
@@ -202,7 +203,7 @@ export class LibraryUI {
     name.value = s.name;
     name.setAttribute("aria-label", "Setlist name");
     name.addEventListener("input", () => { s.name = name.value.trim() || "Setlist"; save(); });
-    head.append(name, this.button("Done", "primary", () => { this.editing = null; this.render(); }));
+    head.append(name, this.button("Done", "primary", () => this.edit(null)));
     this.body.append(head);
     const list = this.el("ol", "lib-list lib-order");
     s.items.forEach((key, i) => {
@@ -232,8 +233,7 @@ export class LibraryUI {
       if (!b.dataset.armed) { b.dataset.armed = "1"; say(b, "Tap again to delete"); return; }
       this.setlists = this.setlists.filter((x) => x !== s);
       await save();
-      this.editing = null;
-      this.render();
+      this.edit(null);
     });
     del.classList.add("lib-delete");
     this.body.append(del);

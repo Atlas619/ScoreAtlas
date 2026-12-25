@@ -188,8 +188,12 @@ export function glance(rgba, w, h, corners) {
   return { paper: mid, uneven: s[Math.floor(0.95 * s.length)] / Math.max(1, s[Math.floor(0.05 * s.length)]), glare: mid < 236 ? hot / (face.length * S * S) : 0, ink, face }; // (a page that is white all over is only brightly lit)
 }
 // two such faces (of one page, or of both in a book one after the other), 1: the same page. In eight parts, each allowed to have moved a little
-export function alike(a, b) {
-  if (!a || !b || a.length !== b.length) return 0; const [FX, FY] = FACE, PX = FX / 2, PY = FY / 4, Z = 2; let sum = 0, all = 0;
+export function alike(a, b) { // (a book's two pages against one page alone: each page of the first is looked for in the second)
+  if (!a || !b) return 0; if (a.length === b.length) return same(a, b); return Math.min(...faces(a).map((p) => Math.max(...faces(b).map((q) => same(p, q)))));
+}
+export const faces = (f) => { const n = FACE[0] * FACE[1], out = []; for (let i = 0; i < f.length; i += n) out.push(f.subarray(i, i + n)); return out; };
+function same(a, b) {
+  const [FX, FY] = FACE, PX = FX / 2, PY = FY / 4, Z = 2; let sum = 0, all = 0;
   for (let at = 0; at < a.length; at += FX * FY) for (let j = 0; j < 4; j++) for (let k = 0; k < 2; k++) {
     let best = 0, ink = 0; for (let dy = -Z; dy <= Z; dy++) for (let dx = -Z; dx <= Z; dx++) { let ab = 0, aa = 0, bb = 0; for (let y = Z; y < PY - Z; y++) { const o = at + (j * PY + y) * FX + k * PX, q = o + dy * FX + dx; for (let x = Z; x < PX - Z; x++) { const u = a[o + x], v = b[q + x]; ab += u * v; aa += u * u; bb += v * v; } } best = Math.max(best, ab / Math.sqrt(aa * bb + 1e-12)); ink = aa; }
     sum += best * ink; all += ink;

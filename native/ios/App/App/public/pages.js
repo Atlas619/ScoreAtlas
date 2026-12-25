@@ -19,7 +19,7 @@ export function lockedPdf(bytes) {
 // and put into a new PDF as a picture at the page's own size, so markings (kept as fractions of the page) stay where
 // they were. Pages look the same; their text can no longer be selected. onPage(n, total) after each page.
 export async function pictureCopy(doc, { maxSide = 2400, quality = 0.88, onPage = () => {} } = {}) {
-  const { PDFDocument } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js");
+  const { PDFDocument, PDFHexString } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js");
   const out = await PDFDocument.create();
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
@@ -39,17 +39,19 @@ export async function pictureCopy(doc, { maxSide = 2400, quality = 0.88, onPage 
     page.cleanup();
     onPage(n, doc.numPages);
   }
-  return out.save();
+  return withOwnId(out, PDFHexString);
 }
+// a PDF without an ID is known by its first 1024 bytes, which hold only the start of its first picture: two pieces that begin with the same page were one to the library
+function withOwnId(out, PDFHexString) { const id = PDFHexString.of([...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("")); out.context.trailerInfo.ID = out.context.obj([id, id]); return out.save(); }
 
 // scanned pages ({ blob: a JPEG, w, h, rot }) as a PDF, Letter size or as long. Pages of nearly the same shape get exactly the same one, as in the book
 export async function pagesToPdf(pages) {
-  const { PDFDocument, degrees } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js"), out = await PDFDocument.create(), shapes = pages.map((p) => p.w / p.h).sort((a, b) => a - b), usual = shapes[shapes.length >> 1];
+  const { PDFDocument, PDFHexString, degrees } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js"), out = await PDFDocument.create(), shapes = pages.map((p) => p.w / p.h).sort((a, b) => a - b), usual = shapes[shapes.length >> 1];
   for (const p of pages) {
     const own = p.w / p.h, shape = Math.abs(own / usual - 1) < 0.04 ? usual : own, w = 792 * Math.min(1, shape), h = w / shape, page = out.addPage([w, h]);
     page.drawImage(await out.embedJpg(new Uint8Array(await p.blob.arrayBuffer())), { x: 0, y: 0, width: w, height: h }); if (p.rot) page.setRotation(degrees(p.rot));
   }
-  return out.save();
+  return withOwnId(out, PDFHexString);
 }
 
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -355,7 +357,7 @@ export class PageEditor extends PageGrid {
     this.lock(true);
     const { key, sources } = this, still = () => this.sources === sources;
     try {
-      const { PDFDocument, degrees } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js");
+      const { PDFDocument, PDFHexString, degrees } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js");
       const out = await PDFDocument.create();
       const docs = [];
       for (const s of this.sources) docs.push(await PDFDocument.load(s.bytes, { ignoreEncryption: true }));
@@ -364,7 +366,7 @@ export class PageEditor extends PageGrid {
         if (it.rot) pg.setRotation(degrees((pg.getRotation().angle + it.rot) % 360));
         out.addPage(pg);
       }
-      const bytes = await out.save();
+      const bytes = await withOwnId(out, PDFHexString);
       const mapping = keep.map((it) => ({ src: it.src, page: it.page, rot: it.rot }));
       if (still()) await this.onSave({ bytes, mapping, asCopy, key, still });
       if (still()) this.close();
