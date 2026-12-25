@@ -15,9 +15,9 @@ So: our own view, with Apple's page finder inside. Safari can't do it well enoug
 
 ## How it is built
 
-- **Swift (one small plugin, `native/plugins/scanner`): only what needs the iPad.** Camera, page corners, the tilt of the iPad, and a few plain numbers per picture (light, evenness, sharpness, movement, size of the page), ten times a second; the photo itself, cropped and straightened (`CIPerspectiveCorrection`).
-- **Everything else in the web part:** the screens, the words, the limits. So one place decides for camera and chosen photos, and the tests run without an iPad (a pretend camera plays recorded numbers).
-- `engine/photocheck.js`: numbers in, "good" or one reason out. The same function for the live tips, the photo just taken and photos from the library.
+- **Swift (one small plugin, `native/plugins/scanner`): only what needs the iPad.** Camera, page corners, the tilt of the iPad, and a few plain numbers per picture (the camera's own light and focus, movement, size of the page), ten times a second; the photo itself, cropped and straightened (`CIPerspectiveCorrection`).
+- **Everything else in the web part:** the screens, the words, the limits. So the tests run without an iPad (a pretend camera plays recorded numbers).
+- `engine/photocheck.js` (there, 2026-12-25): measures the straightened page itself: how wide the edges are, how dark the staff lines, grain, shadow, each relative to the page's own staff lines, half a second per page. **It decides**, on the photo just taken and on photos from the library alike. The camera's live tips only help to get there: they come from cheaper numbers (light and focus the camera reports, movement, corners).
 - Evening out the light and sharpening: already there (`evenLight`, `sharper` in `server/clean.mjs`, tested on photographed pages 2026-12-24); it moves onto the iPad with the page finding, so what the pianist sees is what is read.
 - Nothing leaves the iPad until the pianist asks for the piece to be read.
 
@@ -46,7 +46,7 @@ One at a time, the most important first, up for at least a second so that it doe
 
 ## Tests: limits from how well the notes are read, not from how the photo looks
 
-1. **Material:** the 26 public pieces, printed and photographed by the lab (`photo/photo.py`), each fault by itself in five strengths (blur, darkness, shadow, angle, distance, bend) and 60 mixtures. All on GitHub's computers.
+1. **Material:** the 26 public pieces, printed and photographed by the lab (`photo/photo.py`), 20 times each: one fault by itself at a random strength (blur, movement, darkness, shadow, angle, distance, bend; twice each), and six mixtures; and the clean scan. 26 x 21 = 546 readings, all on GitHub's computers (`photo/faults.py`, `jobs/faults.sh` in the lab).
 2. **Truth:** notes right against the true score, compared with the clean scan of the same page. **Fine:** at most 5 points worse. **Bad:** 15 or more. Between: either answer is right, counted apart.
 3. **Limits** fitted on half of the pieces, judged on the other half.
 4. **What the owner gets:** how often a fine photo is refused (aim: under 5%), how often a bad one gets through (aim: under 10%), per fault.
