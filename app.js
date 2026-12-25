@@ -107,7 +107,9 @@ const state = { pdf: null, page: 1, count: 0, cache: new Map(), layout: "", name
 let pager = null; // the page scrubber along the bottom (made further down)
 const thumbs = new Map(); // small pictures of pages for the scrubber, by piece and page
 const zoom = { z: 1, x: 0, y: 0, res: 1 }; // pinch to zoom: scale, shift (screen pixels), resolution the pages are drawn at
-let wide = false, byHand = false, lineAt = ""; // an iPhone held sideways (below): the page as wide as the screen; zoomed by the pianist there; the line in view
+// an iPhone held sideways (below): the page as wide as the screen; zoomed by the pianist there; the line in view; where a zoomed page is to start
+// (Infinity: at its top, until it is really drawn); the last showing that was drawn; the page's music
+let wide = false, byHand = false, lineAt = -1, startAt = 0, drawn = 0, inkHere = null;
 const ZOOM_MAX = 4;
 let mode = "idle"; // idle, teach, follow or replay
 let locked = false; // performance lock: taps and Pencil do nothing, only the pedal turns pages
@@ -266,7 +268,7 @@ async function cropFor(n, page) {
       if ((box.x1 - box.x0) * (box.y1 - box.y0) > 0.92) box = FULL; // hardly any margin: leave the page as it is
     }
     c.width = c.height = 0;
-  } catch {}
+  } catch { return FULL; } // (not kept: another piece was opened meanwhile)
   cropCache.set(key, box);
   return box;
 }
@@ -394,9 +396,10 @@ async function show(n, opts = {}) {
   state.page = Math.max(1, Math.min(state.count, n));
   const newPage = state.page !== before;
   if (newPage && marks.selected) marks.deselect(); // a picked marking is let go when the page turns
-  const two = isTwoUp(), low = lowScreen(), entered = low && !byHand && (!wide || shownPdf !== state.pdf);
-  if (!low) byHand = false;
-  if (wide !== (low && !byHand) || (wide && zoom.res !== 2)) { wide = low && !byHand; Object.assign(zoom, { z: 1, x: 0, y: 0, res: wide ? 2 : 1 }); state.layout = layoutKey(); }
+  const two = isTwoUp(), low = lowScreen(), turned = byHand && !low;
+  if (turned) byHand = false;
+  if (newPage || (low && !byHand && (!wide || shownPdf !== state.pdf))) startAt = opts.end ? -Infinity : Infinity;
+  if (turned || wide !== (low && !byHand) || (wide && zoom.res !== 2)) { wide = low && !byHand; Object.assign(zoom, { z: 1, x: 0, y: 0, res: wide ? 2 : 1 }); state.layout = layoutKey(); }
   view.half = !!opts.half && !two && !wide && state.page < state.count;
   updateCounter();
   const token = ++showToken;
@@ -407,7 +410,7 @@ async function show(n, opts = {}) {
     canvases = await Promise.all(pages.map((p) => render(p)));
     if (wide && !view.crop) ink = await cropFor(first, await state.pdf.getPage(first));
   } catch {
-    if (token === showToken) { dropPull(); setStatus(`Page ${state.page} couldn’t be drawn.`, "error"); }
+    if (token === showToken) { drawn = token; dropPull(); setStatus(`Page ${state.page} couldn’t be drawn.`, "error"); }
     return;
   }
   if (token !== showToken) return;
@@ -457,7 +460,8 @@ async function show(n, opts = {}) {
   // zoomed in: a new page shows from its top
   sheet.classList.remove("gliding");
   if (wide) zoom.z = Math.max(1.02, wideFor(ink) / sheet.offsetWidth); else if (sheet.style.transform && zoom.z <= 1.01) applyZoom();
-  if (zoom.z > 1.01) { if (newPage || entered) { zoom.y = opts.end ? -Infinity : Infinity; lineAt = ""; } clampZoom(); applyZoom(); }
+  if (zoom.z > 1.01) { if (startAt) { zoom.y = startAt; lineAt = -1; } clampZoom(); applyZoom(); }
+  startAt = 0; drawn = token; inkHere = ink;
   if (wide && newPage && !calm()) sheet.animate({ translate: [`0 ${opts.end ? -70 : 70}px`, "0 0"], opacity: [0, 1] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
   fitStage();
   drawOverlay();
@@ -472,7 +476,7 @@ async function show(n, opts = {}) {
 
 // A turn by the pianist: pedal, tap, swipe or the arrow buttons
 function turn(step) {
-  if (!state.pdf || (wide && moveOn(step))) return;
+  if (!state.pdf || (wide && (drawn !== showToken || moveOn(step)))) return; // (a page that isn't drawn yet isn't passed over)
   const two = isTwoUp();
   // half-page turns: forward goes to the half view first, then to the next page; back undoes that
   if (view.halfTurns && !two && !wide) {
@@ -2106,6 +2110,7 @@ function flashBar(m, tries = 0) {
   if (!box) return;
   const at = entryFor(box);
   if (!at || !at.canvas.isConnected) { if (tries < 20) setTimeout(() => flashBar(m, tries + 1), 150); return; }
+  keepInView(box, true);
   const el = document.createElement("div");
   el.className = "flash-mark";
   placeOnPage(el, box, at.canvas);
@@ -4269,7 +4274,7 @@ async function addFilesNow(files) {
   await each(plan.bundles, async (b) => {
     marks.flush();
     const res = await restoreBackup(await read(b));
-    const sent = res.shared === true && res.keys.length === 1 && mode === "idle" ? res.keys[0] : null; // (one piece from another device opens, as a PDF does)
+    const sent = res.shared === true && res.keys.length === 1 && mode === "idle" && !setlist ? res.keys[0] : null; // (one piece from another device opens, as a PDF does)
     if (sent || res.keys.includes(state.key)) await openFromLibrary(sent || state.key); // (the open one as it is kept now, or the next marking would undo it)
     toast(res.shared ? `Added ${typeof res.shared === "string" ? `the setlist "${res.shared}"` : "the shared music"}: ${plural(res.pieces, "piece")}` : `Restored ${plural(res.pieces, "piece")}`, 3000);
     library.refresh && library.refresh();
@@ -5213,7 +5218,7 @@ function clampZoom() {
 const sheetCenter = () => { const r = stand.getBoundingClientRect(); return { x: r.left + sheet.offsetLeft + sheet.offsetWidth / 2, y: r.top + stage.offsetTop + sheet.offsetTop + sheet.offsetHeight / 2 }; };
 // zoom to z keeping the point (fx, fy) of the screen where it was, starting from (z0, x0, y0) with that point at (f0x, f0y)
 function zoomTo(z, fx, fy, from = { z: zoom.z, x: zoom.x, y: zoom.y, fx, fy }) {
-  if (wide && Math.abs(z / from.z - 1) < 0.08) z = from.z; // (two fingers that only move it)
+  if (wide && pinch && Math.abs(z / from.z - 1) < 0.08) z = from.z; // (two fingers that only move it)
   else { if (lowScreen()) { byHand = true; wide = false; } z = Math.max(1, Math.min(ZOOM_MAX, z)); }
   sheet.classList.remove("gliding");
   const c = sheetCenter(), k = z / from.z;
@@ -5286,7 +5291,13 @@ const lift = (e) => {
   touches.delete(e.pointerId);
   if (touches.size < 2 && pinch && pinch.resize) marks.endResize();
   if (touches.size < 2) pinch = null;
-  if (!touches.size) { if (panning && wide && e.timeStamp - panning.at < 60 && Math.abs(panning.v) > 0.3) glideTo(zoom.y + panning.v * 220); panning = null; } // (a flick goes on a little)
+  if (!touches.size) {
+    if (panning && wide) {
+      if (Math.abs(e.clientX - panning.x) > 1.5 * Math.abs(e.clientY - panning.y)) { zoom.y = panning.y0; applyZoom(); } // (a swipe to the side: a turn, from where the page was)
+      else if (e.timeStamp - panning.at < 60 && Math.abs(panning.v) > 0.3) glideTo(zoom.y + panning.v * 220); // (a flick goes on a little)
+    }
+    panning = null;
+  }
 };
 stand.addEventListener("pointerup", lift, true);
 stand.addEventListener("pointercancel", lift, true);
@@ -5308,25 +5319,36 @@ function wideFor(ink) {
   return Math.min(2 * half, (half - l) / Math.max(0.1, 0.5 - ink.x0), (half - r) / Math.max(0.1, ink.x1 - 0.5));
 }
 function glideTo(y) { sheet.classList.toggle("gliding", !calm()); zoom.y = y; clampZoom(); applyZoom(); }
-// the lines of music on the page and what shows of it, in parts of the page's height
+// the lines of music on the page showing, [top, bottom] in parts of its height (a crooked scan's bars each have a top of their own)
 function linesHere() {
-  const at = shown[0], lines = [], H = sheet.offsetHeight * zoom.z, S = stage.clientHeight, { t, b } = covered();
-  for (const box of scoreSectionOf()?.layout || []) if (box && at && box.page === at.page) { const l = [shownY(at.canvas, box.y0), shownY(at.canvas, box.y1)]; if (!lines.some(([y]) => Math.abs(y - l[0]) < 0.01)) lines.push(l); }
-  return { lines: lines.sort((a, z) => a[0] - z[0]), top: (t - S / 2 + H / 2 - zoom.y) / H, see: (S - t - b) / H, to: (y) => glideTo(t - S / 2 + H / 2 - y * H) };
+  const at = shown[0], out = [];
+  for (const b of (scoreSectionOf()?.layout || []).filter((b) => b && at && b.page === at.page).sort((a, z) => a.y0 - z.y0)) {
+    const y0 = shownY(at.canvas, b.y0), y1 = shownY(at.canvas, b.y1), l = out[out.length - 1];
+    if (l && y0 < (l[0] + l[1]) / 2) l[1] = Math.max(l[1], y1); else out.push([y0, y1]);
+  }
+  return out;
 }
 const above = ([y0, y1]) => y0 - 0.12 * (y1 - y0); // (a little air over a line)
-// true: there was more of this page to show
+// what of the page shows, from `top` on and `see` of it (in parts of its height), and a way to bring another spot to the top
+function viewHere() {
+  const H = sheet.offsetHeight * zoom.z, S = stage.clientHeight, { t, b } = covered();
+  return { top: (t - S / 2 + H / 2 - zoom.y) / H, see: (S - t - b) / H, to: (y) => glideTo(t - S / 2 + H / 2 - y * H) };
+}
+// true: there was more of this page to show, and now it does. Nothing is passed over: a line that is taller than the screen is seen
+// in parts, and what is printed below the last line that was read is shown too (a footer isn't)
 function moveOn(step) {
-  const { lines, top, see, to } = linesHere(), last = lines.length ? lines[lines.length - 1][1] : 1;
-  if (step > 0 ? top + see > last - 0.01 || top + see > 0.99 : top < 0.01) return false;
-  const line = step > 0 ? lines.find(([y0, y1]) => y1 > top + see + 0.005 && y0 > top + 0.03) : lines.find((l) => above(l) > top - see && l[0] < top);
-  to(line ? above(line) : top + step * 0.8 * see); lineAt = "";
+  const { top, see, to } = viewHere(), lines = linesHere(), last = lines[lines.length - 1], ends = view.crop || !inkHere ? 1 : inkHere.y1, end = last && ends - last[1] < 0.6 * (last[1] - last[0]) ? last[1] : ends;
+  if (step > 0 ? top + see > end - 0.01 : top < 0.01) return false;
+  if (step > 0) { const cut = lines.find((l) => l[1] > top + see + 0.005), y = cut ? above(cut) : 0; to(y > top + 0.02 ? Math.min(y, top + 0.95 * see) : top + 0.8 * see); }
+  else { const line = lines.find((l) => above(l) >= top - see && l[0] < top); to(line ? above(line) : top - 0.8 * see); }
   return true;
 }
-function keepInView(box) {
+// the line with this bar comes to the top, once: moved by the pianist, the page stays until the next line
+function keepInView(box, now = false) {
   if (!wide || marks.markMode || panning || !shown[0] || box.page !== shown[0].page) return;
-  const line = `${box.page}|${box.y0.toFixed(2)}`; if (line === lineAt) return;
-  lineAt = line; linesHere().to(above([box.y0, box.y1].map((y) => shownY(shown[0].canvas, y))));
+  const y = shownY(shown[0].canvas, (box.y0 + box.y1) / 2), line = linesHere().find((l) => y < l[1]);
+  if (!line || (!now && Math.abs(line[0] - lineAt) < 1e-6)) return;
+  lineAt = line[0]; viewHere().to(above(line));
 }
 
 /* ---------- Taps and swipes ---------- */
