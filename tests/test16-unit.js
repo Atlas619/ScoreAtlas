@@ -4,7 +4,7 @@
 import { troubleSpots, troubleText } from "../engine/trouble.js";
 import { pairFiles, baseName } from "../importer.js";
 import { keepHand } from "../engine/score.js";
-import { remapMarks } from "../pages.js";
+import { cutBox, remapMarks } from "../pages.js";
 import { Metronome, tempoName } from "../metronome.js";
 import { FeatureExtractor } from "../engine/features.js";
 import { noteHistory } from "../journal.js";
@@ -54,6 +54,16 @@ const moved = remapMarks(marks, [{ src: 0, page: 2, rot: 0 }, { src: 1, page: 1,
 check("a page's markings follow it to its new place", moved.pages[1] && moved.pages[1][0].k === "p" && !moved.pages[2] && moved.pages[3]);
 check("markings turn with a turned page", moved.pages[3] && Math.abs(moved.pages[3][0].p[0] - 0.8) < 1e-9 && Math.abs(moved.pages[3][0].p[1] - 0.1) < 1e-9, JSON.stringify(moved.pages[3]));
 check("markings of a page taken out are gone", !Object.values(moved.pages).flat().some((s) => s.t === "text"));
+
+{ // a sheet cut in two: its markings go with their half, as big on the paper as before
+  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9), at = (rot) => [0, 1].map((side) => cutBox(null, rot, 0.4, side));
+  check("cut the way it lies: upright, on either side, upside down", near(at(0).flat(), [0, 0, 0.4, 1, 0.4, 0, 1, 1]) && near(at(90).flat(), [0, 0.6, 1, 1, 0, 0, 1, 0.6]) && near(at(180).flat(), [0.6, 0, 1, 1, 0, 0, 0.6, 1]) && near(at(270).flat(), [0, 0, 1, 0.4, 0, 0.4, 1, 1]), JSON.stringify([90, 180, 270].map(at)));
+  check("a half cut again", near(cutBox([0.5, 0, 1, 1], 0, 0.5, 1), [0.75, 0, 1, 1]));
+  const list = { pages: { 1: [{ t: "stamp", k: "p", x: 0.2, y: 0.3 }, { t: "text", s: "3", x: 0.75, y: 0.5, z: 2 }, { t: "pen", w: 0.004, p: [0.6, 0.1, 0.5, 0.8, 0.1, 0.5] }] } }, cut = remapMarks(list, [0, 1].map((side) => ({ src: 0, page: 1, rot: 0, box: cutBox(null, 0, 0.5, side) }))).pages;
+  check("markings go with their half", cut[1].length === 1 && near([cut[1][0].x, cut[1][0].y, cut[1][0].z], [0.4, 0.3, 2]) && cut[2].length === 2 && near([cut[2][0].x, cut[2][0].z, cut[2][1].w, cut[2][1].p[0], cut[2][1].p[3]], [0.5, 8, 0.008, 0.2, 0.6]), JSON.stringify(cut));
+  const lying = remapMarks({ pages: { 1: [{ t: "pen", w: 0.01, p: [0.5, 0.25, 0.5] }, { t: "stamp", k: "p", x: -0.005, y: 0.3 }] } }, [{ src: 0, page: 1, rot: 90, box: cutBox(null, 90, 0.5, 1), shape: 792 / 1224 }]).pages[1];
+  check("... from a sheet on its side: as big on the paper as before; one hanging over the edge stays", lying.length === 2 && Math.abs(lying[0].w * 612 - 0.01 * 792) < 1e-9 && near(lying[0].p.slice(0, 2), [0.5, 0.5]), JSON.stringify(lying));
+}
 
 // ---------- the metronome ----------
 const m = new Metronome();

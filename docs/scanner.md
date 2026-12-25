@@ -16,7 +16,7 @@ sees. Safari takes real photos since 18.4 (`ImageCapture.takePhoto`, which picks
 | 3. One tip in plain words, and when the picture is taken; never the same page twice | `engine/scanlive.js` (all limits in `LIVE`) |
 | 4. On the photo at full size: the corners move onto the paper's real edges, bent edges are followed | `realEdges` in `engine/scanpage.js` |
 | 5. The page is made flat: up and down from the edges and the staff lines (`straighten` in `engine/layout.js`), sideways from the height the bend shows (`flat`) | `engine/scanpage.js` |
-| 6. Which way up: the staff lines say upright or on its side, clefs at the starts of the lines say which end is up; both pages of a book together (engraved pages turned every way: 98.4% set upright, old printed ones with clefs 86.5%, an upright one turned wrongly: none of 194) | `engine/upright.js` |
+| 6. Which way up: the staff lines say upright or on its side, clefs at the starts of the lines say which end is up (a page with a single line of piano music stays as it is); both pages of a book together (engraved pages turned every way: 98.4% set upright, old printed ones with clefs 86.5%, an upright one turned wrongly: none of 194) | `engine/upright.js` |
 | 7. Cut out at up to 300 dots an inch; measured for whether its notes can be read | `cutOut`, `engine/photocheck.js` (`LIMITS`) |
 | 8. The clean look: light evened out, paper white, colors of markings kept; thumbs over the edge and strips of the desk removed; a slight blur taken out | `cleanLook`, `sharpen` |
 | 9. All pages as one PDF, pages of nearly the same shape made the same | `pagesToPdf` in `pages.js` |
@@ -41,14 +41,13 @@ the time), a third training with more scenes and stacks (scenes 95.0%, but Smart
 ## The photo check
 
 A photo's fault is one number: how wide the step from paper to ink is (in staff spaces) + the paper's grain - 0.2 x how clearly the staff lines stand out; over 0.17 it is refused (`soft` in `LIMITS`). Too small (fewer than 8 pixels between staff lines), a very deep shadow and a very slanted page are refused too.
-Fitted on 420 photographed pages of 20 public pieces (1 good photo and 20 with faults of each; `photo/faults.py`), read by Audiveris and compared with the true score. A photo counts as **fine** when at most 5 points of the notes (F1) are lost against the piece's own good photos (266), as **bad** from 15 points on (98); between them (56) either answer is right.
+Fitted on 420 photographed pages of 20 public pieces (1 good photo and 20 with faults of each; `photo/faults.py`), read by Audiveris and compared with the true score; at the end all 26 pieces were photographed and read again with the finished code. A photo counts as **fine** when at most 5 points of the notes (F1) are lost against the piece's own good photos (347 of 546), as **bad** from 15 points on (130); between them (69) either answer is right.
 
 | | fine photos refused | bad ones let through |
 |---|---|---|
-| the check, all 20 pieces | 3.8% (10) | 8.2% (8) |
-| weights and limit chosen on half of the pieces, tried on the other half (300 random halves, separate code: `photo/half.py`) | 4.0% | 9.9% |
-| the finished code's numbers (19 of the pieces) | 3.2% (8 of 249) | 9.4% (9 of 96) |
-| the same, limits chosen on the other half | 4.1% | 9.8% |
+| **the finished code, all 26 pieces** (six of them had no say in the limits) | **4.0% (14 of 347)** | **5.4% (7 of 130)** |
+| the same, weights and limit chosen on half of the pieces, tried on the other half (300 random halves, separate code: `photo/half2.py`) | 3.6% | 7.4% |
+| while it was fitted, 20 pieces | 3.8% (10 of 266) | 8.2% (8 of 98) |
 | each number with a limit of its own (the first attempt) | 7.8% | 11.3% |
 
 A photo that is refused wrongly can be kept with "Keep it anyway".
@@ -59,8 +58,8 @@ A photo that is refused wrongly can be kept with "Keep it anyway".
 - Lab (`lab/scan` in `scoreatlas-lab`): `eval.mjs` (finder), `book.py` + `book.mjs` (books: how flat, in pixels), `up.py` + `up.mjs` (which way up, 582 pages), `fing.py` (thumbs), `same.py` (the same page twice), `work.mjs PHOTO` (the whole worker on one photo).
 - Lab on GitHub's computers: `jobs/scan.sh` (546 photographed pages through the scanner, then read, against the true score), `photo/limits.py` (the limits from that).
 
-**What each fault costs** (20 pieces; notes right, F1, mean; the clean scan itself 82.5, a good photo of it 84.1): dark 80.9, shadow 83.4, angle 82.6, far away 79.8, bent page 79.8, blur 65.6 (without sharpening 24.1), camera moved 33.6. So holding still matters most, and light, shadow and angle hardly matter once the page is made even.
-All 420 photos: 58.9 without sharpening, 69.9 with it.
+**What each fault costs** (26 pieces, the finished code; notes right, F1, mean; the clean scan itself 82.7, a good photo of it 83.2): dark 81.3, shadow 83.0, angle 82.2, far away 80.8, bent page 83.3, blur 69.3 (without sharpening 41.2), camera moved 35.7. So holding still matters most, and light, shadow and angle hardly matter once the page is made even.
+All 546 photos: 59.6 without sharpening, 69.3 with it.
 
 **Strongly bent pages** (found with these photos: 3 of the 8 bad ones let through): the staff lines were followed at most 4 pixels from one strip of the page to the next, and on the gray photo. Now it looks at the cleaned page, only at lines as thin as this page's staff lines (measured first; slanted beams mislead it: without that, open books came out worse), and goes on from the slope of the strip before (`steep` in `straighten`; the reader's own use of it is unchanged).
 How far spots of the page are up or down from where they belong, 9 of 10 spots, page 1000 pixels wide: strongly bent pages 12 to 18 before with staff lines lost, 1 to 2 now (12 pages, `photo/flatness.py`); open books 1 to 3 before and now (16 pages, `scan/book.mjs`).

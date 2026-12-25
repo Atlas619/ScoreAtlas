@@ -1,7 +1,7 @@
 # ScoreAtlas: App Store listing (1.1 live since 2026-12-17; this file is ready for version 1.2)
 
 Everything App Store Connect asks for, written and checked against Apple's length limits (checked again on 2026-12-25 for
-version 1.2: subtitle 29/30, promotional text 152/170, description 3,996/4,000, keywords 94/100, What's New 2,689/4,000).
+version 1.2: subtitle 29/30, promotional text 152/170, description 3,996/4,000, keywords 94/100, What's New 2,897/4,000).
 The screenshots are in `release/screenshots/` (see the end). Change anything you like.
 
 ## Basics
@@ -86,7 +86,7 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,689 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,897 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
@@ -112,13 +112,15 @@ SCAN YOUR MUSIC
 
 READING YOUR MUSIC
 • A better reader for scans: clefs, key signatures, braces and note lengths are read right more often. Your pieces are read again by themselves (you can turn that off in Settings → Reading your music).
-• Edit pages works with locked PDFs too.
+• Pages on their side, upside down or two on a sheet are put right before they're read.
+• Edit pages works with locked PDFs too, and can cut a sheet with two pages in two.
 
 MARKINGS
 • Select a marking to move, resize, turn, recolor or edit it.
 • Put the Mark toolbar where you like. While you mark, the page stays where it is.
 
 FIXED
+• On scans with gray or yellow paper, the highlight is on the right bar now.
 • Opening another piece while sheet music was being prepared could give that piece the wrong sheet music. It can't anymore.
 • A finished reading can't be lost anymore when the app is closed at the wrong moment.
 • Setlists can be changed while you play from them, and big backups work.
@@ -203,6 +205,10 @@ Listen for notes (beta, on by default; Settings → Listen for notes) also recog
 itself (a Core ML model bundled with the app); nothing is sent anywhere. After this update, pieces the reader read
 before are read again in the background with the improved reader (only PDFs the user already asked it to read; Settings
 → Reading your music turns it off); a What's New page explains this the first time the app opens after the update.
+New in version 1.2: the app also runs on iPhone, and it can scan paper sheet music. In the Library, tap Scan and hold the camera
+over any printed page (sheet music or not): it finds the page, says what to change, and takes the picture by itself; or tap the
+round button. Then tap Done and save. The camera is used only there, and the pictures stay on the device unless the user taps
+Read the music.
 
 ## Screenshots (made, in `release/screenshots/`)
 

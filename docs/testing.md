@@ -72,6 +72,8 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     `READER=http://localhost:8792` runs it against the real Docker image instead.
   - `NODE_PATH="$(npm root -g)" node tests/loop-turn.cjs`: a loop ending at the bottom of a page doesn't turn it; playing
     on past the loop does (Warm-ups recording).
+  - `NODE_PATH="$(npm root -g)" node tests/far-jump.cjs`: playing on from page 1 to page 4 and back, with pages that take 1.2 s to draw:
+    the far page is drawn while the followers are still making sure, so it stands there sooner than that.
   - `NODE_PATH="$(npm root -g)" node tests/native-sim.cjs`: `native/www` served with stand-ins for Capacitor and the
     message handler: opens, says ready and keep awake, fonts built in, a handed-over file opens, web-only help hidden,
     no missing files, no requests outside the app.
@@ -129,6 +131,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     the handle tapped round the sides, sliding aside while a stroke comes near it.
   - `NODE_PATH="$(npm root -g)" node tests/mic-stall.cjs`: the microphone taken away while following: the notice, Listen
     again, the clock going on, back by itself.
+  - `NODE_PATH="$(npm root -g)" node tests/sheets.cjs`: pages on their side or two on a sheet, put right in Edit pages before they are read; a page that never gets drawn; Cut in two and moving pages by hand (23).
   - `NODE_PATH="$(npm root -g)" node tests/narrow.cjs`: every screen at five iPhone and three iPad sizes: nothing outside the screen, cut off or under something else (8 sizes, 15 screens each).
   - `NODE_PATH="$(npm root -g)" node tests/pages-locked.cjs`: Edit pages with a PDF locked against changes (note shown,
     Save off; Make an editable copy, then Save; its pages added to another piece as pictures) and an unlocked one.

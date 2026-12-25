@@ -6,7 +6,7 @@
 // opened (also after a reload), what was learned stays when the bars are the same and starts afresh (with a word) when
 // they change; sheet music the pianist added is never read again; Listen for notes is on for those who never touched
 // it; the setting turns re-reading off.
-//   NODE_PATH="$(npm root -g)" node tests/update-reread.cjs      (about 2 minutes)
+//   NODE_PATH="$(npm root -g)" [OLD=784deb8] node tests/update-reread.cjs      (about 2 minutes; OLD: from the App Store's 1.1)
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { spawn, execSync } = require('child_process');
@@ -16,7 +16,7 @@ const ROOT = path.resolve(__dirname, '..');
 const VERSION = /VERSION = "(\d+)"/.exec(fs.readFileSync(path.join(ROOT, 'server/reader.mjs'), 'utf8'))[1]; // the reader's number today
 const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 const READER = 'http://localhost:8794';
-const OLD = '2ff6fc9';
+const OLD = process.env.OLD || '2ff6fc9'; // (784deb8: the App Store's 1.1)
 const W = 'Sample: Warm-ups'; // the sample's name in the library // ScoreAtlas 1.0 (build 18), the App Store version
 
 const errors = [];
@@ -73,6 +73,9 @@ const errors = [];
     await st.saveSetlists(setlist);
     for (const name of ['aba_dc', 'scan-test']) {
       const key = keyOf(name);
+      const read = await st.loadLesson(key); // (1.1 writes down which reader it was: an older one than today's)
+      for (const x of read.sections) if (x.readerVersion) x.readerVersion = '13';
+      await st.saveLesson(key, read);
       const lesson = await st.loadLesson(key);
       if (!lesson) throw new Error(`no lesson for ${name}: ${key}; lessons: ${(await st.entries('lessons')).map((e) => e[0]).join(' ')}; metas: ${metas.map((m) => m.name + '=' + m.key).join(' ')}`);
       const sec = lesson.sections.find((s) => s.fromScore);
@@ -154,7 +157,7 @@ const errors = [];
   const failed = await waitResult(keys['aba_dc'], '^failed$');
   check('a reading that fails ...', failed, JSON.stringify(await state(keys['aba_dc'])));
   const r1 = await page.evaluate(() => window.pageTurner.reading);
-  check('... keeps the old sheet music', r1 && r1.taughtAt === scoreFiles['aba_dc'].taughtAt && r1.readerVersion === null, JSON.stringify(r1));
+  check('... keeps the old sheet music', r1 && r1.taughtAt === scoreFiles['aba_dc'].taughtAt && (r1.readerVersion === null || r1.readerVersion === '13'), JSON.stringify(r1));
 
   // a clearly worse reading (6 bars on one page instead of 16 on two): the old one stays
   fs.writeFileSync(failFile, '');
