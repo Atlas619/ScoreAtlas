@@ -85,7 +85,7 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. Photos of pages are not in it (owner, 2026-12-24: they come with the scanner). 1,935 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. Photos of pages are not in it (owner, 2026-12-24: they come with the scanner). 1,933 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
@@ -109,8 +109,8 @@ MARKINGS
 • Put the Mark toolbar where you like. While you mark, the page stays where it is.
 
 FIXED
-• Opening another piece while sheet music was being prepared could give that piece the wrong sheet music. It can't any more.
-• A finished reading can't be lost any more when the app is closed at the wrong moment.
+• Opening another piece while sheet music was being prepared could give that piece the wrong sheet music. It can't anymore.
+• A finished reading can't be lost anymore when the app is closed at the wrong moment.
 • Setlists can be changed while you play from them, and big backups work.
 • ScoreAtlas tells you when another app takes the microphone away.
 

@@ -2682,7 +2682,7 @@ async function showTakes() {
 }
 async function loadTake(id) {
   const t = await loadLesson(takeKey(state.key, id));
-  if (!t) { toast("That take isn’t on this iPad any more", 2500); return null; }
+  if (!t) { toast("That take isn’t on this iPad anymore", 2500); return null; }
   const samples = new Float32Array(t.samples.length);
   for (let i = 0; i < samples.length; i++) samples[i] = t.samples[i] / 32768;
   return { ...t, samples, sec: scoreSectionOf(), title: t.name, kept: true };
@@ -3102,7 +3102,7 @@ async function rememberPiece(name, bytes) {
 
 async function openFromLibrary(key) {
   const piece = await loadPiece(key);
-  if (!piece) { toast("That piece isn’t on this iPad any more.", 2500); return false; }
+  if (!piece) { toast("That piece isn’t on this iPad anymore.", 2500); return false; }
   const ok = await openPdf(piece.bytes.slice(), piece.name);
   if (ok) {
     const pdf = state.pdf;
