@@ -37,14 +37,15 @@ const TASKS = {
     if (!list) { found = findPage(rgba, w, h, net); if (found && found.score < FINDER.good - 0.04) found = null; list = found ? found.pages : [WHOLE]; }
     const small = 1100, two = list.length > 1, edges = list.map((q, k) => { const f = two ? towards(q, list[1 - k], w, h) : found && found.fold >= 0 ? found.fold : fold, e = found || corners ? (corners ? edgesAt : realEdges)(rgba, w, h, q, { ...(corners ? { reach } : {}), book: f >= 0, keep: f < 0 ? [] : [f] }) : { corners: q, bow: [null, null, null, null] }; return { ...e, fold: f }; }); // (the fold is no edge)
     const formOf = (c, bow) => { const bend = flat(c, bow, w, h); return { bend, shape: bend ? bend.shape : found || corners ? proportion(c, w, h) : (side(c[0], c[1], w, h) + side(c[2], c[3], w, h)) / (side(c[0], c[3], w, h) + side(c[1], c[2], w, h)) }; };
+    const lookOf = (c, { bend, shape }) => { const H = Math.round(small / shape); return grayOf(cleanLook(cutOut(rgba, w, h, c, small, H, bend && bend.lift, bend && bend.along), small, H)); }; // (small, on white paper)
     if (!corners) { // (both pages of a book lie the same way: the surer one says it)
-      const ways = edges.map(({ corners: c, bow }) => { const { bend, shape } = formOf(c, bow), W = shape > 1 ? small : Math.round(small * shape), H = Math.round(W / shape); return upright(grayOf(cleanLook(cutOut(rgba, w, h, c, W, H, bend && bend.lift, bend && bend.along), W, H)), W, H); }), { turn } = ways.reduce((a, b) => (b.sure > a.sure ? b : a));
-      if (turn) { const go = (l) => l.map((_, i) => l[(i - turn + 4) % 4]); for (const e of edges) { e.corners = go(e.corners); e.bow = go(e.bow); if (e.fold >= 0) e.fold = (e.fold + turn) % 4; } if (two && edges[0].fold === 3) edges.reverse(); } for (const e of edges) e.way = turn;
+      const ways = edges.map((e) => { const f = formOf(e.corners, e.bow); e.look = lookOf(e.corners, f); return upright(e.look, small, Math.round(small / f.shape)); }), { turn } = ways.reduce((a, b) => (b.sure > a.sure ? b : a));
+      if (turn) { const go = (l) => l.map((_, i) => l[(i - turn + 4) % 4]); for (const e of edges) { e.corners = go(e.corners); e.bow = go(e.bow); e.look = null; if (e.fold >= 0) e.fold = (e.fold + turn) % 4; } if (two && edges[0].fold === 3) edges.reverse(); } for (const e of edges) e.way = turn;
     }
-    const cuts = edges.map(({ corners: c, bow, fold: f, way = 0 }) => {
-      const { bend, shape } = formOf(c, bow), tall = Math.max(side(c[0], c[3], w, h), side(c[1], c[2], w, h)), wide = Math.max(side(c[0], c[1], w, h), side(c[3], c[2], w, h));
+    const cuts = edges.map(({ corners: c, bow, fold: f, look: seen, way = 0 }) => {
+      const form = formOf(c, bow), { bend, shape } = form, tall = Math.max(side(c[0], c[3], w, h), side(c[1], c[2], w, h)), wide = Math.max(side(c[0], c[1], w, h), side(c[3], c[2], w, h));
       const H = Math.round(Math.min(Math.max(tall, wide / shape), LONG / Math.max(1, shape))), W = Math.round(H * shape);
-      const along = bend && bend.along; let lift = bend && bend.lift; const sh = Math.round(small / shape), s = straighten(grayOf(cleanLook(cutOut(rgba, w, h, c, small, sh, lift, along), small, sh)), small, sh, true); // what bending is left shows in the staff lines (on white paper: gray hides it)
+      const along = bend && bend.along; let lift = bend && bend.lift; const sh = Math.round(small / shape), s = straighten(seen || lookOf(c, form), small, sh, true); // what bending is left shows in the staff lines (on white paper: gray hides it)
       if (s) { const edge = lift, back = along && backOf(along); lift = (u, v) => { const v2 = v + s.shift((back ? back(u) : u) * small, v * sh) / sh; return v2 - v + (edge ? edge(u, Math.max(0, Math.min(1, v2))) : 0); }; }
       const cut = cutOut(rgba, w, h, c, W, H, lift, along); return { cut, w: W, h: H, corners: c, numbers: photoNumbers(grayOf(cut), W, H), tilt: slant(c, w, h), way, fold: f };
     });
