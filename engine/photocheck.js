@@ -10,7 +10,7 @@ export function photoNumbers(gray, w, h) {
   const wide = edgeWidth(dark, w, h);
   // staff lines: in strips of the page, five dark rows with four light gaps between them; the spacing that fits most strips
   const S = 24, sw = Math.floor(w / S), rows = []; for (let s = 1; s < S - 1; s++) { const r = new Float32Array(h); for (let y = 0; y < h; y++) { let t = 0; for (let x = s * sw; x < (s + 1) * sw; x += 3) t += dark(x, y); r[y] = t / Math.ceil(sw / 3); } rows.push(r); }
-  const peaks = (d) => { const out = []; for (const r of rows) { const D = new Float32Array(h); for (let y = 0; y + 4 * d < h; y++) { let on = 1, off = 0; for (let k = 0; k < 5; k++) on = Math.min(on, r[Math.round(y + k * d)]); for (let k = 0; k < 4; k++) off = Math.max(off, r[Math.round(y + (k + 0.5) * d)]); D[y] = on - off; }
+  const peaks = (d) => { const out = []; for (const r of rows) { const D = new Float32Array(h); for (let y = 0; Math.round(y + 4 * d) < h; y++) { let on = 1, off = 0; for (let k = 0; k < 5 && on > 0.04; k++) on = Math.min(on, r[Math.round(y + k * d)]); if (on <= 0.04) continue; for (let k = 0; k < 4; k++) off = Math.max(off, r[Math.round(y + (k + 0.5) * d)]); D[y] = on - off; }
     for (let y = 0; y < h; y++) { if (D[y] <= 0.04) continue; let top = true; for (let k = Math.max(0, y - Math.round(3 * d)); k < Math.min(h, y + 3 * d); k++) if (D[k] > D[y] || (D[k] === D[y] && k < y)) { top = false; break; } if (top) out.push(D[y]); } } return out.sort((a, b) => a - b); };
   let best = { sum: 0, d: 0, p: [] }; for (let d = h / 260; d < h / 80; d *= 1.02) { const p = peaks(d), sum = p.reduce((a, b) => a + b, 0); if (sum > best.sum) best = { sum, d, p }; }
   const d = best.d || h / 150;

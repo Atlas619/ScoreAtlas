@@ -6,6 +6,8 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
 - `node tests/all.mjs [name ...] [--units] [--jobs 3]`: every unit and browser test, side by side, each browser test on its own
   port (`PORT`); what fails is run once more by itself and reported apart. Needs `AXE` for a11y, tesseract for reader-server and
   barnumbers-app, and the recordings in `tests/output/` for the tests that play music.
+- `bun tests/NAME-unit.js` (`npm i bun` in a folder of the lab): the same unit tests in Safari's JavaScript engine by itself, which is what Bun runs on. All 38 pass (2026-12-25), in 38 s (Node: 49). What is heavy is timed there too: a loop
+  that is fast in Node can be ten times slower in it (`docs/scanner.md`).
 - `node tests/release-unit.js`: what went wrong at releases before (files missing offline, iPad files left behind, versions
   that disagree, private files in the repository).
 
