@@ -77,6 +77,7 @@ check("a page's true shape from its corners", Math.abs(proportion(quad(0.1, 0.1,
   const w = 1100, h = 1400; for (const [name, sp, ink] of [["", 9, [215, 215]], [", faint and soft lines", 9, [70, 125, 125, 70]], [", thick lines", 16, [215, 215, 215, 215]]]) { const down = (x) => (x < 480 ? 27 * Math.sin((Math.PI / 2) * (1 - x / 480)) ** 2 : 0), g = new Uint8Array(w * h).fill(255); for (let x = 60; x < w - 60; x++) for (let s = 0; s < 8; s++) for (let k = 0; k < 5; k++) ink.forEach((v, j) => { g[Math.round(110 + s * 140 + k * sp + j + down(x)) * w + x] = 255 - v; });
   const s = straighten(g, w, h, true); let most = s ? 0 : 99; for (let x = 80; s && x < w - 80; x += 20) most = Math.max(most, Math.abs(s.shift(x, 700) - down(x)));
   check(`a page that bends strongly comes out flat${name}`, most < 3, `${most.toFixed(1)} px left of 27`); } }
+check("a black photo (the lens covered) is too dark", photoFault(photoNumbers(new Uint8Array(600 * 800).fill(6), 600, 800)) === "dark");
 
 /* ---- finding the page in what the network sees ---- */
 { const w = 96, h = 72, m = { w, h, sheet: new Float32Array(w * h).fill(-6), outline: new Float32Array(w * h).fill(-6), fold: new Float32Array(w * h).fill(-6) }; check("nothing there: no page", !pagesIn(m)); }

@@ -1,9 +1,9 @@
 // Is this photo of a page good enough to read? Measured on the page alone, straightened, in shades of gray (docs/scanner.md).
 // photoNumbers: what matters to the reader, each relative to the page's own staff lines, so that the size of the photo doesn't count:
 //   spacing: pixels between two staff lines · edge: how wide the step from paper to ink is, in spacings (blur, movement, too far away)
-//   lines: how dark the staff lines are between their gaps (0-1) · grain: the paper's noise (a dark room) · uneven: brightest paper / darkest (a shadow)
+//   lines: how dark the staff lines are between their gaps (0-1) · grain: the paper's noise (a dark room) · uneven: brightest paper / darkest (a shadow) · bright: the paper (0-255)
 export function photoNumbers(gray, w, h) {
-  const { dark, ink, uneven, q } = shades(gray, w, h);
+  const { dark, ink, uneven, bright, q } = shades(gray, w, h);
   // grain: neighbors two pixels apart, both paper
   const g = []; for (let y = 3; y < h - 3; y += 11) for (let x = 3; x < w - 3; x += 11) { const a = dark(x, y), b = dark(x + 2, y); if (Math.abs(a) < 0.35 && Math.abs(b) < 0.35) g.push(Math.abs(a - b)); }
   g.sort((a, b) => a - b); const grain = q(g, 0.5);
@@ -14,7 +14,7 @@ export function photoNumbers(gray, w, h) {
     for (let y = 0; y < h; y++) { if (D[y] <= 0.04) continue; let top = true; for (let k = Math.max(0, y - Math.round(3 * d)); k < Math.min(h, y + 3 * d); k++) if (D[k] > D[y] || (D[k] === D[y] && k < y)) { top = false; break; } if (top) out.push(D[y]); } } return out.sort((a, b) => a - b); };
   let best = { sum: 0, d: 0, p: [] }; for (let d = h / 260; d < h / 80; d *= 1.02) { const p = peaks(d), sum = p.reduce((a, b) => a + b, 0); if (sum > best.sum) best = { sum, d, p }; }
   const d = best.d || h / 150;
-  return { spacing: d, staves: best.p.length / rows.length, lines: best.p.length ? q(best.p, 0.5) : 0, edge: wide ? Math.max(...wide) / d : 1, wide, grain, uneven, ink };
+  return { spacing: d, staves: best.p.length / rows.length, lines: best.p.length ? q(best.p, 0.5) : 0, edge: wide ? Math.max(...wide) / d : 1, wide, grain, uneven, ink, bright };
 }
 
 // paper and ink by blocks (a shadow changes both): dark(x, y) is 0 on paper and 1 on black ink
@@ -29,12 +29,12 @@ function shades(gray, w, h) {
   const at = (x, y) => paper[Math.min(bh - 1, (y / B) | 0) * bw + Math.min(bw - 1, (x / B) | 0)];
   const inner = []; for (let j = Math.ceil(bh * 0.08); j < bh * 0.92; j++) for (let i = Math.ceil(bw * 0.08); i < bw * 0.92; i++) inner.push(paper[j * bw + i]);
   inner.sort((a, b) => a - b); const q = (l, p) => l[Math.min(l.length - 1, Math.floor(p * l.length))];
-  const uneven = q(inner, 0.95) / q(inner, 0.05);
+  const uneven = q(inner, 0.95) / q(inner, 0.05), bright = q(inner, 0.5);
   // darkness of a pixel against its paper (0 paper, 1 black); the darkest 1% of the page is ink
   let n = 0; for (let y = 1; y < h; y += 5) for (let x = 1; x < w; x += 5) { all[Math.max(0, Math.min(255, Math.round(255 * (1 - gray[y * w + x] / at(x, y)))))]++; n++; }
   let v = 255; for (let acc = 0; v > 0 && acc < 0.01 * n; v--) acc += all[v];
   const ink = Math.max(0.1, v / 255), dark = (x, y) => (1 - gray[y * w + x] / at(x, y)) / ink;
-  return { dark, ink, uneven, q };
+  return { dark, ink, uneven, bright, q };
 }
 
 // how many pixels the step from paper to ink takes, from a quarter to three quarters dark, down the columns and along the rows; [along the rows, down the columns] (movement blurs one way only); null: too little ink to tell
@@ -48,10 +48,10 @@ export function blur(gray, w, h) { const s = shades(gray, w, h); const e = s.ink
 
 // Why a page can't be read from its photo, or null: fitted on how well the notes were read (docs/scanner.md)
 // soft: soft edges and grain, less the staff lines that are still clear (420 photos of 20 pieces: refuses 4 of 100 that read well, lets through 8 to 10 of 100 that read badly)
-export const LIMITS = { soft: 0.17, text: 0.36, dark: 0.2, shadow: 6, far: 8, tilt: 50 }; // (text: a page without staves)
+export const LIMITS = { soft: 0.17, text: 0.36, dark: 0.2, black: 40, shadow: 6, far: 8, tilt: 50 }; // (text: a page without staves; black: a covered lens, a photo that broke off)
 export function photoFault(n, tilt = 0, c = LIMITS) {
   const music = n.staves > 0.5;
-  if (n.grain > c.dark) return "dark";
+  if (n.grain > c.dark || n.bright < c.black) return "dark";
   if (n.wide && n.ink > 0.2 && (music ? n.edge + n.grain - 0.2 * Math.min(n.lines, 0.4) > c.soft : n.edge > c.text)) return n.grain > n.edge / 2 ? "dark" : music && n.spacing < c.far * 1.4 ? "far" : "blur";
   if (n.uneven > c.shadow) return "shadow";
   if (music && n.spacing < c.far) return "far";
