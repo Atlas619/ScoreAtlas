@@ -1,5 +1,7 @@
 // The scanner while the camera is on (docs/scanner.md): from what is seen in each camera picture (scanworker.js "live") to one tip in plain
 // words, and to when the picture is taken by itself. No camera in here, so every case is tested without one (tests/scan-unit.js).
+import { alike } from "./scanpage.js";
+
 export const LIVE = {
   tilt: 24, // degrees: how slanted the page may be seen
   small: 1900, // pixels along the page's longer side in the photo: fewer, and the notes get too small to read
@@ -9,7 +11,7 @@ export const LIVE = {
   edge: 0.42, // how wide the step from paper to ink is, in staff spaces
   still: 0.012, // how far a corner may move in a third of a second, in parts of the picture
   hold: 0.65, // seconds all is good before the picture is taken
-  same: 0.79, // how alike two looks at a page are when it is the same page (50 pages in the lab: the same one 0.84 and up, two of them 0.72 at most in 99 of 100)
+  same: 0.68, // how alike two looks at a page are when it is the same page (50 pages and 4 of exercises in the lab, seen differently and in other light: the same one 0.74 and up, two of them 0.60 at most)
   blank: 0.004, // how much ink a page has at least
   least: 0.9, // seconds a tip stays up
 };
@@ -39,7 +41,7 @@ export class Live {
     const c = this.cfg, p = f.page; let what = "good";
     this.past.push({ now, pages: p && p.pages }); while (this.past.length && now - this.past[0].now > 0.45) this.past.shift();
     const moved = this.moved(p), like = p && this.last ? alike(f.face, this.last) : 0;
-    if (this.last && (!p || (moved > 0.05 && moved < 1) || like < 0.6)) this.turned = true; // (something happened to the page taken last: it may be another one now)
+    if (this.last && (!p || (moved > 0.05 && moved < 1) || like < 0.5)) this.turned = true; // (something happened to the page taken last: it may be another one now)
     const seen = p && this.last && (!this.turned || like > c.same);
     if (!p) what = "look";
     else if (p.cut) what = "cut";
@@ -75,11 +77,4 @@ export class Live {
     if (!p || this.past[this.past.length - 1].now - this.past[0].now < 0.25) return 1;
     return Math.max(...this.past.map((old) => (!old.pages || old.pages.length !== p.pages.length ? 1 : Math.max(...p.pages.map((q, i) => q.reduce((s, c, k) => s + Math.hypot(c.x - old.pages[i][k].x, c.y - old.pages[i][k].y), 0) / 4)))));
   }
-}
-
-// two looks at a page (each a grid of how much ink there is where), 1: the same
-export function alike(a, b) {
-  if (!a || !b || a.length !== b.length) return 0; // (one page and two: not the same)
-  let ma = 0, mb = 0; for (let i = 0; i < a.length; i++) { ma += a[i]; mb += b[i]; } ma /= a.length; mb /= b.length;
-  let ab = 0, aa = 0, bb = 0; for (let i = 0; i < a.length; i++) { const x = a[i] - ma, y = b[i] - mb; ab += x * y; aa += x * x; bb += y * y; } return aa && bb ? ab / Math.sqrt(aa * bb) : aa === bb ? 1 : 0;
 }

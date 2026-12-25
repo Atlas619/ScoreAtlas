@@ -198,7 +198,7 @@ export class Scanner extends PageGrid {
     try {
       const blob = await this.photo(); live.checking(); const got = await this.take(blob);
       const use = () => { const n = this.put(got, slot); this.misses = 0; if (!here()) { if (this.view === "pages") this.render(); return; } live.took(face, slot ? "Taken again" : n === 2 ? `Pages ${number() - 1} and ${number()} are in` : `Page ${number()} is in`, now()); this.fly(); this.showTray(); if (slot) { this.slot = null; setTimeout(() => { if (here()) this.show("pages"); }, 900); } };
-      if (!got.fault) use(); else if (here()) { live.refused(AGAIN[got.fault], now()); if (++this.misses > 1) this.offer(use); } // (the second time in a row: maybe it can't be done better here)
+      if (!got.fault) use(); else if (here()) { live.refused(AGAIN[got.fault], now()); if (++this.misses > 1) this.offer(() => { got.fault = null; use(); }); } // (the second time in a row: maybe it can't be done better here)
       else this.toast(`The last photo wasn’t good enough: ${FAULTS[got.fault][0].toLowerCase()}`, 3500);
     } catch { if (here()) live.refused(AGAIN.open, now()); }
   }
