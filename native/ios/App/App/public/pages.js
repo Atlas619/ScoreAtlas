@@ -2,6 +2,7 @@
 // pages from other PDFs, then save the piece as a new PDF. The pages themselves are copied as they are (pdf-lib, no
 // loss of quality); markings move with their pages.
 
+import { kindOf } from "./importer.js";
 import { calm, glide } from "./motion.js";
 
 // a PDF saved with a lock against changes (an owner password): PDF.js shows it, but pdf-lib can't read its encrypted
@@ -41,14 +42,105 @@ export async function pictureCopy(doc, { maxSide = 2400, quality = 0.88, onPage 
   return out.save();
 }
 
+// scanned pages ({ blob: a JPEG, w, h, rot }) as a PDF, Letter size or as long. Pages of nearly the same shape get exactly the same one, as in the book
+export async function pagesToPdf(pages) {
+  const { PDFDocument, degrees } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js"), out = await PDFDocument.create(), shapes = pages.map((p) => p.w / p.h).sort((a, b) => a - b), usual = shapes[shapes.length >> 1];
+  for (const p of pages) {
+    const own = p.w / p.h, shape = Math.abs(own / usual - 1) < 0.04 ? usual : own, w = 792 * Math.min(1, shape), h = w / shape, page = out.addPage([w, h]);
+    page.drawImage(await out.embedJpg(new Uint8Array(await p.blob.arrayBuffer())), { x: 0, y: 0, width: w, height: h }); if (p.rot) page.setRotation(degrees(p.rot));
+  }
+  return out.save();
+}
+
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-export class PageEditor {
+// pages in a grid that can be carried to another place: here and in the scanner. this.grid, this.panel (scrolls when the window is low),
+// this.items ({ card }), draw() and tap(it) come from the class that uses it
+export class PageGrid {
+  // tap(it): a page tapped; hold it (or drag it with a mouse) to move it to another place
+  dragging() {
+    const grid = this.grid;
+    let g = null; // { it, id, x, y: the finger; dx, dy: where on the page it holds; on: the page is lifted; moved: and carried }
+    const carry = () => {
+      const c = g.it.card;
+      c.style.transform = "";
+      const r = c.getBoundingClientRect();
+      if (!g.on) { g.on = true; g.dx = g.x - r.left; g.dy = g.y - r.top; c.classList.add("lifted"); }
+      c.style.transform = `translate(${g.x - g.dx - r.left}px, ${g.y - g.dy - r.top}px) scale(1.04) rotate(${(g.lean || 0).toFixed(2)}deg)`;
+      return { x: g.x - r.left + c.offsetLeft, y: g.y - r.top + c.offsetTop }; // the finger, in the pages' own places
+    };
+    const place = () => {
+      const { x, y } = carry(), c = g.it.card;
+      // the page whose place the finger is over (not its picture: that may still be on its way there)
+      const over = grid.contains(document.elementFromPoint(g.x, g.y)) && this.items.map((i) => i.card).find((e) => x >= e.offsetLeft && x < e.offsetLeft + e.offsetWidth && y >= e.offsetTop && y < e.offsetTop + e.offsetHeight);
+      if (!over || over === c) return;
+      const to = this.items.findIndex((x) => x.card === over), from = this.items.indexOf(g.it);
+      this.items.splice(to, 0, ...this.items.splice(from, 1));
+      glide(grid, () => grid.insertBefore(c, to > from ? over.nextSibling : over), 260);
+      carry();
+    };
+    let before = 0;
+    const scroll = (now = performance.now()) => { // near the top or bottom edge the pages scroll along, as fast on every screen
+      if (!g || !g.on) return;
+      const step = 0.54 * Math.min(60, now - before); before = now;
+      const box = getComputedStyle(grid).overflowY === "visible" ? this.panel : grid; // (a low window: the whole panel scrolls)
+      const r = box.getBoundingClientRect(), by = g.y < r.top + 50 ? -step : g.y > r.bottom - 50 ? step : 0;
+      // a page in the hand hangs back a little when it is carried fast, and comes to rest with it
+      const lean = calm() ? 0 : g.lean + (Math.max(-7, Math.min(7, (g.x - g.was) * 0.5)) - g.lean) * 0.14;
+      const leans = Math.abs(lean - g.lean) > 0.02;
+      g.lean = lean; g.was = g.x;
+      if (by) { box.scrollTop += by; place(); } else if (leans) carry();
+      requestAnimationFrame(scroll);
+    };
+    const lift = () => { g.lean = 0; g.was = g.x; place(); before = performance.now(); scroll(); };
+    const end = () => {
+      if (!g) return;
+      clearTimeout(g.timer);
+      const { on, moved, it } = g;
+      g = null;
+      if (!on) return;
+      it.card.classList.remove("lifted"); // (it glides from the hand to its place)
+      if (!moved) this.tap(it); // held, but not moved: a slow tap
+      this.dropped = performance.now();
+      this.render();
+    };
+    grid.addEventListener("pointerdown", (e) => {
+      const card = e.target.closest(".pe-page");
+      if (!card || g || e.button) return;
+      g = { it: this.items.find((x) => x.card === card), id: e.pointerId, x: e.clientX, y: e.clientY, mouse: e.pointerType === "mouse" };
+      if (!g.mouse) g.timer = setTimeout(lift, 280);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const far = Math.hypot(e.clientX - g.x, e.clientY - g.y) > 6;
+      if (!g.on && !far) return;
+      if (!g.on && !g.mouse) { end(); return; } // a finger that moves at once is scrolling
+      g.x = e.clientX; g.y = e.clientY;
+      g.moved ||= far;
+      if (g.on) place(); else lift();
+    });
+    window.addEventListener("pointerup", (e) => { if (g && e.pointerId === g.id) end(); });
+    window.addEventListener("pointercancel", (e) => { if (g && e.pointerId === g.id) end(); });
+    grid.addEventListener("touchmove", (e) => { if (g && g.on) e.preventDefault(); }, { passive: false });
+    grid.addEventListener("contextmenu", (e) => e.preventDefault());
+    grid.addEventListener("click", (e) => {
+      const it = this.items.find((x) => x.card && x.card === e.target.closest(".pe-page"));
+      if (!it || performance.now() - (this.dropped || -1e9) < 300) return; // the end of a drag is no tap
+      this.tap(it);
+    });
+  }
+
+  render() { glide(this.grid, () => this.draw()); }
+}
+
+export class PageEditor extends PageGrid {
   // panel: the <aside>; loadDoc(bytes): a PDF.js document; onSave({ bytes, mapping, asCopy, key, still }) where mapping[i] is
   // { src, page, rot } for new page i + 1 (src 0: the piece itself); key: the piece that was opened here; still(): not
   // closed since (Cancel, or another piece opened while it was being saved)
-  constructor(panel, { loadDoc, onSave, toast = () => {} }) {
-    Object.assign(this, { panel, loadDoc, onSave, toast });
+  // onScan({ into: { add(bytes) }, files }): the scanner, whose pages come to the end
+  constructor(panel, { loadDoc, onSave, onScan, toast = () => {} }) {
+    super();
+    Object.assign(this, { panel, loadDoc, onSave, onScan, toast });
     this.grid = panel.querySelector(".pe-grid");
     this.info = panel.querySelector(".pe-info");
     this.pick = panel.querySelector(".pe-file");
@@ -58,6 +150,8 @@ export class PageEditor {
     panel.querySelector(".pe-close").addEventListener("click", () => this.close());
     panel.querySelector(".pe-cancel").addEventListener("click", () => this.close());
     panel.querySelector(".pe-add").addEventListener("click", () => this.pick.click());
+    const scan = (files) => this.onScan({ files, into: { add: async (bytes) => { if (!this.isOpen) return false; await this.addPdf(bytes, "your scan"); return true; } } });
+    panel.querySelector(".pe-scan").addEventListener("click", () => scan());
     panel.querySelector(".pe-blank").addEventListener("click", () => this.removeBlank());
     panel.querySelector(".pe-save").addEventListener("click", () => this.save(false));
     panel.querySelector(".pe-copy").addEventListener("click", () => this.save(true));
@@ -67,7 +161,9 @@ export class PageEditor {
     this.pick.addEventListener("change", async () => {
       const files = [...(this.pick.files || [])];
       this.pick.value = "";
-      for (const f of files) await this.addPdf(new Uint8Array(await f.arrayBuffer()), f.name);
+      const photos = files.filter((f) => kindOf(f.name) === "photo");
+      for (const f of files) if (!photos.includes(f)) await this.addPdf(new Uint8Array(await f.arrayBuffer()), f.name);
+      if (photos.length && this.isOpen) scan(photos);
     });
   }
 
@@ -120,7 +216,7 @@ export class PageEditor {
 
   // while it saves: a change made then would be lost
   lock(on) {
-    this.panel.querySelectorAll(".pe-save, .pe-copy, .pe-add, .pe-blank").forEach((x) => { x.disabled = on; });
+    this.panel.querySelectorAll(".pe-save, .pe-copy, .pe-add, .pe-scan, .pe-blank").forEach((x) => { x.disabled = on; });
     this.grid.inert = this.tools.inert = on;
   }
 
@@ -206,82 +302,11 @@ export class PageEditor {
     this.info.textContent = chosen.length ? `${chosen.length} chosen` : `${kept} page${kept === 1 ? "" : "s"}${kept !== this.items.length ? ` (${this.items.length - kept} taken out)` : ""}`;
   }
 
-  // tap a page to choose it; hold it (or drag it with a mouse) to move it to another place
-  dragging() {
-    const grid = this.grid;
-    let g = null; // { it, id, x, y: the finger; dx, dy: where on the page it holds; on: the page is lifted; moved: and carried }
-    const carry = () => {
-      const c = g.it.card;
-      c.style.transform = "";
-      const r = c.getBoundingClientRect();
-      if (!g.on) { g.on = true; g.dx = g.x - r.left; g.dy = g.y - r.top; c.classList.add("lifted"); }
-      c.style.transform = `translate(${g.x - g.dx - r.left}px, ${g.y - g.dy - r.top}px) scale(1.04) rotate(${(g.lean || 0).toFixed(2)}deg)`;
-      return { x: g.x - r.left + c.offsetLeft, y: g.y - r.top + c.offsetTop }; // the finger, in the pages' own places
-    };
-    const place = () => {
-      const { x, y } = carry(), c = g.it.card;
-      // the page whose place the finger is over (not its picture: that may still be on its way there)
-      const over = grid.contains(document.elementFromPoint(g.x, g.y)) && this.items.map((i) => i.card).find((e) => x >= e.offsetLeft && x < e.offsetLeft + e.offsetWidth && y >= e.offsetTop && y < e.offsetTop + e.offsetHeight);
-      if (!over || over === c) return;
-      const to = this.items.findIndex((x) => x.card === over), from = this.items.indexOf(g.it);
-      this.items.splice(to, 0, ...this.items.splice(from, 1));
-      glide(grid, () => grid.insertBefore(c, to > from ? over.nextSibling : over), 260);
-      carry();
-    };
-    let before = 0;
-    const scroll = (now = performance.now()) => { // near the top or bottom edge the pages scroll along, as fast on every screen
-      if (!g || !g.on) return;
-      const step = 0.54 * Math.min(60, now - before); before = now;
-      const box = getComputedStyle(grid).overflowY === "visible" ? this.panel : grid; // (a low window: the whole panel scrolls)
-      const r = box.getBoundingClientRect(), by = g.y < r.top + 50 ? -step : g.y > r.bottom - 50 ? step : 0;
-      // a page in the hand hangs back a little when it is carried fast, and comes to rest with it
-      const lean = calm() ? 0 : g.lean + (Math.max(-7, Math.min(7, (g.x - g.was) * 0.5)) - g.lean) * 0.14;
-      const leans = Math.abs(lean - g.lean) > 0.02;
-      g.lean = lean; g.was = g.x;
-      if (by) { box.scrollTop += by; place(); } else if (leans) carry();
-      requestAnimationFrame(scroll);
-    };
-    const lift = () => { g.lean = 0; g.was = g.x; place(); before = performance.now(); scroll(); };
-    const end = () => {
-      if (!g) return;
-      clearTimeout(g.timer);
-      const { on, moved, it } = g;
-      g = null;
-      if (!on) return;
-      it.card.classList.remove("lifted"); // (it glides from the hand to its place)
-      if (!moved) it.chosen = !it.chosen; // held, but not moved: a slow tap
-      this.dropped = performance.now();
-      this.render();
-    };
-    grid.addEventListener("pointerdown", (e) => {
-      const card = e.target.closest(".pe-page");
-      if (!card || g || e.button) return;
-      g = { it: this.items.find((x) => x.card === card), id: e.pointerId, x: e.clientX, y: e.clientY, mouse: e.pointerType === "mouse" };
-      if (!g.mouse) g.timer = setTimeout(lift, 280);
-    });
-    window.addEventListener("pointermove", (e) => {
-      if (!g || e.pointerId !== g.id) return;
-      const far = Math.hypot(e.clientX - g.x, e.clientY - g.y) > 6;
-      if (!g.on && !far) return;
-      if (!g.on && !g.mouse) { end(); return; } // a finger that moves at once is scrolling
-      g.x = e.clientX; g.y = e.clientY;
-      g.moved ||= far;
-      if (g.on) place(); else lift();
-    });
-    window.addEventListener("pointerup", (e) => { if (g && e.pointerId === g.id) end(); });
-    window.addEventListener("pointercancel", (e) => { if (g && e.pointerId === g.id) end(); });
-    grid.addEventListener("touchmove", (e) => { if (g && g.on) e.preventDefault(); }, { passive: false });
-    grid.addEventListener("contextmenu", (e) => e.preventDefault());
-    grid.addEventListener("click", (e) => {
-      const it = this.items.find((x) => x.card && x.card === e.target.closest(".pe-page"));
-      if (!it || performance.now() - (this.dropped || -1e9) < 300) return; // the end of a drag is no tap
-      it.chosen = !it.chosen;
-      it.card.setAttribute("aria-pressed", String(it.chosen));
-      this.showTools();
-    });
+  tap(it) {
+    it.chosen = !it.chosen;
+    it.card.setAttribute("aria-pressed", String(it.chosen));
+    this.showTools();
   }
-
-  render() { glide(this.grid, () => this.draw()); }
 
   draw() {
     this.grid.textContent = "";
