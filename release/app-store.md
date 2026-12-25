@@ -205,6 +205,10 @@ Listen for notes (beta, on by default; Settings → Listen for notes) also recog
 itself (a Core ML model bundled with the app); nothing is sent anywhere. After this update, pieces the reader read
 before are read again in the background with the improved reader (only PDFs the user already asked it to read; Settings
 → Reading your music turns it off); a What's New page explains this the first time the app opens after the update.
+New in version 1.2: the app also runs on iPhone, and it can scan paper sheet music. In the Library, tap Scan and hold the camera
+over any printed page (sheet music or not): it finds the page, says what to change, and takes the picture by itself; or tap the
+round button. Then tap Done and save. The camera is used only there, and the pictures stay on the device unless the user taps
+Read the music.
 
 ## Screenshots (made, in `release/screenshots/`)
 
