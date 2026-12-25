@@ -1,7 +1,7 @@
 # ScoreAtlas: App Store listing (1.1 live since 2026-12-17; this file is ready for version 1.2)
 
 Everything App Store Connect asks for, written and checked against Apple's length limits (checked again on 2026-12-25 for
-version 1.2: subtitle 29/30, promotional text 152/170, description 3,996/4,000, keywords 94/100, What's New 2,897/4,000).
+version 1.2: subtitle 29/30, promotional text 152/170, description 3,996/4,000, keywords 94/100, What's New 2,981/4,000).
 The screenshots are in `release/screenshots/` (see the end). Change anything you like.
 
 ## Basics
@@ -86,7 +86,7 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,897 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,981 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
@@ -96,6 +96,7 @@ FOLLOWING
 • Surer when you start somewhere else: the page waits until ScoreAtlas knows where you are, instead of jumping to the wrong spot. A page you turn yourself still counts at once.
 • Hears the notes you play sooner: listening to them takes half the time it did.
 • Hears you better: soft notes after loud ones, a fan or air conditioner in the room, a piano that is a little out of tune, and a clicking metronome no longer throw it off.
+• In a quiet room the page stays where it is: silence is no longer taken for music.
 • Playing with a partner: ScoreAtlas notices a second pianist by itself, or you choose Alone or With a partner.
 • Second endings, D.S. and coda are followed more reliably.
 • Learns more from your playing: clefs, bars and trills that were read wrong are corrected after you've played them a few times.
