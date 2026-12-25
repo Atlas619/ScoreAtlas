@@ -553,7 +553,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .lib-meta { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .lib-piece { display: grid; grid-template-columns: minmax(0, 1fr); }
 .lib-more { position: absolute; right: -10px; top: 0; margin-top: calc(133.33% + 2px); display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
-.lib-menu { position: absolute; z-index: 3; right: -6px; top: 0; margin-top: calc(133.33% - 98px); display: grid; min-width: 170px; padding: 6px 0; border-radius: 20px; background: var(--pop); box-shadow: var(--pop-shadow); transform-origin: 100% 100%; }
+.lib-menu { position: absolute; z-index: 3; right: -6px; top: 0; margin-top: calc(133.33% - 142px); display: grid; min-width: 170px; padding: 6px 0; border-radius: 20px; background: var(--pop); box-shadow: var(--pop-shadow); transform-origin: 100% 100%; }
 .lib-menu .btn { justify-content: flex-start; min-height: 44px; border-radius: 0; background: none; padding: 0 18px; font-weight: 500; font-size: 16px; }
 .lib-menu .btn:last-child { color: var(--red); }
 .lib-list { list-style: none; margin: 0; padding: 0; display: grid; }

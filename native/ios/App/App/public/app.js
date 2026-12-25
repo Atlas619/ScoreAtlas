@@ -3073,6 +3073,7 @@ const library = new LibraryUI($("library"), {
   onOpen: (key, thumb, pages) => { setlist = null; showSetlistChip(); growing(thumb, pages, openFromLibrary(key)); },
   onAdd: () => fileInput.click(),
   onScan: () => openScanner(),
+  onSend: (p) => sendMusic(p.name, { keys: [p.key] }),
   onShare: (sl) => sendMusic(sl.name, { keys: sl.items, setlist: { ...sl } }),
   onPlay: (list, index) => playSetlist(list, index),
   onClose: async () => { await freshSetlist(); if (setlist) showSetlistChip(); },
@@ -4260,7 +4261,8 @@ async function addFilesNow(files) {
   await each(plan.bundles, async (b) => {
     marks.flush();
     const res = await restoreBackup(await read(b));
-    if (res.keys.includes(state.key)) await openFromLibrary(state.key); // (as it is kept now, or the next marking would undo it)
+    const sent = res.shared === true && res.keys.length === 1 && mode === "idle" ? res.keys[0] : null; // (one piece from another device opens, as a PDF does)
+    if (sent || res.keys.includes(state.key)) await openFromLibrary(sent || state.key); // (the open one as it is kept now, or the next marking would undo it)
     toast(res.shared ? `Added ${typeof res.shared === "string" ? `the setlist "${res.shared}"` : "the shared music"}: ${plural(res.pieces, "piece")}` : `Restored ${plural(res.pieces, "piece")}`, 3000);
     library.refresh && library.refresh();
   });

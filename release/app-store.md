@@ -102,7 +102,7 @@ FOLLOWING
 • Playing something else for a moment moves the page less often.
 
 ON YOUR IPHONE
-• ScoreAtlas now runs on iPhone too. Scan your music with your phone, then send the piece to your iPad: tap its name, Send to another device, and choose the iPad in AirDrop.
+• ScoreAtlas now runs on iPhone too. Scan your music with your phone, then send the piece to your iPad: in the Library tap ••• at the piece, then Send, and choose the iPad in AirDrop. It opens there.
 
 SCAN YOUR MUSIC
 • Only have it on paper? Tap Scan in the Library. The camera finds the page, tells you in plain words what to change, and takes the picture by itself.
