@@ -107,6 +107,7 @@ const state = { pdf: null, page: 1, count: 0, cache: new Map(), layout: "", name
 let pager = null; // the page scrubber along the bottom (made further down)
 const thumbs = new Map(); // small pictures of pages for the scrubber, by piece and page
 const zoom = { z: 1, x: 0, y: 0, res: 1 }; // pinch to zoom: scale, shift (screen pixels), resolution the pages are drawn at
+let wide = false, byHand = false, lineAt = ""; // an iPhone held sideways (below): the page as wide as the screen; zoomed by the pianist there; the line in view
 const ZOOM_MAX = 4;
 let mode = "idle"; // idle, teach, follow or replay
 let locked = false; // performance lock: taps and Pencil do nothing, only the pedal turns pages
@@ -202,7 +203,7 @@ async function openPdf(data, name) {
   thumbs.clear();
   bookmarks = [];
   Object.assign(state, { pdf, count: pdf.numPages, page: 1, name, lesson: null });
-  zoom.z = 1; zoom.x = 0; zoom.y = 0; zoom.res = 1; applyZoom(); state.layout = layoutKey();
+  zoom.z = 1; zoom.x = 0; zoom.y = 0; zoom.res = 1; byHand = false; applyZoom(); state.layout = layoutKey();
   state.key = `${(pdf.fingerprints && pdf.fingerprints[0]) || name}:${pdf.numPages}`;
   fileName.textContent = name.replace(/\.pdf$/i, "");
   fileName.title = name;
@@ -393,15 +394,18 @@ async function show(n, opts = {}) {
   state.page = Math.max(1, Math.min(state.count, n));
   const newPage = state.page !== before;
   if (newPage && marks.selected) marks.deselect(); // a picked marking is let go when the page turns
-  const two = isTwoUp();
-  view.half = !!opts.half && !two && state.page < state.count;
+  const two = isTwoUp(), low = lowScreen(), entered = low && !byHand && (!wide || shownPdf !== state.pdf);
+  if (!low) byHand = false;
+  if (wide !== (low && !byHand) || (wide && zoom.res !== 2)) { wide = low && !byHand; Object.assign(zoom, { z: 1, x: 0, y: 0, res: wide ? 2 : 1 }); state.layout = layoutKey(); }
+  view.half = !!opts.half && !two && !wide && state.page < state.count;
   updateCounter();
   const token = ++showToken;
   const first = two ? spreadStart(state.page) : state.page;
   const pages = two ? [first, first + 1].filter((p) => p <= state.count) : view.half ? [state.page, state.page + 1] : [state.page];
-  let canvases;
+  let canvases, ink = FULL;
   try {
     canvases = await Promise.all(pages.map((p) => render(p)));
+    if (wide && !view.crop) ink = await cropFor(first, await state.pdf.getPage(first));
   } catch {
     if (token === showToken) { dropPull(); setStatus(`Page ${state.page} couldn’t be drawn.`, "error"); }
     return;
@@ -451,7 +455,10 @@ async function show(n, opts = {}) {
   sheet.classList.toggle("two-up", two);
   sheet.classList.toggle("dark-pages", !!view.darkPages);
   // zoomed in: a new page shows from its top
-  if (zoom.z > 1.01) { if (newPage) zoom.y = Infinity; clampZoom(); applyZoom(); }
+  sheet.classList.remove("gliding");
+  if (wide) zoom.z = Math.max(1.02, wideFor(ink) / sheet.offsetWidth); else if (sheet.style.transform && zoom.z <= 1.01) applyZoom();
+  if (zoom.z > 1.01) { if (newPage || entered) { zoom.y = opts.end ? -Infinity : Infinity; lineAt = ""; } clampZoom(); applyZoom(); }
+  if (wide && newPage && !calm()) sheet.animate({ translate: [`0 ${opts.end ? -70 : 70}px`, "0 0"], opacity: [0, 1] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
   fitStage();
   drawOverlay();
   setStatus(null);
@@ -460,15 +467,15 @@ async function show(n, opts = {}) {
   const near = around.filter((p) => p >= 1 && p <= state.count);
   const keep = new Set([...pages, ...near].map((p) => `${p}|${state.layout}`));
   dropCache((key) => !keep.has(key));
-  near.forEach((p) => render(p).catch(() => {}));
+  near.forEach((p) => { render(p).catch(() => {}); if (wide) state.pdf.getPage(p).then((x) => cropFor(p, x)).catch(() => {}); });
 }
 
 // A turn by the pianist: pedal, tap, swipe or the arrow buttons
 function turn(step) {
-  if (!state.pdf) return;
+  if (!state.pdf || (wide && moveOn(step))) return;
   const two = isTwoUp();
   // half-page turns: forward goes to the half view first, then to the next page; back undoes that
-  if (view.halfTurns && !two) {
+  if (view.halfTurns && !two && !wide) {
     if (step > 0 && !view.half && state.page < state.count) { show(state.page, { half: true }); return; }
     if (step < 0 && view.half) { show(state.page); return; }
   }
@@ -476,7 +483,7 @@ function turn(step) {
   const target = from + step * (two ? 2 : 1);
   if (target < 1) { if (!setlistStep(-1)) toast("First page"); return; }
   if (target > state.count) { if (!setlistStep(1)) toast("Last page"); return; }
-  show(target);
+  show(target, { end: wide && step < 0 });
   if (mode !== "idle") turnLog.push({ page: target, time: lastFrameTime, how: "pianist" });
   if (mode === "teach" && teach) {
     teach.turns.push({ frame: Math.max(0, teach.frames.length - 1), page: target });
@@ -1390,6 +1397,7 @@ function drawMarker() {
   const box = m >= 0 && f.layout ? f.layout[m] : null;
   if (box) halfTurnCheck(box);
   const at = entryFor(box);
+  if (at) keepInView(box);
   if (!at || !settings.highlight) { marker.hidden = true; markGlide = null; return; }
   // (it glides to the next bar; anywhere else, after a jump, a repeat or a turn, it goes there at once instead of
   // sliding across the page: 2026-12-19, a picture of a tester session caught it mid-slide between two lines)
@@ -1406,14 +1414,14 @@ function drawMarker() {
 
 // Half-page turns while following: once the pianist is in the bottom half of the page, show the next page's top half
 function halfTurnCheck(box) {
-  if (!view.halfTurns || view.half || isTwoUp() || mode !== "follow" || state.page >= state.count || pagesHeld()) return;
+  if (!view.halfTurns || view.half || wide || isTwoUp() || mode !== "follow" || state.page >= state.count || pagesHeld()) return;
   if (state.page >= loopEndPage()) return; // looping a passage that ends on this page: no peek at the next one
   const canvas = shown.length && shown[0].page === state.page ? shown[0].canvas : null;
   const split = canvas ? splitOf(state.page, canvas) : 0.5;
   if (box.page === state.page && canvas && shownY(canvas, box.y0) >= split - 0.02) show(state.page, { half: true });
 }
 function halfTurnByTime() {
-  if (!view.halfTurns || view.half || isTwoUp() || state.page >= state.count || pagesHeld()) return;
+  if (!view.halfTurns || view.half || wide || isTwoUp() || state.page >= state.count || pagesHeld()) return;
   if (state.page >= loopEndPage()) return;
   if (!placeSure()) return;
   const f = follower.lesson, j = follower.position;
@@ -2577,7 +2585,7 @@ function drawReplay() {
   if (!showing(page, 0.5) && !(page === state.page)) show(page);
   const box = m >= 0 && sec.layout[m];
   const where = box ? entryFor(box) : null;
-  if (where) { placeOnPage(marker, box, where.canvas); marker.hidden = false; } else marker.hidden = true;
+  if (where) { keepInView(box); placeOnPage(marker, box, where.canvas); marker.hidden = false; } else marker.hidden = true;
   rpSeek.value = String(t);
   rpTime.textContent = `${clock(t)} / ${clock(R.duration)}`;
   say(rpPlay, r.playing ? "Pause" : "Play");
@@ -3818,7 +3826,7 @@ pager = new Pager($("pager"), {
   count: () => (state.pdf ? state.count : 0),
   page: () => state.page,
   span: () => (isTwoUp() ? 2 : 1),
-  visible: () => !!state.pdf && !locked && (mode === "idle" || mode === "follow") && zoom.z <= 1.01,
+  visible: () => !!state.pdf && !locked && (mode === "idle" || mode === "follow") && (zoom.z <= 1.01 || wide),
   go: (n) => { goToPage(n); backToMusic(); },
   thumb: pageThumb,
   info: pageInfo,
@@ -4053,7 +4061,7 @@ function tickHear() {
   if (box) {
     if (!showing(box.page, (box.y0 + box.y1) / 2)) show(box.page);
     const at = entryFor(box);
-    if (at) { placeOnPage(marker, box, at.canvas); marker.hidden = false; }
+    if (at) { keepInView(box); placeOnPage(marker, box, at.canvas); marker.hidden = false; }
   }
   $("hearTime").textContent = `bar ${barName(h.sec, m)}`;
   h.raf = requestAnimationFrame(tickHear);
@@ -5135,19 +5143,21 @@ function fitStage(moving = false) {
   stage.classList.toggle("moving", moving);
   stage.style.transform = k < 1 || dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k.toFixed(4)})` : "";
 }
+// what the controls showing now cover, at the top, bottom, left and right
+function covered() {
+  const gap = 8, c = { t: 0, b: 0, l: 0, r: 0 };
+  if (marks.markMode) {
+    const dock = markBar.dataset.dock, across = markBar.offsetWidth + 2 * gap, down = markBar.offsetHeight - $("stampRow").offsetHeight - $("digitRow").offsetHeight + 2 * gap; // (the page stays put when the stamps or fingers open)
+    if (dock === "left") c.l = across; else if (dock === "right") c.r = across; else if (dock === "bottom") c.b = down; else c.t = down;
+  } else if (!quiet && !locked) {
+    c.t = rail.offsetTop + rail.offsetHeight + gap - stage.offsetTop;
+    c.b = stand.clientHeight - player.offsetTop + gap;
+  }
+  return c;
+}
 // how a sheet w wide and h high is made smaller and moved, to be clear of whatever shows
 function fitOf(w, h) {
-  const W = stage.clientWidth, H = stage.clientHeight, gap = 8;
-  let t = 0, b = 0, l = 0, r = 0;
-  if (zoom.z <= 1.01 && w && h) {
-    if (marks.markMode) {
-      const dock = markBar.dataset.dock, across = markBar.offsetWidth + 2 * gap, down = markBar.offsetHeight - $("stampRow").offsetHeight - $("digitRow").offsetHeight + 2 * gap; // (the page stays put when the stamps or fingers open)
-      if (dock === "left") l = across; else if (dock === "right") r = across; else if (dock === "bottom") b = down; else t = down;
-    } else if (!quiet && !locked) {
-      t = rail.offsetTop + rail.offsetHeight + gap - stage.offsetTop;
-      b = stand.clientHeight - player.offsetTop + gap;
-    }
-  }
+  const W = stage.clientWidth, H = stage.clientHeight, { t, b, l, r } = zoom.z <= 1.01 && w && h ? covered() : { t: 0, b: 0, l: 0, r: 0 };
   const k = Math.min(1, (W - l - r) / w, (H - t - b) / h);
   // only as far as it takes: a page with room to spare stays in the middle
   const dx = Math.max(l - (W - w * k) / 2, Math.min(0, (W - w * k) / 2 - r)), dy = Math.max(t - (H - h * k) / 2, Math.min(0, (H - h * k) / 2 - b));
@@ -5157,11 +5167,12 @@ function setQuiet(on) {
   clearTimeout(quietTimer);
   on = on && !!state.pdf;
   if (on === quiet) return;
+  const end = !wide ? 0 : zoom.y > zoomRoom().my - 2 ? Infinity : zoom.y < 2 - zoomRoom().my ? -Infinity : 0; // (at the page's top or bottom: it stays there)
   quiet = on;
   if (on) closePanels();
   // following: the player folds up into its dot in the corner, and unfolds from it
   const folds = document.body.classList.contains("live") && !calm() && getComputedStyle(player).opacity > .5;
-  morph(folds && player, () => { document.body.classList.toggle("quiet", on); fitStage(true); });
+  morph(folds && player, () => { document.body.classList.toggle("quiet", on); fitStage(true); if (wide) glideTo(end || zoom.y); });
 }
 const panelOpen = () => !!document.querySelector(".panel:not([hidden]), .view-menu:not([hidden]), .goto-menu:not([hidden]), .tour:not([hidden])");
 // after a page turn, or a moment into following (automated tests keep the controls unless they ask)
@@ -5185,24 +5196,26 @@ function applyZoom() {
   const on = zoom.z > 1.01;
   sheet.style.transform = on ? `translate(${zoom.x.toFixed(1)}px, ${zoom.y.toFixed(1)}px) scale(${zoom.z.toFixed(3)})` : "";
   sheet.classList.toggle("zoomed", on);
-  $("zoomChip").hidden = !on;
-  if (on !== sheet.classList.contains("was-zoomed")) { sheet.classList.toggle("was-zoomed", on); if (on && !keepControls() && !panelOpen() && !marks.markMode) setQuiet(true); fitStage(); }
+  $("zoomChip").hidden = wide || !(on || byHand);
+  if (on !== sheet.classList.contains("was-zoomed")) { sheet.classList.toggle("was-zoomed", on); if (on && !wide && !keepControls() && !panelOpen() && !marks.markMode) setQuiet(true); fitStage(); }
   $("zoomText").textContent = `${Math.round(zoom.z * 100)}%`;
   pager?.update();
   if (marks.selected) placeMarkEdit();
 }
 // keep the zoomed music covering the screen (no empty space past its edges)
+const zoomRoom = () => ({ mx: Math.max(0, (zoom.z * sheet.offsetWidth - stage.clientWidth) / 2), my: Math.max(0, (zoom.z * sheet.offsetHeight - stage.clientHeight) / 2) });
 function clampZoom() {
-  const W = sheet.offsetWidth, H = sheet.offsetHeight;
-  const mx = Math.max(0, (zoom.z * W - stage.clientWidth) / 2), my = Math.max(0, (zoom.z * H - stage.clientHeight) / 2);
+  const { mx, my } = zoomRoom(), { t, b } = wide ? covered() : { t: 0, b: 0 };
   zoom.x = Math.max(-mx, Math.min(mx, zoom.x));
-  zoom.y = Math.max(-my, Math.min(my, zoom.y));
+  zoom.y = Math.max(-my - b, Math.min(my + t, zoom.y));
 }
 // the middle of the music when not zoomed (zooming is around it)
 const sheetCenter = () => { const r = stand.getBoundingClientRect(); return { x: r.left + sheet.offsetLeft + sheet.offsetWidth / 2, y: r.top + stage.offsetTop + sheet.offsetTop + sheet.offsetHeight / 2 }; };
 // zoom to z keeping the point (fx, fy) of the screen where it was, starting from (z0, x0, y0) with that point at (f0x, f0y)
 function zoomTo(z, fx, fy, from = { z: zoom.z, x: zoom.x, y: zoom.y, fx, fy }) {
-  z = Math.max(1, Math.min(ZOOM_MAX, z));
+  if (wide && Math.abs(z / from.z - 1) < 0.08) z = from.z; // (two fingers that only move it)
+  else { if (lowScreen()) { byHand = true; wide = false; } z = Math.max(1, Math.min(ZOOM_MAX, z)); }
+  sheet.classList.remove("gliding");
   const c = sheetCenter(), k = z / from.z;
   zoom.z = z;
   zoom.x = fx - c.x - k * (from.fx - c.x - from.x);
@@ -5217,6 +5230,7 @@ let sharpenTimer = 0;
 function sharpenLater() {
   clearTimeout(sharpenTimer);
   sharpenTimer = setTimeout(() => {
+    if (wide) return;
     const z = zoom.z, res = z <= 1.05 ? 1 : z <= 1.6 ? 1.5 : z <= 2.2 ? 2 : z <= 3.2 ? 3 : 4;
     if (res === zoom.res) return;
     zoom.res = res;
@@ -5224,7 +5238,7 @@ function sharpenLater() {
     show(state.page, { half: view.half });
   }, 300);
 }
-function resetZoom() { zoom.z = 1; zoom.x = 0; zoom.y = 0; applyZoom(); sharpenLater(); }
+function resetZoom() { if (byHand) { byHand = false; show(state.page); return; } zoom.z = 1; zoom.x = 0; zoom.y = 0; applyZoom(); sharpenLater(); }
 $("zoomReset").addEventListener("click", () => { resetZoom(); backToMusic(); });
 const touches = new Map();
 let pinch = null, panning = null;
@@ -5245,7 +5259,8 @@ stand.addEventListener("pointerdown", (e) => {
     panning = null;
   } else if (touches.size === 1 && zoom.z > 1.01 && !locked && (!marks.markMode || marks.tool.kind === "move")) {
     // one finger moves the zoomed page around (in Mark mode, with Move, when it isn't on a marking)
-    panning = { x: e.clientX, y: e.clientY, x0: zoom.x, y0: zoom.y };
+    sheet.classList.remove("gliding");
+    panning = { x: e.clientX, y: e.clientY, x0: zoom.x, y0: zoom.y, v: 0, at: e.timeStamp };
   }
 }, true);
 stand.addEventListener("pointermove", (e) => {
@@ -5260,8 +5275,9 @@ stand.addEventListener("pointermove", (e) => {
     const [a, b] = [...touches.values()];
     zoomTo(pinch.from.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), (a.x + b.x) / 2, (a.y + b.y) / 2, pinch.from);
   } else if (panning && touches.size === 1 && !(marks.active && marks.active.move)) {
+    const y = panning.y0 + (e.clientY - panning.y); panning.v = (y - zoom.y) / Math.max(1, e.timeStamp - panning.at); panning.at = e.timeStamp;
     zoom.x = panning.x0 + (e.clientX - panning.x);
-    zoom.y = panning.y0 + (e.clientY - panning.y);
+    zoom.y = y;
     clampZoom();
     applyZoom();
   }
@@ -5270,7 +5286,7 @@ const lift = (e) => {
   touches.delete(e.pointerId);
   if (touches.size < 2 && pinch && pinch.resize) marks.endResize();
   if (touches.size < 2) pinch = null;
-  if (!touches.size) panning = null;
+  if (!touches.size) { if (panning && wide && e.timeStamp - panning.at < 60 && Math.abs(panning.v) > 0.3) glideTo(zoom.y + panning.v * 220); panning = null; } // (a flick goes on a little)
 };
 stand.addEventListener("pointerup", lift, true);
 stand.addEventListener("pointercancel", lift, true);
@@ -5280,6 +5296,38 @@ stand.addEventListener("wheel", (e) => {
   e.preventDefault();
   zoomTo(zoom.z * Math.exp(-e.deltaY / 150), e.clientX, e.clientY);
 }, { passive: false });
+
+/* ---------- An iPhone held sideways ---------- */
+// The whole page would be as small as a stamp there. So it is as wide as the screen (`wide`), a turn (tap, swipe, pedal) goes on
+// to the lines that didn't show yet and after the last ones to the next page, and the line that is played comes to the top, the
+// next one below it. Zoomed by the pianist (`byHand`) it stays like that until the zoom button is tapped or the iPhone turned
+function lowScreen() { return stage.clientHeight < 480 && stage.clientWidth > 1.4 * stage.clientHeight && !isTwoUp(); }
+// how wide a page may be, its music from ink.x0 to ink.x1: as wide as the screen, but no notes under the camera's island
+function wideFor(ink) {
+  const half = stage.clientWidth / 2, css = getComputedStyle(document.documentElement), [l, r] = ["--left", "--right"].map((k) => parseFloat(css.getPropertyValue(k)) || 0);
+  return Math.min(2 * half, (half - l) / Math.max(0.1, 0.5 - ink.x0), (half - r) / Math.max(0.1, ink.x1 - 0.5));
+}
+function glideTo(y) { sheet.classList.toggle("gliding", !calm()); zoom.y = y; clampZoom(); applyZoom(); }
+// the lines of music on the page and what shows of it, in parts of the page's height
+function linesHere() {
+  const at = shown[0], lines = [], H = sheet.offsetHeight * zoom.z, S = stage.clientHeight, { t, b } = covered();
+  for (const box of scoreSectionOf()?.layout || []) if (box && at && box.page === at.page) { const l = [shownY(at.canvas, box.y0), shownY(at.canvas, box.y1)]; if (!lines.some(([y]) => Math.abs(y - l[0]) < 0.01)) lines.push(l); }
+  return { lines: lines.sort((a, z) => a[0] - z[0]), top: (t - S / 2 + H / 2 - zoom.y) / H, see: (S - t - b) / H, to: (y) => glideTo(t - S / 2 + H / 2 - y * H) };
+}
+const above = ([y0, y1]) => y0 - 0.12 * (y1 - y0); // (a little air over a line)
+// true: there was more of this page to show
+function moveOn(step) {
+  const { lines, top, see, to } = linesHere(), last = lines.length ? lines[lines.length - 1][1] : 1;
+  if (step > 0 ? top + see > last - 0.01 || top + see > 0.99 : top < 0.01) return false;
+  const line = step > 0 ? lines.find(([y0, y1]) => y1 > top + see + 0.005 && y0 > top + 0.03) : lines.find((l) => above(l) > top - see && l[0] < top);
+  to(line ? above(line) : top + step * 0.8 * see); lineAt = "";
+  return true;
+}
+function keepInView(box) {
+  if (!wide || marks.markMode || panning || !shown[0] || box.page !== shown[0].page) return;
+  const line = `${box.page}|${box.y0.toFixed(2)}`; if (line === lineAt) return;
+  lineAt = line; linesHere().to(above([box.y0, box.y1].map((y) => shownY(shown[0].canvas, y))));
+}
 
 /* ---------- Taps and swipes ---------- */
 // menus and panels that a tap on the music closes (History and Trouble spots stay: they are read beside the page)
@@ -5381,7 +5429,7 @@ stand.addEventListener("pointerup", (e) => {
     if (go) turnAside(step); // ("Last page", or the next piece of the setlist)
     return;
   }
-  if (zoom.z > 1.01 && Math.hypot(dx, dy) >= 14) return; // moving the zoomed page, not a swipe
+  if (zoom.z > 1.01 && Math.hypot(dx, dy) >= 14 && !(wide && Math.abs(dx) > 1.5 * Math.abs(dy))) return; // moving the zoomed page, not a swipe
   if (marks.markMode && !loopPick) return; // while marking, a touch on the music never turns the page
   const tap = Math.hypot(dx, dy) < 14 && dt < 600;
   if (tap && loopPick) return pickLoopBar(e.clientX, e.clientY);
