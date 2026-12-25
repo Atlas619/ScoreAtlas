@@ -45,9 +45,8 @@ export class Live {
     const c = this.cfg, p = f.page; let what = "good";
     this.past.push({ now, pages: p && p.pages }); while (this.past.length && now - this.past[0].now > 0.45) this.past.shift();
     const moved = this.moved(p), like = p && this.last ? alike(f.face, this.last) : 0;
-    if (this.last && (!p || (moved > 0.05 && moved < 1) || like < 0.5)) this.turned = true; // (something happened to the page taken last: it may be another one now)
     this.twice = p && p.pages.length === 2 && this.last && this.last.length < f.face.length ? p.pages.find((_, k) => alike(faces(f.face)[k], this.last) > c.same) : null; // (this one of a book's two pages was taken alone before: only the other one is new)
-    const seen = p && this.last && (!this.turned || like > c.same);
+    const seen = p && this.last && like > c.same;
     if (!p) what = "look";
     else if (p.cut) what = "cut";
     else if (seen) what = "next";
@@ -76,7 +75,7 @@ export class Live {
   // the picture is being taken; then: it was good (face: how the page looked, so that it isn't taken twice) or not (why)
   taking() { this.busy = "taking"; this.goodSince = null; }
   checking() { this.busy = "checking"; }
-  took(face, words, now) { Object.assign(this, { busy: null, goodSince: null, last: face, turned: false, note: { words, until: now + 1.4 } }); }
+  took(face, words, now) { Object.assign(this, { busy: null, goodSince: null, last: face, note: { words, until: now + 1.4 } }); }
   refused(words, now) { Object.assign(this, { busy: null, goodSince: null, note: { words, until: now + 2.6 } }); }
 
   moved(p) {
