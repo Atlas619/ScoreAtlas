@@ -64,4 +64,11 @@ check("a page's true shape from its corners", Math.abs(proportion(quad(0.1, 0.1,
 
 /* ---- finding the page in what the network sees ---- */
 { const w = 96, h = 72, m = { w, h, sheet: new Float32Array(w * h).fill(-6), outline: new Float32Array(w * h).fill(-6), fold: new Float32Array(w * h).fill(-6) }; check("nothing there: no page", !pagesIn(m)); }
+{ // an open book from x0 to x1 (its fold at f) in a picture 96 wide
+  const book = (x0, f, x1) => { const w = 96, h = 72, at = (g) => Float32Array.from({ length: w * h }, (_, i) => (g(i % w, (i / w) | 0) ? 1 : 0)); return pagesIn({ w, h, sheet: at((x, y) => x >= x0 && x < x1 && y >= 8 && y < 64), fold: at((x, y) => x === f && y >= 8 && y < 64) }); }, near = (q, x0, x1) => Math.abs(q[0].x * 96 - x0) < 1.5 && Math.abs(q[1].x * 96 - x1) < 1.5;
+  let r = book(6, 47, 90); check("an open book: both pages", r.pages.length === 2 && !r.cut && near(r.pages[0], 6, 47) && near(r.pages[1], 47, 90), JSON.stringify(r));
+  r = book(0, 25, 72); check("the camera over one page, a strip of the other in view: that one page, its fold on the left", r.pages.length === 1 && !r.cut && r.fold === 3 && near(r.pages[0], 25, 72), JSON.stringify(r));
+  r = book(20, 70, 96); check("... and on the right", r.pages.length === 1 && !r.cut && r.fold === 1 && near(r.pages[0], 20, 70), JSON.stringify(r));
+  r = book(0, 42, 90); check("both pages meant, one a little cut off: it says so", r.pages.length === 2 && r.cut, JSON.stringify(r));
+}
 console.log(bad ? `${bad} failed` : "all passed"); process.exit(bad ? 1 : 0);
