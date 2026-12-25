@@ -16,7 +16,7 @@ sees. Safari takes real photos since 18.4 (`ImageCapture.takePhoto`, which picks
 | 3. One tip in plain words, and when the picture is taken; never the same page twice | `engine/scanlive.js` (all limits in `LIVE`) |
 | 4. On the photo at full size: the corners move onto the paper's real edges, bent edges are followed | `realEdges` in `engine/scanpage.js` |
 | 5. The page is made flat: up and down from the edges and the staff lines (`straighten` in `engine/layout.js`), sideways from the height the bend shows (`flat`) | `engine/scanpage.js` |
-| 6. Which way up: the staff lines say upright or on its side, clefs at the starts of the lines say which end is up; both pages of a book together | `engine/upright.js` |
+| 6. Which way up: the staff lines say upright or on its side, clefs at the starts of the lines say which end is up; both pages of a book together (engraved pages turned every way: 98.4% set upright, old printed ones with clefs 86.5%, an upright one turned wrongly: none of 194) | `engine/upright.js` |
 | 7. Cut out at up to 300 dots an inch; measured for whether its notes can be read | `cutOut`, `engine/photocheck.js` (`LIMITS`) |
 | 8. The clean look: light evened out, paper white, colors of markings kept; thumbs over the edge and strips of the desk removed; a slight blur taken out | `cleanLook`, `sharpen` |
 | 9. All pages as one PDF, pages of nearly the same shape made the same | `pagesToPdf` in `pages.js` |
@@ -68,4 +68,4 @@ Read again (notes right, F1): Chopin's op. 10/5 53.4 -> 92.9, Schumann's Arabesk
 engine by itself, 52 -> 32 in Chrome's, the results the same to nine decimals. Safari's JavaScript engine by itself is what Bun runs on (`npm i bun`, then `bun tests/scan-unit.js`): measure anything heavy with it too. The followers, the sheet music's sound and the photo's own steps are as fast there or faster.
 
 **Slow devices** (found 2026-12-25 with the scanner's test in Safari's engine on a slow computer): "hold still" compared looks at most 0.45 s old, so a device that manages fewer than two looks a second never had one to compare with, said "Hold still" forever
-and never took the picture. Now the look before always counts. Times here (4 cores, no graphics chip): a look 0.06 to 0.12 s, from the photo to "Page 1 is in" 2.2 s, the finished page 1.2 s later.
+and never took the picture. Now the look before always counts. Times here (4 cores, no graphics chip): a look 0.03 to 0.07 s, from a photo of 12 megapixels to "Page 1 is in" 1.6 to 1.9 s (2.2 until 2026-12-25: one small picture now says which way up the page is and flattens it, instead of one each), the finished page 2 s later.
