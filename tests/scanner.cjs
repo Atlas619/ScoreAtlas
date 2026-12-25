@@ -12,8 +12,9 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 const camera = () => {
   if (!navigator.mediaDevices) return; const pages = [], V = window.__noPhoto ? { w: 1800, h: 2400 } : { w: 1080, h: 1440 }; let now = null, noise = 0;
   const table = (x, w, h) => { const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#6d4a33'); g.addColorStop(1, '#3e2a1d'); x.fillStyle = g; x.fillRect(0, 0, w, h); };
+  const soft = (p, r) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = p.width; c.height = p.height; for (let i = 0; i < 24; i++) { x.globalAlpha = 1 / (i + 1); const q = (i * Math.PI) / 12; x.drawImage(p, 1.4 * r * Math.cos(q), 1.4 * r * Math.sin(q)); } return c; }; // (Safari's canvas can't blur by itself)
   const scene = (c, w, h, n, { blur = 0, light = 1, dx = 0, size = 0.84, lean = 0.03 } = {}) => {
-    c.width = w; c.height = h; const x = c.getContext('2d'); table(x, w, h); if (n === null) return c; const p = pages[n], s = Math.min((h * size) / p.height, (w * size) / p.width); x.save(); x.filter = blur ? `blur(${(blur * w) / 1000}px)` : 'none'; x.translate(w / 2 + dx * w, h / 2); x.rotate(lean); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = w / 60; x.drawImage(p, (-p.width * s) / 2, (-p.height * s) / 2, p.width * s, p.height * s); x.restore();
+    c.width = w; c.height = h; const x = c.getContext('2d'); table(x, w, h); if (n === null) return c; const p = pages[n], s = Math.min((h * size) / p.height, (w * size) / p.width); x.save(); x.filter = blur ? `blur(${(blur * w) / 1000}px)` : 'none'; x.translate(w / 2 + dx * w, h / 2); x.rotate(lean); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = w / 60; x.drawImage(blur && !('filter' in x) ? soft(p, (blur * w) / 1000 / s) : p, (-p.width * s) / 2, (-p.height * s) / 2, p.width * s, p.height * s); x.restore();
     if (light < 1) { x.fillStyle = `rgba(0,0,0,${1 - light})`; x.fillRect(0, 0, w, h); } return c;
   };
   window.__pages = pages; const cv = document.createElement('canvas'); scene(cv, V.w, V.h, null); let still = null;
@@ -33,7 +34,7 @@ const shut = (page) => page.waitForSelector('.scanner', { state: 'hidden', timeo
   };
   const start = async (page) => { // the piece's own pages are what lies before the camera
     await page.goto(`${ORIGIN}/`); await page.waitForFunction(() => /^1 \/ 4$/.test(document.querySelector('#pageNum').value), null, { timeout: 20000 });
-    for (let n = 1; n <= 4; n++) { await page.waitForTimeout(500); await page.evaluate(() => { const c = [...document.querySelectorAll('#sheet canvas')].sort((a, b) => b.width - a.width)[0], k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); window.__pages.push(k); }); if (n < 4) { await page.keyboard.press('PageDown'); await page.waitForFunction((n) => document.querySelector('#pageNum').value.startsWith(`${n} `), n + 1); } }
+    for (let n = 1; n <= 4; n++) { await page.waitForTimeout(500); await page.waitForSelector('#sheet canvas'); await page.evaluate(() => { const c = [...document.querySelectorAll('#sheet canvas')].sort((a, b) => b.width - a.width)[0], k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); window.__pages.push(k); }); if (n < 4) { await page.keyboard.press('PageDown'); await page.waitForFunction((n) => document.querySelector('#pageNum').value.startsWith(`${n} `), n + 1); } }
   };
   const tip = (page, words, ms = 9000) => page.waitForFunction((w) => new RegExp(w).test(document.querySelector('.sc-tip').textContent), words, { timeout: ms, polling: 40 }).then(() => true, () => false);
   const count = (page, n, ms = 15000) => page.waitForFunction((n) => document.querySelector('.sc-tray b').textContent === String(n), n, { timeout: ms }).then(() => true, () => false);
