@@ -38,7 +38,7 @@ import { Pager } from "./pager.js";
 import { arrive, band, calm, fly, glide, landed, morph, pills, reshape, ROWS, say, slide, stretch, unfold, wipe } from "./motion.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
-import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
+import { SessionTape, TEST_SETTINGS, wavBytes } from "./engine/testsession.js";
 import { Tester } from "./tester.js";
 import { PartnerWatch, partnerRests } from "./engine/partnerwatch.js";
 import { VOTE_SETTINGS, Vote, Steady, HeldPlaces, place, placeIn } from "./engine/voters.js";
@@ -2253,8 +2253,15 @@ function startNoteListening() {
     needs: () => (follower && session === followSession ? follower.needsNotes() : "normal"),
     onNotes: (notes, upTo) => { if (session === followSession && mode === "follow") { for (const F of followers()) F.hearNotes(notes, upTo); if (sessionNotes) sessionNotes.add(notes, upTo); } },
     onStatus,
-    // tester sessions log every listen (how long it took, the wait until the next one), so a review sees the pace
-    onRun: (r) => { if (tape && session === followSession) tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r }); },
+    // tester sessions log every listen (how long it took, the wait until the next one, the notes), so a review sees the pace
+    onRun: (r) => {
+      if (!tape || session !== followSession) return;
+      tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r });
+      // many notes in near silence (seen on the iPad 2026-12-24, cause open): the very sound the recognizer got, once a session
+      if (!(r.all && r.all.length > 40) || tape.attached.some((a) => a.name === "listened.wav")) return;
+      const x = noteListener.recent(noteListener.cfg.window);
+      if (x.every((v) => Math.abs(v) < 0.001)) tape.attach("listened.wav", wavBytes(Int16Array.from(x, (v) => Math.round(v * 32768)), noteListener.rate));
+    },
     recognizer,
     test,
     tuning: () => mic.tuning,

@@ -71,6 +71,18 @@ async function why(recognizer) {
   check("the look's length from the plugin, 16 s without one", now.settings.window === 5.99 && older.settings.window === 16, `${now.settings.window}, ${older.settings.window}`);
 }
 
+{ // what each listen heard, for tester sessions: put together, exactly what the follower was given; the whole listen every 30 s
+  const played = Array.from({ length: 160 }, (_, i) => ({ t: i * 0.25 + 0.1, midi: 40 + (i % 30) })), runs = [], given = new Map();
+  const l = new NoteListener({ needs: () => "normal", onNotes: (n) => { for (const x of n) given.set(`${x.t.toFixed(2)} ${x.midi}`, 1); }, onRun: (r) => runs.push(r),
+    recognizer: { name: "test", rate: 22050, settings: { window: 6, trim: 0.15, keep: 10 }, incremental: false, async load() {}, async hear() { const from = l.time - 6; return played.filter((n) => n.t > from && n.t < l.time).map((n) => ({ t: n.t - from, midi: n.midi, amp: 1 })); } } });
+  await l.start(); clearTimeout(l.timer);
+  for (let k = 0; k < 40; k++) { l.push(new Float32Array(22050), 22050, k); await l.run(); clearTimeout(l.timer); }
+  l.stop();
+  const heard = runs.flatMap((r) => r.heard.reduce((o, x, i) => (i % 2 ? o : [...o, `${x.toFixed(2)} ${r.heard[i + 1]}`]), []));
+  check("the notes handed on are reported, each once", heard.length === given.size && heard.length > 150 && heard.every((x) => given.has(x)), `${heard.length} of ${given.size}`);
+  check("the whole listen every 30 s", runs.filter((r) => r.all).length === 2 && runs.findLast((r) => r.all).all.length === 48, runs.map((r) => (r.all ? r.all.length : "-")).join(" "));
+}
+
 // a piano 50 cents flat: the recognizer hears its A at 440 Hz again, and a note's time is still the time it was played
 {
   const rate = 48000, got = { hz: 0, notes: null };

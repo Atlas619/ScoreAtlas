@@ -31,3 +31,5 @@ function serve(root, port = +process.env.PORT || 8765) {
 }
 
 module.exports = { serve };
+// what moves has come to rest (a slow computer needs longer than a test's pause); at most 5 s
+module.exports.still = (page) => page.evaluate(() => Promise.race([new Promise((r) => setTimeout(r, 5000)), (async () => { for (let rest = 0; rest < 3; ) { await new Promise((r) => setTimeout(r, 50)); rest = document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)) ? 0 : rest + 1; } })()]));

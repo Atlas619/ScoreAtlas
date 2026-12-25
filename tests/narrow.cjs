@@ -1,5 +1,5 @@
 // Every screen on small and large iPhones and on iPads, upright and on its side: nothing outside the screen, no text cut off, no button under another.
-const { chromium } = require("playwright"), path = require("path"), { serve } = require("./serve.cjs");
+const { chromium } = require("playwright"), path = require("path"), { serve, still } = require("./serve.cjs");
 const PORT = process.env.PORT || 8765, SIZES = [[320, 568], [375, 667], [430, 932], [568, 320], [667, 375], [744, 1133], [820, 1180], [1180, 820]];
 const SCREENS = [["library", "#libraryBtn"], ["piece", "#helpBtn"], ["more", "#viewBtn"], ["help", "#openHelp"], ["settings", "#openSettings"], ["history", "#historyBtn"], ["practice", "#practiceBtn"], ["hearing the music", "#hearBtn"], ["loop", "#loopBtn"], ["metronome", "#openMetro"]];
 // (runs in the page) what is wrong with what shows now
@@ -29,7 +29,7 @@ const look = () => {
     const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true }), page = await ctx.newPage(), errors = []; await page.addInitScript(() => localStorage.setItem("pt-test-sample", "1")); // (with its sheet music)
     page.on("pageerror", (e) => errors.push(`error: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/`); await page.waitForFunction(() => document.querySelector("#pageNum").value === "1 / 4" && /Sheet music: 64 measures/.test(document.querySelector("#lessonInfo").textContent));
-    const check = async (name) => { const l = [...new Set([...(await page.evaluate(look)), ...errors.splice(0)])]; if (l.length) { bad += l.length; for (const x of l.slice(0, 6)) console.log(`FAIL  ${width}x${height}, ${name}: ${x}`); } return !l.length; };
+    const check = async (name) => { await still(page); const l = [...new Set([...(await page.evaluate(look)), ...errors.splice(0)])]; if (l.length) { bad += l.length; for (const x of l.slice(0, 6)) console.log(`FAIL  ${width}x${height}, ${name}: ${x}`); } return !l.length; };
     const click = (q) => page.evaluate((s) => document.querySelector(s).click(), q); let good = 0, all = 1;
     await page.waitForTimeout(500); if (await check("the page")) good++;
     for (const [name, button] of SCREENS) {

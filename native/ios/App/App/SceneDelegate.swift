@@ -140,13 +140,13 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
         let data = try await get("dev.json"), next = try JSONDecoder().decode(Build.self, from: data)
         guard next.number > (kept()?.number ?? 0), next.cache >= builtInCache else { return }
         let files = FileManager.default, making = home.appendingPathComponent("making", isDirectory: true)
-        let from = kept().map(place) ?? builtIn
-        try? files.removeItem(at: making)
+        // (what an interrupted download already brought, the build used so far, what Xcode built in: GitHub gives only so many files an hour)
+        let from = [making, kept().map(place), builtIn].compactMap { $0 }
         for (path, sum) in next.files {
             guard !path.hasPrefix("/"), !path.split(separator: "/").contains("..") else { throw Problem(text: "a file name in the update isn't allowed: \(path)") }
             let to = making.appendingPathComponent(path)
             try files.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if let old = try? Data(contentsOf: from.appendingPathComponent(path)), Self.sum(old) == sum { try old.write(to: to); continue }
+            if let old = from.lazy.compactMap({ try? Data(contentsOf: $0.appendingPathComponent(path)) }).first(where: { Self.sum($0) == sum }) { try old.write(to: to); continue }
             let new = try await get("f/\(sum)")
             guard Self.sum(new) == sum else { throw Problem(text: "\(path) didn't arrive whole") }
             try new.write(to: to)
@@ -175,7 +175,8 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
         var request = URLRequest(url: feed.appendingPathComponent(path))
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, answer) = try await URLSession.shared.data(for: request)
-        guard (answer as? HTTPURLResponse)?.statusCode == 200 else { throw Problem(text: "GitHub didn't give \(path)") }
+        let status = (answer as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else { throw Problem(text: status == 429 ? "GitHub gives no more files for now. Try again in an hour; what came is kept" : "GitHub didn't give \(path) (\(status))") }
         return data
     }
     private static func sum(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }

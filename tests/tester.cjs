@@ -17,21 +17,21 @@ const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-testbox-'));
 const box = (p, key = KEY, opts = {}) => fetch(`${BOX}/v1/test/sessions${p}`, { ...opts, headers: { 'X-ScoreAtlas-Test': key } });
 const sessions = async () => (await (await box('')).json()).sessions;
 
-async function open(dir, { tester = true, key = KEY, offline = false, background = false, flushEvery = 0, keepSound = 0 } = {}) {
+async function open(dir, { tester = true, key = KEY, offline = false, background = false, flushEvery = 0, keepSound = 0, sound = WAV } = {}) {
   const ctx = await chromium.launchPersistentContext(dir, {
     viewport: { width: 1032, height: 1376 },
-    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${WAV}%noloop`],
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${sound}%noloop`],
   });
-  await ctx.addInitScript(([url, key]) => {
+  await ctx.addInitScript(([url, key, notes]) => {
     try {
       localStorage.setItem('pt-test-sample', '1');
       localStorage.setItem('pt-reader-url', url);
       if (key !== null) localStorage.setItem('pt-test-key', key);
       const s = JSON.parse(localStorage.getItem('pt-settings') || '{}');
-      s.learn = false; // no look back after Stop: the test is about the session package
+      s.notes = notes; s.learn = false; // no look back after Stop: the test is about the session package
       localStorage.setItem('pt-settings', JSON.stringify(s));
     } catch {}
-  }, [BOX, key]);
+  }, [BOX, key, background]);
   // a stand-in for iOS's background sender (native/plugins/tester-upload): it sends the manifest first (?wait=1) and the
   // files last to first, after the page handed them over, as the system would on its own time
   if (background) await ctx.addInitScript(() => {
@@ -50,6 +50,9 @@ async function open(dir, { tester = true, key = KEY, offline = false, background
           log.sent.push({ id, at: Date.now(), seconds: JSON.parse(manifest).seconds });
         }, 500);
       },
+    }, Transkun: { // (and for the iPad's note listener, finding thirty notes in every listen)
+      async start() { return { window: 6 }; }, async push() {}, async reset() {},
+      async listen() { return { notes: Array.from({ length: 30 }, (_, i) => [i * 0.2, 30 + i, 0.1]).flat() }; },
     } } };
   });
   const page = ctx.pages()[0] || (await ctx.newPage());
@@ -240,14 +243,20 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     await a.ctx.close();
 
     // 5. background sending: the session is handed to the system's sender and leaves the page's queue; the test box
-    // lists it once every file has arrived, whatever the order
+    // lists it once every file has arrived, whatever the order. In a silent room where notes are heard all the same: which notes, and what the listener got
+    const hush = path.join(DATA, 'hush.wav'), pcm = Buffer.alloc(44 + 48000 * 2 * 60); (await import('../engine/testsession.js').then((m) => pcm.set(m.wavHeader(48000, pcm.length - 44))));
+    for (let i = 44; i < pcm.length; i += 2) pcm.writeInt16LE(Math.round(Math.random() * 4 - 2), i);
+    fs.writeFileSync(hush, pcm);
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
-    a = await open(dir, { background: true });
+    a = await open(dir, { background: true, sound: hush });
     await session(a.page, 25);
     await a.page.waitForFunction(() => window.__bg.sent.length === 1, null, { timeout: 30000 }).catch(() => {});
     const bg = await a.page.evaluate(() => window.__bg);
     list = await sessions();
     check('handed to background sending, every file', bg.submitted.length === 1 && bg.added.includes('session.json') && bg.added.some((n) => /^sound\.wav\./.test(n)), bg.added.join(' '));
+    const looks = list[0] ? (await (await box(`/${list[0].id}/files/session.json`)).json()).events.filter((e) => e.kind === 'listen') : [], got = list[0] ? Buffer.from(await (await box(`/${list[0].id}/files/listened.wav`)).arrayBuffer()) : Buffer.alloc(44);
+    check('the notes of every listen, the whole listen every 30 s', looks.length > 3 && looks.every((e) => e.rec === 'Transkun' && e.heard.length % 2 === 0) && looks.slice(1).some((e) => e.heard.length) && looks[0].all.length === 60 && looks.filter((e) => e.all).length <= 2, JSON.stringify(looks[1]));
+    check('the sound the listener got, once', got.length === 44 + 6 * 44100 * 2 && got.readUInt32LE(24) === 44100 && [...Array(1000).keys()].some((i) => got.readInt16LE(got.length - 2 - 2 * i)), `${got.length} bytes`);
     check('nothing left in the page\'s own queue', (await waiting(a.page)) === 0);
     check('the test box lists it (manifest first, files after)', list.length === 1 && list[0].files.length === bg.added.length, `${list.length}`);
     for (const x of list) await box(`/${x.id}`, KEY, { method: 'DELETE' });

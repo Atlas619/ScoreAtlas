@@ -90,7 +90,7 @@ export class NoteListener {
     this.onStatus = onStatus;
     this.tuning = tuning;
     this.speed = 1; // the sound is played to the recognizer this much faster, so that a flat piano sounds in tune
-    this.onRun = onRun; // after each listen: { took, wait, mode, slow, notes, behind } (tester sessions log them)
+    this.onRun = onRun; // after each listen: { took, wait, mode, slow, notes, behind, to, heard, all } (tester sessions log them)
     this.behind = 0; // times something else fell behind since the last listen
     this.test = test; // { fail: true } the recognizer won't load; { slow: s } each run takes s seconds longer; { anySpeed:
     // true } listen however slow the device is (tests in a browser without a graphics chip)
@@ -192,10 +192,11 @@ export class NoteListener {
     if (this.stopped) return;
     const took = (performance.now() - t0) / 1000;
     this.pace.ran(took);
-    const upTo = end - this.cfg.trim;
+    const upTo = end - this.cfg.trim, heard = [], all = []; // [time, pitch, time, pitch ...]
     for (const n of got) {
       const t = end - (W - n.t) * speed;
-      if (t >= this.cut && t < upTo) this.notes.push({ t, midi: n.midi, amp: n.amp });
+      all.push(+t.toFixed(2), n.midi);
+      if (t >= this.cut && t < upTo) { this.notes.push({ t, midi: n.midi, amp: n.amp }); heard.push(+t.toFixed(2), n.midi); }
     }
     this.cut = Math.max(this.cut, upTo);
     this.notes.sort((a, b) => a.t - b.t);
@@ -204,8 +205,9 @@ export class NoteListener {
     this.status();
     const wait = this.schedule();
     if (this.onRun) {
-      const p = this.pace;
-      try { this.onRun({ took: +took.toFixed(3), wait: wait == null ? null : +wait.toFixed(2), mode: p.mode, slow: +p.slow.toFixed(2), notes: got.length, behind: this.behind }); } catch {}
+      const p = this.pace, whole = !(end - this.whole < 30); // (heard: what is new and handed on; all: the whole listen, every 30 s only, or the file gets big)
+      if (whole) this.whole = end;
+      try { this.onRun({ took: +took.toFixed(3), wait: wait == null ? null : +wait.toFixed(2), mode: p.mode, slow: +p.slow.toFixed(2), notes: got.length, behind: this.behind, to: +upTo.toFixed(2), heard, ...(whole && { all }) }); } catch {}
     }
     this.behind = 0;
   }
