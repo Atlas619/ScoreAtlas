@@ -29,7 +29,7 @@ export function headed(g, w, h) {
     ends[e].push({ f, ink: Math.sqrt(ink) });
   }
   const same = (l) => { let s = 0, n = 0; for (let i = 0; i < l.length; i++) { const c = []; for (let k = 0; k < l.length; k++) if (k !== i) { let best = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { let v = 0; for (let y = 2; y < GY - 2; y++) for (let x = 2; x < GX - 2; x++) v += l[i].f[y * GX + x] * l[k].f[(y + dy) * GX + x + dx]; best = Math.max(best, v / (l[i].ink * l[k].ink + 1e-6)); } c.push(best); } c.sort((a, b) => b - a); if (c.length) { s += (c[0] + c[Math.min(c.length - 1, 1)] + c[Math.min(c.length - 1, 2)]) / 3; n++; } } return n ? s / n : 0; }; // (the three most like it)
-  return ends[0].length < 3 ? (ends[0].length ? null : undefined) : same(ends[0]) - same(ends[1]); // (one line of piano music: its two clefs differ, so they say nothing)
+  return ends[0].length < 3 ? (ends[0].length ? null : undefined) : same(ends[0]) - same(ends[1]); // (one line of piano music: its two clefs differ, so they say nothing; two lines of melody look the same)
 }
 
 // Two pages of a book on one sheet: where to cut it (a part of its width), or 0; null: one half is empty, so it can't tell. No staff line crosses the fold;

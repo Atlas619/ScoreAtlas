@@ -56,9 +56,9 @@ export async function pagesToPdf(pages) {
 
 const round = (x, y, rot) => (rot === 90 ? [1 - y, x] : rot === 180 ? [1 - x, 1 - y] : rot === 270 ? [y, 1 - x] : [x, y]); // where a place (0..1 across and down) is on the page once it is turned
 const WHOLE = [0, 0, 1, 1];
-// what a PDF.js page shows: its CropBox, as far as it lies in the MediaBox
+// what a PDF.js page shows: its CropBox, as far as it lies in the MediaBox (their corners may be written in any order)
 function shown(pg) {
-  const c = pg.getCropBox(), m = pg.getMediaBox(), x = Math.max(c.x, m.x), y = Math.max(c.y, m.y), width = Math.min(c.x + c.width, m.x + m.width) - x, height = Math.min(c.y + c.height, m.y + m.height) - y;
+  const [c, m] = [pg.getCropBox(), pg.getMediaBox()].map((b) => ({ x: Math.min(b.x, b.x + b.width), y: Math.min(b.y, b.y + b.height), width: Math.abs(b.width), height: Math.abs(b.height) })), x = Math.max(c.x, m.x), y = Math.max(c.y, m.y), width = Math.min(c.x + c.width, m.x + m.width) - x, height = Math.min(c.y + c.height, m.y + m.height) - y;
   return width > 0 && height > 0 ? { x, y, width, height } : m;
 }
 // the left or right part of a page (box: what is left of its sheet, as the PDF shows it) that is cut at `at` the way it lies now
@@ -203,6 +203,7 @@ export class PageEditor extends PageGrid {
       this.items.push(...(cut ? this.halves(it, cut) : [it]));
     }
     this.righted.hidden = !fix;
+    this.righted.querySelector(".pe-many").hidden = this.items.length <= 60; // (maxPages in server/reader.mjs)
     this.render();
     await this.thumbs();
   }
@@ -285,7 +286,6 @@ export class PageEditor extends PageGrid {
   async thumb(it) {
     const page = await this.sources[it.src].doc.getPage(it.page);
     const vp0 = page.getViewport({ scale: 1 });
-    it.shape = vp0.width / vp0.height;
     const [x0, y0, x1, y1] = it.box || WHOLE, scale = 150 / (vp0.width * (x1 - x0));
     const vp = page.getViewport({ scale, offsetX: -x0 * vp0.width * scale, offsetY: -y0 * vp0.height * scale });
     const c = document.createElement("canvas");
@@ -411,9 +411,10 @@ export class PageEditor extends PageGrid {
         mine.forEach((it, k) => copies.set(it, pages[k]));
       }
       for (const it of keep) {
-        const pg = copies.get(it), own = (((pg.getRotation().angle % 360) + 360) % 360);
+        const pg = copies.get(it), own = (((pg.getRotation().angle % 360) + 360) % 360), f = shown(pg);
+        it.shape = own % 180 ? f.height / f.width : f.width / f.height;
         if (it.box) { // (box: as the PDF shows the page, turned by `own`; its frames are in the page's own, unturned measure, from the bottom up)
-          const f = shown(pg), [a, b] = [it.box.slice(0, 2), it.box.slice(2)].map(([x, y]) => round(x, y, (360 - own) % 360));
+          const [a, b] = [it.box.slice(0, 2), it.box.slice(2)].map(([x, y]) => round(x, y, (360 - own) % 360));
           const at = [f.x + Math.min(a[0], b[0]) * f.width, f.y + (1 - Math.max(a[1], b[1])) * f.height, Math.abs(a[0] - b[0]) * f.width, Math.abs(a[1] - b[1]) * f.height];
           pg.setMediaBox(...at); pg.setCropBox(...at);
         }

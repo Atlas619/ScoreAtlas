@@ -4268,7 +4268,7 @@ const pageEditor = new PageEditor($("pagesPanel"), {
     if (sec && sec.scoreFile && state.key === key) await addScore(sec.scoreFile, sec.name || name, { ...sec.options, from: sec });
     toast(`Saved: ${plural(pdf.numPages, "page")}.${taught ? " Teach it again, if you had taught it (its pages changed)." : ""}`, 4000);
     // (what the reader made of a sheet with two pages has its bars on the wrong page now)
-    if (!reading && sec && sec.readByApp && mapping.some((m) => m.box)) offerReading([{ key, name, bytes: copy }]);
+    if (!reading && sec && sec.readByApp && sec.source !== "cleaner" && mapping.some((m) => m.box)) offerReading([{ key, name, bytes: copy }]);
     return key;
   },
 });
@@ -4628,7 +4628,7 @@ let readAsking = false; // between a tap and the reading being counted (the card
 const asItIs = new Set(); // pieces whose pages the pianist didn't want put right: the next tap reads them as they are
 const looking = new Set(); // pieces whose pages are looked at or put right before they go to the reader
 async function startReading(pieces) {
-  const odd = [], fresh = pieces.filter((p) => !looking.has(p.key)); // (a second tap)
+  const odd = [], skipped = () => (odd.length ? `Not read yet: ${odd.map((x) => `“${x}”`).join(", ")}. Some pages lie on their side, or there are two on a sheet. Open ${odd.length > 1 ? "each" : "it"} and tap Read the music for me.` : ""), fresh = pieces.filter((p) => !looking.has(p.key)); // (a second tap)
   let n = 0;
   if (!fresh.length) return;
   for (const p of fresh) looking.add(p.key);
@@ -4636,13 +4636,13 @@ async function startReading(pieces) {
   toast("Looking at the pages…", 20000);
   try {
     for (const p of fresh) {
-      const fix = p.other || asItIs.has(p.key) ? null : await oddSheets(p), here = fix && fresh.length === 1 && p.key === state.key && mode === "idle" && !pageEditor.isOpen;
+      const fix = p.other || asItIs.has(p.key) ? null : await oddSheets(p), here = fix && fresh.length === 1 && p.key === state.key && mode === "idle" && !pageEditor.isOpen && !marks.markMode && !(scanner && scanner.isOpen);
       const now = !fix ? p : here ? await putRight(p, fix) : null;
       if (now) { await reader.start(now.key, now.name, now.bytes, now.other || null); n++; } else if (here) { asItIs.add(p.key); return toast("Not read. Tap Read the music for me again to have the pages read as they are.", 5000); } else odd.push(p.name);
     }
-  } catch (err) { toast(err.message || String(err), 4500); return; }
+  } catch (err) { toast(`${err.message || err} ${skipped()}`, odd.length ? 8000 : 4500); return; }
   finally { for (const p of fresh) looking.delete(p.key); updateReading(); }
-  if (odd.length) toast(`Not read yet: ${odd.map((x) => `“${x}”`).join(", ")}. Some pages lie on their side, or there are two on a sheet. Open ${odd.length > 1 ? "each" : "it"} and tap Read the music for me.`, 7000);
+  if (odd.length) toast(skipped(), 7000);
   else toast(n > 1 ? `Reading ${n} pieces. Keep playing; each is ready in a minute or two.` : "Reading the music. Keep playing; it’s ready in a minute or two.", 3500);
 }
 function offerReading(pieces) {

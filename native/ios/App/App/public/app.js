@@ -22,6 +22,7 @@ import { expectedNotes, checkNotes, noteName } from "./engine/notecheck.js";
 import { readScore, keepParts, keepHand, withPageStarts, shiftPages, parsePageStarts, playOrder, suggestParts, timeline, barNumbers, sameBars, fitMeters } from "./engine/score.js";
 import { scoreSection, SCORE_SETTINGS, soundTag } from "./engine/scorelesson.js";
 import { playedPace, nextScale, TEMPO_TRIES, TEMPO_SETTINGS } from "./engine/tempo.js";
+import { sheetWays, waysOf } from "./engine/upright.js";
 import { whitePaper, findMeasures, findMeasuresByCount, systemCounts, systemsOnPage, staffInkInBoxes } from "./engine/layout.js";
 import { solveBarNumbers, numberCorners, barMap, printedToReading, readingToPrinted, repairBars } from "./engine/barnumbers.js";
 import { MeasureMarker } from "./engine/marker.js";
@@ -2751,10 +2752,10 @@ $("rpKeep").addEventListener("click", () => keepTake());
 const breathe = () => new Promise((r) => setTimeout(r, 30)); // let the screen update between long steps
 
 // A page of the PDF as a gray image, about 130 dots per inch, for finding the measures
-async function pageImage(n, pdf = state.pdf) {
+async function pageImage(n, pdf = state.pdf, long = 0) { // long: its longer side instead, in dots
   const page = await pdf.getPage(n);
   const base = page.getViewport({ scale: 1 });
-  const vp = page.getViewport({ scale: 1100 / base.width });
+  const vp = page.getViewport({ scale: long ? long / Math.max(base.width, base.height) : 1100 / base.width });
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(vp.width);
   canvas.height = Math.round(vp.height);
@@ -4190,11 +4191,36 @@ async function openScanner(how) {
 window.addEventListener("keydown", (e) => { if (scanner && scanner.isOpen && !e.target.closest?.("input")) { if (scanner.key(e)) e.preventDefault(); e.stopImmediatePropagation(); } }, true); // (before the page turns and Escape of the music behind it)
 
 /* ---------- Page tools ---------- */
+async function sheetOf(pdf, n) { const { gray, w, h } = await pageImage(n, pdf, 1556); return { ...sheetWays(gray, w, h), w, h }; }
+// What the sheets of a piece need before it can be read: the reader finds nothing or nonsense on pages that lie on their side or upside down, or two on a sheet. null: nothing
+async function oddSheets(p) {
+  const own = p.key === state.key ? state.pdf : null;
+  let pdf = own;
+  try {
+    if (!pdf) pdf = await (await loadPdfLib()).getDocument({ data: p.bytes.slice(), isEvalSupported: false }).promise;
+    const sheets = [];
+    for (let n = 1; n <= pdf.numPages; n++) { sheets.push(await sheetOf(pdf, n)); await breathe(); }
+    if (own && own !== state.pdf) throw new Error("closed"); // (its last pages may have come out empty)
+    const fix = waysOf(sheets);
+    return fix.some((x) => x.turn || x.cut) ? fix : null;
+  } catch { return own && own !== state.pdf ? oddSheets(p) : null; } // (another piece was opened meanwhile: from its own bytes, then)
+  finally { if (pdf && !own) pdf.destroy(); }
+}
+// Edit pages with them put right already, for the pianist to look at and save. Returns the saved piece, to be read; null: closed without saving
+async function putRight(p, fix) {
+  $("toast").hidden = true;
+  closePanels("pages");
+  const key = await new Promise((done) => pageEditor.open(state.pdf, p.bytes, fileName.textContent, p.key, { fix, done }));
+  if (!key) return null;
+  const piece = await loadPiece(key), meta = await loadMeta(key);
+  return piece ? { key, name: (meta && meta.name) || p.name, bytes: piece.bytes } : null;
+}
 const pageEditor = new PageEditor($("pagesPanel"), {
   onScan: openScanner,
+  ways: sheetOf,
   loadDoc: async (bytes) => (await loadPdfLib()).getDocument({ data: bytes, isEvalSupported: false }).promise,
   toast,
-  onSave: async ({ bytes, mapping, asCopy, key: oldKey, still }) => {
+  onSave: async ({ bytes, mapping, asCopy, key: oldKey, still, reading }) => {
     if (held.size) toast("One moment: the sheet music is still being prepared…", 5000);
     await adding; // (it moves along)
     if (!still()) return;
@@ -4241,6 +4267,9 @@ const pageEditor = new PageEditor($("pagesPanel"), {
     }
     if (sec && sec.scoreFile && state.key === key) await addScore(sec.scoreFile, sec.name || name, { ...sec.options, from: sec });
     toast(`Saved: ${plural(pdf.numPages, "page")}.${taught ? " Teach it again, if you had taught it (its pages changed)." : ""}`, 4000);
+    // (what the reader made of a sheet with two pages has its bars on the wrong page now)
+    if (!reading && sec && sec.readByApp && sec.source !== "cleaner" && mapping.some((m) => m.box)) offerReading([{ key, name, bytes: copy }]);
+    return key;
   },
 });
 $("editPagesBtn").addEventListener("click", async () => {
@@ -4577,7 +4606,7 @@ function updateReading() {
   const btn = $("readBtn"), busy = !!(r && r.state !== "failed"), failed = !!(r && r.state === "failed");
   const placing = applying.has(state.key); // read, and being put in place
   btn.hidden = !state.pdf || (!r && (placing || !!scoreSectionOf()));
-  btn.disabled = busy || readAsking;
+  btn.disabled = busy || readAsking || looking.has(state.key);
   btn.classList.toggle("busy", busy);
   btn.classList.toggle("primary", !busy);
   const share = readingShare(r);
@@ -4592,16 +4621,29 @@ function updateReading() {
   if (matching) btn.hidden = true;
   const hasMusic = !!scoreSectionOf();
   $("cleanBtn").hidden = !state.pdf || busy || failed || matching || placing || hasMusic;
-  $("readClean").disabled = busy || readAsking;
+  $("readClean").disabled = busy || readAsking || looking.has(state.key);
 }
 let readAsking = false; // between a tap and the reading being counted (the card, loading the PDF): more taps do nothing
 // pieces: [{ key, name, bytes }]
+const asItIs = new Set(); // pieces whose pages the pianist didn't want put right: the next tap reads them as they are
+const looking = new Set(); // pieces whose pages are looked at or put right before they go to the reader
 async function startReading(pieces) {
-  for (const p of pieces) {
-    try { await reader.start(p.key, p.name, p.bytes, p.other || null); }
-    catch (err) { toast(err.message || String(err), 4500); return; }
-  }
-  toast(pieces.length > 1 ? `Reading ${pieces.length} pieces. Keep playing; each is ready in a minute or two.` : "Reading the music. Keep playing; it’s ready in a minute or two.", 3500);
+  const odd = [], skipped = () => (odd.length ? `Not read yet: ${odd.map((x) => `“${x}”`).join(", ")}. Some pages lie on their side, or there are two on a sheet. Open ${odd.length > 1 ? "each" : "it"} and tap Read the music for me.` : ""), fresh = pieces.filter((p) => !looking.has(p.key)); // (a second tap)
+  let n = 0;
+  if (!fresh.length) return;
+  for (const p of fresh) looking.add(p.key);
+  updateReading();
+  toast("Looking at the pages…", 20000);
+  try {
+    for (const p of fresh) {
+      const fix = p.other || asItIs.has(p.key) ? null : await oddSheets(p), here = fix && fresh.length === 1 && p.key === state.key && mode === "idle" && !pageEditor.isOpen && !marks.markMode && !(scanner && scanner.isOpen);
+      const now = !fix ? p : here ? await putRight(p, fix) : null;
+      if (now) { await reader.start(now.key, now.name, now.bytes, now.other || null); n++; } else if (here) { asItIs.add(p.key); return toast("Not read. Tap Read the music for me again to have the pages read as they are.", 5000); } else odd.push(p.name);
+    }
+  } catch (err) { toast(`${err.message || err} ${skipped()}`, odd.length ? 8000 : 4500); return; }
+  finally { for (const p of fresh) looking.delete(p.key); updateReading(); }
+  if (odd.length) toast(skipped(), 7000);
+  else toast(n > 1 ? `Reading ${n} pieces. Keep playing; each is ready in a minute or two.` : "Reading the music. Keep playing; it’s ready in a minute or two.", 3500);
 }
 function offerReading(pieces) {
   let always = false, testing = false;
