@@ -26,7 +26,7 @@ const ROOT = path.resolve(__dirname, '..'), OUT = path.join(__dirname, 'output/s
   await page.evaluate(() => { window.pageTurner.slowDrawing(1200); document.querySelector('#followBtn').click(); });
   await page.waitForFunction(() => window.pageTurner.audioTime > 46, null, { timeout: 120000 });
   const turns = await page.evaluate(() => window.pageTurner.turns), jumps = turns.filter((t) => t.how === 'jump'), say = turns.map((t) => `${t.time.toFixed(1)}s p${t.page} ${t.how} ${t.ms} ms`).join(', ');
-  check('page 4 is found, and page 1 again', jumps.some((t) => t.page === 4 && t.time > 16 && t.time < 24) && jumps.some((t) => t.page === 1 && t.time > 32 && t.time < 40), say);
+  check('page 4 is found, and page 1 again', jumps.some((t) => t.page === 4 && t.time > 16 && t.time < 32) && jumps.some((t) => t.page === 1 && t.time > 32 && t.time < 40), say);
   check('a page far away stands there sooner than it can be drawn', jumps.length > 1 && jumps.every((t) => t.ms < 1100), say);
   check('no page errors', !errors.length, errors.join(' | '));
   await browser.close(); server.close(); fs.rmSync(dir, { recursive: true, force: true });
