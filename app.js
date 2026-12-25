@@ -22,7 +22,7 @@ import { expectedNotes, checkNotes, noteName } from "./engine/notecheck.js";
 import { readScore, keepParts, keepHand, withPageStarts, shiftPages, parsePageStarts, playOrder, suggestParts, timeline, barNumbers, sameBars, fitMeters } from "./engine/score.js";
 import { scoreSection, SCORE_SETTINGS, soundTag } from "./engine/scorelesson.js";
 import { playedPace, nextScale, TEMPO_TRIES, TEMPO_SETTINGS } from "./engine/tempo.js";
-import { findMeasures, findMeasuresByCount, systemCounts, systemsOnPage, staffInkInBoxes } from "./engine/layout.js";
+import { whitePaper, findMeasures, findMeasuresByCount, systemCounts, systemsOnPage, staffInkInBoxes } from "./engine/layout.js";
 import { solveBarNumbers, numberCorners, barMap, printedToReading, readingToPrinted, repairBars } from "./engine/barnumbers.js";
 import { MeasureMarker } from "./engine/marker.js";
 import { PracticeLog, busiestPassages } from "./engine/practice.js";
@@ -222,7 +222,7 @@ async function openPdf(data, name) {
     updateLessonInfo();
     updateButtons();
     applyRead(key).then(() => applyReread(key)); // sheet music the reader brought back while this piece was closed
-    relayout(key).then(() => refitMeters(key)).then(() => reorder(key)).then(() => resound(key)).then(() => writtenNotes(key)); // bar boxes found by an older version: find them again
+    printedFirst(key).then(() => refitMeters(key)).then(() => reorder(key)).then(() => resound(key)).then(() => writtenNotes(key)).then(() => relayout(key)); // (relayout last: it keeps what was learned, and the others see to it that this still fits)
     loadLesson(`${key}|bookmarks`).then((b) => { if (state.key === key) { bookmarks = (b && b.list) || []; pager?.update(); } }, () => {});
   }
   // false when another file was opened while this one loaded: the callers keep this file in the library, add its sheet
@@ -2751,9 +2751,9 @@ async function pageImage(n, pdf = state.pdf) {
   const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const gray = new Uint8Array(canvas.width * canvas.height);
   for (let i = 0; i < gray.length; i++) gray[i] = (rgba[4 * i] * 0.3 + rgba[4 * i + 1] * 0.59 + rgba[4 * i + 2] * 0.11) | 0;
-  const out = { gray, w: canvas.width, h: canvas.height };
+  const { width: w, height: h } = canvas;
   canvas.width = canvas.height = 0;
-  return out;
+  return { gray: whitePaper(gray, w, h), w, h };
 }
 
 // Add the piece's sheet music (MusicXML from Audiveris, or from anywhere): read it, find its measures on the PDF's
@@ -4367,7 +4367,7 @@ async function applyRead(key) {
   await readingDone(key, r, done);
   if (state.key !== key) return;
   const sk = r.skipped && r.skipped.length ? r.skipped : null;
-  const skipped = !sk ? "" : ` The reader couldn’t read ${sk.length === 1 ? `page ${sk[0]}` : `pages ${sk.slice(0, -1).join(", ")} and ${sk[sk.length - 1]}`}: the app follows the others${sk.length === 1 ? " and turns past it" : ""}.`;
+  const skipped = !sk ? "" : ` No music could be read on ${sk.length === 1 ? `page ${sk[0]}` : `pages ${sk.slice(0, -1).join(", ")} and ${sk[sk.length - 1]}`}: the app follows the others${sk.length === 1 ? " and turns past it" : ""}.`;
   if (done) lightBars();
   if (done) toast(`${r.other ? "The cleaner copy is read" : "The music is read"}: tap Follow and play.${skipped}${r.more ? ` (This PDF has ${r.more + 1} movements; the first was added.)` : ""}`, sk ? 9000 : 5000);
   else if (done === false) toast("The reader sent back sheet music the app couldn’t use. Try Teach instead.", 5000);
@@ -5550,17 +5550,19 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // How the bar boxes are found on the pages. Raise it when that improves: a piece whose boxes were found by an older
 // version gets them found again (with its sheet music and options) the next time it's opened.
 // 2 (0.6.0.3): hole punches and stamps in the margin, tilted scans, staves grouped by the line joining them.
-const LAYOUT_VERSION = 4; // 3 (0.6.2): curved scans straightened, systems by their joining line, rest bars, printed bar numbers; 4 (0.8.0.3): rests found in a reading of the pianist's own two-piano PDF and in the first bar of a line, a reading with too many lines boxed by the picture
+const LAYOUT_VERSION = 5; // 3 (0.6.2): curved scans straightened, systems by their joining line, rest bars, printed bar numbers; 4 (0.8.0.3): rests found in a reading of the pianist's own two-piano PDF and in the first bar of a line, a reading with too many lines boxed by the picture; 5 (1.2): gray paper, a stray "staff" no longer splits every line
+// (bar numbers typed for another edition: the numbers printed on the pages are read before any step makes the piece again: where each line starts)
+async function printedFirst(key) {
+  const sec = scoreSectionOf();
+  if (sec && sec.scoreFile && (sec.layoutVersion || 1) < LAYOUT_VERSION && sec.options?.pageStarts?.length && mode === "idle" && state.key === key) await pageBarNumbers(key).catch(() => null);
+}
 async function relayout(key) {
   const sec = scoreSectionOf();
   const recal = !!(sec && sec.scoreFile && sec.voiceTag); // made with a calibration (tried in 0.8): the standard sound again
   if (!sec || !sec.scoreFile || ((sec.layoutVersion || 1) >= LAYOUT_VERSION && !recal) || mode !== "idle" || state.key !== key) return;
   if (sec.name === "warm-ups.musicxml" && !recal) return; // the sample is fixed by fixSample (and its layout was always right)
   try {
-    // bar numbers typed for another edition: read the numbers printed on the pages first (where each line starts)
-    if (sec.options && sec.options.pageStarts && sec.options.pageStarts.length) await pageBarNumbers(key).catch(() => null);
-    if (mode !== "idle" || state.key !== key) return;
-    if ((await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: recal && (sec.layoutVersion || 1) >= LAYOUT_VERSION, readByApp: sec.readByApp, from: sec })) && state.key === key) toast(recal && (sec.layoutVersion || 1) >= LAYOUT_VERSION ? "Back to the standard piano sound for this piece" : "Improved where the bars are on the pages", 2600);
+    if ((await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp, from: sec })) && state.key === key && JSON.stringify(scoreSectionOf()?.layout) !== JSON.stringify(sec.layout)) toast("Improved where the bars are on the pages", 2600);
   } catch { /* stays as it was */ }
 }
 

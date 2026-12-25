@@ -8,6 +8,40 @@
 
 const DARK = 200; // a pixel counts as ink below this brightness (thin lines are often gray once scanned)
 
+// A photographed page is lit from one side, with the shadow of a hand or the phone, and lies on a desk: the paper's brightness
+// (the 80% brightest of each block, smoothed) is evened out, and a dark desk goes white with it. A scan's paper is even: null then.
+export function evenLight(gray, w, h, { uneven = 1.2, white = 0 } = {}) { // (white: even paper darker than this is made white too)
+  const B = Math.max(16, Math.round(w / 40)), bw = Math.ceil(w / B), bh = Math.ceil(h / B), paper = new Float32Array(bw * bh);
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+    const hist = new Uint32Array(256); let n = 0;
+    for (let y = j * B; y < Math.min(h, (j + 1) * B); y += 2) for (let x = i * B; x < Math.min(w, (i + 1) * B); x += 2) { hist[gray[y * w + x]]++; n++; }
+    let v = 255; for (let acc = 0; v > 0 && acc < 0.2 * n; v--) acc += hist[v];
+    paper[j * bw + i] = Math.max(1, v);
+  }
+  // (a block full of ink is darker than its neighbors: the median of 3 x 3, then an average)
+  const near = (p, i, j) => { const l = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) l.push(p[Math.min(bh - 1, Math.max(0, j + b)) * bw + Math.min(bw - 1, Math.max(0, i + a))]); return l; };
+  const med = paper.map((_, k) => near(paper, k % bw, (k / bw) | 0).sort((a, b) => a - b)[4]), P = med.map((_, k) => near(med, k % bw, (k / bw) | 0).reduce((a, b) => a + b) / 9);
+  const inner = []; for (let j = Math.floor(bh * 0.15); j < bh * 0.85; j++) for (let i = Math.floor(bw * 0.15); i < bw * 0.85; i++) inner.push(P[j * bw + i]);
+  inner.sort((a, b) => a - b); const dark = inner[Math.floor(0.05 * inner.length)]; if (dark >= white && inner[Math.floor(0.95 * inner.length)] < uneven * dark) return null;
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) { const fy = Math.max(0, Math.min(bh - 1.001, (y + 0.5) / B - 0.5)), j = fy | 0, v = fy - j; for (let x = 0; x < w; x++) { const fx = Math.max(0, Math.min(bw - 1.001, (x + 0.5) / B - 0.5)), i = fx | 0, u = fx - i, k = j * bw + i; out[y * w + x] = Math.min(255, (gray[y * w + x] * 245) / ((1 - v) * ((1 - u) * P[k] + u * P[k + 1]) + v * ((1 - u) * P[k + bw] + u * P[k + bw + 1]))); } }
+  return out;
+}
+
+// A page as the measures are looked for on it: gray or yellow paper made white (it would count as ink: DARK), faint ink black.
+// A clean page comes back as it is.
+export function whitePaper(gray, w, h) {
+  const darkest = (g, part, below = 256) => { // how dark the darkest `part` of what is darker than `below` is
+    const n = new Uint32Array(256); for (const v of g) n[v]++;
+    const all = n.subarray(0, below).reduce((a, b) => a + b, 0); let v = 0; for (let sum = n[0]; v < 255 && sum < part * all; sum += n[++v]); return v;
+  };
+  const even = evenLight(gray, w, h, { white: 225 }); if (!even && darkest(gray, 0.002) < 40) return gray;
+  const g = even || evenLight(gray, w, h, { white: 256 }), ink = Math.min(150, darkest(g, 0.25, 220)); // (of the print alone: a page may hold little of it)
+  // paper is at 245 now, a grainy one's middle value below it: 5 times that far down lies its darkest grain, which must not become ink
+  const more = Math.max(1, Math.min(245 / (245 - ink), (245 - DARK) / (5 * Math.max(1, 245 - darkest(g, 0.5)))));
+  return g.map((v) => Math.max(0, Math.min(255, 245 - (245 - v) * more)));
+}
+
 // Long horizontal lines: peaks of ink per row (a thin line falling between two pixel rows leaves each of them
 // half gray; noteheads or beams touching a line make it wider, not taller). Returns [{ y, ink }].
 function staffLines(gray, w, h) {
@@ -244,12 +278,14 @@ function bySystemLine(gray, w, list, wanted) {
   const groups = cleanGroups(joinedStaves(gray, w, list));
   // stray single "staves" (five even lines of text or a ledger pattern) never join anything: drop them when that
   // brings the count right
-  if (groups.length > wanted) {
-    const kept = groups.filter((g) => g.length > 1 || g[0].strong === false);
-    const multi = groups.filter((g) => g.length > 1);
-    if (multi.length === wanted && kept.length === wanted) return multi; // only weak, doubtful single staves dropped
-  }
-  return groups.length === wanted && groups.some((g) => g.length > 1) ? groups : null;
+  const multi = groups.filter((g) => g.length > 1);
+  if (multi.length === wanted) return multi;
+  if (multi.length && groups.length === wanted) return groups;
+  // some lines of music joined with each other too (pencil, a dark edge): shared out evenly, when each share is joined. Groups
+  // all of one size are lines as they are (two pianos, say), whatever the file says
+  const all = multi.flat(), per = all.length / wanted, shares = Array.from({ length: wanted }, (_, s) => all.slice(s * per, s * per + per));
+  const uneven = (multi.length === 1 && wanted > 2) || multi.some((g) => g.length !== multi[0].length);
+  return uneven && per > 1 && Number.isInteger(per) && shares.every((x) => multi.some((g) => g.includes(x[0]) && g.includes(x[per - 1]))) ? shares : null;
 }
 // Systems of a page have the same number of staves: a group with more than most have holds weak extra "staves"
 // (pencil writing or fingering between the staves, crossed by the system's line), which are dropped
@@ -289,6 +325,18 @@ function joinedStaves(gray, w, list) {
   return groups;
 }
 
+// Real staves are several line-spaces apart: a weaker "staff" squeezed against a stronger one is dropped, and five short
+// even lines (a big title, say). From strongest first to top to bottom.
+function realStaves(gray, w, found) {
+  const all = [];
+  for (const st of found) {
+    if (all.some((k) => st.top < k.bottom + 3 * k.space && st.bottom > k.top - 3 * k.space)) continue;
+    const e = extent(gray, w, st);
+    if (e.right - e.left >= 0.12 * w) all.push(st);
+  }
+  return all.sort((a, b) => a.top - b.top);
+}
+
 function measuresFlat(gray, w, h, counts) {
   const all = staves(staffLines(gray, w, h)); // strongest first
   const systemsWanted = counts.length;
@@ -296,7 +344,7 @@ function measuresFlat(gray, w, h, counts) {
   // Which staves make up each system? First by what ties them together on the page: a system's staves are joined
   // by a vertical line at their left end (the system's first barline or bracket). That works however far apart its
   // staves are (lyrics between choir staves can leave gaps as big as the gaps between systems).
-  let systems = bySystemLine(gray, w, all.slice().sort((a, b) => a.top - b.top), systemsWanted);
+  let systems = bySystemLine(gray, w, all.slice().sort((a, b) => a.top - b.top), systemsWanted) || bySystemLine(gray, w, realStaves(gray, w, all), systemsWanted);
   if (!systems) {
     // the page's own lines of music, clearly joined and all of one size, but fewer than the file says (a reading
     // that broke the lines elsewhere: the Henle's page 30 came as 8 "lines" for 4, and each staff got boxes of its
@@ -370,16 +418,7 @@ export function systemCounts(score) {
 // When only the number of measures on the page is known (pages given by bar numbers, from the pianist's edition):
 // find the systems from the staves' spacing, then keep the strongest barlines until the count is right.
 function byCountFlat(gray, w, h, total) {
-  // real staves are several line-spaces apart: drop a weaker "staff" squeezed against a stronger one
-  const found = staves(staffLines(gray, w, h));
-  const all = [];
-  for (const st of found) {
-    if (all.some((k) => st.top < k.bottom + 3 * k.space && st.bottom > k.top - 3 * k.space)) continue;
-    const e = extent(gray, w, st);
-    if (!(e.right - e.left >= 0.12 * w)) continue; // five short even lines (a big title, say) aren't a staff
-    all.push(st);
-  }
-  all.sort((a, b) => a.top - b.top);
+  const all = realStaves(gray, w, staves(staffLines(gray, w, h)));
   if (!all.length || total <= 0) return null;
   // Systems: first by the line joining a system's staves at their left end, when that gives systems of one size
   // (single weak "staves" dropped); else by spacing
@@ -576,15 +615,7 @@ export function findMeasuresByCount(gray, w, h, total) {
 export function systemsOnPage(gray, w, h) {
   const s = straighten(gray, w, h);
   const g = s ? s.gray : gray;
-  const found = staves(staffLines(g, w, h));
-  const all = [];
-  for (const st of found) {
-    if (all.some((k) => st.top < k.bottom + 3 * k.space && st.bottom > k.top - 3 * k.space)) continue;
-    const e = extent(g, w, st);
-    if (!(e.right - e.left >= 0.12 * w)) continue;
-    all.push(st);
-  }
-  all.sort((a, b) => a.top - b.top);
+  const all = realStaves(g, w, staves(staffLines(g, w, h)));
   if (!all.length) return [];
   let groups = cleanGroups(joinedStaves(g, w, all));
   if (groups.some((x) => x.length > 1)) groups = groups.filter((x) => x.length > 1 || x[0].strong);

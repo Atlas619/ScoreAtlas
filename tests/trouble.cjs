@@ -84,6 +84,11 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.evaluate(async () => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('two')), l = await s.loadLesson(m.key); l.sections[0].layoutVersion = 1; await s.saveLesson(m.key, l); });
       await card('one'); await bars(56); await card('two'); await page(3); await p.evaluate(() => { for (let i = 0; i < 2; i++) document.querySelector('#forgetBtn').click(); });
       await p.waitForTimeout(6000); check('sheet music removed while it is made again: it stays removed', !(await kept()).two, JSON.stringify(await kept()));
+      // its bars found again (an older version found them): what was learned from playing stays, and belongs to the piece made again
+      await card('one'); await bars(56); const take = (put) => p.evaluate(async (put) => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('one')), l = await s.loadLesson(m.key), sec = l.sections[0];
+        if (put) { sec.layoutVersion = 1; await s.saveLesson(m.key, l); await s.saveLesson(`${m.key}|own`, { scoreTag: sec.taughtAt, takes: [{ start: 0, end: 1 }] }); } const o = await s.loadLesson(`${m.key}|own`); return { v: sec.layoutVersion, n: o?.takes?.length, same: o?.scoreTag === sec.taughtAt, at: sec.taughtAt }; }, put);
+      const old = await take(true); await card('two'); await card('one'); let now2 = old; for (let i = 0; i < 40 && now2.v === 1; i++) { await p.waitForTimeout(500); now2 = await take(false); }
+      await p.waitForTimeout(500); now2 = await take(false); check('bars found again: what was learned from playing stays', now2.v > 1 && now2.at !== old.at && now2.n === 1 && now2.same, JSON.stringify(now2)); await card('two');
       // Forget what it learned, tapped while it is made again: what was learned is gone all the same
       await card('one'); await bars(56);
       await p.evaluate(async () => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => x.name.startsWith('one')), l = await s.loadLesson(m.key); Object.assign(l.sections[0], { layoutVersion: 1, tempoScale: 0.8 }); await s.saveLesson(m.key, l); });

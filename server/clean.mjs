@@ -10,7 +10,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import zlib from "node:zlib";
-import { straighten } from "./layout.js";
+import { evenLight, straighten } from "./layout.js";
 
 const run = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuffer: 1 << 26 }, (e, out, err) => (e ? rej(new Error(`${cmd}: ${err || e.message}`)) : res(out))));
 
@@ -192,26 +192,6 @@ export function cleanPage(img, { straight = true, contrast = true, bw = false, p
   if (pencil && contrast) removePencil(gray, img.w, img.h);
   if (bw) gray = binarize(gray === img.gray ? Uint8Array.from(gray) : gray);
   return { w: img.w, h: img.h, gray, curved, even: !!even, dpi: img.dpi };
-}
-
-// A photographed page is lit from one side, with the shadow of a hand or the phone, and lies on a desk: the paper's brightness
-// (the 80% brightest of each block, smoothed) is evened out, and a dark desk goes white with it. A scan's paper is even: null then.
-export function evenLight(gray, w, h, { uneven = 1.2 } = {}) {
-  const B = Math.max(16, Math.round(w / 40)), bw = Math.ceil(w / B), bh = Math.ceil(h / B), paper = new Float32Array(bw * bh);
-  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
-    const hist = new Uint32Array(256); let n = 0;
-    for (let y = j * B; y < Math.min(h, (j + 1) * B); y += 2) for (let x = i * B; x < Math.min(w, (i + 1) * B); x += 2) { hist[gray[y * w + x]]++; n++; }
-    let v = 255; for (let acc = 0; v > 0 && acc < 0.2 * n; v--) acc += hist[v];
-    paper[j * bw + i] = Math.max(1, v);
-  }
-  // (a block full of ink is darker than its neighbors: the median of 3 x 3, then an average)
-  const near = (p, i, j) => { const l = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) l.push(p[Math.min(bh - 1, Math.max(0, j + b)) * bw + Math.min(bw - 1, Math.max(0, i + a))]); return l; };
-  const med = paper.map((_, k) => near(paper, k % bw, (k / bw) | 0).sort((a, b) => a - b)[4]), P = med.map((_, k) => near(med, k % bw, (k / bw) | 0).reduce((a, b) => a + b) / 9);
-  const inner = []; for (let j = Math.floor(bh * 0.15); j < bh * 0.85; j++) for (let i = Math.floor(bw * 0.15); i < bw * 0.85; i++) inner.push(P[j * bw + i]);
-  inner.sort((a, b) => a - b); if (inner[Math.floor(0.95 * inner.length)] < uneven * inner[Math.floor(0.05 * inner.length)]) return null;
-  const out = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) { const fy = Math.max(0, Math.min(bh - 1.001, (y + 0.5) / B - 0.5)), j = fy | 0, v = fy - j; for (let x = 0; x < w; x++) { const fx = Math.max(0, Math.min(bw - 1.001, (x + 0.5) / B - 0.5)), i = fx | 0, u = fx - i, k = j * bw + i; out[y * w + x] = Math.min(255, (gray[y * w + x] * 245) / ((1 - v) * ((1 - u) * P[k] + u * P[k + 1]) + v * ((1 - u) * P[k + bw] + u * P[k + bw + 1]))); } }
-  return out;
 }
 
 // A phone's picture is a little soft, and its staff lines turn gray: what differs from the surroundings (a blur of about 2
