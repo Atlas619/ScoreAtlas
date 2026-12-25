@@ -5,6 +5,7 @@ S=/tmp/claude-0/s/336006528899/scratchpad; cd $S/ab; export O=$OLDPWD/out S I=$1
 python3 scanjp2.py $TAG /tmp/raw.pdf || exit 1
 readit() { local n=$1 R k; R=/tmp/r/$n; mkdir -p $R; node $(realpath $S/photo/live/clean.mjs) /tmp/ph$n.pdf $R/$TAG.pdf > $R/clean.txt 2>&1; cd $S/ab
   for k in 1 2; do ls $R/*.mxl > /dev/null 2>&1 || AUD_BIN=$S/$I/bin/Audiveris timeout 1500 ../audiveris.sh $R -constant org.audiveris.omr.sheet.ProcessingSwitches.indentations=false $R/$TAG.pdf > $R/log.txt 2>&1; done
+  ls $R/*.mxl > /dev/null 2>&1 || { echo "$TAG $n NO MUSIC, exit above; the log's last lines:"; grep -aE "ERROR|Exception|Timeout|Killed|OutOfMemory|SIG|fatal" $R/log.txt | sort | uniq -c | sort -rn | head -8; tail -15 $R/log.txt; } | cut -c1-300
   (ls $R/*.mxl | wc -l; node omrcmp.mjs ../asap/$X $R/$TAG.mxl) >> $O/$TAG.$n.txt 2>&1; echo "$TAG $n $(tr '\n' ' ' < $O/$TAG.$n.txt | cut -c1-300)"; rm -f /tmp/ph$n.pdf; }
 one() { local n=$1 D; cd $S/photo; if [ $n = -1 ]; then cp /tmp/raw.pdf /tmp/ph$n.pdf; echo '{"n": -1}' > $O/$TAG.$n.txt; node photonum.mjs /tmp/ph$n.pdf $S/wtscan/engine/photocheck.js >> $O/$TAG.$n.txt; [ -n "$NUM" ] || readit $n; return; fi
   D=/tmp/d$n/; mkdir -p $D; python3 faults.py /tmp/raw.pdf $D $n > $O/$TAG.$n.txt || return 1; cp $O/$TAG.$n.txt $O/$TAG.$n.0.txt; node scanit.mjs $D /tmp/ph$n.pdf >> $O/$TAG.$n.txt || return 1; [ -z "$NUM" ] || { rm -rf $D; return; }
