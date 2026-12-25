@@ -78,6 +78,12 @@ if (!REAL) {
   const part = await until(j.id, 20000);
   check("a page that breaks down is skipped, the rest is read", part.state === "done" && JSON.stringify(part.skipped) === "[2]", `${part.state} ${JSON.stringify(part.skipped)} of ${part.pages}`);
   delete process.env.FAKE_PARTIAL;
+  // no music found on a page between others: said too; on a title page: not
+  process.env.FAKE_EMPTY = "1";
+  j = await (await send(fs.readFileSync(path.join(HERE, "../samples/warm-ups.pdf")), "Empty.pdf", { "X-ScoreAtlas-Device": "dev-6" })).json();
+  const empty = await until(j.id, 20000);
+  check("a page in the middle without music is named, a title page isn't", empty.state === "done" && JSON.stringify(empty.skipped) === "[3]", `${empty.state} ${JSON.stringify(empty.skipped)} of ${empty.pages}`);
+  delete process.env.FAKE_EMPTY;
   // nothing read from the cleaned pages: the original PDF is tried and read
   process.env.FAKE_FAIL_CLEAN = "1";
   r = await send(Buffer.concat([pdf, Buffer.from("\n% fallback\n")]), "Fallback.pdf", { "X-ScoreAtlas-Device": "dev-4" });

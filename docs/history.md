@@ -9,6 +9,8 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **A page without music in the middle of a piece is named (2026-12-25, `server/reader.mjs`).** One hopelessly blurred page among three: the reader leaves it out and reads the others, but the app said nothing. Pages between others on which no music was found are now named like those the reader broke down on ("No music could be read on page 2 ..."); title pages and empty
+  last pages aren't. Of 546 photographed pieces only 2 passed the photo check and gave no music at all, and one of them reads well when tried again: no fault in the reader, no change to the check.
 - **Bars found on gray paper (2026-12-25, `whitePaper`, `bySystemLine` in `engine/layout.js`; `LAYOUT_VERSION` 5).** Found by testing the whole chain (scanned, read, bars marked): on the public libraries' scans, whose paper is gray or yellow, the highlight sat in the wrong place on three bars of four. Everything darker than 200 counted as
   ink, and that paper is 177 to 194. Now such paper is made white first and faint print black. Second fault, older: one stray "staff" (five even lines of text) made the finder give up on the line that joins two staves, so each hand got bars of its own; the condition was the wrong way round. Measured on 116 pages of 16 public pieces, the
   archive's color photographs and its PDF against the PDF's own black-and-white layer (`scan/boxtest.mjs` in the lab): bars within 3% of the page of the right place 25.4% -> 93.2% and 24.2% -> 95.9%; the grouping alone is 8 points of it. 335 clean pages (the owner's four pieces and the 36 engraved ones): the same to the last digit on 333, two pages of

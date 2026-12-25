@@ -214,8 +214,9 @@ function startAudiveris(j, file) {
           await fs.rename(f, path.join(j.dir, name));
           j.files.push(name);
         }
-        // pages Audiveris broke down on while the others were read (not blank pages: those aren't music)
-        if (j.done && j.pages) j.skipped = Array.from({ length: j.pages }, (_, i) => i + 1).filter((p) => !j.done.includes(p) && j.signs.some((x) => x.page === p && /Error in performing/.test(x.text)));
+        // pages Audiveris broke down on while the others were read, and those between others on which it found no music (a
+        // title page or an empty last page isn't worth a word)
+        if (j.done && j.pages) j.skipped = Array.from({ length: j.pages }, (_, i) => i + 1).filter((p) => !j.done.includes(p) && j.signs.some((x) => x.page === p && (/Error in performing/.test(x.text) || (/flagged as invalid/.test(x.text) && p > Math.min(...j.done) && p < Math.max(...j.done)))));
         j.state = "done";
       } else {
         j.state = "failed";

@@ -4381,7 +4381,7 @@ async function applyRead(key) {
   await readingDone(key, r, done);
   if (state.key !== key) return;
   const sk = r.skipped && r.skipped.length ? r.skipped : null;
-  const skipped = !sk ? "" : ` The reader couldn’t read ${sk.length === 1 ? `page ${sk[0]}` : `pages ${sk.slice(0, -1).join(", ")} and ${sk[sk.length - 1]}`}: the app follows the others${sk.length === 1 ? " and turns past it" : ""}.`;
+  const skipped = !sk ? "" : ` No music could be read on ${sk.length === 1 ? `page ${sk[0]}` : `pages ${sk.slice(0, -1).join(", ")} and ${sk[sk.length - 1]}`}: the app follows the others${sk.length === 1 ? " and turns past it" : ""}.`;
   if (done) lightBars();
   if (done) toast(`${r.other ? "The cleaner copy is read" : "The music is read"}: tap Follow and play.${skipped}${r.more ? ` (This PDF has ${r.more + 1} movements; the first was added.)` : ""}`, sk ? 9000 : 5000);
   else if (done === false) toast("The reader sent back sheet music the app couldn’t use. Try Teach instead.", 5000);
