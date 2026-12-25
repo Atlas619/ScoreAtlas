@@ -47,6 +47,8 @@ Fitted on 420 photographed pages of 20 public pieces (1 good photo and 20 with f
 |---|---|---|
 | the check, all 20 pieces | 3.8% (10) | 8.2% (8) |
 | weights and limit chosen on half of the pieces, tried on the other half (300 random halves, separate code: `photo/half.py`) | 4.0% | 9.9% |
+| the finished code's numbers (19 of the pieces) | 3.2% (8 of 249) | 9.4% (9 of 96) |
+| the same, limits chosen on the other half | 4.1% | 9.8% |
 | each number with a limit of its own (the first attempt) | 7.8% | 11.3% |
 
 A photo that is refused wrongly can be kept with "Keep it anyway".

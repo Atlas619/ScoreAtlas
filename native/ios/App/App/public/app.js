@@ -460,7 +460,7 @@ async function show(n, opts = {}) {
   // zoomed in: a new page shows from its top
   sheet.classList.remove("gliding");
   if (wide) zoom.z = Math.max(1.02, wideFor(ink) / sheet.offsetWidth); else if ((turned || sheet.style.transform) && zoom.z <= 1.01) applyZoom();
-  if (zoom.z > 1.01) { if (startAt) { zoom.y = startAt; lineAt = -1; panning = null; } clampZoom(); applyZoom(); }
+  if (zoom.z > 1.01) { if (startAt) { zoom.y = startAt; lineAt = -1; panning = null; } clampZoom(); if (wide && startAt > 0) { zoom.y -= Math.max(0, ink.y0 - 0.015) * sheet.offsetHeight * zoom.z; clampZoom(); } applyZoom(); } // (wide: past an empty margin)
   startAt = 0; drawn = token; inkHere = ink;
   if (wide && newPage && !calm()) sheet.animate({ translate: [`0 ${opts.end ? -70 : 70}px`, "0 0"], opacity: [0, 1] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
   fitStage();
@@ -5345,10 +5345,10 @@ function viewHere() {
 // true: there was more of this page to show, and now it does. Nothing is passed over: a line that is taller than the screen is seen
 // in parts, and what is printed below the last line that was read is shown too (a footer isn't)
 function moveOn(step) {
-  const { top, see, to } = viewHere(), lines = linesHere(), last = lines[lines.length - 1], ends = view.crop || !inkHere ? 1 : inkHere.y1, end = last && ends - last[1] < 0.6 * (last[1] - last[0]) ? last[1] : ends;
-  if (step > 0 ? top + see > end - 0.01 : top < 0.01) return false;
+  const { top, see, to } = viewHere(), lines = linesHere(), last = lines[lines.length - 1], { y0: starts, y1: ends } = view.crop || !inkHere ? FULL : inkHere, end = last && ends - last[1] < 0.6 * (last[1] - last[0]) ? last[1] : ends;
+  if (step > 0 ? top + see > end - 0.01 : top < Math.max(0.01, starts)) return false;
   if (step > 0) { const cut = lines.find((l) => l[1] > top + see + 0.005), y = cut ? above(cut) : 0; to(y > top + 0.02 ? Math.min(y, top + 0.95 * see) : top + 0.8 * see); }
-  else { const line = lines.find((l) => above(l) >= top - see && l[0] < top); to(line ? above(line) : top - 0.8 * see); }
+  else { const line = lines.find((l) => above(l) >= top - see && l[0] < top); to(Math.max(starts - 0.015, line ? above(line) : top - 0.8 * see)); }
   return true;
 }
 // the line with this bar comes to the top, once: moved by the pianist, the page stays until the next line
