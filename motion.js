@@ -133,8 +133,8 @@ export function arrive(el, side) {
   el.animate({ opacity: [0, 1], translate: [`${28 * Math.sign(side)}px 0`, "0 0"] }, { duration: 320, easing: MOVE, id: ours });
 }
 // A box that is higher or lower than it `was` gets there in a moment
-export function stretch(el, was, now = el.offsetHeight, how = {}) {
-  if (calm() || !was || Math.abs(now - was) < 2) return null; stop(el);
+export function stretch(el, was, now, how = {}) {
+  stop(el); now ??= el.offsetHeight; if (calm() || !was || Math.abs(now - was) < 2) return null;
   return el.animate({ height: [`${was}px`, `${now}px`], overflow: ["hidden", "hidden"] }, { duration: 320, easing: MOVE, id: ours, ...how });
 }
 // A foldout (<details>) opens and closes like a drawer, wherever it is
@@ -152,6 +152,6 @@ export function reshape(bar, change) {
   const old = bar.previousElementSibling?.classList.contains("ground") ? bar.previousElementSibling : null, from = (old || bar).getBoundingClientRect(), home = bar.offsetParent.getBoundingClientRect(), ground = bar.cloneNode(false);
   bar.style.transition = "none"; glide(bar, change, 320, 9); const to = bar.getBoundingClientRect(); bar.offsetWidth; bar.style.transition = ""; old?.remove();
   const at = (r) => ({ left: `${r.left - home.left}px`, top: `${r.top - home.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-  ground.removeAttribute("id"); ground.setAttribute("aria-hidden", "true"); delete ground.dataset.dock; ground.classList.remove("dragging", "dodge"); ground.classList.add("ground"); Object.assign(ground.style, at(to)); bar.before(ground); bar.classList.add("bare");
+  ground.removeAttribute("id"); ground.setAttribute("aria-hidden", "true"); delete ground.dataset.dock; ground.classList.remove("dragging", "dodge", "bare"); ground.classList.add("ground"); Object.assign(ground.style, at(to)); bar.before(ground); bar.classList.add("bare");
   const end = () => { if (ground.isConnected) { ground.remove(); bar.classList.remove("bare"); } }; ground.animate([at(from), at(to)], { duration: 320, easing: MOVE }).finished.then(end, end);
 }

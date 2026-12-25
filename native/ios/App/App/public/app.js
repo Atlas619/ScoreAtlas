@@ -1869,9 +1869,10 @@ function setHistoryTab(tab) {
       $("reportBody").replaceChildren(empty("practice", "No session yet", "Tap Follow, play, and tap Stop: the report of your session shows here (bars you practiced most, where you hesitated, your tempo, and Check my notes)."));
     }
     $("heatWrap").hidden = !lastReport;
-  } else if (tab === "takes") showTakes();
-  else showJournal();
+  }
+  const filled = tab === "takes" ? showTakes() : tab === "journal" ? showJournal() : null;
   drawOverlay();
+  return filled;
 }
 function openHistory(tab) {
   closePanels("report");
@@ -1879,9 +1880,11 @@ function openHistory(tab) {
   setHistoryTab(tab || (lastReport ? "session" : "journal"));
   updateButtons();
 }
-for (const b of $("historyTabs").querySelectorAll("button")) b.addEventListener("click", () => {
+for (const b of $("historyTabs").querySelectorAll("button")) b.addEventListener("click", async () => {
   const all = [...b.parentElement.children], side = all.indexOf(b) - all.findIndex((x) => x.dataset.tab === historyTab), was = reportPanel.offsetHeight;
-  setHistoryTab(b.dataset.tab); stretch(reportPanel, was); arrive(reportPanel.querySelector(`.history-tab[data-tab="${historyTab}"]`), side);
+  const filled = setHistoryTab(b.dataset.tab); arrive(reportPanel.querySelector(`.history-tab[data-tab="${historyTab}"]`), side);
+  if (filled) { reportPanel.style.height = `${was}px`; await filled.catch(() => {}); if (historyTab !== b.dataset.tab) return; } // (what was kept is read first: until then the panel stays as it is)
+  reportPanel.style.height = ""; stretch(reportPanel, was);
 });
 $("historyBtn").addEventListener("click", () => openHistory());
 
@@ -2644,9 +2647,9 @@ async function keepTake() {
 }
 async function showTakes() {
   const body = $("takesBody");
-  body.textContent = "";
   const key = state.key;
   const list = key ? ((await loadLesson(`${key}|takes`)) || {}).list || [] : [];
+  body.textContent = "";
   if (!list.length) {
     body.append(empty("mic", "No takes kept yet", "After practicing this piece with Follow, tap Keep this take in the practice report (or while listening back)."));
     return;
