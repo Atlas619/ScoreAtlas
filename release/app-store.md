@@ -1,7 +1,7 @@
-# ScoreAtlas: App Store listing (1.0 live since 2026-12-09; this file is ready for version 1.1)
+# ScoreAtlas: App Store listing (1.1 live since 2026-12-17; this file is ready for version 1.2)
 
-Everything App Store Connect asks for, written and checked against Apple's length limits (checked again on 2026-12-15 for
-version 1.1: subtitle 29/30, promotional text 152/170, description 3,994/4,000, keywords 94/100, What's New 1979/4,000).
+Everything App Store Connect asks for, written and checked against Apple's length limits (checked again on 2026-12-25 for
+version 1.2: subtitle 29/30, promotional text 152/170, description 3,996/4,000, keywords 94/100, What's New 2,689/4,000).
 The screenshots are in `release/screenshots/` (see the end). Change anything you like.
 
 ## Basics
@@ -27,7 +27,7 @@ Play, and ScoreAtlas turns the page. It reads your sheet music, listens to your 
 
 ## Description (4,000 characters)
 
-For version 1.1 (the description can only change together with a new version): the 1.0 text with the owner's commas,
+For version 1.2 (3,996 characters; the description can only change together with a new version): the text of 1.1 with the iPhone and the scanner. That was the 1.0 text with the owner's commas,
 "you need it- a little ahead" fixed to "you need it, a little ahead", and the features added since 1.0 (Listen for notes,
 on by default, your tempo, learning from your playing, pieces read again when the reader improves, the scroll bar for long
 pieces); a few lines shortened to stay under the limit.
@@ -86,7 +86,7 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,557 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,689 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
@@ -103,6 +103,7 @@ FOLLOWING
 
 ON YOUR IPHONE
 • ScoreAtlas now runs on iPhone too. Scan your music with your phone, then send the piece to your iPad: in the Library tap ••• at the piece, then Send, and choose the iPad in AirDrop. It opens there.
+• Hold it sideways and the page is as wide as the screen. As you play, the next lines come by themselves.
 
 SCAN YOUR MUSIC
 • Only have it on paper? Tap Scan in the Library. The camera finds the page, tells you in plain words what to change, and takes the picture by itself.
