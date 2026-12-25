@@ -71,11 +71,12 @@ check("a page's true shape from its corners", Math.abs(proportion(quad(0.1, 0.1,
 { const n = photoNumbers(Uint8Array.from({ length: 600 * 800 }, (_, i) => (i % 600 > 200 && i % 600 < 260 && ((i / 600) | 0) > 300 && ((i / 600) | 0) < 306 ? 30 : 240)), 600, 800); check("a title page with hardly any ink isn't called blurry", photoFault(n) === null, String(photoFault(n))); }
 { const n = { wide: [2, 2], ink: 0.7, staves: 10, spacing: 19, lines: 0.3, edge: 0.1, grain: 0.01, uneven: 1.1 }, why = (x, t) => photoFault({ ...n, ...x }, t); // (numbers as the lab's photos had them)
   check("the photo check: good, blurred, too far, too dark, a shadow, slanted", [why({}), why({ edge: 0.3 }), why({ edge: 0.25, spacing: 9 }), why({ spacing: 7.5 }), why({ edge: 0.13, grain: 0.14 }), why({ uneven: 7 }), why({}, 55)].join() === ",blur,far,far,dark,shadow,tilt");
+  check("... dark and small is dark, grain without contrast too; a page of text may be a little soft", why({ edge: 0.08, grain: 0.18, spacing: 9 }) === "dark" && why({ wide: null, edge: 1, ink: 0.15, grain: 0.25 }) === "dark" && why({ staves: 0, lines: 0, edge: 0.2 }) === null && why({ staves: 0, lines: 0, edge: 0.4 }) === "blur");
   check("... faint staff lines count against a photo, clear ones for it", why({ edge: 0.2, lines: 0.1 }) === "blur" && why({ edge: 0.2, lines: 0.3 }) === null); }
 { // a page held open: its left side bends down steeply (as the lab's photos of bent pages); the staff lines come out flat
-  const w = 1100, h = 1400, down = (x) => (x < 480 ? 27 * Math.sin((Math.PI / 2) * (1 - x / 480)) ** 2 : 0), g = new Uint8Array(w * h).fill(255); for (let x = 60; x < w - 60; x++) for (let s = 0; s < 9; s++) for (let k = 0; k < 5; k++) for (let j = 0; j < 2; j++) g[Math.round(110 + s * 140 + k * 9 + j + down(x)) * w + x] = 40;
+  const w = 1100, h = 1400; for (const [name, sp, ink] of [["", 9, [215, 215]], [", faint and soft lines", 9, [70, 125, 125, 70]], [", thick lines", 16, [215, 215, 215, 215]]]) { const down = (x) => (x < 480 ? 27 * Math.sin((Math.PI / 2) * (1 - x / 480)) ** 2 : 0), g = new Uint8Array(w * h).fill(255); for (let x = 60; x < w - 60; x++) for (let s = 0; s < 8; s++) for (let k = 0; k < 5; k++) ink.forEach((v, j) => { g[Math.round(110 + s * 140 + k * sp + j + down(x)) * w + x] = 255 - v; });
   const s = straighten(g, w, h, true); let most = s ? 0 : 99; for (let x = 80; s && x < w - 80; x += 20) most = Math.max(most, Math.abs(s.shift(x, 700) - down(x)));
-  check("a page that bends strongly comes out flat", most < 3, `${most.toFixed(1)} px left of 27`); }
+  check(`a page that bends strongly comes out flat${name}`, most < 3, `${most.toFixed(1)} px left of 27`); } }
 
 /* ---- finding the page in what the network sees ---- */
 { const w = 96, h = 72, m = { w, h, sheet: new Float32Array(w * h).fill(-6), outline: new Float32Array(w * h).fill(-6), fold: new Float32Array(w * h).fill(-6) }; check("nothing there: no page", !pagesIn(m)); }

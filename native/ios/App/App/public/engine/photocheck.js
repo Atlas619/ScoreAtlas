@@ -47,11 +47,13 @@ function edgeWidth(dark, w, h) {
 export function blur(gray, w, h) { const s = shades(gray, w, h); const e = s.ink > 0.2 && edgeWidth(s.dark, w, h); return e ? Math.max(...e) : null; }
 
 // Why a page can't be read from its photo, or null: fitted on how well the notes were read (docs/scanner.md)
-export const LIMITS = { blur: 0.36, dark: 0.2, shadow: 6, far: 7.5, tilt: 50 };
+// soft: soft edges and grain, less the staff lines that are still clear (420 photos of 20 pieces: refuses 4 of 100 that read well, lets through 8 to 10 of 100 that read badly)
+export const LIMITS = { soft: 0.17, text: 0.36, dark: 0.2, shadow: 6, far: 8, tilt: 50 }; // (text: a page without staves)
 export function photoFault(n, tilt = 0, c = LIMITS) {
-  if (n.wide && n.edge > c.blur && n.ink > 0.2) return n.spacing < c.far * 1.4 ? "far" : "blur";
+  const music = n.staves > 0.5;
   if (n.grain > c.dark) return "dark";
+  if (n.wide && n.ink > 0.2 && (music ? n.edge + n.grain - 0.2 * Math.min(n.lines, 0.4) > c.soft : n.edge > c.text)) return n.grain > n.edge / 2 ? "dark" : music && n.spacing < c.far * 1.4 ? "far" : "blur";
   if (n.uneven > c.shadow) return "shadow";
-  if (n.staves > 0.5 && n.spacing < c.far) return "far";
+  if (music && n.spacing < c.far) return "far";
   return tilt > c.tilt ? "tilt" : null;
 }

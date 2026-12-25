@@ -8,7 +8,8 @@ export const LIVE = {
   paper: 70, // how bright the paper is in the picture (0-255): darker, and the camera can't make up for it
   uneven: 3.2, // brightest paper / darkest: beyond it, the shadow stays in the page
   glare: 0.05, // share of the page where a lamp's reflection has wiped the notes out
-  edge: 0.42, // how wide the step from paper to ink is, in staff spaces
+  edge: 0.42, // how wide the step from paper to ink is, in staff spaces of the video (the photo is sharper)
+  only: 0.2, // the same where the video itself is the photo (older Safari): what the photo check lets through
   still: 0.012, // how far a corner may move in a third of a second, in parts of the picture
   hold: 0.65, // seconds all is good before the picture is taken
   same: 0.68, // how alike two looks at a page are when it is the same page (50 pages and 4 of exercises in the lab, seen differently and in other light: the same one 0.74 and up, two of them 0.60 at most)

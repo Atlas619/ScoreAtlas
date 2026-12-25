@@ -460,18 +460,22 @@ function byCountFlat(gray, w, h, total) {
 // are added up from the middle of the page outwards, and every column is moved back by its shift. Returns null when
 // the page is straight already. steep (the scanner: pages may bend strongly): only thin lines count, and
 // the search goes on from the slope of the strip before.
+function lineThickness(gray, w, h) { // the commonest height of what is dark, down the columns: the staff lines' (at least 2, at most 8 pixels)
+  const runs = new Uint32Array(9); for (let x = 5; x < w; x += 7) for (let y = 0, n = 0; y < h; y++) { if (gray[y * w + x] < 200) n++; else { if (n && n < 9) runs[n]++; n = 0; } }
+  return Math.max(2, runs.indexOf(Math.max(...runs)));
+}
 export function straighten(gray, w, h, steep = false) {
   const SW = Math.max(24, Math.round(w / 24)); // strip width
   const strips = Math.floor(w / SW);
   if (strips < 4) return null;
-  const prof = [];
+  const prof = [], thick = steep ? lineThickness(gray, w, h) : 0;
   for (let k = 0; k < strips; k++) {
     const p = new Float32Array(h);
     for (let y = 0; y < h; y++) {
       let ink = 0;
       const o = y * w + k * SW;
       if (!steep) for (let x = 0; x < SW; x++) ink += 255 - gray[o + x];
-      else if (y > 1 && y + 2 < h) for (let x = 0; x < SW; x++) ink += Math.max(0, Math.min(gray[o + x - 2 * w], gray[o + x + 2 * w]) - gray[o + x]); // (slanted beams would mislead it)
+      else if (y >= thick && y + thick < h) for (let x = 0; x < SW; x++) ink += Math.max(0, Math.min(gray[o + x - thick * w], gray[o + x + thick * w]) - gray[o + x]); // (slanted beams would mislead it)
       p[y] = ink / (255 * SW);
     }
     prof.push(p);
@@ -486,7 +490,7 @@ export function straighten(gray, w, h, steep = false) {
     for (let y = yc - TH; y <= yc + TH; y++) mean += a[y];
     mean /= 2 * TH + 1;
     for (let y = yc - TH; y <= yc + TH; y++) energy += (a[y] - mean) ** 2;
-    if (energy / (2 * TH + 1) < 0.004) return null; // no staff lines around here
+    if (energy / (2 * TH + 1) < (steep ? 0.0004 : 0.004)) return null; // no staff lines around here
     const score = [];
     for (let s = from - MAXS; s <= from + MAXS; s++) {
       let c = 0;

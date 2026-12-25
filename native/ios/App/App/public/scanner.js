@@ -2,7 +2,7 @@
 // evenly lit and checked for whether its notes can be read. Photos chosen from the library go the same way. Nothing leaves the device.
 //   camera: the live picture · pages: all pages, to put in order · page: one page large · corners: its corners by hand
 import { PageGrid, pagesToPdf } from "./pages.js";
-import { Live } from "./engine/scanlive.js";
+import { Live, LIVE } from "./engine/scanlive.js";
 import { photoFault } from "./engine/photocheck.js";
 import { saveScan, loadScan, clearScan } from "./store.js";
 import { arrive, calm, glide, pills, ROWS, say } from "./motion.js";
@@ -157,6 +157,7 @@ export class Scanner extends PageGrid {
       if (mine !== this.session) { for (const t of stream.getTracks()) t.stop(); return; }
       this.stream = stream; this.track = stream.getVideoTracks()[0]; this.video.srcObject = stream; await this.video.play().catch(() => {}); this.shutter = null;
       if (takes) try { const cap = new ImageCapture(this.track), can = await cap.getPhotoCapabilities(), W = can.imageWidth && can.imageWidth.max, H = can.imageHeight && can.imageHeight.max; if (W && H) { const k = Math.min(1, 4032 / Math.max(W, H)); this.shutter = { cap, size: { imageWidth: Math.round(W * k), imageHeight: Math.round(H * k) }, long: Math.round(Math.max(W, H) * k) }; } } catch {}
+      this.live.cfg = this.shutter ? LIVE : { ...LIVE, edge: LIVE.only };
       if (mine !== this.session) return; const can = this.track.getCapabilities ? this.track.getCapabilities() : {}; this.$(".sc-light").hidden = !can.torch; this.$(".sc-light").setAttribute("aria-pressed", "false");
       this.look(mine);
     } catch (err) { if (mine === this.session) this.noCamera(err); }

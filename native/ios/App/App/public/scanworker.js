@@ -44,7 +44,7 @@ const TASKS = {
     const cuts = edges.map(({ corners: c, bow, fold: f, way = 0 }) => {
       const { bend, shape } = formOf(c, bow), tall = Math.max(side(c[0], c[3], w, h), side(c[1], c[2], w, h)), wide = Math.max(side(c[0], c[1], w, h), side(c[3], c[2], w, h));
       const H = Math.round(Math.min(Math.max(tall, wide / shape), LONG / Math.max(1, shape))), W = Math.round(H * shape);
-      const along = bend && bend.along; let lift = bend && bend.lift; const sh = Math.round(small / shape), s = straighten(grayOf(cutOut(rgba, w, h, c, small, sh, lift, along)), small, sh); // what bending is left shows in the staff lines
+      const along = bend && bend.along; let lift = bend && bend.lift; const sh = Math.round(small / shape), s = straighten(grayOf(cleanLook(cutOut(rgba, w, h, c, small, sh, lift, along), small, sh)), small, sh, true); // what bending is left shows in the staff lines (on white paper: gray hides it)
       if (s) { const edge = lift, back = along && backOf(along); lift = (u, v) => { const v2 = v + s.shift((back ? back(u) : u) * small, v * sh) / sh; return v2 - v + (edge ? edge(u, Math.max(0, Math.min(1, v2))) : 0); }; }
       const cut = cutOut(rgba, w, h, c, W, H, lift, along); return { cut, w: W, h: H, corners: c, numbers: photoNumbers(grayOf(cut), W, H), tilt: slant(c, w, h), way, fold: f };
     });
