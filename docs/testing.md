@@ -47,6 +47,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
   - `AXE=…/axe.min.js NODE_PATH="$(npm root -g)" node tests/a11y.cjs`: accessibility (WCAG 2.1 AA) on the main screens.
   - `NODE_PATH="$(npm root -g)" node tests/long-text.cjs [--shots]`: long names and messages on every screen at four sizes
     (overlaps, cut-off text, text off the screen); run it after any UI change. Screenshots in tests/output/long-text/.
+  - `node tests/layout-unit.js`: where the bars are on a page, also on gray paper, with pale print, light from one side and writing that looks like a staff.
   - `node tests/barnumbers-unit.js` and `NODE_PATH="$(npm root -g)" node tests/barnumbers-app.cjs`: printed bar numbers
     (the solver on made-up OCR; the Warm-ups read in the browser through a local reader with Tesseract installed).
   - `node tests/run2-unit.js` and `node tests/autocorrect-eval.js` (needs the performances' *.bp.json): translation and

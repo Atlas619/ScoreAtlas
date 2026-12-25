@@ -1,6 +1,7 @@
 // A photographed page is made even and sharp before it is read (server/clean.mjs, 2026-12-24); a scan is left exactly as it is.
 //   node tests/photo-unit.js
-import { evenLight, sharper, cleanPage } from "../server/clean.mjs";
+import { evenLight } from "../engine/layout.js";
+import { sharper, cleanPage } from "../server/clean.mjs";
 let fails = 0;
 const check = (name, ok, info = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${info ? `  (${info})` : ""}`); if (!ok) fails++; };
 const W = 1200, H = 1600, page = new Uint8Array(W * H).fill(250), line = (y) => y > 200 && y < 1400 && y % 200 < 60 && y % 15 < 2; // five staff lines, six times
