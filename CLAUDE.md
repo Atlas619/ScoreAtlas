@@ -124,9 +124,9 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 Right/wrong bar and right page at the pace of the six-second listener, reader 17, with page flips / without: 23 scans 90.3/5.6/97.3 / 84.4/10.6/88.7; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 85.6/8.7/96.9 / 76.3/16.4/83.4.
 The owner's nine sessions 94.1/1.7/97.8. **No follower can reach more than about 96% in the practice test:** 3.5 to 4 points are the first second after a jump, before a note can have arrived.
 
-1. **Sure first: done** (web app v84, `engine/voters.js`): a place that was jumped to counts once 4 of the 5 followers have agreed on it for half a second. Page jumps that land right: owner's sessions 82.7 -> 93.3%, scans 75.2 -> 84.2, unseen pieces 60.6 -> 71.1 (without flips);
-   right page after a restart within 2 s / 4 s: 50 / 87% (68 / 92 before).
-2. **Then faster** (now), step by step. Half the time the first follower is there after 1.0 s, four after 1.3, the page after 1.9: skip the wait when the evidence is strong (`ab/evid.mjs`).
+1. **Sure first: done** (web app v84, `engine/voters.js`): a place that was jumped to counts once 4 of the 5 followers have agreed on it for half a second, sooner when the notes speak clearly for it. Page jumps that land right: owner's sessions 82.7 -> 96.3%, scans 75.2 -> 84.7, unseen pieces 60.6 -> 74.6 (without flips);
+   right page after a restart within 2 s / 4 s: 53 / 86% (68 / 92 before).
+2. **Then faster** (now), step by step. Half the time the first follower is there after 1.0 s, four after 1.3, the page after 1.9. Next: the notes lead (`ab/when.py`).
 3. **Hard music the reader wasn't tuned with:** a perfect reading would bring +2 points on the scans, +5 on the unseen pieces, nearly all in a few bars: cadenzas in small notes, bars without bar lines, sextuplets.
 4. **Another piece, another piano:** the owner's sessions are nearly all one concerto.
 
