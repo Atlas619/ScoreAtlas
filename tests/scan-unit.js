@@ -66,6 +66,7 @@ check("a page's true shape from its corners", Math.abs(proportion(quad(0.1, 0.1,
   const none = new Uint8Array(w * h).fill(255), on = (q) => turn(q, w, h), said = (l) => waysOf(l).map((x) => `${x.turn}${x.cut ? "/" + x.cut.toFixed(1) : ""}`).join(" ");
   check("a piece on its side: its empty page and its page with one line go along", said([of(on(none), h, w), of(on(g), h, w), of(on(one(1)), h, w), of(on(g), h, w)]) === "3 3 3 3", said([of(on(none), h, w), of(on(g), h, w), of(on(one(1)), h, w), of(on(g), h, w)]));
   check("an upright piece with an empty page and a page with one line: nothing to do", said([of(none), of(g), of(one(1)), of(g)]) === "0 0 0 0"); check("one sheet on its side among upright ones is turned alone", said([of(g), of(on(g), h, w), of(one(1)), of(none)]) === "0 3 0 0", said([of(g), of(on(g), h, w), of(one(1)), of(none)]));
+  { const tall = beside(g, g), side = turn(tall, 2 * w, h); check("an upright page among sheets with two pages on their side isn't cut", said([{ ...of(g), w: h, h: 2 * w }, of(side, h, 2 * w), of(side, h, 2 * w)]) === "0 3/0.5 3/0.5", said([{ ...of(g), w: h, h: 2 * w }, of(side, h, 2 * w), of(side, h, 2 * w)])); }
   check("sheets with two pages: the last one, half empty, is cut too", said([beside(none, g), beside(g, g), beside(g, g), beside(g, none)].map((q) => of(q, 2 * w, h))) === "0/0.5 0/0.5 0/0.5 0/0.5", said([beside(none, g), beside(g, g), beside(g, g), beside(g, none)].map((q) => of(q, 2 * w, h))));
 }
 { // ink blurred, then sharpened: closer to what it was

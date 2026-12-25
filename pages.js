@@ -56,6 +56,11 @@ export async function pagesToPdf(pages) {
 
 const round = (x, y, rot) => (rot === 90 ? [1 - y, x] : rot === 180 ? [1 - x, 1 - y] : rot === 270 ? [y, 1 - x] : [x, y]); // where a place (0..1 across and down) is on the page once it is turned
 const WHOLE = [0, 0, 1, 1];
+// what a PDF.js page shows: its CropBox, as far as it lies in the MediaBox
+function shown(pg) {
+  const c = pg.getCropBox(), m = pg.getMediaBox(), x = Math.max(c.x, m.x), y = Math.max(c.y, m.y), width = Math.min(c.x + c.width, m.x + m.width) - x, height = Math.min(c.y + c.height, m.y + m.height) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : m;
+}
 // the left or right part of a page (box: what is left of its sheet, as the PDF shows it) that is cut at `at` the way it lies now
 export function cutBox(box, rot, at, side) {
   const p = [side ? at : 0, side ? 1 : at].map((x, i) => round(x, i, (360 - rot) % 360)), q = [0, 1].map((k) => [p[0][k], p[1][k]].sort((a, b) => a - b)), [x0, y0, x1, y1] = box || WHOLE;
@@ -146,7 +151,7 @@ export class PageGrid {
 
 export class PageEditor extends PageGrid {
   // panel: the <aside>; loadDoc(bytes): a PDF.js document; onSave({ bytes, mapping, asCopy, key, still }) where mapping[i] is
-  // { src, page, rot, box } for new page i + 1 (src 0: the piece itself; box: the part of a sheet cut in two); key: the piece that was opened here; still(): not
+  // { src, page, rot, box, shape } for new page i + 1 (src 0: the piece itself; box: the part of a sheet cut in two; shape: the sheet's width by its height); key: the piece that was opened here; still(): not
   // closed since (Cancel, or another piece opened while it was being saved)
   // onScan({ into: { add(bytes) }, files }): the scanner, whose pages come to the end
   // ways(doc, page): how that sheet lies and where its two pages meet ({ turn, cut }, see engine/upright.js)
@@ -183,8 +188,9 @@ export class PageEditor extends PageGrid {
   get isOpen() { return !this.panel.hidden; }
 
   // doc: the open PDF.js document; bytes: its file. fix: what each sheet needs ([{ turn, cut }]), done already for the pianist to look at;
-  // done(saved): once the panel is closed
+  // done(key): once the panel is closed, with the key of the piece that was saved (null: nothing was)
   async open(doc, bytes, name, key, { fix = null, done = null } = {}) {
+    if (this.done) this.done(null); // (opened again meanwhile)
     this.key = key;
     this.done = done;
     this.sources = [{ bytes, doc, name, locked: lockedPdf(bytes) }];
@@ -241,7 +247,7 @@ export class PageEditor extends PageGrid {
     this.grid.inert = this.tools.inert = on;
   }
 
-  close(saved = false) {
+  close() {
     const { done } = this;
     this.done = null;
     this.lock(false);
@@ -249,7 +255,7 @@ export class PageEditor extends PageGrid {
     for (const s of (this.sources || []).slice(1)) s.doc.destroy();
     this.sources = [];
     this.items = [];
-    if (done) done(saved);
+    if (done) done(null);
   }
 
   async addPdf(bytes, name) { // true: its pages are in
@@ -279,6 +285,7 @@ export class PageEditor extends PageGrid {
   async thumb(it) {
     const page = await this.sources[it.src].doc.getPage(it.page);
     const vp0 = page.getViewport({ scale: 1 });
+    it.shape = vp0.width / vp0.height;
     const [x0, y0, x1, y1] = it.box || WHOLE, scale = 150 / (vp0.width * (x1 - x0));
     const vp = page.getViewport({ scale, offsetX: -x0 * vp0.width * scale, offsetY: -y0 * vp0.height * scale });
     const c = document.createElement("canvas");
@@ -310,11 +317,14 @@ export class PageEditor extends PageGrid {
   async act(what) {
     const chosen = this.items.filter((x) => x.chosen);
     if (what === "cut") {
+      this.lock(true); // (Save waits for it)
       for (const it of chosen.filter(wide)) {
         const { turn = 0, cut = 0 } = it.box ? {} : await this.ways(this.sources[it.src].doc, it.page).catch(() => ({}));
-        if (!this.items.includes(it)) return; // (closed, or cut by a second tap meanwhile)
+        if (!this.items.includes(it)) return; // (closed meanwhile)
         this.items.splice(this.items.indexOf(it), 1, ...this.halves(it, !cut ? 0.5 : it.rot === 90 * turn ? cut : it.rot === (90 * turn + 180) % 360 ? 1 - cut : 0.5));
       }
+      this.lock(false);
+      this.showLocked();
       this.render();
       return this.thumbs();
     }
@@ -389,7 +399,9 @@ export class PageEditor extends PageGrid {
     if (!keep.length) { this.toast("Keep at least one page", 2000); return; }
     if (this.showLocked()) { this.toast("This PDF is locked against changes, so its pages can’t be saved", 3500); return; }
     this.lock(true);
-    const { key, sources } = this, still = () => this.sources === sources;
+    const { key, sources, done } = this, still = () => this.sources === sources;
+    this.done = null; // (closed while it saves: the answer still waits for that)
+    let saved = null;
     try {
       const { PDFDocument, PDFHexString, degrees } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js");
       const out = await PDFDocument.create();
@@ -401,7 +413,7 @@ export class PageEditor extends PageGrid {
       for (const it of keep) {
         const pg = copies.get(it), own = (((pg.getRotation().angle % 360) + 360) % 360);
         if (it.box) { // (box: as the PDF shows the page, turned by `own`; its frames are in the page's own, unturned measure, from the bottom up)
-          const f = pg.getCropBox(), [a, b] = [it.box.slice(0, 2), it.box.slice(2)].map(([x, y]) => round(x, y, (360 - own) % 360));
+          const f = shown(pg), [a, b] = [it.box.slice(0, 2), it.box.slice(2)].map(([x, y]) => round(x, y, (360 - own) % 360));
           const at = [f.x + Math.min(a[0], b[0]) * f.width, f.y + (1 - Math.max(a[1], b[1])) * f.height, Math.abs(a[0] - b[0]) * f.width, Math.abs(a[1] - b[1]) * f.height];
           pg.setMediaBox(...at); pg.setCropBox(...at);
         }
@@ -409,13 +421,14 @@ export class PageEditor extends PageGrid {
         out.addPage(pg);
       }
       const bytes = await withOwnId(out, PDFHexString);
-      const mapping = keep.map((it) => ({ src: it.src, page: it.page, rot: it.rot, box: it.box }));
-      if (still()) await this.onSave({ bytes, mapping, asCopy, key, still });
-      if (still()) this.close(true);
+      const mapping = keep.map((it) => ({ src: it.src, page: it.page, rot: it.rot, box: it.box, shape: it.shape }));
+      if (still()) saved = await this.onSave({ bytes, mapping, asCopy, key, still, reading: !!done });
+      if (still()) this.close();
     } catch (err) {
       this.toast(`Couldn’t save the pages: ${err.message || err}`, 3500);
     } finally {
-      if (still()) { this.lock(false); this.showLocked(); }
+      if (still() && !saved) { this.done = done; this.lock(false); this.showLocked(); } // (not saved: the panel is still there for another try)
+      else if (done) done(saved);
     }
   }
 }
@@ -426,8 +439,8 @@ export function remapMarks(data, mapping) {
   if (!data || !data.pages) return out;
   mapping.forEach((m, i) => {
     if (m.src !== 0) return;
-    const [x0, y0, x1, y1] = m.box || WHOLE, big = m.rot % 180 ? 1 / (y1 - y0) : 1 / (x1 - x0); // (sizes are in page widths)
-    const within = (x, a, b) => x >= a && (x < b || b === 1), mid = (s, k) => (s.p ? s.p.filter((_, j) => j % 3 === k).reduce((a, b) => a + b, 0) / (s.p.length / 3) : k ? s.y : s.x); // a marking goes with the half its middle is on
+    const [x0, y0, x1, y1] = m.box || WHOLE, big = m.rot % 180 ? (m.shape || 1) / (y1 - y0) : 1 / (x1 - x0); // (sizes are in page widths)
+    const within = (x, a, b) => Math.max(0, x) >= a && (x < b || b === 1), mid = (s, k) => (s.p ? s.p.filter((_, j) => j % 3 === k).reduce((a, b) => a + b, 0) / (s.p.length / 3) : k ? s.y : s.x); // a marking goes with the half its middle is on
     const list = (data.pages[m.page] || []).filter((s) => !m.box || (within(mid(s, 0), x0, x1) && within(mid(s, 1), y0, y1)));
     if (!list.length) return;
     const to = (x, y) => round((x - x0) / (x1 - x0), (y - y0) / (y1 - y0), m.rot);
@@ -435,7 +448,7 @@ export function remapMarks(data, mapping) {
       const c = JSON.parse(JSON.stringify(s));
       if (c.p) for (let k = 0; k < c.p.length; k += 3) [c.p[k], c.p[k + 1]] = to(c.p[k], c.p[k + 1]);
       if (c.x !== undefined) [c.x, c.y] = to(c.x, c.y);
-      if (m.box) { if (c.w) c.w *= big; if (c.x !== undefined) c.z = (c.z || 1) * (c.t === "text" ? big * big : big); }
+      if (big !== 1) { if (c.w) c.w *= big; if (c.x !== undefined) c.z = (c.z || 1) * (c.t === "text" ? big * big : big); }
       return c;
     });
   });

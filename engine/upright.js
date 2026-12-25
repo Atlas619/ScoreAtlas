@@ -32,35 +32,38 @@ export function headed(g, w, h) {
   return ends[0].length < 3 ? (ends[0].length ? null : undefined) : same(ends[0]) - same(ends[1]); // (one line of piano music: its two clefs differ, so they say nothing)
 }
 
-// Two pages of a book on one sheet: where to cut it (a part of its width), or 0. No staff line crosses the fold; on a single wide page they all do.
+// Two pages of a book on one sheet: where to cut it (a part of its width), or 0; null: one half is empty, so it can't tell. No staff line crosses the fold;
+// on a single wide page they all do.
 // clean: as above, its lines running across
 export function foldOf(clean, w, h) {
   if (w < 1.1 * h) return 0;
   const N = 200, all = Array.from({ length: N }, (_, i) => { const p = new Float32Array(h); for (let y = 0; y < h; y++) for (let x = Math.floor((i * w) / N); x < Math.floor(((i + 1) * w) / N); x++) p[y] += 255 - clean[y * w + x]; let s = 0; for (let y = 3; y < h - 3; y++) s += Math.max(0, p[y] - Math.max(p[y - 3], p[y + 3])); return s; });
-  const usual = (a, b) => all.slice(a * N, b * N).sort((x, y) => x - y)[((b - a) * N) >> 1], low = 0.3 * Math.min(usual(0.15, 0.4), usual(0.6, 0.85));
+  const usual = (a, b) => all.slice(a * N, b * N).sort((x, y) => x - y)[((b - a) * N) >> 1], [a, b] = [usual(0.15, 0.4), usual(0.6, 0.85)], low = 0.3 * Math.min(a, b);
+  if (Math.min(a, b) < 0.1 * Math.max(a, b)) return null;
   let best = [0, 0]; for (let i = 0.38 * N, from = i; i <= 0.62 * N; i++) if (i === 0.62 * N || all[i] >= low) { if (i - from > best[1] - best[0]) best = [from, i]; from = i + 1; }
   return best[1] - best[0] < 3 ? 0 : (best[0] + best[1]) / 2 / N;
 }
 
 // How a sheet from a PDF lies: { side: its lines run down the page (null: no music there), turn: quarter turns clockwise to put it right, cut: where to cut
-// it in two then (0: one page), sure: 0 when its music doesn't say which way is up }
+// it in two then (0: one page, null: can't tell), sure: 0 when its music doesn't say which way is up }
 export function sheetWays(clean, w, h, cfg = UPRIGHT) {
   const gray = clean.map((v) => Math.max(0, 255 - 2.5 * (255 - v))), side = lined(gray, w, h, true) > cfg.lines * lined(gray, w, h, false), g = side ? turned(gray, w, h) : gray, [W, H] = side ? [h, w] : [w, h], cut = foldOf(g, W, H), at = Math.round(cut * W);
   const half = (from, to) => { const o = new Uint8Array((to - from) * H); for (let y = 0; y < H; y++) o.set(g.subarray(y * W + from, y * W + to), y * (to - from)); return headed(o, to - from, H); };
   const says = cut ? [half(0, at), half(at, W)] : [headed(g, W, H)], told = says.filter((d) => d != null), d = told.reduce((a, b) => a + b, 0) / (told.length || 1);
-  if (says.every((x) => x === undefined)) return { side: null, turn: 0, cut: 0, sure: 0 };
+  if (says.every((x) => x === undefined)) return { side: null, turn: 0, cut: null, sure: 0 };
   const sure = Math.abs(d) >= (side ? cfg.side : d < 0 ? cfg.sure : 0) ? Math.abs(d) : 0, over = d < 0 && sure > 0;
   return { side, turn: (side ? 1 : 0) + (over ? 2 : 0), cut: cut && over ? 1 - cut : cut, sure };
 }
 
 // The same for all sheets of a piece ([{ side, turn, cut, sure, w, h }]): a sheet that can't tell (a cover, one line of music) goes the way
-// of the others that lie as it does, and is cut where at least half the sheets of its size are
+// of the others that lie as it does; one that is half empty is cut where at least half the others like it are
 export function waysOf(sheets) {
   const like = (a, b) => Math.abs((a.w * b.h) / (a.h * b.w) - 1) < 0.05;
   return sheets.map((s) => {
     const votes = [0, 0, 0, 0]; for (const o of sheets) if (s.side === null ? like(s, o) : o.side === s.side) votes[o.turn] += o.sure;
     const best = votes.indexOf(Math.max(...votes)), turn = s.sure >= UPRIGHT.sure || !votes[best] ? s.turn : best;
-    const same = sheets.filter((o) => like(s, o)), cuts = same.map((o) => o.cut).filter(Boolean).sort((a, b) => a - b);
-    return { turn, cut: s.cut ? (turn === s.turn ? s.cut : 1 - s.cut) : cuts.length * 2 >= same.length ? cuts[cuts.length >> 1] : 0 };
+    const flip = Math.abs(turn - s.turn) === 2; if (s.cut !== null) return { turn, cut: s.cut && flip ? 1 - s.cut : s.cut };
+    const told = sheets.filter((o) => o.cut !== null && like(s, o) && (o.turn - turn) % 2 === 0), cuts = told.map((o) => o.cut).filter(Boolean).sort((a, b) => a - b);
+    return { turn, cut: cuts.length && cuts.length * 2 >= told.length ? cuts[cuts.length >> 1] : 0 };
   });
 }

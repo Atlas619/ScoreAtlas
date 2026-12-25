@@ -1,5 +1,5 @@
 // A PDF whose pages lie on their side, stand on their head or share a sheet: before it is read, Edit pages opens with them put right; Save, and the
-// upright pages are what the reader gets. Cancel: it is read as it is. An upright PDF: nothing asked. Edit pages > Cut in two; markings go with their half.
+// upright pages are what the reader gets. Cancel: not read; asked again, it is read as it is. An upright PDF: nothing asked. Edit pages > Cut in two; markings go with their half.
 //   NODE_PATH="$(npm root -g)" node tests/sheets.cjs
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -7,14 +7,15 @@ const { serve } = require('./serve.cjs');
 const ROOT = path.resolve(__dirname, '..'), ORIGIN = `http://localhost:${process.env.PORT || 8765}`, FIX = path.join(__dirname, 'fixtures', 'aba_dc.pdf');
 
 (async () => {
-  const { PDFDocument, degrees } = await import(path.join(ROOT, 'vendor/pdf-lib/pdf-lib.esm.min.js'));
+  const { PDFDocument, PDFHexString, degrees } = await import(path.join(ROOT, 'vendor/pdf-lib/pdf-lib.esm.min.js'));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-sheets-')), file = (n) => path.join(dir, n + '.pdf');
   // draw(page, copy, i): copies of the two-page fixture drawn onto new sheets
-  const make = async (name, size, sheets, draw) => { const d = await PDFDocument.create(), own = await d.embedPdf(fs.readFileSync(FIX), [0, 1]); for (let i = 0; i < sheets; i++) draw(d.addPage(size), own, i); fs.writeFileSync(file(name), await d.save()); };
+  const make = async (name, size, sheets, draw) => { const d = await PDFDocument.create(), own = await d.embedPdf(fs.readFileSync(FIX), [0, 1]); for (let i = 0; i < sheets; i++) draw(d.addPage(size), own, i); const id = PDFHexString.of(Buffer.from(name.padEnd(16)).toString('hex')); d.context.trailerInfo.ID = d.context.obj([id, id]); fs.writeFileSync(file(name), await d.save()); };
   const W = 612, H = 792;
   await make('double', [2 * W, H], 2, (p, own) => { p.drawPage(own[0], { x: 0, y: 0 }); p.drawPage(own[1], { x: W, y: 0 }); });
   await make('side', [H, W], 2, (p, own, i) => p.drawPage(own[i], { x: H, y: 0, rotate: degrees(90) }));
   await make('doubleside', [H, 2 * W], 2, (p, own) => { p.drawPage(own[0], { x: H, y: 0, rotate: degrees(90) }); p.drawPage(own[1], { x: H, y: W, rotate: degrees(90) }); });
+  await make('long', [H, W], 12, (p, own, i) => p.drawPage(own[i % 2], { x: H, y: 0, rotate: degrees(90) }));
   const server = await serve(ROOT);
   const ctx = await chromium.launchPersistentContext(path.join(dir, 'profile'), { viewport: { width: 820, height: 1180 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('pt-reader-url', `${location.origin}/reader`); localStorage.setItem('pt-test-read', '1'); } catch {} });
@@ -49,19 +50,34 @@ const ROOT = path.resolve(__dirname, '..'), ORIGIN = `http://localhost:${process
     await add(file('side'));
     await until(() => !document.querySelector('#pagesPanel').hidden);
     await page.click('.pe-cancel');
+    check('Cancel: not read, and it says so', await until(() => /Not read\. Tap/.test(document.querySelector('#toast').textContent)) && !sent);
+    const again = async () => { await page.click('#helpBtn'); await until(() => !document.querySelector('#readBtn').disabled); await page.click('#readBtn'); await page.click('#readYes'); };
+    await again();
     doc = await arrives();
-    check('Cancel: read as it is', !!doc && doc.getPage(0).getWidth() === H && !doc.getPage(0).getRotation().angle);
+    check('... asked again: read as it is', !!doc && doc.getPage(0).getWidth() === H && !doc.getPage(0).getRotation().angle);
 
     // by hand: only offered for wide pages
     const cut = '.pe-tools [data-do="cut"]';
-    await add(file('double')); await until(() => !document.querySelector('#pagesPanel').hidden); await page.click('.pe-cancel'); await arrives();
-    await page.evaluate(() => window.pageTurner.marks.load({ v: 1, pages: { 1: [{ t: 'stamp', k: 'p', x: 0.25, y: 0.5, c: '#1a1d21' }, { t: 'stamp', k: 'f', x: 0.75, y: 0.5, c: '#1a1d21' }] } })).catch(() => {});
-    await page.click('#helpBtn'); await page.click('#editPagesBtn');
+    // two taps before the pages are looked at: one Edit pages; closed while it saves: the saved piece is read all the same
+    await add(file('double')); await until(() => !document.querySelector('#pagesPanel').hidden);
+    check('while they are put right, the Read button waits', await page.isDisabled('#readBtn'));
+    await page.evaluate(() => { document.querySelector('.pe-save').click(); document.querySelector('.pe-close').click(); });
+    doc = await arrives();
+    check('closed while it saves: nothing wrong is sent', !doc || doc.getPageCount() === 4, doc ? `${doc.getPageCount()} pages` : 'nothing');
+    await page.waitForTimeout(1500);
+    // another piece opened while the pages are looked at: the sheets are still found, and nothing wrong is sent
+    await add(file('long')); await page.setInputFiles('#fileInput', FIX);
+    check('another piece opened meanwhile: not read, and it says so', await until(() => /Not read yet: “long”/.test(document.querySelector('#toast').textContent)) && !sent, await page.textContent('#toast'));
+    await until(() => !document.querySelector('#readAsk').hidden); await page.click('#readNo');
+    await page.setInputFiles('#fileInput', file('double')); await page.waitForSelector('#readAsk:not([hidden])'); await page.click('#readNo');
+    await until(() => document.querySelector('#pageNum').value === '1 / 2'); await page.waitForTimeout(500);
+    if (await page.isHidden('#card')) await page.click('#helpBtn');
+    await page.click('#editPagesBtn');
     await until(() => document.querySelectorAll('.pe-page img').length === 2);
     check('Edit pages by hand: nothing changed by itself', await page.isHidden('.pe-righted'));
     await page.click('.pe-page:nth-child(1)');
     check('a wide page: Cut in two', await page.isVisible(cut));
-    await page.click(cut);
+    await page.evaluate((c) => { document.querySelector(c).click(); document.querySelector('.pe-save').click(); }, cut); // (Save at once waits for the cut)
     check('... makes two pages of it', await until(() => document.querySelectorAll('.pe-page img').length === 3) && /^3 pages/.test(await page.textContent('.pe-info')), await page.textContent('.pe-info'));
     await page.click('.pe-page:nth-child(1)');
     check('a tall page: no Cut in two', await page.isHidden(cut) && await page.isVisible('.pe-tools'));
