@@ -447,7 +447,7 @@
       </div>
       <details open><summary>Getting started</summary>
         <ol>
-          <li>Open your <b>Library</b> (the books at the top left) and tap <b>Add music</b>: a PDF (scans work too). Only have it on paper? Tap <b>Photos</b>: photograph each page flat, straight from above, in even light, holding still, and choose them together; they become one piece.</li>
+          <li>Open your <b>Library</b> (the books at the top left) and tap <b>Add music</b>: a PDF (scans work too).</li>
           <li>Tap <b>Read the music</b> when ScoreAtlas offers. In a minute or two the piece is ready to follow (you can keep using the app meanwhile). Or tap the piece’s name to add a sheet music file you already have, or to <b>Teach</b> it.</li>
           <li>Tap <b>Follow</b> and play. The first time, allow the microphone.</li>
           <li>To try it straight away: the sample piece, <b>Warm-ups</b>, already has its sheet music. Open it from the Library, tap Follow and play from any page.</li>
@@ -487,7 +487,7 @@
       </details>
       <details><summary>Following and practicing</summary>
         <ul>
-          <li>Start anywhere, stop, repeat, go back or skip ahead: ScoreAtlas finds you again. After skipping, turn to that page yourself and it finds you within a second. When the same music is written in more than one place, it stays with the copy on the page showing.</li>
+          <li>Start anywhere, stop, repeat, go back or skip ahead: ScoreAtlas finds you again. The page waits until it is sure where you are, usually about two seconds. If you turn to that page yourself, it needn’t wait. When the same music is written in more than one place, it stays with the copy on the page showing.</li>
           <li><b>I’m here</b>: press and hold a bar for half a second (with sheet music) and following goes on from that bar at once. When ScoreAtlas isn’t listening yet, holding a bar starts Follow from there. Next time you open the piece on the page where you stopped, it expects you to pick up there.</li>
           <li><b>Learn from my playing</b> (Settings, on by default): after each session with sheet music, the app looks back over the whole session, knowing what came after each moment, and keeps the passages it is sure of (up to 20 minutes per piece, newest first). While following, your own playing of those bars counts beside the sheet music, so it gets better where you practice. It never adds places that aren’t in the sheet music. Not with one hand only. <b>Forget what it learned</b> (under the piece’s name) clears it.</li>
           <li><b>Your tempo</b> (with Learn from my playing): sheet music without a tempo mark is first followed at a moderate tempo. After a session, ScoreAtlas measures how fast you really play the piece and makes its sheet music again at your tempo, so it keeps up better; the panel under the piece’s name says so. When a session doesn’t show your tempo clearly, it quietly tries a few tempos over that session in the background. <b>Forget what it learned</b> resets it too.</li>
@@ -511,7 +511,7 @@
       </details>
       <details><summary>Library and setlists</summary>
         <p>Every PDF you open is kept in the Library. In <b>Setlists</b>, make a list, add pieces in order and tap <b>Play</b>: at the end of a piece, the forward pedal opens the next one, and Follow carries on. <b>Share</b> sends a setlist with its music as one file; on the other iPad, <b>Library → Add music</b> opens it.</p>
-        <p><b>Edit pages</b> (under the piece’s name): take out blank pages, change the order, turn sideways scans, or add pages from another PDF or from photos. Tap pages to choose them; to move one, hold it and drag. Markings move with their pages.</p>
+        <p><b>Edit pages</b> (under the piece’s name): take out blank pages, change the order, turn sideways scans, or add pages from another PDF. Tap pages to choose them; to move one, hold it and drag. Markings move with their pages.</p>
       </details>
       <details><summary>Apple Pencil</summary>
         <p>Tap <b>Mark</b> first (so nothing is marked by accident), then write with the Pencil or a finger. Tools: <b>Pen</b> (black, red, blue, or any color from the wheel), <b>Highlight</b>, <b>Text</b> (tap where the note goes, then type), <b>Stamps</b> (dynamics, hairpins, accents, fermata, breath and pedal marks; slide the row for more), fingering <b>1–5</b> and the <b>Eraser</b>. The slider sets the size. With <b>Select</b>, touch any marking (pen lines and highlights too) to pick it: drag it to a new place (it lines up with another marking’s middle when it comes close, with a blue line to show it), turn it by its round knob (it lands on 0°, 90°, 180° or 270° when it comes near one), or resize it by its square corner. The panel beside it changes its color and size, turns it a quarter turn either way, <b>Straighten</b>s it onto the nearest right angle, changes a text note’s words, or deletes it; Undo takes back each change. Two fingers on a picked marking (or on any text note, stamp or finger number) pinch it bigger or smaller and turn it as they twist. Tap a text note with <b>Text</b> to change its words. Pinch elsewhere to zoom in for small notes; with Select, one finger moves around the zoomed page. If the toolbar is in the way, drag its handle (the short bar at its start) to the top, bottom, left or right of the music, or tap the handle to move it to the next side; it stays there next time, and it slides aside by itself while you write near it. Tap <b>Done</b> when finished. Markings stay with the piece. While following, the page stays put as you mark (your pedal still turns it); after Done, following goes on from the page showing.</p>
@@ -552,7 +552,7 @@
         <p class="seen">Pedal keys received: <span id="keysSeen">none yet</span></p>
       </div>
       <div class="speed-test">
-        <p><b>Note listening speed.</b> A test for a coming feature (following by the notes it hears, not only their sound): how fast this iPad recognizes notes. It takes about half a minute; nothing is recorded.</p>
+        <p><b>Note listening speed.</b> How fast this iPad recognizes notes (for Listen for notes, in Settings). It takes about half a minute; nothing is recorded.</p>
         <button id="noteSpeedBtn" class="btn small" type="button">Test note listening speed</button>
         <p class="note" id="noteSpeedText" role="status"></p>
       </div>
@@ -583,7 +583,7 @@
         <img class="sign" src="icons/icon-192.png" width="84" height="84" alt="">
         <h2 id="tourTitle">Welcome to ScoreAtlas</h2>
         <ul class="intro">
-          <li><svg class="i"><use href="#i-library"/></svg><span><b>Add your music</b>PDFs, scans and photos all work.</span></li>
+          <li><svg class="i"><use href="#i-library"/></svg><span><b>Add your music</b>PDFs and scans both work.</span></li>
           <li><svg class="i"><use href="#i-pages"/></svg><span><b>Have it read</b>In a minute or two ScoreAtlas knows every bar of the piece.</span></li>
           <li><svg class="i"><use href="#i-here"/></svg><span><b>Tap Follow and play</b>The bar you’re playing lights up, and the page turns just before you need it. Stop, repeat, skip around: it keeps up.</span></li>
           <li><svg class="i"><use href="#i-pen"/></svg><span><b>Practice and mark</b>Loops, trouble spots, a metronome, and fingerings with Apple Pencil.</span></li>
@@ -599,7 +599,7 @@
         <div class="wn-body" id="wnBody" tabindex="0" aria-label="What’s new">
           <ul class="intro">
             <li><svg class="i"><use href="#i-look"/></svg><span><b>A new look</b>Easier to read on the music stand, in light and dark.</span></li>
-            <li><svg class="i"><use href="#i-here"/></svg><span><b>Steadier following</b>In busy music, with a fan in the room, or on a piano a little out of tune.</span></li>
+            <li><svg class="i"><use href="#i-here"/></svg><span><b>Steadier following</b>In busy music or a noisy room. When you start somewhere else, the page waits until it’s sure.</span></li>
             <li><svg class="i"><use href="#i-mic"/></svg><span><b>Playing with a partner</b>ScoreAtlas notices a second pianist, or you choose Alone or With a partner.</span></li>
             <li><svg class="i"><use href="#i-pages"/></svg><span><b>Reads scans better</b>And clefs, bars and trills it got wrong are corrected once you’ve played them a few times.</span></li>
             <li><svg class="i"><use href="#i-pen"/></svg><span><b>Markings you can change</b>Select one to move, resize, turn, recolor or edit it.</span></li>

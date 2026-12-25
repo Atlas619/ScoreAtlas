@@ -4,13 +4,15 @@
 //   pages: a photo (and its corners, if the pianist set them) -> its page, or both pages of an open book: cut out, flat, clean, and measured
 import { openNet } from "./engine/pagenet.js";
 import { findPage, FINDER } from "./engine/pagefinder.js";
-import { realEdges, flat, proportion, cutOut, cleanLook, grayOf, slant, glance } from "./engine/scanpage.js";
+import { realEdges, flat, proportion, cutOut, cleanLook, sharpen, grayOf, slant, glance } from "./engine/scanpage.js";
 import { photoNumbers, blur } from "./engine/photocheck.js";
 import { straighten } from "./engine/layout.js";
 import { upright } from "./engine/upright.js";
 
 let net = null;
 const LONG = 3300; // pixels along a page's longer side at most (300 dots an inch on Letter paper)
+const SHARP = 0.07; // a blur wider than this (in staff spaces) is taken out of the clean page
+const sharper = (rgba, { w, h, numbers: n }, from) => { if (!n.wide || n.edge < from) return rgba; const [x, y] = n.wide.map((v) => Math.sqrt(Math.max(0.16, (v / 1.349) ** 2 - 0.16))); return sharpen(rgba, w, h, x, y); }; // (from a quarter to three quarters of the way is 1.349 widths of a Gauss curve; a sharp edge has 0.4 of its own)
 const side = (p, q, w, h) => Math.hypot((p.x - q.x) * w, (p.y - q.y) * h);
 const longest = (q, w, h) => Math.max(side(q[0], q[3], w, h), side(q[1], q[2], w, h), side(q[0], q[1], w, h), side(q[3], q[2], w, h));
 const backOf = (f) => (u) => { let a = 0, b = 1; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (f(m) < u) a = m; else b = m; } return (a + b) / 2; }; // (the other way round, for a function that only grows)
@@ -30,10 +32,10 @@ const TASKS = {
 
   // first { step: true, pages: [{ corners, numbers, tilt, way, fold }], found, cut }, soon; then the same with the pages' pictures. The corners start at the
   // page's own top left: a page that lies on its side or its head is set upright (way: quarter turns; not with `corners`); fold: which side is the book's fold (-1: none)
-  pages({ id, rgba, w, h, corners, look = "clean", fold = -1 }) {
+  pages({ id, rgba, w, h, corners, look = "clean", fold = -1, reach = 0.004, sharp = SHARP }) {
     let found = null, list = corners ? [corners] : null;
     if (!list) { found = findPage(rgba, w, h, net); if (found && found.score < FINDER.good - 0.04) found = null; list = found ? found.pages : [WHOLE]; }
-    const small = 1100, two = list.length > 1, edges = list.map((q, k) => { const f = two ? towards(q, list[1 - k], w, h) : fold, e = found || corners ? realEdges(rgba, w, h, q, { reach: corners ? 0.004 : 0.014, book: f >= 0, keep: f < 0 ? [] : [f] }) : { corners: q, bow: [null, null, null, null] }; return { ...e, fold: f }; }); // (the fold is no edge)
+    const small = 1100, two = list.length > 1, edges = list.map((q, k) => { const f = two ? towards(q, list[1 - k], w, h) : fold, e = found || corners ? realEdges(rgba, w, h, q, { reach: corners ? reach : 0.014, book: f >= 0, keep: f < 0 ? [] : [f] }) : { corners: q, bow: [null, null, null, null] }; return { ...e, fold: f }; }); // (the fold is no edge)
     const formOf = (c, bow) => { const bend = flat(c, bow, w, h); return { bend, shape: bend ? bend.shape : found || corners ? proportion(c, w, h) : (side(c[0], c[1], w, h) + side(c[2], c[3], w, h)) / (side(c[0], c[3], w, h) + side(c[1], c[2], w, h)) }; };
     if (!corners) { // (both pages of a book lie the same way: the surer one says it)
       const ways = edges.map(({ corners: c, bow }) => { const { bend, shape } = formOf(c, bow), W = shape > 1 ? small : Math.round(small * shape), H = Math.round(W / shape); return upright(grayOf(cleanLook(cutOut(rgba, w, h, c, W, H, bend && bend.lift, bend && bend.along), W, H)), W, H); }), { turn } = ways.reduce((a, b) => (b.sure > a.sure ? b : a));
@@ -48,7 +50,7 @@ const TASKS = {
     });
     const about = { found: !!found, cut: !!found && found.cut };
     self.postMessage({ id, step: true, ...about, pages: cuts.map(({ cut, ...p }) => p) });
-    return { ...about, pages: cuts.map(({ cut, ...p }) => ({ ...p, rgba: look === "clean" ? cleanLook(cut, p.w, p.h) : cut })) };
+    return { ...about, pages: cuts.map(({ cut, ...p }) => ({ ...p, rgba: look === "clean" ? sharper(cleanLook(cut, p.w, p.h), p, sharp) : cut })) };
   },
 };
 

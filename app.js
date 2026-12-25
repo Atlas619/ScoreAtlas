@@ -40,7 +40,7 @@ import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten
 import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
 import { Tester } from "./tester.js";
 import { PartnerWatch, partnerRests } from "./engine/partnerwatch.js";
-import { VOTE_SETTINGS, Vote, Steady, place, placeIn } from "./engine/voters.js";
+import { VOTE_SETTINGS, Vote, Steady, HeldPlaces, place, placeIn } from "./engine/voters.js";
 
 // the reading server's jobs (see "Read the music for me" below); set up first, before anything shows a status
 const reader = new Reader({
@@ -275,6 +275,7 @@ function isTwoUp(count = state.count) {
 }
 // the first page of the pair showing page n (pairs 1–2, 3–4, ...)
 const spreadStart = (n) => (n % 2 ? n : n - 1);
+const pagesShown = (n) => (isTwoUp() ? [spreadStart(n), spreadStart(n) + 1] : [n]);
 
 function layoutKey() {
   return `${stage.clientWidth}x${stage.clientHeight}@${window.devicePixelRatio || 1}${isTwoUp() ? "|2" : ""}${view.crop ? "|crop" : ""}${zoom.res > 1 ? `|z${zoom.res}` : ""}`;
@@ -481,7 +482,7 @@ function turn(step) {
     teach.turns.push({ frame: Math.max(0, teach.frames.length - 1), page: target });
     updateModebar();
   } else if (mode === "follow" && follower) {
-    for (const F of followers()) F.pianistTurned(target);
+    pianistTurned(target);
   }
 }
 
@@ -689,7 +690,7 @@ const partnerBuilds = new Map(); // key -> Promise of the lesson (made in partne
 let aloneF = null, partnerF = null, partnerWatch = null, followSession = 0, noteFollow = null;
 // (voters: more followers of the pianist's own part, at tempos a little apart; the place most of them name is shown,
 // engine/voters.js)
-let voters = [], vote = new Vote(), steady = new Steady(), voteMade = null, jumps = 0, lastLead = null, lastMoves = 0, frameWork = 0, slow = false;
+let voters = [], vote = new Vote(), steady = new Steady(), heldPlaces = new HeldPlaces(), voteMade = null, jumps = 0, lastLead = null, lastMoves = 0, frameWork = 0, slow = false;
 function followers() { return [aloneF, ...voters, partnerF].filter(Boolean); }
 // Marking while following (owner, 2026-12-19: "when the user is using the mark feature while following is on, the
 // page doesn't jump to random places"): the app turns no page by itself while Mark is on (turns, jumps, rest turns,
@@ -791,6 +792,10 @@ function warmPartner() {
 // tests (under webdriver only): pt-test-partner-sound lets the watch hear a partner by sound alone (no note recognizer)
 function partnerTest() { try { return navigator.webdriver && localStorage.getItem("pt-test-partner-sound") ? { notes: false } : undefined; } catch { return undefined; } }
 function voting() { return voters.length > 0 && !partnerLeads() && !pagesHeld(); }
+// is the follower in charge sure of its place, and are enough of them there after a jump (engine/voters.js, sure first)?
+const jumpHeld = () => voting() && vote.held, placeSure = () => follower.status === "following" && !follower.unsure && !jumpHeld();
+// the pianist turned to this page: what is heard on it counts at once
+function pianistTurned(page) { vote.told(pagesShown(page)); for (const F of followers()) F.pianistTurned(page); }
 // the page the follower in charge asks for
 function followTurn(page, why) {
   if (pagesHeld()) { holdTurn(page, why === "jump" ? "jump" : "auto"); return; }
@@ -803,6 +808,7 @@ function leadWith(F, why) {
   if (!F || follower === F || mode !== "follow" || (F === aloneF && follower !== partnerF)) return;
   follower = F;
   F.page = state.page;
+  vote = new Vote(pagesShown(state.page), F); // (the old one knows nothing of what was played meanwhile)
   movesSeen = -1; // the highlight goes straight to the new follower's bar
   if (F === partnerF) {
     sessionPartner = true;
@@ -870,8 +876,7 @@ async function startFollow() {
       if (why !== "jump" && page > loopEndPage() && !pagesHeld()) { F().page = state.page; return; }
       // a follower not in charge turns no pages: it stays on the page showing (one that votes keeps the page it would show)
       if (F() !== follower) { if (partnerLeads() || F() === partnerF) F().page = state.page; return; }
-      // (found two or more pages away: the vote decides, see takeVote)
-      if (voting() && why === "jump" && Math.abs(page - state.page) > 1) return;
+      if (voting() && (why === "jump" || !vote.counts(F()))) return; // (found somewhere else: the vote decides, see takeVote)
       followTurn(page, why);
     };
   const startPage = state.page;
@@ -883,7 +888,7 @@ async function startFollow() {
     onTurn: followOn(() => aloneF),
   });
   follower = lastLead = aloneF;
-  partnerF = null; partnerWatch = null; noteFollow = null; jumps = lastMoves = frameWork = 0; slow = false; vote = new Vote(); steady = new Steady();
+  partnerF = null; partnerWatch = null; noteFollow = null; jumps = lastMoves = frameWork = 0; slow = false; steady = new Steady(); heldPlaces = new HeldPlaces();
   voters = [];
   makeVoters(lesson, (l, i) => {
     if (session !== followSession || mode !== "follow" || slow) return;
@@ -893,6 +898,7 @@ async function startFollow() {
     // ("I'm here" a moment ago: it goes on from where the one in charge is)
     const told = aloneF.told && (aloneF.clock || 0) - aloneF.told.clock < 30 * FRAME_RATE && follower.status === "following" ? follower.lesson.played[follower.position] : -1;
     if (told >= 0) F.tellPlace(told);
+    if (!voters.length) vote = new Vote(pagesShown(state.page), follower); // (until now the first one was followed alone)
     voters.push(F);
   }).catch(() => {});
   const addPartner = (pl) => {
@@ -947,11 +953,15 @@ function resumeFrame(lesson, p) {
   for (let j = 0; j < L.length; j++) if (L.played[j] === p) return j;
   return -1;
 }
+// where the pianist is, in played order: while a jump is held, where they were before it; -1 when it isn't known
+function playedNow() {
+  if (jumpHeld()) return vote.at && vote.at.played < 1e6 ? vote.at.played : -1; // (above: a section taught by playing)
+  return follower.status === "following" ? follower.lesson.played[follower.position] : -1;
+}
 function noteLastPlace() {
-  if (!follower || follower.status !== "following") return;
-  const p = follower.lesson.played[follower.position];
+  const p = follower ? playedNow() : -1;
   if (p < 0) return;
-  lastPlace = { key: state.key, played: p, page: follower.pageAt[follower.position] };
+  lastPlace = { key: state.key, played: p, page: jumpHeld() ? state.page : follower.pageAt[follower.position] };
   saveLesson(`${state.key}|last`, lastPlace).catch(() => {});
 }
 
@@ -1040,7 +1050,7 @@ window.pageTurner = {
   get played() { const sec = scoreSectionOf(); return sec && sec.order ? { length: sec.order.length, endings: sec.endings || 0, taughtAt: sec.taughtAt || 0 } : null; },
   get meters() { const sec = scoreSectionOf(); return sec ? { fitted: !!sec.meters, taughtAt: sec.taughtAt || 0, quarters: (sec.barInfo || []).map((b) => b.quarters) } : null; },
   get scoreVoiceTag() { const sec = scoreSectionOf(); return sec ? sec.voiceTag || 0 : null; },
-  get followBar() { return follower && follower.status === "following" && follower.lesson.played[follower.position] >= 0 ? follower.lesson.measure[follower.position] : null; },
+  get followBar() { const p = follower ? playedNow() : -1; return p >= 0 ? follower.lesson.order[p] : null; },
   get lastPlace() { return lastPlace ? { ...lastPlace } : null; },
   get tempoTries() { return tempoTried ? { ...tempoTried } : null; }, // the last tempo tries (1.2.5)
   get tempoTrying() { return !!tempoTry; },
@@ -1073,15 +1083,21 @@ function onFrame(frame) {
     if (voting()) takeVote();
     // (a frame is 20 ms of playing: when the followers need more than half of that, over some seconds, the ones not in charge go)
     frameWork += (performance.now() - wall - frameWork) / 250;
-    if (frameWork > 10) { slow = true; voters = voters.filter((F) => F === follower); }
+    if (frameWork > 10) {
+      const were = voting();
+      slow = true; voters = voters.filter((F) => F === follower);
+      if (were && !voting() && Math.min(follower.page, state.count) !== state.page) pianistTurned(state.page); // (at a place that doesn't count yet: it looks again, from this page)
+    }
     if (follower === lastLead && (follower.moves || 0) !== lastMoves) jumps++;
     lastLead = follower; lastMoves = follower.moves || 0;
     // Automatic: the partner's follower leads once a partner is heard
     if (partnerF && partnerWatch && !partnerLeads() && partnerChoice() === "auto" && partnerWatch.update(frame, partnerF, state.page)) leadWith(partnerF, "heard");
     if (practice) {
-      const F = partnerLeads() ? aloneF : follower, sure = F.status === "following" && !F.unsure, moves = partnerLeads() ? aloneF.moves || 0 : jumps;
-      practice.record(frame, steady.step(F, sure ? placeIn(aloneF, F) : -1, moves), moves, (metro.running && metro.sound) || frame.speech);
-      if (loop) loopFrame(frame, follower.status === "following" && !follower.unsure);
+      const F = partnerLeads() ? aloneF : follower, held = F === follower && jumpHeld(), moves = partnerLeads() ? aloneF.moves || 0 : jumps;
+      const p = F.status === "following" && !F.unsure ? placeIn(aloneF, F) : -1;
+      practice.record(frame, steady.step(F, held ? -1 : p, moves), moves, (metro.running && metro.sound) || frame.speech);
+      for (const [i, q] of heldPlaces.step(practice.n - 1, p, held, aloneF.lesson.played)) practice.placeAt(i, q);
+      if (loop) loopFrame(frame, placeSure());
     }
     restTurn(frame);
     if (tape) tapeSample(frame.time);
@@ -1101,7 +1117,7 @@ function takeVote() {
     if (tape && far) tape.event(lastFrameTime, "move", { why: "vote", fromBar: was.lesson.played[was.position], toBar: lead.lesson.played[lead.position], fromPage: was.pageAt[was.position], toPage: lead.pageAt[lead.position] });
     if (tape) tape.lastMove = lead.lastMove;
     follower = lead;
-    movesSeen = far ? -1 : lead.moves || 0;
+    movesSeen = far || movesSeen !== (was.moves || 0) ? -1 : lead.moves || 0; // (a jump the highlight hasn't followed yet stays one)
     if (far) jumps++;
   }
   if (Math.min(page, state.count) !== state.page) followTurn(page, "jump"); // (sheet music can have more pages than the PDF)
@@ -1115,7 +1131,7 @@ let restQuiet = 0, restTurned = 0;
 function restTurn(frame) {
   restQuiet = frame.sounding ? 0 : restQuiet + 1;
   const sec = follower.lesson.layout ? scoreSectionOf() : null;
-  if (!sec || !sec.rests || !sec.layout || follower.status !== "following" || restTurned === state.page) return;
+  if (!sec || !sec.rests || !sec.layout || follower.status !== "following" || jumpHeld() || restTurned === state.page) return;
   if (restQuiet < 0.6 * FRAME_RATE || state.page >= state.count || isTwoUp() || view.half) return;
   const m = follower.lesson.order[follower.lesson.played[follower.position]];
   const box = sec.layout[m];
@@ -1156,7 +1172,7 @@ function updateModebar(st = follower && follower.state()) {
   } else if (mode === "follow" && st) {
     let text;
     if (st.status === "waiting") text = "Start playing anywhere on this page";
-    else if (st.status === "searching") text = "Listening for where you are";
+    else if (st.status === "searching" || jumpHeld()) text = "Listening for where you are";
     else if (st.unsure) text = "Not sure where you are";
     else {
       sure = true;
@@ -1355,14 +1371,14 @@ $("barsReadBtn").addEventListener("click", async () => {
 let movesSeen = 0, markerBar = -1, markGlide = null, markLast = -9; // markerBar: the bar the highlight is on (-1: none), for test sessions; markGlide: the bar and page it was last placed on
 function drawMarker() {
   const f = follower && follower.lesson;
-  const sure = f && follower.status === "following" && !follower.unsure;
+  const sure = f && placeSure();
   const moves = follower ? follower.moves || 0 : 0;
   let m = -1;
   if (f && f.order) { // smoothed, in the order the measures are played
     const shown = smoother.update(sure ? f.played[follower.position] : -1, moves !== movesSeen);
     m = shown >= 0 ? f.order[shown] : -1;
   } else if (sure) m = f.measure[follower.position]; // sheet music added in Test 7
-  movesSeen = moves;
+  if (!jumpHeld()) movesSeen = moves; // (once it counts, the highlight goes there at once)
   markerBar = m;
   const box = m >= 0 && f.layout ? f.layout[m] : null;
   if (box) halfTurnCheck(box);
@@ -1392,7 +1408,7 @@ function halfTurnCheck(box) {
 function halfTurnByTime() {
   if (!view.halfTurns || view.half || isTwoUp() || state.page >= state.count || pagesHeld()) return;
   if (state.page >= loopEndPage()) return;
-  if (follower.status !== "following" || follower.unsure) return;
+  if (!placeSure()) return;
   const f = follower.lesson, j = follower.position;
   if (f.pageAt[j] !== state.page) return;
   // the stretch of the lesson on this page: halfway through it
@@ -1517,13 +1533,14 @@ async function holdBar(x, y) {
     if (mode !== "follow" || !follower) return;
   }
   if (mode !== "follow" || !follower || !follower.lesson.order) return;
-  const order = follower.lesson.order, cur = follower.status === "following" ? follower.lesson.played[follower.position] : -1;
+  const order = follower.lesson.order, cur = playedNow();
   const ps = [];
   for (let p = 0; p < order.length; p++) if (order[p] === m) ps.push(p);
   if (!ps.length) return;
   const p = ps.find((x) => x >= cur - 1) ?? ps[0];
   if (!follower.tellPlace(p)) return;
   for (const F of followers()) if (F !== follower) F.tellPlace(p);
+  vote.told([...pagesShown(state.page), sec.layout[m].page]);
   if (tape) tape.event(lastFrameTime, "imhere", { measure: m, played: p });
   if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
   flashMode(`Following from bar ${barName(sec, m)}`);
@@ -1585,7 +1602,7 @@ function loopFrame(frame, sure) {
     loopState.endReached = false;
     const sec = scoreSectionOf(), box = sec.layout && sec.layout[loop.from];
     const page = box ? box.page : null;
-    if (page && !showing(page, box.y0) && !pagesHeld()) { show(page); for (const F of followers()) F.pianistTurned(page); }
+    if (page && !showing(page, box.y0) && !pagesHeld()) { show(page); pianistTurned(page); }
   }
   if (frame.index % FRAME_RATE === 0) {
     const live = practice.report({ refine: false });
@@ -2395,7 +2412,7 @@ function tapeSample(t) {
     tape.event(t, "move", { why: mv.why || "?", fromBar: bar(mv.from), toBar: bar(mv.to), fromPage: follower.pageAt[mv.from] || 0, toPage: follower.pageAt[mv.to] || 0 });
   }
   const other = shown.find((e) => e.page !== state.page);
-  tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure, pos: j, played: f && f.played ? f.played[j] : -1 });
+  tape.sample(t, { page: state.page, page2: other ? other.page : 0, bar: markerBar, status: follower.status, unsure: follower.unsure || jumpHeld(), pos: j, played: f && f.played ? f.played[j] : -1 });
 }
 function tapeTick() {
   if (!tape || mode !== "follow" || !follower) return;
@@ -2665,7 +2682,7 @@ async function showTakes() {
 }
 async function loadTake(id) {
   const t = await loadLesson(takeKey(state.key, id));
-  if (!t) { toast("That take isn’t on this iPad any more", 2500); return null; }
+  if (!t) { toast("That take isn’t on this iPad anymore", 2500); return null; }
   const samples = new Float32Array(t.samples.length);
   for (let i = 0; i < samples.length; i++) samples[i] = t.samples[i] / 32768;
   return { ...t, samples, sec: scoreSectionOf(), title: t.name, kept: true };
@@ -2982,7 +2999,7 @@ $("noteSpeedBtn").addEventListener("click", async () => {
     await hearNotes(audio.subarray(0, 22050 * 15), 22050);
     const x = 15 / ((performance.now() - t0) / 1000);
     try { localStorage.setItem("pt-note-speed", String(x)); } catch {}
-    out.textContent = `This iPad recognizes notes at ${x.toFixed(1)}× real time (${m.backend === "webgl" ? "graphics chip" : "processor"}). Following by notes would need about 3×. Please tell us this number.`;
+    out.textContent = `This iPad recognizes notes at ${x.toFixed(1)}× real time (${m.backend === "webgl" ? "graphics chip" : "processor"}). Listen for notes needs about 3×.`;
   } catch (err) {
     out.textContent = `The test couldn’t run: ${err.message || err}`;
   } finally { btn.disabled = false; }
@@ -3086,7 +3103,7 @@ async function rememberPiece(name, bytes) {
 
 async function openFromLibrary(key) {
   const piece = await loadPiece(key);
-  if (!piece) { toast("That piece isn’t on this iPad any more.", 2500); return false; }
+  if (!piece) { toast("That piece isn’t on this iPad anymore.", 2500); return false; }
   const ok = await openPdf(piece.bytes.slice(), piece.name);
   if (ok) {
     const pdf = state.pdf;
@@ -3210,7 +3227,7 @@ function setMarkMode(on) {
   marks.markMode = on;
   // Done while following: go on from the page showing (the page stayed put while marking)
   if (was && !on && mode === "follow" && follower) {
-    for (const F of followers()) F.pianistTurned(state.page);
+    pianistTurned(state.page);
     if (tape) tape.event(lastFrameTime, "markdone", { page: state.page, held: heldTurns });
     heldTurns = 0;
     flashMode(`Following from page ${state.page}`);
@@ -3740,7 +3757,7 @@ document.addEventListener("pointerdown", (e) => { if (!gotoMenu.hidden && !gotoM
 function goToPage(n) {
   n = Math.max(1, Math.min(state.count, n));
   show(n);
-  if (mode === "follow" && follower) for (const F of followers()) F.pianistTurned(n);
+  if (mode === "follow" && follower) pianistTurned(n);
 }
 
 /* ---------- The page scrubber along the bottom ---------- */

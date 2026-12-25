@@ -2,7 +2,6 @@
 // pages from other PDFs, then save the piece as a new PDF. The pages themselves are copied as they are (pdf-lib, no
 // loss of quality); markings move with their pages.
 
-import { kindOf } from "./importer.js";
 import { calm, glide } from "./motion.js";
 
 // a PDF saved with a lock against changes (an owner password): PDF.js shows it, but pdf-lib can't read its encrypted
@@ -42,29 +41,6 @@ export async function pictureCopy(doc, { maxSide = 2400, quality = 0.88, onPage 
   return out.save();
 }
 
-// photos of printed pages as a PDF, a page each, in the order of their names (a camera numbers them): { bytes, bad: names of
-// those that can't be shown }. Letter-size pages at up to 300 dots an inch, as a good scan has
-export async function photosToPdf(files, { side = 3300, quality = 0.85 } = {}) {
-  const { PDFDocument } = await import("./vendor/pdf-lib/pdf-lib.esm.min.js");
-  const out = await PDFDocument.create(), bad = [];
-  for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))) {
-    const url = URL.createObjectURL(f), im = new Image(), c = document.createElement("canvas");
-    try {
-      im.src = url;
-      await im.decode();
-      const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), pt = 792 / (k * Math.max(im.naturalWidth, im.naturalHeight));
-      c.width = Math.round(k * im.naturalWidth);
-      c.height = Math.round(k * im.naturalHeight);
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-      const blob = await new Promise((done) => c.toBlob(done, "image/jpeg", quality)), w = pt * c.width, h = pt * c.height;
-      out.addPage([w, h]).drawImage(await out.embedJpg(new Uint8Array(await blob.arrayBuffer())), { x: 0, y: 0, width: w, height: h });
-    } catch { bad.push(f.name); }
-    c.width = c.height = 0; // let the iPad have the memory back at once
-    URL.revokeObjectURL(url);
-  }
-  return { bytes: out.getPageCount() ? await out.save() : null, bad };
-}
-
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 export class PageEditor {
@@ -91,12 +67,7 @@ export class PageEditor {
     this.pick.addEventListener("change", async () => {
       const files = [...(this.pick.files || [])];
       this.pick.value = "";
-      const photos = files.filter((f) => kindOf(f.name) === "photo");
-      for (const f of files) if (!photos.includes(f)) await this.addPdf(new Uint8Array(await f.arrayBuffer()), f.name);
-      if (!photos.length) return;
-      const { bytes, bad } = await photosToPdf(photos);
-      if (bytes && this.isOpen) await this.addPdf(bytes, "your photos");
-      if (bad.length) this.toast(`Couldn’t open ${bad.join(", ")}`, 3500);
+      for (const f of files) await this.addPdf(new Uint8Array(await f.arrayBuffer()), f.name);
     });
   }
 
