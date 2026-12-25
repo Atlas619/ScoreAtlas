@@ -20,7 +20,10 @@ const ROOT = path.resolve(__dirname, '..'), ORIGIN = `http://localhost:${process
   const ctx = await chromium.launchPersistentContext(path.join(dir, 'profile'), { viewport: { width: 820, height: 1180 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('pt-reader-url', `${location.origin}/reader`); localStorage.setItem('pt-test-read', '1'); } catch {} });
   let sent = null, n = 0;
-  await ctx.route('**/reader/v1/**', async (r) => { if (r.request().method() === 'POST') { sent = r.request().postDataBuffer(); await r.fulfill({ status: 202, contentType: 'application/json', body: `{"id":"j${++n}","state":"queued","pages":1,"position":1}` }); } else await r.fulfill({ status: 200, contentType: 'application/json', body: '{"state":"queued","pages":1,"position":1}' }); });
+  // (what is sent, noted in the page itself: from Safari's engine the test can't see it)
+  await ctx.exposeFunction('sentNow', (b) => { sent = Buffer.from(b, 'base64'); });
+  await ctx.addInitScript(() => { const real = window.fetch; window.fetch = async (u, o) => { if (o && o.method === 'POST' && /\/v1\/read/.test(u)) { const b = new Uint8Array(await new Response(o.body).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); await window.sentNow(btoa(t)); } return real(u, o); }; });
+  await ctx.route('**/reader/v1/**', async (r) => { if (r.request().method() === 'POST') { await r.fulfill({ status: 202, contentType: 'application/json', body: `{"id":"j${++n}","state":"queued","pages":1,"position":1}` }); } else await r.fulfill({ status: 200, contentType: 'application/json', body: '{"state":"queued","pages":1,"position":1}' }); });
   const page = ctx.pages()[0] || (await ctx.newPage()), errors = [], results = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  (' + extra + ')' : ''}`);
