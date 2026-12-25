@@ -25,7 +25,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   const allMarks = () => pt(() => Object.values(window.pageTurner.marks().pages).flat());
   const handles = () => pt(() => window.pageTurner.markHandles());
   const unitBox = () => page.$eval('#sheet .page canvas', (c) => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
-  const panelShown = () => page.isVisible('#markEdit');
+  const panelShown = () => page.evaluate(() => !document.querySelector('#markEdit').hidden); // (it fades out)
   const drag = async (from, to, hold = null) => {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();

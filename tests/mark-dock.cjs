@@ -21,6 +21,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   const bar = () => page.$eval('#markBar', (b) => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, dock: b.dataset.dock, dodge: b.classList.contains('dodge') }; });
   const stand = () => page.$eval('#stand', (b) => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
   const drag = async (to) => {
+    await page.waitForTimeout(400); // (the toolbar has taken its new shape)
     const g = await page.$eval('#markGrip', (b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await page.mouse.move(g.x, g.y); await page.mouse.down();
     for (let k = 1; k <= 10; k++) await page.mouse.move(g.x + ((to.x - g.x) * k) / 10, g.y + ((to.y - g.y) * k) / 10);
