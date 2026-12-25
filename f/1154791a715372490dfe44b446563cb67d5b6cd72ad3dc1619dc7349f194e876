@@ -4190,7 +4190,7 @@ let scanner = null;
 async function openScanner(how) {
   try {
     scanner ||= new (await import("./scanner.js")).Scanner({
-      toast, awake: () => keepAwake(),
+      toast, awake: (on) => { keepAwake(); if (!mic.running) soundAs(on ? "ambient" : "playback"); }, // (the shutter's sound: none on an iPhone set to silent, and other apps' music plays on)
       device: /iPhone|Android.*Mobile/.test(navigator.userAgent) ? "phone" : NATIVE || /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? "iPad" : "camera",
       onSave: async (bytes, name) => { backToMusic(); return addFiles([new File([bytes], name)]); },
     });
