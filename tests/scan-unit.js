@@ -1,9 +1,10 @@
 // The scanner's engine without a camera (docs/scanner.md): the tips and when the picture is taken by itself, corners, straightening, light, faults.
 //   node tests/scan-unit.js
 import { Live, LIVE } from "../engine/scanlive.js";
-import { realEdges, flat, proportion, cutOut, cleanLook, slant, glance, alike, FACE } from "../engine/scanpage.js";
+import { realEdges, flat, proportion, cutOut, cleanLook, sharpen, slant, glance, alike, FACE } from "../engine/scanpage.js";
 import { findPage, pagesIn, area } from "../engine/pagefinder.js";
 import { photoNumbers, photoFault } from "../engine/photocheck.js";
+import { upright } from "../engine/upright.js";
 
 let bad = 0; const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra !== "" ? `  (${extra})` : ""}`); if (!ok) bad++; };
 const quad = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
@@ -16,6 +17,7 @@ const run = (live, f, from, sec, step = 0.1) => { let s, shot = null; for (let t
 { const l = new Live({ auto: false }), r = run(l, good, 0, 3); check("Auto off: it waits for the button and says so", r.shot === null && r.what === "ready", r.words); }
 for (const [what, f] of Object.entries({ look: { page: null }, cut: { ...good, page: { ...page(), cut: true } }, dark: { ...good, paper: LIVE.paper - 5 }, glare: { ...good, glare: 0.2 }, shadow: { ...good, uneven: 5 }, tilt: { ...good, tilt: 40 }, close: { ...good, long: 1200 }, blank: { ...good, ink: 0 } })) { const l = new Live(), r = run(l, f, 0, 3); check(`tip "${l.words[what]}", no picture`, r.what === what && r.shot === null, r.what); }
 { const l = new Live(), r = run(l, (t) => ({ ...good, page: page(0.02 * Math.sin(12 * t)) }), 0, 3); check("a moving camera takes no picture", r.what === "still" && r.shot === null, r.what); }
+{ const l = new Live(), f = { ...good, tilt: 40 }, early = run(l, f, 0, 5), late = run(l, f, 5, 7); check("no picture for ten seconds: the button is mentioned", !/button/.test(early.words) && /button/.test(late.words) && late.shot === null, late.words); }
 { const l = new Live(), r = run(l, { ...good, edge: 0.8 }, 0, 3); check("nor one out of focus", r.what === "still" && r.shot === null); }
 { const l = new Live(); run(l, good, 0, 2); const seen = new Set(); for (let t = 2; t < 6; t += 0.1) seen.add(l.see(Math.round(t * 10) % 20 === 0 ? { page: null } : good, t).what); check("a tip that only flickers by isn't shown", !seen.has("look"), [...seen].join(" ")); }
 {
@@ -41,6 +43,22 @@ check("cut out and cleaned: paper white and ink dark, in the shadow and out of i
 { const curved = draw(truth, { bend: 0.02 }), r = realEdges(curved, W, H, off), f = flat(r.corners, r.bow, W, H); const g = cleanLook(cutOut(curved, W, H, r.corners, PW, PH, f && f.lift, f && f.along), PW, PH), row = (x) => { let best = 0, y0 = 0; for (let y = 300; y < 380; y++) { let s = 0; for (let k = 0; k < 5; k++) s += 255 - g[(Math.round(y + k * 8) * PW + x) * 4]; if (s > best) { best = s; y0 = y; } } return y0; }; const ys = [70, 200, 300, 400, 530].map(row); check("a page that bends comes out flat", !!f && Math.max(...ys) - Math.min(...ys) <= 3, ys.join(" ")); }
 { const a = glance(photo, W, H, truth), dark = glance(draw(truth, { light: 0.25 }), W, H, truth); check("a quick look: bright enough or not, shadow, ink", a.paper > 90 && dark.paper < 70 && a.uneven > 1.5 && dark.uneven < 1.3 && a.ink > 0.01 && a.glare === 0, `${a.paper.toFixed(0)} ${dark.paper.toFixed(0)} ${a.uneven.toFixed(2)} ${dark.uneven.toFixed(2)}`); check("the same page looks alike in other light", alike(a.face, dark.face) > LIVE.same, alike(a.face, dark.face).toFixed(2)); }
 check("a page's true shape from its corners", Math.abs(proportion(quad(0.1, 0.1, 0.9, 0.9), W, H) - 0.75) < 0.01);
+
+/* ---- upright, sharp, without the thumb ---- */
+{ // a page of music as the clean look leaves it: staves with a clef-like sign at their starts, notes that differ
+  const w = 800, h = 1100, g = new Uint8Array(w * h).fill(255), box = (x, y, a, b) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) g[j * w + i] = 0; }; for (let s = 0; s < 10; s++) { const y = 80 + s * 100; for (let k = 0; k < 5; k++) box(60, y + k * 7, 680, 1); box(60, y, 2, 29); box(70, y - 6, 8, 40); box(66, y + 12, 16, 8); box(84, y + 3, 5, 14); for (let n = 0; n < 14; n++) { const x = 120 + n * 44 + Math.floor(rnd() * 14), v = y + Math.floor(rnd() * 28); box(x, v, 8, 6); box(x + 7, v - 20, 1, 20); } }
+  const turn = (p, a, b) => { const q = new Uint8Array(a * b); for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) q[i * b + (b - 1 - j)] = p[j * a + i]; return q; }; let p = g, a = w, b = h; const ways = []; for (let k = 0; k < 4; k++) { ways.push(upright(p, a, b).turn); p = turn(p, a, b); [a, b] = [b, a]; } check("which way up: a page held four ways", ways.join(" ") === "0 3 2 1", ways.join(" ")); check("an empty page isn't turned", upright(new Uint8Array(w * h).fill(255), w, h).turn === 0);
+}
+{ // ink blurred, then sharpened: closer to what it was
+  const w = 240, h = 200, ink1 = (x, y) => (x > 20 && x < 220 && (y - 40) % 12 < 2 && y >= 40 && y < 100) || (x % 40 < 9 && y % 60 > 45 && y % 60 < 53), px = new Uint8ClampedArray(w * h * 4), sharp = Uint8Array.from({ length: w * h }, (_, i) => (ink1(i % w, (i / w) | 0) ? 0 : 255)), s = 2.2, r = 7, k = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * s * s))), sum = k.reduce((x, y) => x + y); const c = (i, n) => Math.max(0, Math.min(n - 1, i)), A = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let i = -r; i <= r; i++) A[y * w + x] += (k[i + r] / sum) * sharp[y * w + c(x + i, w)]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (let i = -r; i <= r; i++) v += (k[i + r] / sum) * A[c(y + i, h) * w + x]; px.fill(v, (y * w + x) * 4, (y * w + x) * 4 + 3); px[(y * w + x) * 4 + 3] = 255; }
+  const off = (q) => sharp.reduce((t, v, i) => t + Math.abs(q[i * 4] - v), 0) / (w * h), before = off(px), after = off(sharpen(px, w, h, s, s)); check("a slightly blurred page is made sharp", after < 0.65 * before, `${before.toFixed(1)} -> ${after.toFixed(1)}`);
+}
+{ // a thumb over the edge and a strip of the desk go, the notes next to them stay
+  const w = 1000, h = 1400, px = new Uint8ClampedArray(w * h * 4), set = (x, y, r, g, b) => { const i = (y * w + x) * 4; px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = 255; }, black = (x, y) => x > 80 && x < 920 && ((y - 150) % 130 < 41 && y >= 150 && y < 1250 && (y - 150) % 10 < 2 || ((x * 7 + 31 * ((y / 130) | 0)) % 90 < 12 && (y - 150) % 130 > 12 && (y - 150) % 130 < 22 && y > 150 && y < 1250));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (black(x, y)) set(x, y, 35, 33, 30); else set(x, y, 235, 230, 220); if (((x - 0) / 62) ** 2 + ((y - 700) / 45) ** 2 < 1) set(x, y, 205, 150, 120); if (y > h - 9 && x > 200) set(x, y, 90, 60, 40); }
+  const q = cleanLook(px, w, h), lum = (x, y) => q[(y * w + x) * 4 + 1]; let left = 0, lost = 0, n = 0; for (let y = 660; y < 740; y += 4) for (let x = 0; x < 58; x += 4) if (lum(x, y) < 200) left++; for (let x = 220; x < w - 5; x += 10) if (lum(x, h - 4) < 200) left++; for (let y = 160; y < 1240; y += 3) for (let x = 90; x < 910; x += 3) if (black(x, y) && black(x, y + 1) && black(x, y - 1)) { n++; if (lum(x, y) > 128) lost++; } check("a thumb at the edge and a strip of the desk are gone, the notes aren't", left < 8 && lost < 0.01 * n, `${left} left, ${lost} of ${n} lost`);
+}
 
 /* ---- finding the page in what the network sees ---- */
 { const w = 96, h = 72, m = { w, h, sheet: new Float32Array(w * h).fill(-6), outline: new Float32Array(w * h).fill(-6), fold: new Float32Array(w * h).fill(-6) }; check("nothing there: no page", !pagesIn(m)); }

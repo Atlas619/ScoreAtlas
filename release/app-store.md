@@ -1,7 +1,7 @@
 # ScoreAtlas: App Store listing (1.0 live since 2026-12-09; this file is ready for version 1.1)
 
 Everything App Store Connect asks for, written and checked against Apple's length limits (checked again on 2026-12-15 for
-version 1.1: subtitle 29/30, promotional text 152/170, description 3959/4,000, keywords 94/100, What's New 1979/4,000).
+version 1.1: subtitle 29/30, promotional text 152/170, description 3,994/4,000, keywords 94/100, What's New 1979/4,000).
 The screenshots are in `release/screenshots/` (see the end). Change anything you like.
 
 ## Basics
@@ -38,7 +38,7 @@ ScoreAtlas shows your sheet music on iPad and turns the pages for you by listeni
 Put your iPad on the music stand, open a piece, and tap Follow. As you play, ScoreAtlas follows along in the music, highlights the bar you're playing, and turns the page just before you need it, a little ahead, the way your eyes read ahead of your hands. No foot pedal or tapping needed (though your Bluetooth page-turn pedal works too).
 
 FOLLOWS YOUR PLAYING, NOT A METRONOME
-• Speed up, slow down, pause, take a breath: ScoreAtlas keeps up.
+• Speed up, slow down, pause: ScoreAtlas keeps up.
 • Practice your way: start anywhere, repeat a passage, go back, skip ahead. It finds you again quickly.
 • Repeats, first and second endings, D.C., D.S., coda, and Fine are followed in the order you play them.
 • Playing something that isn't in the piece, like warming up, doesn't move the page.
@@ -46,8 +46,9 @@ FOLLOWS YOUR PLAYING, NOT A METRONOME
 • Listen for notes (beta, on by default): ScoreAtlas also hears the notes you play, on the iPad's own AI chip, to find you faster in busy music.
 
 IT READS YOUR MUSIC FOR YOU
-• Add a PDF (scans work too) and tap Read the music. In a minute or two, ScoreAtlas knows every note and bar, and can follow you. Keep practicing meanwhile.
-• Have the sheet music as MusicXML (MuseScore, Sibelius, Finale, Dorico)? Add it and ScoreAtlas follows straight away, even with a choir or orchestra part, listening only for the parts you play.
+• Add a PDF (scans work too) and tap Read the music. In a minute or two, ScoreAtlas knows every note and bar, and can follow you.
+• Only on paper? Scan it: the camera finds the page, takes the picture by itself and makes it flat and white, open books too, and tells you when a photo is too dark or blurry to read.
+• Have it as MusicXML (MuseScore, Sibelius, Finale, Dorico)? ScoreAtlas follows straight away, even with a choir or orchestra part, listening only for the parts you play.
 • A scan it can't read? It tells you why, and can read the notes from a cleaner copy while your own marked-up pages stay on screen. Your pieces are read again when the reader improves.
 • Or teach it: play the piece once (or just a section) while turning pages yourself, and ScoreAtlas remembers where to turn.
 
@@ -55,25 +56,25 @@ PRACTICE TOOLS
 • Practice history: after a session, see which bars you practiced most, where you hesitated, and your tempo bar by bar.
 • Loop a passage: tap the first and last bar, and ScoreAtlas counts each repetition and shows its tempo.
 • Trouble spots: the bars you stumble on, looped one at a time with the metronome, a little faster each clean time.
-• Hands separately: practice the left or right hand alone, and ScoreAtlas follows just that hand.
-• Hear the music: the sheet music played from any page, at any speed.
+• Hands separately: play one hand alone, and ScoreAtlas follows just that hand.
+• Hear the music from any page, at any speed.
 • Listen back to your session with the pages following, and keep the good takes.
 • Check my notes (beta): missed and wrong notes in your session, marked on the music. The practice journal shows your progress.
-• A metronome with any time signature, subdivisions, tap tempo, and a tempo ladder.
+• A metronome with any time signature, tap tempo, and a tempo ladder.
 
 EVERYTHING A MUSIC STAND NEEDS
-• Library: every PDF you open is kept. Long pieces get a scroll bar with a picture of each page.
-• Setlists: line up pieces for a service, lesson or concert; at the end of a piece, the next one opens.
+• Library: every PDF is kept. Long pieces get a scroll bar with a picture of each page.
+• Setlists for a service, lesson or concert: at the end of a piece, the next one opens.
 • Apple Pencil: pens in any color and size, highlighters, text notes, fingerings, and over 40 stamps for dynamics, accents, ornaments, and pedal marks. Move any marking, and zoom in to write small. Markings stay with the piece.
-• Edit pages: take out blank pages, reorder, turn sideways scans, or add pages from another PDF.
+• Edit pages: take out blank pages, reorder, turn sideways scans, add pages from another PDF, or scan more.
 • Share a setlist with its music, or a marked-up PDF with your teacher.
 • Two pages side by side when your iPad is sideways, and half-page turns that show the next page's top half early.
 • Pinch to zoom, dark pages for dim stages, and trimmed margins so the notes are bigger.
 • Lock for performing: only the pedal turns pages, so a stray touch can't.
-• Works offline at the venue: no account, no Wi-Fi needed.
+• Works offline: no account, no Wi-Fi needed.
 
 PRIVATE BY DESIGN
-Your library, recordings, and markings stay on your iPad. When you ask ScoreAtlas to read a PDF, it goes to ScoreAtlas's own reader (and again when it improves) and is deleted as soon as the notes are read. The microphone is used only to follow your playing on the device. No account, no ads, no tracking.
+Your library, recordings, and markings stay on your iPad. When you ask ScoreAtlas to read a PDF, it goes to ScoreAtlas's own reader (and again when it improves) and is deleted as soon as the notes are read. The microphone only follows your playing and the camera only scans, both on the device. No account, no ads, no tracking.
 
 Made by a pianist, for pianists.
 
@@ -85,7 +86,7 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. Photos of pages are not in it (owner, 2026-12-24: they come with the scanner). 1,933 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,367 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
@@ -99,6 +100,11 @@ FOLLOWING
 • Second endings, D.S. and coda are followed more reliably.
 • Learns more from your playing: clefs, bars and trills that were read wrong are corrected after you've played them a few times.
 • Playing something else for a moment moves the page less often.
+
+SCAN YOUR MUSIC
+• Only have it on paper? Tap Scan in the Library. The camera finds the page, tells you in plain words what to change, and takes the picture by itself.
+• Pages come out straight, flat and white. An open book is cut into its two pages, and thumbs at the edges disappear.
+• Retake, reorder, turn or delete pages before you save. Photos you already have work too: any that can't be read are turned down, with the reason.
 
 READING YOUR MUSIC
 • A better reader for scans: clefs, key signatures, braces and note lengths are read right more often. Your pieces are read again by themselves (you can turn that off in Settings → Reading your music).

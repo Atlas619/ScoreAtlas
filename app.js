@@ -4290,8 +4290,8 @@ window.scoreAtlasOpen = async (url, name) => {
     return false;
   }
 };
-// Photos of pages. An iPad app built before 2026-12-24 may not use the camera, and iPadOS would close it at "Take Photo": there
-// they stay hidden until the app itself says that it may (SceneDelegate.swift)
+// The scanner. An iPad app built before 2026-12-24 may not use the camera, and iPadOS would close it when it tries: there
+// it stays hidden until the app itself says that it may (SceneDelegate.swift)
 window.scoreAtlasCamera = () => { document.querySelector(".lib-scan").hidden = document.querySelector(".pe-scan").hidden = false; document.querySelector(".pe-file").accept += ",image/*"; };
 if (!NATIVE) window.scoreAtlasCamera();
 if (NATIVE) native({ ready: true });

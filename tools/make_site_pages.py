@@ -130,6 +130,12 @@ Recordings leave your iPad only when you share one yourself.</p>
 <p>Our website, atlas619.com, listens only if you tap Use my own piano and your browser's question is answered with yes, and only until you
 stop it or leave the page. The sound is worked out in your browser as you play. It is not recorded or sent anywhere.</p>
 
+<h2>The camera</h2>
+<p>ScoreAtlas uses the camera only while the scanner is open (Library → Scan), to photograph pages of your sheet music. Finding the page,
+straightening it and checking whether its notes can be read all happen on your iPad. The pictures are not sent anywhere. Saved pages become a PDF in
+your library, which goes to the reader only if you ask for it to be read, as described above. Choosing photos you already have works the
+same way: ScoreAtlas sees only the ones you choose.</p>
+
 <h2>No accounts, ads or tracking</h2>
 <p>There is no sign-in. ScoreAtlas contains no advertising, no analytics and no third-party tracking, and it does not sell or
 share personal information of any kind. This website sets no cookies and uses no analytics. Since nobody is tracked, everything
@@ -181,9 +187,9 @@ the next time you open the piece.</p></details>
 <p>When a reading fails, the app says why (tap the piece's name, then <b>What can I do?</b>, for the full guide; in version 1.1 the button is called Piece):</p>
 <ul>
 <li><b>No staff lines found on a page:</b> a cover, title or text page, a photo, or a very faint scan. Take non-music pages
-out with Edit pages and try again; scan faint pages darker.</li>
-<li><b>Staff lines too small or blurry:</b> a low-resolution scan or a distant phone photo. Scan at 300 dpi, fill the page
-with the music, keep it flat and straight.</li>
+out with Edit pages and try again; scan faint pages darker, or with Scan in the Library (version 1.2) if you have them on paper.</li>
+<li><b>Staff lines too small or blurry:</b> a low-resolution scan or a distant phone photo. Use Scan in the Library (version 1.2), which tells you
+when a page is too small or blurry, or scan at 300 dpi, flat and straight.</li>
 <li><b>The reader got stuck on a page:</b> handwriting, stamps or stickers over the music, or a curled page. A cleaner copy
 usually works, or take that page out.</li>
 <li><b>Took too long:</b> a very long or dense score. Read one movement at a time (Edit pages → Save as a copy).</li>

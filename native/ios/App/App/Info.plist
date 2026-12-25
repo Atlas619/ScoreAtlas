@@ -52,7 +52,7 @@
 		<string>arm64</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>ScoreAtlas uses the camera only when you choose Take Photo, to photograph pages of your sheet music.</string>
+	<string>ScoreAtlas uses the camera only while you scan pages of your sheet music.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>ScoreAtlas listens to your playing so it can follow along in the music and turn the pages for you. The sound stays on your iPad.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

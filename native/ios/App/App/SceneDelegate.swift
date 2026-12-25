@@ -34,7 +34,7 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
             let files = waiting
             waiting = []
             for (url, name) in files { hand(url, name) }
-            // the page offers photos only when this app may use the camera (iPadOS closes an app that asks without saying why)
+            // the page offers the scanner only when this app may use the camera (iPadOS closes an app that asks without saying why)
             if Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil {
                 bridge?.webView?.evaluateJavaScript("window.scoreAtlasCamera && window.scoreAtlasCamera()", completionHandler: nil)
             }

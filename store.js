@@ -100,18 +100,22 @@ export const putEntries = (all) => connected((db) => new Promise((resolve, rejec
 
 // A scan that isn't saved yet (scanner.js): "scan" lists its pages, "scan|..." holds their photos and pictures, written once each
 const bytesOf = async (blob) => ({ type: blob.type, bytes: await blob.arrayBuffer() }), blobOf = (x) => new Blob([x.bytes], { type: x.type }); // (Safari has lost blobs kept as they are)
-export async function saveScan({ name, items, fresh }) {
+let scanTurn = Promise.resolve(); // one after the other: a draft still being written when the scan was saved came back as "not saved yet"
+const inTurn = (work) => (scanTurn = scanTurn.then(work, work));
+export const saveScan = (scan) => inTurn(() => writeScan(scan));
+async function writeScan({ name, items, fresh }) {
   const have = new Set((await run("files", "readonly", (s) => s.getAllKeys(IDBKeyRange.bound("scan|", "scan|\uffff")))).map(String)), put = new Map(), list = [];
   for (const { photo, out, ...it } of items) {
     const p = `scan|photo|${photo.id}`, o = `scan|page|${it.id}`; if (!have.has(p) && !put.has(p)) put.set(p, await bytesOf(photo.blob)); if (out && (!have.has(o) || fresh.includes(it.id))) put.set(o, await bytesOf(out.blob)); have.delete(p); have.delete(o); list.push({ ...it, photo: photo.id, out: out && { w: out.w, h: out.h } });
   }
   const used = new Set(list.map((x) => `scan|photo|${x.photo}`)); return run("files", "readwrite", (s) => { for (const [k, v] of put) s.put(v, k); for (const k of have) if (!used.has(k)) s.delete(k); return s.put({ name, items: list }, "scan"); });
 }
-export async function loadScan() {
+export const loadScan = () => inTurn(readScan);
+async function readScan() {
   try {
     const scan = await run("files", "readonly", (s) => s.get("scan")), photos = new Map(), items = []; if (!scan) return null;
     for (const it of scan.items) { if (!photos.has(it.photo)) { const p = await entry("files", `scan|photo|${it.photo}`); if (p) photos.set(it.photo, { id: it.photo, blob: blobOf(p) }); } const o = it.out && (await entry("files", `scan|page|${it.id}`)); if (photos.has(it.photo) && (o || !it.out)) items.push({ ...it, photo: photos.get(it.photo), out: o ? { ...it.out, blob: blobOf(o) } : null }); }
     return { name: scan.name, items };
   } catch { return null; }
 }
-export const clearScan = () => run("files", "readwrite", (s) => { s.delete("scan"); return s.delete(IDBKeyRange.bound("scan|", "scan|\uffff")); });
+export const clearScan = () => inTurn(() => run("files", "readwrite", (s) => { s.delete("scan"); return s.delete(IDBKeyRange.bound("scan|", "scan|\uffff")); }));
