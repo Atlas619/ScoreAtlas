@@ -3,92 +3,92 @@
   {
    "name": "units",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
    "cmd": "bash jobs/app.sh --units"
   },
   {
    "name": "tester",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
    "cmd": "bash jobs/app.sh tester.cjs"
   },
   {
    "name": "notes-follow",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
    "cmd": "bash jobs/app.sh notes-follow.cjs"
   },
   {
    "name": "learn-takes",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
    "cmd": "bash jobs/app.sh learn-takes.cjs"
   },
   {
    "name": "tempo-learn",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh tempo-learn.cjs mark-transform.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh tempo-learn.cjs run-tests.cjs"
   },
   {
    "name": "score-follow",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh score-follow.cjs partner.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh score-follow.cjs extras.cjs mark-dock.cjs"
   },
   {
    "name": "tempo-tries",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh tempo-tries.cjs reader-app.cjs test16.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh tempo-tries.cjs update-reread.cjs test16.cjs"
   },
   {
    "name": "partner-auto",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh partner-auto.cjs update-reread.cjs open-race.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh partner-auto.cjs trouble.cjs pages-locked.cjs"
   },
   {
    "name": "teach-follow",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh teach-follow.cjs site-demo.cjs phasec.cjs mark-dock.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh teach-follow.cjs site-demo.cjs a11y.cjs meters.cjs"
   },
   {
    "name": "im-here",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh im-here.cjs scanner.cjs mic-stall.cjs pages-locked.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh im-here.cjs scanner.cjs pager.cjs open-race.cjs"
   },
   {
    "name": "loop-turn",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh loop-turn.cjs far-jump.cjs test17.cjs endings.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh loop-turn.cjs far-jump.cjs reader-app.cjs endings.cjs"
   },
   {
    "name": "long-text",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh long-text.cjs motion.cjs trouble.cjs run-tests.cjs native-sim.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh long-text.cjs motion.cjs site-links.cjs partner.cjs native-sim.cjs"
   },
   {
    "name": "mark-hold",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh mark-hold.cjs sideways.cjs site-links.cjs extras.cjs meters.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh mark-hold.cjs sideways.cjs narrow.cjs phasec.cjs barnumbers-app.cjs"
   },
   {
    "name": "clefs",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh clefs.cjs quiet.cjs learnbars.cjs a11y.cjs barnumbers-app.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh clefs.cjs quiet.cjs learnbars.cjs mic-stall.cjs mark-transform.cjs"
   },
   {
    "name": "update",
    "tag": "app",
-   "need": "app claude/next 6ac3a5e424c51a8d21af465687437c90304bc252",
-   "cmd": "bash jobs/app.sh update.cjs site-play.cjs sheets.cjs pager.cjs mark-edit.cjs"
+   "need": "app claude/next 2647145da5398d6cde0b75a7c09774bc6d83f3ae",
+   "cmd": "bash jobs/app.sh update.cjs site-play.cjs sheets.cjs test17.cjs mark-edit.cjs"
   }
  ]
 }
