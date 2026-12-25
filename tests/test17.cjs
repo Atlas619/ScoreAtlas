@@ -67,7 +67,7 @@ const PERF = path.join(__dirname, 'output/perf');
   const z2 = await pt(() => window.pageTurner.zoom);
   check('turning while zoomed keeps the zoom, from the top of the page', z2.z > 2.8 && z2.y > 0, `y ${z2.y.toFixed(0)}`);
   await page.click('#zoomReset');
-  check('Whole page goes back', (await pt(() => window.pageTurner.zoom)).z === 1 && await page.isHidden('#zoomChip'));
+  check('Whole page goes back', (await pt(() => window.pageTurner.zoom)).z === 1 && await page.evaluate(() => document.querySelector('#zoomChip').hidden));
   await page.keyboard.press('ArrowLeft');
   await page.waitForFunction(() => document.querySelector('#pageNum').value === '1 / 2');
 

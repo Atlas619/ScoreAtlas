@@ -34,7 +34,7 @@ import { addBarEvidence, barFixes, applyBars, sameBarNotes } from "./engine/lear
 import { addTrillEvidence, trillFixes, applyTrills } from "./engine/learntrills.js";
 import { FeatureExtractor, SETTINGS as FX_SETTINGS } from "./engine/features.js";
 import { Pager } from "./pager.js";
-import { band, calm, fly, glide, morph, pills, say, slide, wipe } from "./motion.js";
+import { arrive, band, calm, fly, glide, landed, morph, pills, reshape, ROWS, say, slide, stretch, unfold, wipe } from "./motion.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
 import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
@@ -661,6 +661,8 @@ async function setHands(hand) {
   hands = hand;
   updateButtons();
   if (hand === "both") { toast("Both hands", 1200); return; }
+  await landed(); // (what follows takes the screen for a moment: first the mark gets to its place)
+  if (hands !== hand || mode !== "idle") return; // (another hand was chosen, or Follow made it ready itself)
   setStatus(`Learning the ${hand} hand…`);
   await breathe();
   try {
@@ -1867,9 +1869,10 @@ function setHistoryTab(tab) {
       $("reportBody").replaceChildren(empty("practice", "No session yet", "Tap Follow, play, and tap Stop: the report of your session shows here (bars you practiced most, where you hesitated, your tempo, and Check my notes)."));
     }
     $("heatWrap").hidden = !lastReport;
-  } else if (tab === "takes") showTakes();
-  else showJournal();
+  }
+  const filled = tab === "takes" ? showTakes() : tab === "journal" ? showJournal() : null;
   drawOverlay();
+  return filled;
 }
 function openHistory(tab) {
   closePanels("report");
@@ -1877,7 +1880,12 @@ function openHistory(tab) {
   setHistoryTab(tab || (lastReport ? "session" : "journal"));
   updateButtons();
 }
-for (const b of $("historyTabs").querySelectorAll("button")) b.addEventListener("click", () => setHistoryTab(b.dataset.tab));
+for (const b of $("historyTabs").querySelectorAll("button")) b.addEventListener("click", async () => {
+  const all = [...b.parentElement.children], side = all.indexOf(b) - all.findIndex((x) => x.dataset.tab === historyTab), was = reportPanel.offsetHeight;
+  const filled = setHistoryTab(b.dataset.tab); arrive(reportPanel.querySelector(`.history-tab[data-tab="${historyTab}"]`), side);
+  if (filled) { reportPanel.style.height = `${was}px`; await filled.catch(() => {}); if (historyTab !== b.dataset.tab) return; } // (what was kept is read first: until then the panel stays as it is)
+  reportPanel.style.height = ""; stretch(reportPanel, was);
+});
 $("historyBtn").addEventListener("click", () => openHistory());
 
 function renderReport() {
@@ -2639,9 +2647,9 @@ async function keepTake() {
 }
 async function showTakes() {
   const body = $("takesBody");
-  body.textContent = "";
   const key = state.key;
   const list = key ? ((await loadLesson(`${key}|takes`)) || {}).list || [] : [];
+  body.textContent = "";
   if (!list.length) {
     body.append(empty("mic", "No takes kept yet", "After practicing this piece with Follow, tap Keep this take in the practice report (or while listening back)."));
     return;
@@ -3043,7 +3051,8 @@ followBtn.addEventListener("click", () => {
 });
 
 /* ---------- Library and setlists ---------- */
-pills(document.querySelectorAll(".segmented, .markbar .tools"));
+pills(document.querySelectorAll(ROWS));
+document.addEventListener("click", unfold);
 const library = new LibraryUI($("library"), {
   reading: (key) => { const r = reader.of(key); return r ? { text: readingText(r), failed: r.state === "failed" } : null; },
   onOpen: (key, thumb, pages) => { setlist = null; showSetlistChip(); growing(thumb, pages, openFromLibrary(key)); },
@@ -3276,12 +3285,11 @@ try { dockMarkBar(localStorage.getItem("pt-markbar") || "top", false); } catch {
     if (!drag || e.pointerId !== drag.id) return;
     const moved = drag.moved;
     drag = null;
-    markBar.classList.remove("dragging");
     if (!moved) return; // a tap: the click below moves it to the next side
     // the side of the music nearest to where it was let go
     const o = stand.getBoundingClientRect(), x = (e.clientX - o.left) / o.width, y = (e.clientY - o.top) / o.height;
     const near = [["top", y], ["bottom", 1 - y], ["left", x], ["right", 1 - x]].sort((a, b) => a[1] - b[1])[0][0];
-    dockMarkBar(near);
+    reshape(markBar, () => { markBar.classList.remove("dragging"); dockMarkBar(near); });
     grip.dataset.dragged = "1"; // not a tap
   };
   grip.addEventListener("pointerup", end);
@@ -3289,7 +3297,7 @@ try { dockMarkBar(localStorage.getItem("pt-markbar") || "top", false); } catch {
   grip.addEventListener("click", () => {
     if (grip.dataset.dragged) { delete grip.dataset.dragged; return; }
     const next = MARK_DOCKS[(MARK_DOCKS.indexOf(markBar.dataset.dock) + 1) % MARK_DOCKS.length];
-    dockMarkBar(next);
+    reshape(markBar, () => dockMarkBar(next));
     toast(`Toolbar at the ${next}`, 1000);
   });
   // out of the way while writing near it: a press that began on the music (not on the toolbar) coming within 40 px of it
@@ -3359,7 +3367,7 @@ function setInk(color) {
   drawPenChoice();
   savePen();
 }
-for (const b of markBar.querySelectorAll("[data-tool]")) b.addEventListener("click", () => pickTool(b.dataset.tool));
+for (const b of markBar.querySelectorAll("[data-tool]")) b.addEventListener("click", () => reshape(markBar, () => pickTool(b.dataset.tool)));
 for (const b of $("inkRow").querySelectorAll("[data-color]")) b.addEventListener("click", () => setInk(b.dataset.color));
 $("inkPicker").addEventListener("input", (e) => setInk(e.target.value));
 for (const b of $("hlRow").querySelectorAll("[data-hl]")) b.addEventListener("click", () => { marks.hlColor = b.dataset.hl; drawPenChoice(); savePen(); });

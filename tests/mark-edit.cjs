@@ -109,7 +109,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.waitForSelector('#noteInput:not([hidden])');
   check('a tap on the note with Select, then Edit words, opens its words', (await page.inputValue('#noteText')) === 'breathe here');
   await page.click('#noteDelete');
-  check('Delete removes the note', !(await allMarks()).some((s) => s.t === 'note') && !(await page.isVisible('#noteInput')));
+  check('Delete removes the note', !(await allMarks()).some((s) => s.t === 'note') && (await page.evaluate(() => document.querySelector('#noteInput').hidden)));
   await page.click('#markUndo');
   check('Undo brings a deleted note back', (await allMarks()).some((s) => s.t === 'note' && s.s === 'breathe here'));
   // a pinch away from every marking still zooms the page

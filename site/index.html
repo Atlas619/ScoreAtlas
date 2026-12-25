@@ -12,8 +12,8 @@
 <meta property="og:description" content="Put your iPad on the music stand and play. ScoreAtlas follows you, bar by bar.">
 <meta property="og:image" content="https://atlas619.com/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico" sizes="96x96">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?2">
 <style>
 /* atlas619.com: the website looks like the app (../styles.css): its gray stand, white controls that float, grouped white lists,
    the device's own typeface, and one blue that means "you are here" or the one main button. */
@@ -149,12 +149,14 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .mine .pen { stroke-width: 6; } .mine .high { stroke-width: 40; opacity: .3; mix-blend-mode: multiply; }
 .tools { position: absolute; left: 50%; top: 10px; display: flex; align-items: center; padding: 4px; border-radius: 26px; background: var(--float); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); box-shadow: var(--float-shadow); transform: translateX(-50%); }
 .tools button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); cursor: pointer; }
-.tools [data-pen] { position: relative; transition: color .16s; } .tools::before { content: ""; position: absolute; left: var(--l, 4px); width: 44px; height: 44px; border-radius: 22px; background: var(--ink); opacity: 0; transition: left .34s cubic-bezier(.32, .72, 0, 1), opacity .15s; } .tools.on::before { opacity: 1; }
+.tools [data-pen] { position: relative; transition: color .16s; } .tools::before, .tools.ringed::after { content: ""; position: absolute; left: var(--l, 4px); right: var(--r, 100%); height: 44px; border-radius: 22px; background: var(--ink); opacity: 0; transition: left .42s cubic-bezier(.32, .72, 0, 1), right .26s cubic-bezier(.32, .72, 0, 1), opacity .15s; } .tools.on::before { opacity: 1; }
+/* (as in the app: the mark of the chosen one glides to the next one, the edge in front first) */
+.tools.ringed::after { left: var(--cl); right: var(--cr); height: 29px; box-sizing: border-box; border: 2px solid var(--ink); background: none; opacity: 1; pointer-events: none; } .tools.back::before, .tools.cback::after { transition-duration: .26s, .42s, .15s; } .tools.still::before, .tools.still::after { transition: none; }
 .tools button:disabled { opacity: .3; cursor: default; } .tools button[data-pen][aria-pressed="true"] { color: #fff; }
 .tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-@container (max-width: 310px) { .tools button, .tools::before { width: 37px; } }
+@container (max-width: 310px) { .tools button { width: 37px; } }
 .tools span { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
-.tools [data-color]::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); transition: box-shadow .2s; } .tools [data-color][aria-pressed="true"]::before { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--ink); }
+.tools [data-color]::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); transition: box-shadow .2s; } .tools:not(.ringed) [data-color][aria-pressed="true"]::before { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--ink); }
 
 /* the app's lists */
 .cells { margin-top: clamp(28px, 3.4vw, 44px); border-radius: 22px; background: var(--cell); overflow: hidden; }

@@ -31,8 +31,8 @@ def site_page(name, title, desc, body):
 <meta name="description" content="{desc}">
 <meta name="theme-color" content="#e8e8ec">
 <meta name="apple-itunes-app" content="app-id=6844851225">
-<link rel="icon" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico" sizes="96x96">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?2">
 <style>
 {CSS}</style>
 </head>

@@ -192,12 +192,14 @@
 
   /* ---------- mark it: a page to draw on ---------- */
   const paper = $(".paper"), ink = $("svg.ink", paper), tools = $(".tools", paper), mine = $(".mine", ink); let pen = null, color = "#c62626", line = null, by = null, pts = [];
-  const pick = (t) => { pen = t; paper.classList.toggle("marking", !!t); tools.classList.toggle("on", !!t); for (const b of tools.querySelectorAll("[data-pen]")) { b.setAttribute("aria-pressed", String(b.dataset.pen === t)); if (b.dataset.pen === t) tools.style.setProperty("--l", `${b.offsetLeft}px`); } };
+  const disc = (b, k, half, still = false) => { const at = tools.style, l = b.offsetLeft + b.offsetWidth / 2 - half; tools.classList.toggle("still", still); tools.classList.toggle(`${k}back`, l < parseFloat(at.getPropertyValue(`--${k}l`))); at.setProperty(`--${k}l`, `${l}px`); at.setProperty(`--${k}r`, `${tools.clientWidth - l - 2 * half}px`); };
+  new ResizeObserver(() => { if (!tools.offsetWidth) return; disc($('[data-color][aria-pressed="true"]', tools), "c", 14.5, true); tools.classList.add("ringed"); const b = $('[data-pen][aria-pressed="true"]', tools); if (b) disc(b, "", b.offsetWidth / 2, true); }).observe(tools);
+  const pick = (t) => { pen = t; paper.classList.toggle("marking", !!t); tools.classList.toggle("on", !!t); for (const b of tools.querySelectorAll("[data-pen]")) { b.setAttribute("aria-pressed", String(b.dataset.pen === t)); if (b.dataset.pen === t) disc(b, "", b.offsetWidth / 2); } };
   const count = () => { $(".undo", tools).disabled = !mine.childElementCount; };
   tools.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.pen) pick(pen === b.dataset.pen ? null : b.dataset.pen);
-    else if (b.dataset.color) { color = b.dataset.color; for (const c of tools.querySelectorAll("[data-color]")) c.setAttribute("aria-pressed", String(c === b)); if (!pen) pick("pen"); }
+    else if (b.dataset.color) { color = b.dataset.color; for (const c of tools.querySelectorAll("[data-color]")) c.setAttribute("aria-pressed", String(c === b)); disc(b, "c", 14.5); if (!pen) pick("pen"); }
     else { if (mine.lastChild) mine.lastChild.remove(); count(); }
   });
   const spot = (e) => { const r = ink.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1400, (e.clientY - r.top) / r.height * 1150]; };

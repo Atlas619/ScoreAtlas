@@ -9,6 +9,7 @@
   <title>ScoreAtlas</title>
   <link rel="stylesheet" href="vendor/fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#e8e8ec" media="(prefers-color-scheme: light)">
@@ -87,8 +88,8 @@
         <button id="rpClose" class="btn small primary" type="button">Done</button>
       </div>
       <div class="markbar floatbar" id="markBar" hidden role="toolbar" aria-label="Markings">
-        <button class="mark-grip" id="markGrip" type="button" aria-label="Move the toolbar: top, bottom, left or right" title="Drag to move the toolbar, or tap to move it to the next side"><span aria-hidden="true"></span></button>
-        <span class="tool-group tools" role="group" aria-label="Tool">
+        <button class="mark-grip" id="markGrip" data-glide="grip" type="button" aria-label="Move the toolbar: top, bottom, left or right" title="Drag to move the toolbar, or tap to move it to the next side"><span aria-hidden="true"></span></button>
+        <span class="tool-group tools" data-glide="tools" role="group" aria-label="Tool">
           <button class="tool-btn" type="button" data-tool="pen" aria-label="Pen" title="Pen"><svg class="i"><use href="#i-pen"/></svg></button>
           <button class="tool-btn" type="button" data-tool="highlight" aria-label="Highlighter" title="Highlighter"><svg class="i"><use href="#i-hl"/></svg></button>
           <button class="tool-btn" type="button" data-tool="finger" aria-label="Fingering" title="Fingering"><svg class="i"><use href="#i-finger"/></svg></button>
@@ -98,29 +99,29 @@
           <button class="tool-btn" type="button" data-tool="move" aria-label="Select markings: move, turn, resize or recolor them" title="Select"><svg class="i"><use href="#i-move"/></svg></button>
         </span>
         <span class="mark-opts">
-          <span class="tool-group colors" id="inkRow" role="group" aria-label="Color">
+          <span class="tool-group colors" id="inkRow" data-glide="ink" role="group" aria-label="Color">
             <button class="swatch" type="button" data-color="#1a1d21" aria-label="Black"><i style="background:#1a1d21"></i></button>
             <button class="swatch" type="button" data-color="#c62828" aria-label="Red"><i style="background:#c62828"></i></button>
             <button class="swatch" type="button" data-color="#1f5fc4" aria-label="Blue"><i style="background:#1f5fc4"></i></button>
             <label class="swatch wheel"><input id="inkPicker" type="color" value="#2e7d32" aria-label="Any color"><i id="inkCustom"></i></label>
           </span>
-          <span class="tool-group colors" id="hlRow" role="group" aria-label="Highlighter color" hidden>
+          <span class="tool-group colors" id="hlRow" data-glide="hl" role="group" aria-label="Highlighter color" hidden>
             <button class="swatch" type="button" data-hl="#ffd200" aria-label="Yellow"><i style="background:#ffd200"></i></button>
             <button class="swatch" type="button" data-hl="#7ed957" aria-label="Green"><i style="background:#7ed957"></i></button>
             <button class="swatch" type="button" data-hl="#ff7eb6" aria-label="Pink"><i style="background:#ff7eb6"></i></button>
             <button class="swatch" type="button" data-hl="#6ec6ff" aria-label="Light blue"><i style="background:#6ec6ff"></i></button>
             <label class="swatch wheel"><input id="hlPicker" type="color" value="#ffa94d" aria-label="Any highlighter color"><i id="hlCustom"></i></label>
           </span>
-          <label class="tool-group size-wrap" id="sizeWrap"><span class="size-dot" id="sizeDot" aria-hidden="true"></span><input id="sizeSlider" type="range" min="0.3" max="3" step="0.05" value="1" aria-label="Size"></label>
-          <span class="note mark-hint" id="markHint" hidden>Touch a marking to remove it.</span>
+          <label class="tool-group size-wrap" id="sizeWrap" data-glide="size"><span class="size-dot" id="sizeDot" aria-hidden="true"></span><input id="sizeSlider" type="range" min="0.3" max="3" step="0.05" value="1" aria-label="Size"></label>
+          <span class="note mark-hint" id="markHint" data-glide="hint" hidden>Touch a marking to remove it.</span>
         </span>
-        <span class="tool-group mark-end">
+        <span class="tool-group mark-end" data-glide="end">
           <button id="markUndo" class="tool-btn" type="button" aria-label="Undo" title="Undo"><svg class="i"><use href="#i-undo"/></svg></button>
           <button id="markClear" class="tool-btn" type="button" aria-label="Clear page" title="Clear this page"><svg class="i"><use href="#i-trash"/></svg></button>
           <button id="markDone" class="btn small primary" type="button">Done</button>
         </span>
-        <span class="tool-group digits" id="digitRow" role="group" aria-label="Finger" hidden><button class="btn small" type="button" aria-pressed="true">1</button><button class="btn small" type="button">2</button><button class="btn small" type="button">3</button><button class="btn small" type="button">4</button><button class="btn small" type="button">5</button></span>
-        <span class="tool-group stamps" id="stampRow" role="group" aria-label="Stamp" hidden></span>
+        <span class="tool-group digits" id="digitRow" data-glide="digits" hidden><span class="segmented" role="group" aria-label="Finger"><button type="button" aria-pressed="true">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button></span></span>
+        <span class="tool-group stamps" id="stampRow" data-glide="stamps" role="group" aria-label="Stamp" hidden></span>
       </div>
       <div class="note-input" id="noteInput" hidden>
         <textarea id="noteText" rows="2" placeholder="Type a note" aria-label="Text of the note"></textarea>

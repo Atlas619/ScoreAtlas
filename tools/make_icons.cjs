@@ -46,7 +46,12 @@ const SPLASH = path.join(ROOT, 'native/ios/App/App/Assets.xcassets/Splash.images
   await render(path.join(ROOT, 'icons/apple-touch-icon.png'), 180);
   await render(path.join(ROOT, 'site/apple-touch-icon.png'), 180);
   await render(path.join(ROOT, 'site/img/icon-192.png'), 192, { round: 0.225 });
-  await render(path.join(ROOT, 'site/favicon.png'), 48, { round: 0.225, from: 'logo-tiny' });
+  { // the website's tab: a picture in the .ico wrapper (its own address, so that no browser shows the copy it kept of an older sign)
+    const ico = path.join(ROOT, 'site/favicon.ico'), n = 96;
+    await render(ico + '.png', n, { round: 0.225, from: 'logo-tiny' });
+    const png = fs.readFileSync(ico + '.png'), head = Buffer.from([0, 0, 1, 0, 1, 0, n, n, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 22, 0, 0, 0]);
+    head.writeUInt32LE(png.length, 14); fs.writeFileSync(ico, Buffer.concat([head, png])); fs.unlinkSync(ico + '.png');
+  }
   await render(path.join(ROOT, 'site/img/icon-64.png'), 90, { from: 'mark' });
   if (fs.existsSync(APPICON)) {
     await render(path.join(APPICON, 'AppIcon-1024.png'), 1024, { bg: '#fff' }); // (no see-through layer: the App Store refuses it)
