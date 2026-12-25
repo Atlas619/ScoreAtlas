@@ -3,7 +3,7 @@
 // A new version is fetched beside them and takes over only when every file has arrived whole (SUMS, their fingerprints):
 // at once if nothing was touched since the app opened (index.html), else when it's opened next. Until 2026-12-24 every file
 // came from the network by itself: on bad Wi-Fi an update left old and new files together, and the app didn't start.
-const CACHE = "page-turner-v88";
+const CACHE = "page-turner-v90";
 const FILES = [
   "./", "index.html", "styles.css", "app.js", "listen.js", "store.js", "marks.js", "library.js", "motion.js", "share.js", "journal.js", "metronome.js", "pitch.js", "engine/notecheck.js", "pages.js", "importer.js", "reader.js", "pager.js", "notelisten.js", "tempoworker.js", "partnerworker.js", "tester.js", "engine/trouble.js",
   "audio/capture-worklet.js",
