@@ -71,7 +71,7 @@ def app_page(name, title):
 PRIVACY = f"""<h1>Privacy Policy</h1>
 <p class="updated">Last updated: {UPDATED}</p>
 <p>ScoreAtlas is made by Ethan Chen.</p>
-<p class="short"><b>In short:</b> your music, recordings and markings stay on your iPad. The only time anything leaves it is when you
+<p class="short"><b>In short:</b> your music, recordings and markings stay on your iPad or iPhone. The only time anything leaves it is when you
 ask ScoreAtlas to read the music in a PDF: then that PDF goes to ScoreAtlas's own reader, which deletes it as soon as the notes
 are read (and when the reader improves, a PDF you already asked it to read may be sent once more, to read it better). No
 account, no ads, no tracking.</p>
@@ -100,7 +100,7 @@ Audiveris reads the notes. Then:</p>
 <li>the PDF is deleted from the server as soon as it has been read, and the sheet music as soon as the app has fetched it
 (anything left over is deleted within an hour, for example if the app was closed);</li>
 <li>nothing is kept, looked at, shared or used for anything else, and nothing is used to train any software;</li>
-<li>the request carries no name, account or contact information. The app sends a random number made on your iPad, and the
+<li>the request carries no name, account or contact information. The app sends a random number made on your device, and the
 server sees your internet address as every website does; both are used only to keep anyone from overloading the reader (a daily
 limit), are not stored with the file, and are forgotten at the end of the day.</li>
 </ul>
@@ -121,18 +121,18 @@ are ones you already asked it to read (see above).</p>
 
 <h2>The microphone</h2>
 <p>ScoreAtlas uses the microphone only while you have Follow or Teach turned on (or the microphone check), to follow your playing
-and turn the pages. The sound is analyzed on your iPad as you play and never sent anywhere. The most recent session is kept in the
-device's memory so you can listen back to it or check your notes (the note recognition runs on your iPad too), and is discarded
-when you start a new session or close the app, unless you tap Keep this take: then it is saved on your iPad until you delete it.
-With Listen for notes (on unless you turn it off in Settings), the notes you play are also recognized on your iPad as you play (in the iPad app, on its own
+and turn the pages. The sound is analyzed on your device as you play and never sent anywhere. The most recent session is kept in the
+device's memory so you can listen back to it or check your notes (the note recognition runs on your device too), and is discarded
+when you start a new session or close the app, unless you tap Keep this take: then it is saved on your device until you delete it.
+With Listen for notes (on unless you turn it off in Settings), the notes you play are also recognized on your device as you play (in the app, on its own
 AI chip); they are used only to follow you and are never sent anywhere.
-Recordings leave your iPad only when you share one yourself.</p>
+Recordings leave your device only when you share one yourself.</p>
 <p>Our website, atlas619.com, listens only if you tap Use my own piano and your browser's question is answered with yes, and only until you
 stop it or leave the page. The sound is worked out in your browser as you play. It is not recorded or sent anywhere.</p>
 
 <h2>The camera</h2>
 <p>ScoreAtlas uses the camera only while the scanner is open (Library → Scan), to photograph pages of your sheet music. Finding the page,
-straightening it and checking whether its notes can be read all happen on your iPad. The pictures are not sent anywhere. Saved pages become a PDF in
+straightening it and checking whether its notes can be read all happen on your device. The pictures are not sent anywhere. Saved pages become a PDF in
 your library, which goes to the reader only if you ask for it to be read, as described above. Choosing photos you already have works the
 same way: ScoreAtlas sees only the ones you choose.</p>
 
@@ -151,7 +151,7 @@ every request has.</p>
 <li><b>Hetzner</b> runs the computer, in Finland, that this website and ScoreAtlas's reader are on.</li>
 <li><b>GitHub</b> (GitHub Pages) hosts the web version of the app. GitHub records visitors' internet addresses for security, as its
 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a> explains.</li>
-<li><b>Apple</b> delivers the iPad app through the App Store, under
+<li><b>Apple</b> delivers the app through the App Store, under
 <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>.</li>
 </ul>
 
@@ -175,7 +175,7 @@ the app's What's New page.</p>
 """
 
 SUPPORT = f"""<h1>Support</h1>
-<p>ScoreAtlas shows your sheet music on iPad and turns the pages by listening to you play. Get it free on the
+<p>ScoreAtlas shows your sheet music on iPad and iPhone and turns the pages by listening to you play. Get it free on the
 <a href="https://apps.apple.com/us/app/scoreatlas/id6844851225">App Store</a>. Inside the app, tap ⋯ at the top right (View in version 1.1), then Help, for a full guide.</p>
 
 <h2>Common questions</h2>
@@ -210,14 +210,14 @@ timing.</p></details>
 <p>Each piece needs its sheet music (read by ScoreAtlas, or a MusicXML file you add) or one taught playthrough. Tap the piece's name to
 see which it has. Then tap Follow and play.</p></details>
 <details><summary>The microphone doesn't work.</summary>
-<p>Open the iPad's Settings, find ScoreAtlas (or Safari, if you use the website), and allow the microphone. Then try Help →
+<p>Open the Settings app, find ScoreAtlas (or Safari, if you use the website), and allow the microphone. Then try Help →
 Check the microphone and the pedal: the note names should light up as you play.</p></details>
 <details><summary>Pages turn too early or too late for me.</summary>
 <p>Open Settings in the app and move Turn pages earlier or later.</p></details>
 <details><summary>I already have the sheet music as a file.</summary>
 <p>Add it with its PDF (Library → Add music, pick both), or open the piece, tap its name, then <b>Add a sheet music file</b>. MusicXML files
 (.mxl, .musicxml) from MuseScore, Audiveris, Sibelius, Finale or Dorico work.</p></details>
-<details><summary>Does my music leave my iPad?</summary>
+<details><summary>Does my music leave my device?</summary>
 <p>Only when ScoreAtlas reads the music in a PDF for you: the PDF goes to ScoreAtlas's reader and is deleted as soon as it has
 been read (and, to match the bars to your pages, small pictures of where the bar numbers are printed). When the reader
 improves, a PDF you already asked it to read may be sent once more to read it better (Settings → Reading your music turns
@@ -236,7 +236,7 @@ afresh. If a new reading comes out worse, the old one stays. Settings → Readin
 TERMS = f"""<h1>Terms of Use</h1>
 <p class="updated">Last updated: {UPDATED}</p>
 <p>ScoreAtlas is made by Ethan Chen and is free: there is nothing to buy, so nothing to refund. By using the app or its music reader
-you agree to these few terms. The iPad app from the App Store also comes with
+you agree to these few terms. The app from the App Store also comes with
 <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Apple's standard license agreement</a>.</p>
 <h2>Your music</h2>
 <p>Use ScoreAtlas with music you have the right to use: music you bought, own, wrote, or that is in the public domain. ScoreAtlas
@@ -312,10 +312,10 @@ pages are read by the Tesseract program itself (Apache 2.0, the Ubuntu package).
 <li><a href="https://github.com/Hopding/pdf-lib">pdf-lib</a>: edits pages and builds marked-up PDFs. MIT.</li>
 <li><a href="https://github.com/tensorflow/tfjs">TensorFlow.js</a> and <a href="https://github.com/spotify/basic-pitch-ts">Basic Pitch</a>:
 hear the notes for Check my notes, on the device. Apache 2.0.</li>
-<li><a href="https://github.com/Yujia-Yan/Transkun">Transkun</a> (Yujia Yan): hears the notes for Listen for notes in the iPad app,
-on the iPad's AI chip. MIT.</li>
+<li><a href="https://github.com/Yujia-Yan/Transkun">Transkun</a> (Yujia Yan): hears the notes for Listen for notes in the app,
+on the device's AI chip. MIT.</li>
 <li><a href="https://github.com/101arrowz/fflate">fflate</a>: unzips sheet music files. MIT.</li>
-<li><a href="https://capacitorjs.com">Capacitor</a>: the iPad app around the web app. MIT.</li>
+<li><a href="https://capacitorjs.com">Capacitor</a>: the app around the web app. MIT.</li>
 <li>Atkinson Hyperlegible (Braille Institute): the typeface of text notes on the page. SIL Open Font License.</li>
 </ul>
 <p>Their license texts are in the app's <a href="https://github.com/Atlas619/ScoreAtlas/tree/main/vendor">vendor folder</a>.</p>
@@ -337,8 +337,8 @@ NOT_FOUND = """<h1>Page not found</h1>
 PRIVACY, SUPPORT, TERMS, OPEN_SOURCE, NOT_FOUND = (re.sub(r"(?<=[A-Za-z])'(?=[A-Za-z])", "’", t) for t in (PRIVACY, SUPPORT, TERMS, OPEN_SOURCE, NOT_FOUND))
 
 pages = {
-    "privacy.html": ("ScoreAtlas Privacy Policy", "How ScoreAtlas handles your music: it stays on your iPad.", PRIVACY),
-    "support.html": ("ScoreAtlas Support", "Help with ScoreAtlas, the iPad sheet music app that turns its own pages.", SUPPORT),
+    "privacy.html": ("ScoreAtlas Privacy Policy", "How ScoreAtlas handles your music: it stays on your device.", PRIVACY),
+    "support.html": ("ScoreAtlas Support", "Help with ScoreAtlas, the sheet music app that turns its own pages.", SUPPORT),
     "terms.html": ("ScoreAtlas Terms of Use", "The terms for using ScoreAtlas and its music reader.", TERMS),
     "open-source.html": ("ScoreAtlas Open Source", "The open-source software ScoreAtlas is built on, including Audiveris.", OPEN_SOURCE),
     "404.html": ("Page not found · ScoreAtlas", "Page not found.", NOT_FOUND),

@@ -33,7 +33,7 @@ on by default, your tempo, learning from your playing, pieces read again when th
 pieces); a few lines shortened to stay under the limit.
 Paste everything from "ScoreAtlas shows" to "for pianists.":
 
-ScoreAtlas shows your sheet music on iPad and turns the pages for you by listening to you play.
+ScoreAtlas shows your sheet music on iPad and iPhone and turns the pages for you by listening to you play.
 
 Put your iPad on the music stand, open a piece, and tap Follow. As you play, ScoreAtlas follows along in the music, highlights the bar you're playing, and turns the page just before you need it, a little ahead, the way your eyes read ahead of your hands. No foot pedal or tapping needed (though your Bluetooth page-turn pedal works too).
 
@@ -43,7 +43,7 @@ FOLLOWS YOUR PLAYING, NOT A METRONOME
 • Repeats, first and second endings, D.C., D.S., coda, and Fine are followed in the order you play them.
 • Playing something that isn't in the piece, like warming up, doesn't move the page.
 • It learns your playing and your tempo as you practice, and ignores talking. Lost? Hold your finger on the bar you're at.
-• Listen for notes (beta, on by default): ScoreAtlas also hears the notes you play, on the iPad's own AI chip, to find you faster in busy music.
+• Listen for notes (beta, on by default): ScoreAtlas also hears the notes you play, on the device's own AI chip, to find you faster in busy music.
 
 IT READS YOUR MUSIC FOR YOU
 • Add a PDF (scans work too) and tap Read the music. In a minute or two, ScoreAtlas knows every note and bar, and can follow you.
@@ -63,18 +63,18 @@ PRACTICE TOOLS
 • A metronome with any time signature, tap tempo, and a tempo ladder.
 
 EVERYTHING A MUSIC STAND NEEDS
-• Library: every PDF is kept. Long pieces get a scroll bar with a picture of each page.
+• Library: every PDF is kept.
 • Setlists for a service, lesson or concert: at the end of a piece, the next one opens.
 • Apple Pencil: pens in any color and size, highlighters, text notes, fingerings, and over 40 stamps for dynamics, accents, ornaments, and pedal marks. Move any marking, and zoom in to write small. Markings stay with the piece.
 • Edit pages: take out blank pages, reorder, turn sideways scans, add pages from another PDF, or scan more.
-• Share a setlist with its music, or a marked-up PDF with your teacher.
-• Two pages side by side when your iPad is sideways, and half-page turns that show the next page's top half early.
+• Share a setlist with its music, or a marked-up PDF with your teacher. Scan on your iPhone and send the piece to your iPad.
+• Two pages side by side when held sideways, and half-page turns that show the next page's top half early.
 • Pinch to zoom, dark pages for dim stages, and trimmed margins so the notes are bigger.
 • Lock for performing: only the pedal turns pages, so a stray touch can't.
 • Works offline: no account, no Wi-Fi needed.
 
 PRIVATE BY DESIGN
-Your library, recordings, and markings stay on your iPad. When you ask ScoreAtlas to read a PDF, it goes to ScoreAtlas's own reader (and again when it improves) and is deleted as soon as the notes are read. The microphone only follows your playing and the camera only scans, both on the device. No account, no ads, no tracking.
+Your library, recordings, and markings stay on your device. When you ask ScoreAtlas to read a PDF, it goes to ScoreAtlas's own reader (and again when it improves) and is deleted as soon as the notes are read. The microphone only follows your playing and the camera only scans, both on the device. No account, no ads, no tracking.
 
 Made by a pianist, for pianists.
 
@@ -86,7 +86,7 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,367 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,557 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
@@ -100,6 +100,9 @@ FOLLOWING
 • Second endings, D.S. and coda are followed more reliably.
 • Learns more from your playing: clefs, bars and trills that were read wrong are corrected after you've played them a few times.
 • Playing something else for a moment moves the page less often.
+
+ON YOUR IPHONE
+• ScoreAtlas now runs on iPhone too. Scan your music with your phone, then send the piece to your iPad: tap its name, Send to another device, and choose the iPad in AirDrop.
 
 SCAN YOUR MUSIC
 • Only have it on paper? Tap Scan in the Library. The camera finds the page, tells you in plain words what to change, and takes the picture by itself.
@@ -135,7 +138,7 @@ characters):
 This update brings everything we've added since the first release.
 
 FOLLOWING
-• Listen for notes (beta): ScoreAtlas also hears the notes you play, on the iPad's own AI chip, and finds the bars they belong to, so it finds you faster and gets lost less in busy music. It's now on by default; you can turn it off in Settings.
+• Listen for notes (beta): ScoreAtlas also hears the notes you play, on the device's own AI chip, and finds the bars they belong to, so it finds you faster and gets lost less in busy music. It's now on by default; you can turn it off in Settings.
 • It learns your tempo: after a session, the sheet music is made again at the pace you really play, so following keeps up with you.
 • Learn from my playing: after each session, ScoreAtlas looks back and learns how you play the passages it's sure of, so it gets better where you practice.
 • Finds you faster when you start again from the top, and follows D.S. al Coda.
@@ -159,11 +162,11 @@ First release. Play, and ScoreAtlas turns the page. Add a PDF and tap Read the m
 
 ## Microphone permission text (goes in the app's Info.plist as NSMicrophoneUsageDescription)
 
-ScoreAtlas listens to your playing so it can follow along in the music and turn the pages for you. The sound stays on your iPad.
+ScoreAtlas listens to your playing so it can follow along in the music and turn the pages for you. The sound stays on your device.
 
 ## App Privacy questionnaire ("nutrition label")
 
-The app sends only sheet music off the iPad: a PDF the pianist asks it to read (Read the music for me), and, to match
+The app sends only sheet music off the device: a PDF the pianist asks it to read (Read the music for me), and, to match
 the bars of another edition to their pages, small pictures of the printed bar numbers, to ScoreAtlas's own reader at
 api.atlas619.com. Since 1.1, a PDF the pianist already asked it to read (or the cleaner copy they sent for it) is sent
 once more when the reader improves, to read it better, unless they turn that off in Settings → Reading your music (the
@@ -181,7 +184,7 @@ the safe, honest answer is to declare it:
 - Linked to the user's identity? **No.** Used for tracking? **No.**
 
 The store then shows **Data Not Linked to You: User Content**, which is accurate and still reassuring. (Everything
-else stays on the iPad: sheet music, lessons, markings, practice history and recordings; microphone sound is analyzed
+else stays on the device: sheet music, lessons, markings, practice history and recordings; microphone sound is analyzed
 on the device and never sent. The random device number and internet address the reader sees are used only for the
 daily limit, not stored with the file, and forgotten at the end of the day.)
 
@@ -189,7 +192,7 @@ daily limit, not stored with the file, and forgotten at the end of the day.)
 
 ScoreAtlas follows a pianist's playing through the microphone and turns the pages of the sheet music.
 The sample piece "Warm-ups" opens on first launch with its sheet music already added: tap Follow and play its scales
-on a piano (or play a recording of them near the iPad): the bar being played is highlighted and the pages turn by
+on a piano (or play a recording of them near the device): the bar being played is highlighted and the pages turn by
 themselves. Without a piano: tap Piece, then Teach, play or hum along for a few seconds while tapping the right side
 of the page to turn, then tap Done. Tap Follow and play or hum the same thing again: the page turns by itself.
 To try reading sheet music: in the Library, tap Add music and pick any PDF of piano music, then tap Read the music.

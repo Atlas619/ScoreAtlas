@@ -19,6 +19,15 @@ Everything written so far for the release, and what's left. The app will launch 
 - App icons: `icons/`, including `icon-1024.png` for the App Store (no transparency), drawn from `icons/logo.svg` by `tools/make_icons.cjs`,
   which also fills the iPad app's icon and launch screen.
 
+## The iPhone (from version 1.2; the owner, 2026-12-25)
+
+- **Once, in Xcode, before the archive:** click **App** in the left list (blue icon), under TARGETS **App**, tab **General**, **Supported Destinations**: it lists iPad;
+  press **+** and choose **iPhone** (this is `TARGETED_DEVICE_FAMILY` in `project.pbxproj`, which Claude never edits). Run on the iPhone once: scan, follow, send a piece to the iPad.
+- **There is no way back:** Apple doesn't accept an update that runs on fewer devices than the version before (Technical Q&A QA1623).
+- **App Store Connect** then asks for iPhone pictures too: at least one of 1206 × 2622 (iPhone with Dynamic Island, medium display); ours are in `screenshots/iphone/`.
+- **When 1.2 is out:** the website's front page says "for iPad and iPhone" (`site/index.html`: the description at the top and "Free on the App Store, for iPad.").
+- Checked for every release: GitHub's Macs compile the app for both and start it in both simulators (`docs/testing.md`, `native REF`).
+
 ## Still to do
 
 0. ~~The server and the domain~~: done (Hetzner CX23 in Helsinki, atlas619.com at Cloudflare), checked live.

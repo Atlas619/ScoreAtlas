@@ -139,19 +139,19 @@ function edgesOff(out, w, h) {
 // hand that moved blurs one way more). The sharp page is the one that, blurred like that, gives the photo; ink is never lighter than
 // paper or darker than black, which keeps the noise down. Only where there is ink. Changes the picture itself
 export function sharpen(rgba, w, h, sx, sy, rounds = 8) {
-  const T = 96, gx = gauss(sx), gy = gauss(sy), rx = gx.length >> 1, ry = gy.length >> 1, mx = 2 * rx + 1, my = 2 * ry + 1, W = T + 2 * mx, H = T + 2 * my, seen = new Float32Array(W * H), x = new Float32Array(W * H), a = new Float32Array(W * H), b = new Float32Array(W * H), old = rgba.slice();
+  const T = 224, gx = gauss(sx), gy = gauss(sy), rx = gx.length - 1, ry = gy.length - 1, mx = 2 * rx + 1, my = 2 * ry + 1, W = T + 2 * mx, H = T + 2 * my, seen = new Float32Array(W * H), x = new Float32Array(W * H), a = new Float32Array(W * H), old = rgba.slice();
   for (let ty = 0; ty < h; ty += T) for (let tx = 0; tx < w; tx += T) {
     let ink = false; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = (Math.max(0, Math.min(h - 1, ty + j - my)) * w + Math.max(0, Math.min(w - 1, tx + i - mx))) * 4, v = 1 - lum(old, o) / 255; seen[j * W + i] = v; if (v > 0.25) ink = true; } if (!ink) continue;
     x.set(seen); for (let k = 0; k < rounds; k++) {
-      for (let j = 0; j < H; j++) for (let i = rx; i < W - rx; i++) { let s = 0; const o = j * W + i - rx; for (let q = 0; q < gx.length; q++) s += gx[q] * x[o + q]; a[j * W + i] = s; }
-      for (let j = ry; j < H - ry; j++) for (let i = rx; i < W - rx; i++) { let s = 0; const o = (j - ry) * W + i; for (let q = 0; q < gy.length; q++) s += gy[q] * a[o + q * W]; const v = x[j * W + i] + seen[j * W + i] - s; b[j * W + i] = v < 0 ? 0 : v > 1 ? 1 : v; }
-      for (let j = ry; j < H - ry; j++) for (let i = rx; i < W - rx; i++) x[j * W + i] = b[j * W + i];
+      for (let j = 0; j < H; j++) for (let o = j * W + rx, e = (j + 1) * W - rx; o < e; o++) { let s = gx[0] * x[o]; for (let q = 1; q <= rx; q++) s += gx[q] * (x[o - q] + x[o + q]); a[o] = s; }
+      for (let j = ry; j < H - ry; j++) for (let o = j * W + rx, e = (j + 1) * W - rx; o < e; o++) { let s = gy[0] * a[o]; for (let q = 1, d = W; q <= ry; q++, d += W) s += gy[q] * (a[o - d] + a[o + d]); const v = x[o] + seen[o] - s; x[o] = v < 0 ? 0 : v > 1 ? 1 : v; }
     }
     for (let j = 0; j < T && ty + j < h; j++) for (let i = 0; i < T && tx + i < w; i++) { const o = ((ty + j) * w + tx + i) * 4, k = (j + my) * W + i + mx, was = seen[k], v = x[k]; for (let c = 0; c < 3; c++) { const d = 255 - old[o + c]; rgba[o + c] = 255 - (was > 0.02 ? Math.min(255, (d * v) / was) : v * 255); } }
   }
   return rgba;
 }
-function gauss(s) { const r = Math.max(1, Math.ceil(2.5 * s)), g = Float32Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp((-(i - r) * (i - r)) / (2 * s * s))), n = g.reduce((p, q) => p + q, 0); return g.map((v) => v / n); }
+// (its middle and one side)
+function gauss(s) { const g = Float32Array.from({ length: Math.max(1, Math.ceil(2.5 * s)) + 1 }, (_, i) => Math.exp((-i * i) / (2 * s * s))), n = g.reduce((p, q) => p + 2 * q, -g[0]); return g.map((v) => v / n); }
 
 // the largest (sign 1) or smallest (-1) value up to R away, along the rows and then the columns, in the same time for any R (van Herk)
 function most(p, w, h, R, sign) {
