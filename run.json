@@ -1,1 +1,1 @@
-{"jobs": [{"name": "wk_scanner", "tag": "wk_scanner", "need": "mac", "cmd": "bash jobs/webkit.sh tests claude/scanner scanner"}]}
+{"jobs": [{"name": "wk_scantime", "tag": "wk_scantime", "need": "mac", "cmd": "bash jobs/webkit.sh brk claude/scanner scantime"}, {"name": "wk_scanner", "tag": "wk_scanner", "need": "mac", "cmd": "bash jobs/webkit.sh tests claude/scanner scanner quiet"}]}
