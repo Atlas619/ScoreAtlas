@@ -43,7 +43,7 @@ export class Live {
   // Returns { what, words, pages, progress (0-1, how soon the picture is taken), shoot }
   see(f, now) {
     const c = this.cfg, p = f.page; let what = "good";
-    this.past.push({ now, pages: p && p.pages }); while (this.past.length && now - this.past[0].now > 0.45) this.past.shift();
+    this.past.push({ now, pages: p && p.pages }); while (this.past.length > 2 && now - this.past[0].now > 0.45) this.past.shift(); // (a slow device looks less than twice a second: then the look before counts)
     const moved = this.moved(p), like = p && this.last ? alike(f.face, this.last) : 0;
     this.twice = p && p.pages.length === 2 && this.last && this.last.length < f.face.length ? p.pages.find((_, k) => alike(faces(f.face)[k], this.last) > c.same) : null; // (this one of a book's two pages was taken alone before: only the other one is new)
     const seen = p && this.last && like > c.same;
