@@ -1,17 +1,15 @@
 {
- "number": 22,
- "cache": 94,
+ "number": 23,
+ "cache": 97,
  "date": "December 25",
  "notes": [
-  "Before a PDF is read, ScoreAtlas looks at its pages: if some lie on their side, are upside down, or have two pages on one sheet, Edit pages opens with them already put right; tap Save and the music is read",
-  "Edit pages: Cut in two, for sheets with two pages side by side",
-  "On the iPhone, the metronome steps aside while you mark, so Done is always in reach; everything fits on the smallest screens too"
+  "Test sessions keep the notes the iPad hears, so notes heard in a silent room can be traced"
  ],
- "from": "f6500f80500998f06f5e2ad3137502b931596aa6",
+ "from": "04f3f6f9bdfb7924c81a520e5d073d0c291ed4a4",
  "files": {
-  "app.js": "747c8e58fc0d1bf102b8feb5b497357bf242a0071d36dd338fbdee3cdcc66c99",
+  "app.js": "272cafb589ce9604b5aa17b6e68c6a11e020d726ebf2558c02d6c0e51e8c712c",
   "audio/capture-worklet.js": "816645b854fb91e068e84cb7ebde8582997d3387cdd4d14bfc73646256114b77",
-  "build.json": "bc60eb93cee931d06c6adf92a6b61f1d7c6383748c5f7e4f949d9c9c9b8dfd2b",
+  "build.json": "fe3deac82fdbc85695c7c78ee54e4079d0d6926db6421c739b02387ecc520d67",
   "cordova.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "cordova_plugins.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "engine/autocorrect.js": "9a8c1cfe37e57dd0688fa4bb6a049748bca4408ee8f42c3f5d505ea66ccc032c",
@@ -66,9 +64,9 @@
   "marks.js": "483d237bcd100d343b91f05a9cc8a79e78e06e734b4022ab1e3ae4f2aa84bc3a",
   "metronome.js": "f9574f6c307d97656b1bfc91e0b02957d48bb6f5ffcc4bccdc5d71767c5e9ca7",
   "motion.js": "82af54f1009a3ecba907a161e67b8cfe4b8c36abd62adfb41b24e0412610d34f",
-  "notelisten.js": "2c40e31929df2f38f2fb304b1fa20f3f886e73bf6409d00b73e2bd809c545081",
+  "notelisten.js": "782ef4190975c9ad2dd8b24fd456ac94bd0dbd563464d460438f7ea2e19e35b4",
   "pager.js": "0ff2c873081d4cb14af6983ecd7fa17bd64ca5a8c6c9e5aee6cae35d64d816de",
-  "pages.js": "14f7f25ec47df53a04c64ae8353d856bd1d2f853adefe7b33598e508fd778bbd",
+  "pages.js": "232d7390fc8b5f5844285c07be31e92d16d68b191a2d7d5c50ff50c10f5b520d",
   "partnerworker.js": "fa8f2655b4e7905b9720780f84897e77456047ef44744fccadc099e91d909dc0",
   "pitch.js": "67f33f2f6eac36ce0557a18abde8c765c5badb7ca4ab0b454aa31bc0c3830791",
   "privacy.html": "62e93e7de2eab165fba2cb8a4daf3b670d1b4573a07bdb584ec5a9a970822779",

@@ -38,7 +38,7 @@ import { Pager } from "./pager.js";
 import { arrive, band, calm, fly, glide, landed, morph, pills, reshape, ROWS, say, slide, stretch, unfold, wipe } from "./motion.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
-import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
+import { SessionTape, TEST_SETTINGS, wavBytes } from "./engine/testsession.js";
 import { Tester } from "./tester.js";
 import { PartnerWatch, partnerRests } from "./engine/partnerwatch.js";
 import { VOTE_SETTINGS, Vote, Steady, HeldPlaces, place, placeIn } from "./engine/voters.js";
@@ -206,6 +206,7 @@ async function openPdf(data, name) {
   thumbs.clear();
   bookmarks = [];
   Object.assign(state, { pdf, count: pdf.numPages, page: 1, name, lesson: null });
+  loop = null; loopPick = 0; // (its bars are the other piece's)
   zoom.z = 1; zoom.x = 0; zoom.y = 0; zoom.res = 1; byHand = false; applyZoom(); state.layout = layoutKey();
   state.key = `${(pdf.fingerprints && pdf.fingerprints[0]) || name}:${pdf.numPages}`;
   fileName.textContent = name.replace(/\.pdf$/i, "");
@@ -2252,8 +2253,15 @@ function startNoteListening() {
     needs: () => (follower && session === followSession ? follower.needsNotes() : "normal"),
     onNotes: (notes, upTo) => { if (session === followSession && mode === "follow") { for (const F of followers()) F.hearNotes(notes, upTo); if (sessionNotes) sessionNotes.add(notes, upTo); } },
     onStatus,
-    // tester sessions log every listen (how long it took, the wait until the next one), so a review sees the pace
-    onRun: (r) => { if (tape && session === followSession) tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r }); },
+    // tester sessions log every listen (how long it took, the wait until the next one, the notes), so a review sees the pace
+    onRun: (r) => {
+      if (!tape || session !== followSession) return;
+      tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r });
+      // many notes in near silence (seen on the iPad 2026-12-24, cause open): the very sound the recognizer got, once a session
+      if (!(r.all && r.all.length > 40) || tape.attached.some((a) => a.name === "listened.wav")) return;
+      const x = noteListener.recent(noteListener.cfg.window);
+      if (x.every((v) => Math.abs(v) < 0.001)) tape.attach("listened.wav", wavBytes(Int16Array.from(x, (v) => Math.round(v * 32768)), noteListener.rate));
+    },
     recognizer,
     test,
     tuning: () => mic.tuning,
@@ -3022,6 +3030,7 @@ forgetBtn.addEventListener("click", () => {
   }
   const key = state.key, music = scoreSectionOf(), taught = music ? sectionsOf(state.lesson).filter((s) => !s.fromScore && !s.learned) : [];
   state.lesson = taught.length ? { version: 2, sections: taught } : null;
+  if (music) { loop = null; loopPick = 0; }
   (taught.length ? saveLesson(key, state.lesson) : forgetLesson(key)).catch(() => {});
   updateLessonInfo();
   updateButtons();
@@ -4191,18 +4200,27 @@ async function openScanner(how) {
 window.addEventListener("keydown", (e) => { if (scanner && scanner.isOpen && !e.target.closest?.("input")) { if (scanner.key(e)) e.preventDefault(); e.stopImmediatePropagation(); } }, true); // (before the page turns and Escape of the music behind it)
 
 /* ---------- Page tools ---------- */
-async function sheetOf(pdf, n) { const { gray, w, h } = await pageImage(n, pdf, 1556); return { ...sheetWays(gray, w, h), w, h }; }
+// A step that never ends must not hold up the reading: after so many seconds (not counting those in the background, where drawing stands still) it counts as failed
+const within = (seconds, work) => { let t; return Promise.race([work, new Promise((_, no) => { t = setInterval(() => document.hidden || --seconds > 0 || no(new Error("took too long")), 1000); })]).finally(() => clearInterval(t)); };
+async function sheetOf(pdf, n) { const { gray, w, h } = await within(20, pageImage(n, pdf, 1556)); return { ...sheetWays(gray, w, h), w, h }; }
 // What the sheets of a piece need before it can be read: the reader finds nothing or nonsense on pages that lie on their side or upside down, or two on a sheet. null: nothing
 async function oddSheets(p) {
   const own = p.key === state.key ? state.pdf : null;
   let pdf = own;
   try {
-    if (!pdf) pdf = await (await loadPdfLib()).getDocument({ data: p.bytes.slice(), isEvalSupported: false }).promise;
-    const sheets = [];
-    for (let n = 1; n <= pdf.numPages; n++) { sheets.push(await sheetOf(pdf, n)); await breathe(); }
+    if (!pdf) pdf = await within(30, (await loadPdfLib()).getDocument({ data: p.bytes.slice(), isEvalSupported: false }).promise);
+    const N = pdf.numPages, step = Math.ceil(N / 8), sheets = [], t0 = performance.now(), odd = (l) => l.some((x) => x.turn || x.cut);
+    // eight from all over the piece first: a page of a color scan can take a second, so when they and ten seconds show nothing, the rest is trusted
+    const order = Array.from({ length: N }, (_, i) => i + 1).sort((a, b) => (a % step !== 1 % step) - (b % step !== 1 % step));
+    for (const [i, n] of order.entries()) {
+      if (i > 7 && performance.now() - t0 > 10000 && !odd(waysOf(sheets.filter(Boolean)))) break;
+      sheets[n - 1] = await sheetOf(pdf, n);
+      if (i % 10 === 9) toast(`Looking at the pages… ${i + 1} of ${N}`, 20000);
+      await breathe();
+    }
     if (own && own !== state.pdf) throw new Error("closed"); // (its last pages may have come out empty)
-    const fix = waysOf(sheets);
-    return fix.some((x) => x.turn || x.cut) ? fix : null;
+    const seen = sheets.filter(Boolean), fix = waysOf(seen);
+    return seen.length === N && odd(fix) ? fix : null;
   } catch { return own && own !== state.pdf ? oddSheets(p) : null; } // (another piece was opened meanwhile: from its own bytes, then)
   finally { if (pdf && !own) pdf.destroy(); }
 }
