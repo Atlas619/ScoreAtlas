@@ -3101,7 +3101,7 @@ async function rememberPiece(name, bytes) {
     key, name: old ? old.name : name.replace(/\.pdf$/i, ""), pages,
     added: old ? old.added : Date.now(), opened: Date.now(), thumb: (await pic) || (old && old.thumb), wide: THUMB,
   };
-  return savePiece(key, name, bytes, meta).catch(() => toast("Couldn’t keep this PDF in the library (this device may be out of space).", 3500));
+  return savePiece(key, name, bytes, meta).then(() => true, () => { toast("Couldn’t keep this PDF in the library (this device may be out of space).", 3500); return false; });
 }
 
 async function openFromLibrary(key) {
@@ -3669,8 +3669,7 @@ $("setHighlight").addEventListener("change", (e) => { settings.highlight = e.tar
 $("setAwake").addEventListener("change", (e) => {
   settings.awake = e.target.checked;
   saveSettings();
-  if (settings.awake || NATIVE) keepAwake();
-  else if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  keepAwake();
 });
 for (const b of $("themeChoice").querySelectorAll("button")) b.addEventListener("click", () => {
   settings.theme = b.dataset.theme;
@@ -4134,7 +4133,7 @@ let scanner = null;
 async function openScanner(how) {
   try {
     scanner ||= new (await import("./scanner.js")).Scanner({
-      toast, awake: (on) => { if (NATIVE) native({ keepAwake: on || !!settings.awake }); else if (on) keepAwake(true); },
+      toast, awake: () => keepAwake(),
       device: /iPhone|Android.*Mobile/.test(navigator.userAgent) ? "phone" : NATIVE || /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? "iPad" : "camera",
       onSave: async (bytes, name) => { backToMusic(); return addFiles([new File([bytes], name)]); },
     });
@@ -4262,8 +4261,7 @@ async function addFilesNow(files) {
     if (!(await openPdf(data, name))) return;
     const piece = state.key;
     saveLastFile(name, copy).catch(() => {});
-    await rememberPiece(name, copy);
-    added.add(piece);
+    if (await rememberPiece(name, copy)) added.add(piece);
     if (score) await made(addScore(await read(score), score.name, { key: piece }));
     else unread.push({ key: piece, name: name.replace(/\.pdf$/i, ""), bytes: copy });
   });
@@ -5440,12 +5438,15 @@ helpBtn.addEventListener("click", () => setCard(card.hidden));
 
 /* ---------- Keep the screen on while the music is up ---------- */
 let wakeLock = null;
-async function keepAwake(now = settings.awake) {
-  if (NATIVE) { native({ keepAwake: !!settings.awake }); return; } // the App Store app keeps the screen on itself
-  if (!now || wakeLock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+const awakeNow = () => !!settings.awake || !!(scanner && scanner.isOpen);
+async function keepAwake() {
+  if (NATIVE) { native({ keepAwake: awakeNow() }); return; } // the App Store app keeps the screen on itself
+  if (!awakeNow()) { if (wakeLock) wakeLock.release().catch(() => {}); wakeLock = null; return; }
+  if (wakeLock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
   try {
     wakeLock = await navigator.wakeLock.request("screen");
     wakeLock.addEventListener("release", () => { wakeLock = null; });
+    if (!awakeNow()) keepAwake(); // (closed meanwhile)
   } catch { wakeLock = null; }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });

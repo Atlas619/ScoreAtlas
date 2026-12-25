@@ -4,7 +4,7 @@
 //   pages: a photo (and its corners, if the pianist set them) -> its page, or both pages of an open book: cut out, flat, clean, and measured
 import { openNet } from "./engine/pagenet.js";
 import { findPage, FINDER } from "./engine/pagefinder.js";
-import { realEdges, flat, proportion, cutOut, cleanLook, sharpen, grayOf, slant, glance } from "./engine/scanpage.js";
+import { realEdges, edgesAt, flat, proportion, cutOut, cleanLook, sharpen, grayOf, slant, glance } from "./engine/scanpage.js";
 import { photoNumbers, blur } from "./engine/photocheck.js";
 import { straighten } from "./engine/layout.js";
 import { upright } from "./engine/upright.js";
@@ -35,7 +35,7 @@ const TASKS = {
   pages({ id, rgba, w, h, corners, look = "clean", fold = -1, reach = 0.004, sharp = SHARP }) {
     let found = null, list = corners ? [corners] : null;
     if (!list) { found = findPage(rgba, w, h, net); if (found && found.score < FINDER.good - 0.04) found = null; list = found ? found.pages : [WHOLE]; }
-    const small = 1100, two = list.length > 1, edges = list.map((q, k) => { const f = two ? towards(q, list[1 - k], w, h) : fold, e = found || corners ? realEdges(rgba, w, h, q, { reach: corners ? reach : 0.014, book: f >= 0, keep: f < 0 ? [] : [f] }) : { corners: q, bow: [null, null, null, null] }; return { ...e, fold: f }; }); // (the fold is no edge)
+    const small = 1100, two = list.length > 1, edges = list.map((q, k) => { const f = two ? towards(q, list[1 - k], w, h) : found && found.fold >= 0 ? found.fold : fold, e = found || corners ? (corners ? edgesAt : realEdges)(rgba, w, h, q, { ...(corners ? { reach } : {}), book: f >= 0, keep: f < 0 ? [] : [f] }) : { corners: q, bow: [null, null, null, null] }; return { ...e, fold: f }; }); // (the fold is no edge)
     const formOf = (c, bow) => { const bend = flat(c, bow, w, h); return { bend, shape: bend ? bend.shape : found || corners ? proportion(c, w, h) : (side(c[0], c[1], w, h) + side(c[2], c[3], w, h)) / (side(c[0], c[3], w, h) + side(c[1], c[2], w, h)) }; };
     if (!corners) { // (both pages of a book lie the same way: the surer one says it)
       const ways = edges.map(({ corners: c, bow }) => { const { bend, shape } = formOf(c, bow), W = shape > 1 ? small : Math.round(small * shape), H = Math.round(W / shape); return upright(grayOf(cleanLook(cutOut(rgba, w, h, c, W, H, bend && bend.lift, bend && bend.along), W, H)), W, H); }), { turn } = ways.reduce((a, b) => (b.sure > a.sure ? b : a));

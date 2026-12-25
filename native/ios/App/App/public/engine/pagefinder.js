@@ -8,6 +8,7 @@ export const FINDER = {
   minArea: 0.06, // of the picture: smaller is no page, or much too far away
   good: 0.86, // how well the four sides fit what the network sees (shared area / area of both), from which on it counts as found
   fold: 0.45, // how much of the fold has to be seen
+  strip: 0.8, // of an open book: a page that runs out of the picture and shows less than this much of the other one isn't meant
 };
 
 // a smaller copy of an RGBA picture, each pixel the average of the ones it covers: all red, then all green, then all blue, 0-1
@@ -27,7 +28,8 @@ export function shrink(rgba, w, h, W, H) {
 export const area = (q) => Math.abs(q.reduce((s, p, i) => s + p.x * q[(i + 1) % q.length].y - q[(i + 1) % q.length].x * p.y, 0)) / 2;
 const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
-// { pages: one or two times [top left, top right, bottom right, bottom left], score, cut: a page goes on outside the picture, size: its part of the picture }, or null
+// { pages: one or two times [top left, top right, bottom right, bottom left], score, cut: a page goes on outside the picture, size: its part of the picture,
+// fold: which side of the one page is the fold of the book whose other page isn't meant (-1: none) }, or null
 export function findPage(rgba, w, h, net, cfg = FINDER) {
   const k = cfg.size / Math.max(w, h), W = Math.max(48, Math.round((w * k) / 16) * 16), H = Math.max(48, Math.round((h * k) / 16) * 16);
   return pagesIn(runNet(net, shrink(rgba, w, h, W, H), W, H), cfg);
@@ -37,14 +39,19 @@ export function pagesIn({ w, h, sheet, fold }, cfg = FINDER) {
   const P = 3, W = w + 2 * P, H = h + 2 * P, map = largest(sheet, w, h, P, W, H); // (a rim of nothing around it: where the page leaves the picture, there is an edge too)
   if (map.reduce((a, b) => a + b, 0) < cfg.minArea * w * h) return null;
   const line = foldLine(map, fold, w, h, P, W, H, cfg), halves = line ? [-1, 1].map((s) => map.map((v, i) => v * Math.max(0, Math.min(1, 0.5 + s * line.side(i % W, (i / W) | 0))))) : [map];
-  let quads = halves.map((m) => fitQuad(m, W, H)); if (line && quads.some((q) => !q || q.score < cfg.good - 0.06)) quads = [fitQuad(map, W, H)];
+  const off = 0.004, rim = 1.2 / w, spots = (q) => q.corners.map((p) => ({ x: (p.x + 0.5 - P) / w, y: (p.y + 0.5 - P) / h })), leaves = (q) => q.some((p, i) => { const n = q[(i + 1) % 4], out = (v) => v < -off || v > 1 + off, along = (a, b) => (a < rim && b < rim) || (a > 1 - rim && b > 1 - rim); return out(p.x) || out(p.y) || along(p.x, n.x) || along(p.y, n.y); });
+  let quads = halves.map((m) => fitQuad(m, W, H));
+  // the camera over one page of an open book: of the other one only a strip is in the picture
+  if (line) for (const k of [0, 1]) { const q = quads[k], much = (m) => m.reduce((s, v) => s + (v >= 0.5), 0); if (!q || q.score < cfg.good || leaves(spots(q)) || much(halves[1 - k]) > cfg.strip * much(halves[k]) || !atRim(halves[1 - k], w, h, P, W)) continue; const page = spots(q); return { pages: [page], score: q.score, cut: false, size: area(page), fold: nearest(page.map((p) => ({ x: p.x * w + P - 0.5, y: p.y * h + P - 0.5 })), line.side) }; }
+  if (line && quads.some((q) => !q || q.score < cfg.good - 0.06)) quads = [fitQuad(map, W, H)];
   if (quads.some((q) => !q)) return null;
-  const pages = quads.map((q) => q.corners.map((p) => ({ x: (p.x + 0.5 - P) / w, y: (p.y + 0.5 - P) / h })));
+  const pages = quads.map(spots);
   if (pages.length > 1) { const mid = (q) => [q.reduce((a, p) => a + p.x, 0), q.reduce((a, p) => a + p.y, 0)], [a, b] = pages.map(mid); if (Math.abs(a[0] - b[0]) * w > Math.abs(a[1] - b[1]) * h ? a[0] > b[0] : a[1] > b[1]) pages.reverse(); }
-  const score = Math.min(...quads.map((q) => q.score)), off = 0.004, rim = 1.2 / w;
-  const cut = pages.some((q) => q.some((p, i) => { const n = q[(i + 1) % 4], out = (v) => v < -off || v > 1 + off, along = (a, b) => (a < rim && b < rim) || (a > 1 - rim && b > 1 - rim); return out(p.x) || out(p.y) || along(p.x, n.x) || along(p.y, n.y); }));
-  return { pages, score, cut, size: pages.reduce((s, q) => s + area(q), 0) };
+  return { pages, score: Math.min(...quads.map((q) => q.score)), cut: pages.some(leaves), size: pages.reduce((s, q) => s + area(q), 0), fold: -1 };
 }
+const atRim = (m, w, h, P, W) => m.some((v, i) => { const x = (i % W) - P, y = ((i / W) | 0) - P; return v >= 0.5 && (x < 1 || y < 1 || x >= w - 1 || y >= h - 1); });
+// the side (0 top, 1 right ...) whose middle lies nearest to the fold's line
+const nearest = (q, side) => { const d = q.map((p, i) => { const n = q[(i + 1) % 4]; return Math.abs(side((p.x + n.x) / 2, (p.y + n.y) / 2)); }); return d.indexOf(Math.min(...d)); };
 
 // the biggest patch of paper only, holes (a finger, a dark picture) filled, inside the rim
 function largest(sheet, w, h, P, W, H) {

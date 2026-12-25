@@ -656,7 +656,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .sc-look[data-turned="1"] img { max-width: 100cqh; max-height: 100cqw; }
 .sc-look.busy img { opacity: .5; }
 .sc-look.near { display: block; overflow: auto; } .sc-look.near img { max-width: none; max-height: none; width: 250cqmin; cursor: zoom-out; }
-.sc-look.near[data-turned="1"] img { margin: 0; }
+.sc-look.near[data-turned="1"] img { position: absolute; left: 0; top: 0; }
 .sc-tools { flex: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 14px 16px; }
 .sc-corners > .note { margin: 8px 20px 0; text-align: center; }
 .sc-photo { position: relative; align-self: center; flex: 0 1 auto; min-height: 0; margin: 26px 34px 12px; display: flex; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -793,18 +793,23 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 
 /* ---------- The metronome ---------- */
 .metrobar { background: var(--pop); bottom: calc(max(var(--bottom), 8px) + 70px); flex-direction: column; align-items: stretch; gap: 12px; width: min(420px, calc(100% - 24px)); padding: 14px 18px 18px; border-radius: 30px; }
-@media (max-height: 480px) { .metrobar { bottom: max(var(--bottom), 8px); max-height: calc(100% - var(--top) - var(--bottom) - 16px); gap: 6px; padding: 8px 18px 12px; overflow: auto; } } /* (a phone on its side) */
+/* a phone on its side: two columns, over the player */
+@media (max-height: 480px) and (min-width: 600px) {
+  .metrobar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(700px, calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px)); bottom: calc(max(var(--bottom), 8px) + 62px); max-height: calc(100% - var(--top) - var(--bottom) - 70px); gap: 4px 26px; padding: 6px 18px 12px; overflow: auto; }
+  .metro-top, .metro-ladder { grid-column: 1 / -1; } .metro-main, .metro-slider, .metro-name { grid-column: 1; } .metro-opts { grid-area: 2 / 2 / span 3; align-self: center; gap: 6px 12px; }
+}
 .metro-top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; cursor: grab; touch-action: none; }
 .beats { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
 .beats i { width: 11px; height: 11px; border-radius: 50%; background: var(--fill-strong); transition: background .05s, transform .05s; }
 .beats i[data-level="0"] { width: 15px; height: 15px; }
 .beats i.on { background: var(--blue-fill); transform: scale(1.2); }
 .metro-main { display: flex; align-items: center; gap: 10px; }
-.metro-main .btn.icon { font-size: 22px; font-weight: 500; }
-.metro-bpm { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+.metro-main .btn.icon { flex: none; font-size: 22px; font-weight: 500; }
+.metro-bpm { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 6px; }
 .metro-unit { font-size: 20px; color: var(--muted); white-space: nowrap; }
 #metroTempo { width: 3.2ch; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--ink); text-align: center; font: 600 44px/1.1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .metro-go { min-width: 92px; }
+@media (max-width: 430px), (max-height: 480px) { .metro-main { gap: 8px; } .metro-main .metro-go { min-width: 0; padding: 0 16px; } #metroTempo { width: 2em; font-size: 32px; } .metro-bpm { gap: 2px; } .metro-unit { font-size: 17px; } } /* (a phone) */
 .metro-slider { width: 100%; }
 .metro-name { text-align: center; font-size: 14px; color: var(--muted); margin-top: -12px; }
 .metro-opts { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }

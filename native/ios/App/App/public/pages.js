@@ -150,7 +150,7 @@ export class PageEditor extends PageGrid {
     panel.querySelector(".pe-close").addEventListener("click", () => this.close());
     panel.querySelector(".pe-cancel").addEventListener("click", () => this.close());
     panel.querySelector(".pe-add").addEventListener("click", () => this.pick.click());
-    const scan = (files) => this.onScan({ files, into: { add: async (bytes) => { if (!this.isOpen) return false; await this.addPdf(bytes, "your scan"); return true; } } });
+    const scan = (files) => this.onScan({ files, into: { add: async (bytes) => { return this.isOpen && this.addPdf(bytes, "your scan"); } } });
     panel.querySelector(".pe-scan").addEventListener("click", () => scan());
     panel.querySelector(".pe-blank").addEventListener("click", () => this.removeBlank());
     panel.querySelector(".pe-save").addEventListener("click", () => this.save(false));
@@ -228,20 +228,21 @@ export class PageEditor extends PageGrid {
     this.items = [];
   }
 
-  async addPdf(bytes, name) {
+  async addPdf(bytes, name) { // true: its pages are in
     let doc;
-    try { doc = await this.loadDoc(bytes.slice()); } catch { this.toast(`Couldn’t open ${name}`, 2500); return; }
+    try { doc = await this.loadDoc(bytes.slice()); } catch { this.toast(`Couldn’t open ${name}`, 2500); return false; }
     const locked = lockedPdf(bytes);
     if (locked) { // its pages can only be added as pictures (see pictureCopy)
       this.toast(`${name.replace(/\.pdf$/i, "")} is locked against changes: adding its pages as pictures…`, 8000);
-      try { bytes = await pictureCopy(doc); } catch (err) { doc.destroy(); this.toast(`Couldn’t add ${name}: ${err.message || err}`, 3500); return; }
-      if (!this.isOpen) { doc.destroy(); return; }
+      try { bytes = await pictureCopy(doc); } catch (err) { doc.destroy(); this.toast(`Couldn’t add ${name}: ${err.message || err}`, 3500); return false; }
+      if (!this.isOpen) { doc.destroy(); return false; }
     }
     const src = this.sources.push({ bytes, doc, name, pictures: locked }) - 1;
     for (let n = 1; n <= doc.numPages; n++) this.items.push({ src, page: n, rot: 0, removed: false, thumb: null, ink: null });
     this.render();
     await this.thumbs();
     this.toast(`Added ${doc.numPages} page${doc.numPages === 1 ? "" : "s"} from ${name.replace(/\.pdf$/i, "")} at the end${locked ? " (as pictures: it was locked against changes)" : ""}`, locked ? 4000 : 2600);
+    return true;
   }
 
   // small pictures of the pages, and how much ink each has (to find blank ones)
