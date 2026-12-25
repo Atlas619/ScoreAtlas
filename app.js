@@ -3705,7 +3705,7 @@ $("helpTour").addEventListener("click", showTour);
 /* ---------- What's new (1.1: brings back the What's new removed in 0.5.4.2, at the owner's request) ---------- */
 // Shown once, by itself, the first time the app opens after an update; any time from Settings → About and Help. A
 // brand-new pianist gets the welcome tour instead (everything is new to them; What's new is there when they want it).
-const WHATS_NEW = "1.2";
+const WHATS_NEW = "1.1";
 function whatsNewSeen() { try { return localStorage.getItem("pt-whatsnew") === WHATS_NEW; } catch { return true; } }
 function markWhatsNewSeen() { try { localStorage.setItem("pt-whatsnew", WHATS_NEW); } catch {} }
 function showWhatsNew() {
