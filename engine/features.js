@@ -22,6 +22,7 @@ export const SETTINGS = {
   noiseRiseDbPer10s: 3, // ... and how slowly it may creep up (so held notes aren't mistaken for noise)
   noiseMargin: 2.5, // a frequency must be this many times louder than the background to count
   soundMargin: 2.5, // the whole sound must be this many times louder than the background to be music ...
+  minLevel: -80, // ... and it must be at least this loud (dB): in a silent room its own small sounds stood out and turned pages
   noteMargin: 12, // ... or one note this many times louder than its own background (a fan rumbles below the notes only) ...
   noteHold: 5, // ... for this many moments on end, unless it follows playing (the room's hiss jumps that high at one note by chance) ...
   noteFade: 15, // ... and at most this many dB below its loudest just now (or a chord's last echo is taken for playing)
@@ -296,7 +297,8 @@ export class FeatureExtractor {
     if (sounding) this.noteRun.fill(cfg.noteHold);
     const loud = sounding, rising = !loud && this.noteRun.some((n) => n > 0); // (a note that is just coming in isn't the room)
     const speech = cfg.speechCents > 0 && this.speech(power, loud, under && noise); // (the follower ignores these moments)
-    if (loud && cfg.tuneFrom > 0) this.learnTuning(); // (also while it may be talking: a voice's peaks sit anywhere, so nothing comes of it)
+    if (levelDb < cfg.minLevel) sounding = false;
+    if (sounding && cfg.tuneFrom > 0) this.learnTuning(); // (also while it may be talking: a voice's peaks sit anywhere, so nothing comes of it)
     const { bins, pitchOf, weights } = this;
     E.fill(0);
     NE.fill(0);
