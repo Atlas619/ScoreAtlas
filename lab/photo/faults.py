@@ -23,7 +23,10 @@ for i, f in enumerate(sorted(glob.glob(d + '/p*.png'))):
     if P['move'] >= 2: L = int(P['move']) | 1; K = np.zeros((L, L), np.float32); t = turn * 2; cv2.line(K, (round(L / 2 - np.cos(t) * L / 2), round(L / 2 - np.sin(t) * L / 2)), (round(L / 2 + np.cos(t) * L / 2), round(L / 2 + np.sin(t) * L / 2)), 1); im = cv2.filter2D(im, -1, K / K.sum())
     im = np.clip(im * 228 / np.percentile(im, 97) + cv2.GaussianBlur(rng.normal(0, 1, im.shape).astype(np.float32), (0, 0), .8) * 2.2 * P['dark'], 0, 255) # (a dark room: the camera makes it bright again, and grainy)
     if out == '-': cv2.imwrite(f'photo-{i}.png', im.astype(np.uint8)); print(json.dumps(to.tolist())); continue
+    if out.endswith('/'): # the whole photo in color, on a wooden desk, and the corners a page finder would give: for the scanner itself (scanit.mjs)
+        q = np.random.default_rng(7 + n * 31 + i); wood = cv2.resize(cv2.GaussianBlur(q.normal(0, 1, (H // 8, W // 200)).astype(np.float32), (0, 0), 1), (W, H), interpolation=cv2.INTER_CUBIC) * 40 + 90; wood = wood * light * 228 / 250; m = cv2.GaussianBlur(mask, (0, 0), max(.6, P['blur']))[..., None]
+        c = im[..., None] * np.float32([.82, .94, 1.0]) * m + wood[..., None] * np.float32([.45, .7, 1.0]) * (1 - m); cv2.imwrite(f'{out}{i:03d}.jpg', c.clip(0, 255).astype(np.uint8), [1, 92]); json.dump(((to + rng.uniform(-.006, .006, (4, 2)).astype(np.float32) * [W, H]) / [W, H]).tolist(), open(f'{out}{i:03d}.json', 'w')); pages.append(0); continue
     im = cv2.imdecode(cv2.imencode('.jpg', im.astype(np.uint8), [1, 88])[1], 0); k = 3300 / max(h, w); w2, h2 = round(w * k), round(h * k); corner = to + rng.uniform(-.003, .003, (4, 2)).astype(np.float32) * [W, H] # (the page finder is a few pixels off)
     pages.append(Image.fromarray(cv2.warpPerspective(im, cv2.getPerspectiveTransform(corner.astype(np.float32), np.float32([[0, 0], [w2, 0], [w2, h2], [0, h2]])), (w2, h2), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)))
-if pages: pages[0].save(out, save_all=True, append_images=pages[1:], resolution=3300 / 11, quality=88)
+if pages and not out.endswith('/'): pages[0].save(out, save_all=True, append_images=pages[1:], resolution=3300 / 11, quality=88)
 print(json.dumps(dict(n=n, pages=len(pages), **{k: round(v, 3) for k, v in P.items()})))

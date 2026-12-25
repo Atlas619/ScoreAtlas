@@ -24,7 +24,9 @@ async function* load(src) {
 }
 
 // what is known about the place most of them have jumped to. m: mass of the note belief there, n: how much better the notes fit there than elsewhere, near: how badly they fit there, s: how badly the sound does (the best of those that are there)
-const ALL = ["one", "sure2", "sure3", "sure4", "sure5", "time2", "time4", "mass", "mass2", "margin", "near", "sound", "stale", "against", "back", "faraway", "fresh", "there3", "there4", "there5"], NAMES = process.env.ONLY ? process.env.ONLY.split(",") : ALL, PICK = NAMES.map((n) => ALL.indexOf(n)); // ONLY=one,mass,...: a smaller model
+const ALL = ["one", "sure2", "sure3", "sure4", "sure5", "time2", "time4", "mass", "mass2", "margin", "near", "sound", "stale", "against", "back", "faraway", "fresh", "there3", "there4", "there5", "been", "begun", "new"], NAMES = process.env.ONLY ? process.env.ONLY.split(",") : ALL, PICK = NAMES.map((n) => ALL.indexOf(n)); // ONLY=one,mass,...: a smaller model
+// the pianist's habits so far in this recording, from what the app has shown: been here in the last 10 minutes, begun here before (after a jump), never been here. HIST: the bars shown, HIST.begun: where counted jumps landed
+let HIST = new Map(); const habits = (b, time) => { let last = -1e9; for (let k = b - 1; k <= b + 1; k++) last = Math.max(last, HIST.get(k) ?? -1e9); return [time - last < 600, (HIST.begun || []).some((x) => Math.abs(x - b) <= 1), last < 0]; };
 function features(V, F, time) {
   const f = V.found, ANY = +(process.env.ANY || 0); if (!f || (!f.sure && !ANY)) return null; // (ANY=1: also while none of those that are there is sure; there3..5: how many are there, sure or not)
   const at = (G) => VM.place(G), there = F.filter((G) => G.status === "following" && Math.abs(at(G) - f.bar) <= 2), S1 = there.filter((G) => !G.unsure); if ((!S1.length && !ANY) || there.length < +(process.env.MIN || 1)) return null; // (MIN=3: only while at least three are there)
@@ -32,7 +34,7 @@ function features(V, F, time) {
   const from = V.at ? V.at.bar : -1, d = f.bar - from, h = (i) => Math.min(1.5, f.held[i] ?? 0);
   const others = F.filter((G) => G.status === "following" && !G.unsure && !there.includes(G)).length;
   if (!E.length) return null; // (nothing heard in the notes: the rule decides alone)
-  const all = [1, f.sure > 1, f.sure > 2, f.sure > 3, f.sure > 4, h(1), h(3), mass[0] ?? 0, mass[1] ?? 0, margin, near, sound, Math.min(3, Math.min(...E.map((e) => e[3]), 30) / 10), others, from >= 0 && d < 0 && d > -25, from >= 0 && Math.abs(d) > 40, E.length ? Math.min(20, Math.max(...E.map((e) => e[5]))) / 20 : 0, there.length > 2, there.length > 3, there.length > 4].map(Number); return PICK.map((i) => all[i]);
+  const all = [1, f.sure > 1, f.sure > 2, f.sure > 3, f.sure > 4, h(1), h(3), mass[0] ?? 0, mass[1] ?? 0, margin, near, sound, Math.min(3, Math.min(...E.map((e) => e[3]), 30) / 10), others, from >= 0 && d < 0 && d > -25, from >= 0 && Math.abs(d) > 40, E.length ? Math.min(20, Math.max(...E.map((e) => e[5]))) / 20 : 0, there.length > 2, there.length > 3, there.length > 4, ...habits(f.bar, time)].map(Number); return PICK.map((i) => all[i]);
 }
 const W = process.env.MODEL ? read(process.env.MODEL).w : null, TH = +(process.env.TH || .97), LOW = +(process.env.LOW || 0), HOLD = +(process.env.HOLD || 0), sig = (x) => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, x)))), P = (w, x) => sig(x.reduce((a, v, i) => a + v * w[i], 0));
 
@@ -52,7 +54,7 @@ function simulate(R, each) {
   // ORACLE=1: the best possible case, a place that is right counts at once (the rule as it is for the others); 2: and a wrong one never
   let row; if (process.env.ORACLE) { const base = V.agreed.bind(V); V.agreed = (p) => { const right = !!row.ok && row.ok.some((b) => Math.abs(b - R.toKey(p.bar)) <= 2); return right || (process.env.ORACLE === "1" && base(p)); }; }
   if (process.env.SURE) VM.VOTE_SETTINGS.sure = process.env.SURE.split(",").map(Number);
-  const out = [];
+  const out = []; HIST = new Map(); HIST.begun = [];
   for (row of R.rows) {
     now = row.t;
     F.forEach((G, i) => { const b = row.tk[3 * i], st = row.tk[3 * i + 1]; if (b >= 0) { if (b - G.position < -4 || b - G.position > 6) G.moves++; G.position = b; } G.status = st ? "following" : "searching"; G.unsure = st === 1; G.page = row.tk[3 * i + 2]; G.ev = heard(row.ev.slice(i * row.ev.length / 5, (i + 1) * row.ev.length / 5)); if (process.env.BUILT) { const e = G.ev; G.heard = e[6] ? null : {}; G.recentCost = e[4] / 100; G.evidence = () => (e[0] < 0 ? null : { mass: e[0] / 100, near: e[1] / 100, margin: (e[2] - e[1]) / 100 }); } });
@@ -60,6 +62,7 @@ function simulate(R, each) {
     if (lead.page === page + 1 && V.counts(lead)) page = lead.page; // (it turned by itself)
     const before = lead, was = lead.position, r = V.step(F, lead, page, now); lead = r.lead; page = r.page;
     out.push({ bar: lead.position, page, st: V.held || Math.abs(lead.page - page) > 1 ? (V.held ? 1 : 0) : lead.status === "following" ? (lead.unsure ? 1 : 2) : 0, moved: lead !== before || lead.position - was < -4 || lead.position - was > 6 });
+    { const o = out[out.length - 1]; if (o.st === 2) HIST.set(o.bar, now); if (o.moved && o.st === 2) HIST.begun.push(o.bar); }
     if (each && V.found && row.ok) { const x = features(V, F, now); if (x) each({ x, right: row.ok.some((b) => Math.abs(b - R.toKey(V.found.bar)) <= 2), held: V.held, name: R.name, group: R.group, t: now, bar: V.found.bar, sure: V.found.sure, time4: V.found.held[3] ?? 0 }); }
   }
   return out;
