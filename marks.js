@@ -165,11 +165,11 @@ export class Marks {
 
   // A transparent canvas the size of the page, with this page's markings
   // crop: the part of the page showing ({ x0, y0, x1, y1 } as page fractions; the whole page if not given)
-  layer(page, w, h, crop) {
+  layer(page, w, h, crop, res = 1) {
     const c = document.createElement("canvas");
     c.crop = crop || { x0: 0, y0: 0, x1: 1, y1: 1 };
     c.className = "marks";
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * res; // (res: finer, for a page that is drawn larger)
     c.width = Math.round(w * dpr);
     c.height = Math.round(h * dpr);
     c.style.width = `${w}px`;
