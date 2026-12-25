@@ -88,7 +88,7 @@ export class Scanner extends PageGrid {
     const $ = (this.$ = (s) => el.querySelector(s)), on = (s, f) => el.querySelectorAll(s).forEach((b) => b.addEventListener("click", f));
     this.video = $("video"); this.tip = $(".sc-tip"); this.grid = $(".sc-grid"); this.panel = $(".sc-pages"); this.name = $(".sc-name"); this.file = $(".sc-file"); this.small = document.createElement("canvas"); this.piece = document.createElement("canvas"); this.piece.width = this.piece.height = 320;
     try { this.auto = localStorage.getItem("pt-scan-auto") !== "0"; } catch { this.auto = true; }
-    on(".sc-close", () => this.close()); on(".sc-photos", () => this.file.click()); on(".sc-shutter", () => this.shoot()); on(".sc-done, .sc-tray", () => this.show("pages")); on(".sc-again", () => this.camera(this.slot)); on(".sc-more", () => this.camera()); on(".sc-save", () => this.save());
+    on(".sc-close", () => this.leave()); on(".sc-photos", () => this.file.click()); on(".sc-shutter", () => this.shoot()); on(".sc-done, .sc-tray", () => this.show("pages")); on(".sc-again", () => this.camera(this.slot)); on(".sc-more", () => this.camera()); on(".sc-save", () => this.save());
     on(".sc-anyway", () => { const f = this.anyway; this.offer(null); if (f) f(); });
     on(".sc-auto", () => { this.auto = !this.auto; try { localStorage.setItem("pt-scan-auto", this.auto ? "1" : "0"); } catch {} this.showAuto(); });
     on(".sc-light", async () => { const b = $(".sc-light"), lit = b.getAttribute("aria-pressed") !== "true"; try { await this.track.applyConstraints({ advanced: [{ torch: lit }] }); b.setAttribute("aria-pressed", String(lit)); } catch {} });
@@ -115,14 +115,16 @@ export class Scanner extends PageGrid {
     if (files) this.photos(files); else this.camera();
   }
 
+  // pages for the piece in Edit pages aren't kept as a draft: leaving without them is asked twice
+  leave() { if (!this.into || !this.items.length || this.leaving) { this.close(); return; } this.leaving = true; setTimeout(() => { this.leaving = false; }, 3000); this.toast(`Not added yet. ${this.view === "pages" ? "Tap Close again" : "Close again"} to leave without ${this.items.length === 1 ? "this page" : "these pages"}`, 3000); }
   close() {
     this.stopCamera(); clearTimeout(this.draftTimer); if (this.items.length && !this.into) this.writeDraft(); // (it is there when the scanner is opened again)
-    this.el.hidden = true; this.view = null; for (const e of document.querySelectorAll(".app")) e.inert = false; for (const h of [this.eye, this.hand]) if (h) h.end(); for (const it of this.items) if (it.url) URL.revokeObjectURL(it.url);
+    this.leaving = false; this.el.hidden = true; this.view = null; for (const e of document.querySelectorAll(".app")) e.inert = false; for (const h of [this.eye, this.hand]) if (h) h.end(); for (const it of this.items) if (it.url) URL.revokeObjectURL(it.url);
     this.items = []; this.eye = this.hand = null; this.awake(false); if (this.back && this.back.isConnected) this.back.focus({ preventScroll: true });
   }
   // Escape, and the keys of a page-turn pedal: while the camera is on, the pedal takes the picture
   key(e) {
-    if (e.key === "Escape") { if (this.view === "corners") this.show("page"); else if (this.view === "page") this.show("pages"); else if (this.view === "camera" && this.items.length) this.show("pages"); else this.close(); return true; }
+    if (e.key === "Escape") { if (this.view === "corners") this.show("page"); else if (this.view === "page") this.show("pages"); else if (this.view === "camera" && this.items.length) this.show("pages"); else this.leave(); return true; }
     if (this.view === "camera" && ["PageDown", "ArrowRight", "ArrowDown", "PageUp", "ArrowLeft", "ArrowUp"].includes(e.key)) { e.preventDefault(); if (!e.repeat) this.shoot(); return true; }
     if (this.view === "page" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { this.turnTo(e.key === "ArrowRight" ? 1 : -1); return true; }
     return false;

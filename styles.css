@@ -505,7 +505,7 @@ h3:has(+ .tempo-chart .chart-tip:not([hidden])) { visibility: hidden; } /* (the 
 /* ---------- Library: a place of its own ---------- */
 .panel.library {
   position: absolute; inset: 0; z-index: 13; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; overflow: auto; overscroll-behavior: contain; background: var(--pop);
-  padding: 0 max(32px, calc((100% - 1080px) / 2 + 32px)) 40px; transition: opacity .24s var(--out), transform .3s var(--out), display .24s allow-discrete;
+  padding: 0 max(32px, calc((100% - 1080px) / 2 + 32px), calc(var(--right) + 12px)) max(40px, var(--bottom)) max(32px, calc((100% - 1080px) / 2 + 32px), calc(var(--left) + 12px)); transition: opacity .24s var(--out), transform .3s var(--out), display .24s allow-discrete;
 }
 :root[data-theme="dark"] .panel.library { background: #000; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .panel.library { background: #000; } }
@@ -793,6 +793,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 
 /* ---------- The metronome ---------- */
 .metrobar { background: var(--pop); bottom: calc(max(var(--bottom), 8px) + 70px); flex-direction: column; align-items: stretch; gap: 12px; width: min(420px, calc(100% - 24px)); padding: 14px 18px 18px; border-radius: 30px; }
+@media (max-height: 480px) { .metrobar { bottom: max(var(--bottom), 8px); max-height: calc(100% - var(--top) - var(--bottom) - 16px); gap: 6px; padding: 8px 18px 12px; overflow: auto; } } /* (a phone on its side) */
 .metro-top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; cursor: grab; touch-action: none; }
 .beats { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
 .beats i { width: 11px; height: 11px; border-radius: 50%; background: var(--fill-strong); transition: background .05s, transform .05s; }

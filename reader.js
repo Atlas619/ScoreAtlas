@@ -128,7 +128,7 @@ export class Reader {
           };
           try { await this.onReady(j, files, kept); kept(); } catch (e) {
             console.warn("reader: couldn’t add the sheet music", e);
-            if (this.jobs.includes(j)) Object.assign(j, { state: "failed", error: "The sheet music couldn’t be saved on this iPad. Is its storage full?" });
+            if (this.jobs.includes(j)) Object.assign(j, { state: "failed", error: "The sheet music couldn’t be saved on this device. Is its storage full?" });
           }
           continue;
         }

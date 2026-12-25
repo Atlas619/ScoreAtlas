@@ -123,6 +123,12 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
     if (png) fs.copyFileSync(path.join(out, png), path.join(__dirname, 'output/marked-page.png'));
   } catch {}
 
+  // ---------- One piece for another device: its pages and sheet music, nothing else ----------
+  const [sent] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.evaluate(() => document.querySelector('#sendPiece').click())]);
+  const sentPath = path.join(out, sent.suggestedFilename()), shownName = await page.textContent('#fileName'); await sent.saveAs(sentPath);
+  const inside = await page.evaluate(async (b) => { const { unzipSync, strFromU8 } = await import('./vendor/fflate/fflate.js'), d = JSON.parse(strFromU8(unzipSync(new Uint8Array(b))['scoreatlas.json'])); return { pieces: d.stores.files.map(([k]) => k), lessons: d.stores.lessons.map(([k]) => k), settings: Object.keys(d.settings).length }; }, [...fs.readFileSync(sentPath)]);
+  check('one piece is sent as one file, alone', sent.suggestedFilename() === `${shownName}.scoreatlas` && inside.pieces.filter((k) => k.startsWith('piece|')).length === 1 && !inside.settings, `${sent.suggestedFilename()} ${JSON.stringify(inside).slice(0, 200)}`);
+
   // ---------- Backup and restore ----------
   await page.keyboard.press('Escape');
   await page.click('#viewBtn');

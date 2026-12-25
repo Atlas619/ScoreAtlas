@@ -108,7 +108,7 @@ export class LibraryUI {
     const q = this.search.value.trim().toLowerCase();
     const list = this.pieces.filter((p) => !q || p.name.toLowerCase().includes(q));
     if (!this.pieces.length) {
-      this.body.append(empty("library", "No pieces yet", "Tap “Add music” to put one in your library. Every PDF you open is kept here."));
+      this.body.append(empty("library", "No pieces yet", "Tap “Add music” for a PDF, or “Scan” for music on paper. Every piece you open is kept here."));
       return;
     }
     if (!list.length) { this.body.append(empty("library", `No piece matches “${this.search.value.trim()}”`, "Try another word of its name.")); return; }
@@ -184,7 +184,7 @@ export class LibraryUI {
       const actions = this.el("div", "lib-actions");
       const play = this.button("Play", "primary", () => { if (s.items.length) { this.close(); this.onPlay(s, 0); } });
       play.disabled = !s.items.length;
-      const share = this.button("Share", "", () => this.onShare && this.onShare(s), "Send this setlist with its music (to a choir, a band, another iPad)");
+      const share = this.button("Share", "", () => this.onShare && this.onShare(s), "Send this setlist with its music (to a choir, a band, another device)");
       share.disabled = !s.items.length;
       actions.append(play, this.button("Edit", "", () => { this.editing = s; this.render(); }), share);
       li.append(text, actions);

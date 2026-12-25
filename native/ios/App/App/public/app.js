@@ -122,7 +122,7 @@ if (otherWindows) otherWindows.onmessage = async ({ data: key }) => {
 const marks = new Marks({
   save: (data) => {
     const key = marksKey;
-    if (key) saveLesson(`${key}|marks`, data).then(() => otherWindows?.postMessage(key), () => toast("Couldn’t save your markings on this iPad.", 3000));
+    if (key) saveLesson(`${key}|marks`, data).then(() => otherWindows?.postMessage(key), () => toast("Couldn’t save your markings on this device.", 3000));
   },
   enabled: () => !locked && mode !== "replay" && !pinch,
 });
@@ -622,7 +622,7 @@ function finishTeach() {
   toast(`Learned this section: ${clock(section.length / FRAME_RATE)} of music, ${plural(section.turns.length, "page turn")}` +
     (replaced ? `. It replaces ${replaced === 1 ? "an older section" : `${replaced} older sections`} of the same music.` : ""), 3500);
   keepData();
-  saveLesson(state.key, state.lesson).catch(() => toast("Couldn’t save what was learned on this iPad.", 3000));
+  saveLesson(state.key, state.lesson).catch(() => toast("Couldn’t save what was learned on this device.", 3000));
 }
 
 // Practicing one hand: the reference is the sheet music's notes for that hand only (built once per piece and hand)
@@ -1359,7 +1359,7 @@ $("barsReadBtn").addEventListener("click", async () => {
     if (starts.length) { barsInput.value = starts.join(", "); toast("Filled in from your pages: check them, then Apply.", 3500); }
     else toast("No bar numbers were found on your pages.", 3500);
   } catch {
-    toast("Couldn’t read the bar numbers (is the iPad online?).", 3500);
+    toast("Couldn’t read the bar numbers (are you online?).", 3500);
   } finally {
     btn.textContent = label;
     btn.disabled = false;
@@ -1958,7 +1958,7 @@ function renderReport() {
       b.type = "button";
       b.id = "checkNotesBtn";
       b.addEventListener("click", () => checkMyNotes());
-      body.append(b, el("p", "note", "Listens to the recording of this session for missed and wrong notes. Takes a little while; the iPad works it out on its own. Still learning: if a flag is wrong, tap Not in my music next to it."));
+      body.append(b, el("p", "note", "Listens to the recording of this session for missed and wrong notes. Takes a little while; nothing is sent anywhere. Still learning: if a flag is wrong, tap Not in my music next to it."));
     } else {
       const nc = r.notecheck;
       body.append(el("p", "report-sum", nc.missed + nc.wrong
@@ -2187,7 +2187,7 @@ function startNoteListening() {
   }
   let triedTranskun = !!plugin && !slowT;
   // why Transkun isn't the one listening in the iPad app (Settings says so: the owner reports it)
-  let noTranskun = NATIVE && !plugin ? "this build of the app has no Transkun" : slowT ? `Transkun was too slow on this iPad last time (one listen took ${slowT.took.toFixed(2)} s)` : null;
+  let noTranskun = NATIVE && !plugin ? "this build of the app has no Transkun" : slowT ? `Transkun was too slow on this device last time (one listen took ${slowT.took.toFixed(2)} s)` : null;
   const onStatus = (st) => {
     // too slow at the first listen: remembered, so the next Follows don't measure it again
     if (!st.listening && noteListener && noteListener.pace && noteListener.pace.stopped === "too slow" && !noteListener.heardAny) rememberNotesSlow(noteListener.rec.name, noteListener.took);
@@ -2339,7 +2339,7 @@ function showTestStatus(st) {
   const parts = [];
   const playing = (sec) => { const m = Math.round(sec / 60); return sec >= 90 ? `${m} min of playing` : `${Math.round(sec)} s of playing`; };
   if (st.keepError) parts.push(st.keepError);
-  if (st.sending) parts.push(tester && tester.background ? "Handing a session to the iPad for sending…" : "Sending a session…");
+  if (st.sending) parts.push(tester && tester.background ? "Handing a session over for sending…" : "Sending a session…");
   else if (st.waiting) parts.push(`${st.waiting === 1 ? "One session" : `${st.waiting} sessions`} waiting to be sent.`);
   const bg = st.background && st.background.sessions ? st.background.sessions : [];
   for (const b of bg) parts.push(b.error ? `A session (${playing(b.seconds)}) is waiting: ${b.error}` : `Sending ${playing(b.seconds)} in the background (${b.total - b.left} of ${b.total} files sent; this goes on with the app closed).`);
@@ -2397,7 +2397,7 @@ function saveTape(t, info) {
 function tapeError(e) {
   if (!tester) return;
   const full = e && (e.name === "QuotaExceededError" || /quota|space/i.test(e.message || ""));
-  tester.status.keepError = full ? "The iPad is out of room for test sessions: the session couldn’t be saved." : `The session couldn’t be saved (${(e && (e.message || e.name)) || "unknown"}).`;
+  tester.status.keepError = full ? "This device is out of room for test sessions: the session couldn’t be saved." : `The session couldn’t be saved (${(e && (e.message || e.name)) || "unknown"}).`;
   console.log("test session:", e);
   showTestStatus(tester.status);
 }
@@ -2634,7 +2634,7 @@ async function keepTake() {
     renderReport();
     toast(`Kept: ${clock(R.duration)} (Practice → Kept takes)`, 2600);
   } catch {
-    toast("Couldn’t keep the take: the iPad may be out of space.", 3500);
+    toast("Couldn’t keep the take: this device may be out of space.", 3500);
   }
 }
 async function showTakes() {
@@ -2647,7 +2647,7 @@ async function showTakes() {
     return;
   }
   const total = list.reduce((n, t) => n + t.duration, 0);
-  body.append(el("p", "note", `${plural(list.length, "take")}, ${clock(total)} in all (about ${Math.max(1, Math.round((total * 32) / 1024))} MB on this iPad).`));
+  body.append(el("p", "note", `${plural(list.length, "take")}, ${clock(total)} in all (about ${Math.max(1, Math.round((total * 32) / 1024))} MB on this device).`));
   const ul = el("ul", "takes-list");
   for (const t of [...list].sort((a, b) => b.date - a.date)) {
     const li = el("li");
@@ -2682,7 +2682,7 @@ async function showTakes() {
 }
 async function loadTake(id) {
   const t = await loadLesson(takeKey(state.key, id));
-  if (!t) { toast("That take isn’t on this iPad anymore", 2500); return null; }
+  if (!t) { toast("That take isn’t on this device anymore", 2500); return null; }
   const samples = new Float32Array(t.samples.length);
   for (let i = 0; i < samples.length; i++) samples[i] = t.samples[i] / 32768;
   return { ...t, samples, sec: scoreSectionOf(), title: t.name, kept: true };
@@ -2939,7 +2939,7 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
     }
     if (!options.quiet && (open() || (await saved.then(() => true, () => false)))) toast(open() ? `Sheet music ready: ${plural(score.measures.length, "measure")}. Tap Follow and play.${note}` : `The sheet music for “${title}” is ready.`, note ? 8000 : 4500);
     keepData();
-    return await saved.then(() => true, () => { toast("Couldn’t save the sheet music on this iPad.", 3000); return null; });
+    return await saved.then(() => true, () => { toast("Couldn’t save the sheet music on this device.", 3000); return null; });
   } catch (err) {
     if (open()) setStatus(`Couldn’t use ${name}: ${err.message || err}`, "error");
     else if (!options.quiet) toast(`Couldn’t use ${name} for “${title}”: ${err.message || err}`, 7000);
@@ -2956,7 +2956,7 @@ scoreInput.addEventListener("change", () => {
   if (!file) return;
   const { key } = state;
   file.arrayBuffer().then((buf) => addScore(new Uint8Array(buf), file.name, { key }),
-    () => setStatus(`Couldn’t read ${file.name}. If it’s in iCloud, download it to the iPad first.`, "error"));
+    () => setStatus(`Couldn’t read ${file.name}. If it’s in iCloud, download it first.`, "error"));
 });
 
 // Forget everything this piece learned (asks for a second tap first)
@@ -2999,7 +2999,7 @@ $("noteSpeedBtn").addEventListener("click", async () => {
     await hearNotes(audio.subarray(0, 22050 * 15), 22050);
     const x = 15 / ((performance.now() - t0) / 1000);
     try { localStorage.setItem("pt-note-speed", String(x)); } catch {}
-    out.textContent = `This iPad recognizes notes at ${x.toFixed(1)}× real time (${m.backend === "webgl" ? "graphics chip" : "processor"}). Listen for notes needs about 3×.`;
+    out.textContent = `This device recognizes notes at ${x.toFixed(1)}× real time (${m.backend === "webgl" ? "graphics chip" : "processor"}). Listen for notes needs about 3×.`;
   } catch (err) {
     out.textContent = `The test couldn’t run: ${err.message || err}`;
   } finally { btn.disabled = false; }
@@ -3044,19 +3044,22 @@ followBtn.addEventListener("click", () => {
 
 /* ---------- Library and setlists ---------- */
 pills(document.querySelectorAll(".segmented, .markbar .tools"));
+// Pieces with their sheet music and markings as one .scoreatlas file, for another device (AirDrop opens ScoreAtlas there)
+async function sendMusic(name, what) {
+  toast("Packing the music…", 1500);
+  try {
+    marks.flush();
+    const { file, pieces } = await makeBackup(what);
+    const res = await shareFile(file, `${name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Music"}.scoreatlas`, "application/zip");
+    if (res !== "cancelled") toast(`"${name}"${what.setlist ? ` with ${plural(pieces, "piece")}` : ""}: open it on the other device with Library → Add music`, 3600);
+  } catch (err) { toast(`Couldn’t send it: ${err.message || err}`, 3000); }
+}
 const library = new LibraryUI($("library"), {
   reading: (key) => { const r = reader.of(key); return r ? { text: readingText(r), failed: r.state === "failed" } : null; },
   onOpen: (key, thumb, pages) => { setlist = null; showSetlistChip(); growing(thumb, pages, openFromLibrary(key)); },
   onAdd: () => fileInput.click(),
   onScan: () => openScanner(),
-  onShare: async (sl) => {
-    toast("Packing the setlist…", 1500);
-    try {
-      const { file, pieces } = await makeBackup({ keys: sl.items, setlist: { ...sl } });
-      const res = await shareFile(file, `${sl.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Setlist"}.scoreatlas`, "application/zip");
-      if (res !== "cancelled") toast(`"${sl.name}" with ${plural(pieces, "piece")}: open it on the other iPad with Library → Add music`, 3600);
-    } catch (err) { toast(`Couldn’t share the setlist: ${err.message || err}`, 3000); }
-  },
+  onShare: (sl) => sendMusic(sl.name, { keys: sl.items, setlist: { ...sl } }),
   onPlay: (list, index) => playSetlist(list, index),
   onClose: async () => { await freshSetlist(); if (setlist) showSetlistChip(); },
 });
@@ -3098,12 +3101,12 @@ async function rememberPiece(name, bytes) {
     key, name: old ? old.name : name.replace(/\.pdf$/i, ""), pages,
     added: old ? old.added : Date.now(), opened: Date.now(), thumb: (await pic) || (old && old.thumb), wide: THUMB,
   };
-  return savePiece(key, name, bytes, meta).catch(() => toast("Couldn’t keep this PDF in the library (the iPad may be out of space).", 3500));
+  return savePiece(key, name, bytes, meta).catch(() => toast("Couldn’t keep this PDF in the library (this device may be out of space).", 3500));
 }
 
 async function openFromLibrary(key) {
   const piece = await loadPiece(key);
-  if (!piece) { toast("That piece isn’t on this iPad anymore.", 2500); return false; }
+  if (!piece) { toast("That piece isn’t on this device anymore.", 2500); return false; }
   const ok = await openPdf(piece.bytes.slice(), piece.name);
   if (ok) {
     const pdf = state.pdf;
@@ -3569,7 +3572,7 @@ $("twoUpToggle").addEventListener("change", (e) => {
   view.twoUp = e.target.checked;
   saveView();
   state.layout = layoutKey();
-  if (view.twoUp && !isTwoUp()) toast("Two pages show when the iPad is sideways", 2200);
+  if (view.twoUp && !isTwoUp()) toast("Two pages show when the screen is sideways", 2200);
   show(state.page);
 });
 $("halfToggle").addEventListener("change", (e) => {
@@ -4232,7 +4235,7 @@ async function addFilesNow(files) {
     }
     catch (err) {
       const why = String((err && err.message) || err).replace(/\.$/, "");
-      failed.push(`Couldn’t add ${(x.name && x.arrayBuffer ? x : x.pdf || x.score).name}: ${why}.${err && err.name === "NotReadableError" ? " If it’s in iCloud, download it to the iPad first." : ""}`);
+      failed.push(`Couldn’t add ${(x.name && x.arrayBuffer ? x : x.pdf || x.score).name}: ${why}.${err && err.name === "NotReadableError" ? " If it’s in iCloud, download it first." : ""}`);
     }
   };
   // (made after the playing when the pianist plays meanwhile: the other files don't wait for that)
@@ -4405,7 +4408,7 @@ async function openBarsAsk(key, r) {
       });
       note.textContent = filled ? `Filled in from the bar numbers printed on your pages. Check a few against the pictures.` : "No bar numbers were found on your pages: type them, or keep the guesses.";
     })
-    .catch(() => { if (!ask.hidden) note.textContent = "Couldn’t read the bar numbers on your pages (is the iPad online?). Type them, or keep the guesses."; });
+    .catch(() => { if (!ask.hidden) note.textContent = "Couldn’t read the bar numbers on your pages (are you online?). Type them, or keep the guesses."; });
   $("barsLater").onclick = () => { ask.hidden = true; };
   $("barsOk").onclick = async () => {
     const starts = inputs.slice(1).map((i) => parseInt(i.value, 10)).filter((x) => Number.isFinite(x) && x > 0);
@@ -4984,6 +4987,10 @@ $("shareMarked").addEventListener("click", async () => {
     toast(`Couldn’t make the PDF: ${err.message || err}`, 3000);
   }
 });
+$("sendPiece").addEventListener("click", async () => {
+  if (!(await listMeta()).some((m) => m.key === state.key)) { toast("Open the piece from the Library first", 2500); return; }
+  sendMusic(fileName.textContent, { keys: [state.key] });
+});
 $("shareRecording").addEventListener("click", async () => {
   if (!lastRecording) return;
   const day = new Date().toISOString().slice(0, 10);
@@ -5033,7 +5040,7 @@ function showMicProblem(err) {
   } else if (name === "NotFoundError" || name === "OverconstrainedError") text = "No microphone was found on this device.";
   else if (name === "NotReadableError") text = "Another app is using the microphone. Close it, then try again.";
   else if (name === "NotSupportedError") text = "This page can’t reach the microphone here. Open the app at its own web address in Safari.";
-  if (NATIVE && (name === "NotAllowedError" || name === "SecurityError")) text = "Microphone access is off for ScoreAtlas. Open the iPad’s Settings, tap ScoreAtlas, and turn on Microphone.";
+  if (NATIVE && (name === "NotAllowedError" || name === "SecurityError")) text = "Microphone access is off for ScoreAtlas. Open Settings on the Home Screen, tap ScoreAtlas, and turn on Microphone.";
   earNote.textContent = text;
   earNote.hidden = false;
   openPanel("helpPanel");
