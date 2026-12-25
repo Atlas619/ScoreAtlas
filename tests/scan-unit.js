@@ -1,7 +1,7 @@
 // The scanner's engine without a camera (docs/scanner.md): the tips and when the picture is taken by itself, corners, straightening, light, faults.
 //   node tests/scan-unit.js
 import { Live, LIVE } from "../engine/scanlive.js";
-import { realEdges, flat, proportion, cutOut, cleanLook, sharpen, slant, glance, alike, FACE } from "../engine/scanpage.js";
+import { realEdges, edgesAt, flat, proportion, cutOut, cleanLook, sharpen, slant, glance, alike, FACE } from "../engine/scanpage.js";
 import { findPage, pagesIn, area } from "../engine/pagefinder.js";
 import { photoNumbers, photoFault } from "../engine/photocheck.js";
 import { upright } from "../engine/upright.js";
@@ -40,7 +40,9 @@ check("rough corners move onto the page's real ones", err(found.corners, truth) 
 check("slant: 0 from above, more from the side", slant(quad(0.1, 0.1, 0.9, 0.9), W, H) < 1 && slant([{ x: 0.3, y: 0.2 }, { x: 0.7, y: 0.2 }, { x: 0.9, y: 0.8 }, { x: 0.1, y: 0.8 }], W, H) > 25);
 const cut = cutOut(photo, W, H, found.corners, PW, PH), clean = cleanLook(cut, PW, PH), at = (p, x, y) => p[(y * PW + x) * 4]; let wrong = 0, n = 0; for (let y = 60; y < PH - 60; y += 3) for (let x = 60; x < PW - 60; x += 3) { const i = [-1, 0, 1].map((d) => ink((x + 0.5) / PW, (y + 0.5 + d) / PH)); if (i[0] !== i[1] || i[1] !== i[2]) continue; n++; if (ink((x + 0.5) / PW, (y + 0.5) / PH) !== at(clean, x, y) < 128) wrong++; }
 check("cut out and cleaned: paper white and ink dark, in the shadow and out of it", wrong / n < 0.02, `${wrong} of ${n} wrong`);
-{ const curved = draw(truth, { bend: 0.02 }), r = realEdges(curved, W, H, off), f = flat(r.corners, r.bow, W, H); const g = cleanLook(cutOut(curved, W, H, r.corners, PW, PH, f && f.lift, f && f.along), PW, PH), row = (x) => { let best = 0, y0 = 0; for (let y = 300; y < 380; y++) { let s = 0; for (let k = 0; k < 5; k++) s += 255 - g[(Math.round(y + k * 8) * PW + x) * 4]; if (s > best) { best = s; y0 = y; } } return y0; }; const ys = [70, 200, 300, 400, 530].map(row); check("a page that bends comes out flat", !!f && Math.max(...ys) - Math.min(...ys) <= 3, ys.join(" ")); }
+{ const curved = draw(truth, { bend: 0.02 }), r = realEdges(curved, W, H, off), f = flat(r.corners, r.bow, W, H); const g = cleanLook(cutOut(curved, W, H, r.corners, PW, PH, f && f.lift, f && f.along), PW, PH), row = (x) => { let best = 0, y0 = 0; for (let y = 300; y < 380; y++) { let s = 0; for (let k = 0; k < 5; k++) s += 255 - g[(Math.round(y + k * 8) * PW + x) * 4]; if (s > best) { best = s; y0 = y; } } return y0; }; const ys = [70, 200, 300, 400, 530].map(row); check("a page that bends comes out flat", !!f && Math.max(...ys) - Math.min(...ys) <= 3, ys.join(" "));
+  const again = edgesAt(curved, W, H, r.corners), g2 = flat(again.corners, again.bow, W, H); check("made again from its corners (another look): still flat", !!g2 && Math.abs(g2.lift(0.5, 0.5) - f.lift(0.5, 0.5)) < 0.003, g2 && g2.lift(0.5, 0.5).toFixed(4) + " " + f.lift(0.5, 0.5).toFixed(4));
+  const moved = edgesAt(photo, W, H, off); check("corners set by hand stay where they were put", moved.corners.every((p, i) => Math.hypot((p.x - off[i].x) * W, (p.y - off[i].y) * H) < 0.0105 * Math.max(W, H)) && moved.bow.every((b) => !b)); }
 { const a = glance(photo, W, H, truth), dark = glance(draw(truth, { light: 0.25 }), W, H, truth); check("a quick look: bright enough or not, shadow, ink", a.paper > 90 && dark.paper < 70 && a.uneven > 1.5 && dark.uneven < 1.3 && a.ink > 0.01 && a.glare === 0, `${a.paper.toFixed(0)} ${dark.paper.toFixed(0)} ${a.uneven.toFixed(2)} ${dark.uneven.toFixed(2)}`); check("the same page looks alike in other light", alike(a.face, dark.face) > LIVE.same, alike(a.face, dark.face).toFixed(2)); }
 check("a page's true shape from its corners", Math.abs(proportion(quad(0.1, 0.1, 0.9, 0.9), W, H) - 0.75) < 0.01);
 

@@ -12,6 +12,11 @@ export function realEdges(rgba, w, h, corners, { reach = 0.014, keep = [], book 
   if (r.bow.some(Boolean)) r = lookAlong(rgba, w, h, r.corners, r.bow, [0.006, 0.006, 0.006, 0.006], keep); // (once more along the curve that was found)
   return r;
 }
+// Corners that are known (set by hand, or found before): only the step close by counts. But a sheet that isn't flat bends farther than that between them
+export function edgesAt(rgba, w, h, corners, { reach = 0.004, ...how } = {}) {
+  const near = realEdges(rgba, w, h, corners, { reach, ...how }); if (near.bow.some(Boolean)) return near;
+  const far = realEdges(rgba, w, h, corners, how), big = Math.max(w, h); return far.bow.some(Boolean) && far.corners.every((p, i) => Math.hypot((p.x - corners[i].x) * w, (p.y - corners[i].y) * h) < 0.006 * big) ? far : near;
+}
 function lookAlong(rgba, w, h, corners, known, reach, keep) {
   const big = Math.max(w, h), P = corners.map((p) => ({ x: p.x * w, y: p.y * h })), K = 60, mid = { x: P.reduce((s, p) => s + p.x, 0) / 4, y: P.reduce((s, p) => s + p.y, 0) / 4 };
   const at = (x, y, c) => { x = Math.max(0, Math.min(w - 1.001, x)); y = Math.max(0, Math.min(h - 1.001, y)); const a = x | 0, b = y | 0, u = x - a, v = y - b, i = (b * w + a) * 4 + c, d = w * 4; return (1 - v) * ((1 - u) * rgba[i] + u * rgba[i + 4]) + v * ((1 - u) * rgba[i + d] + u * rgba[i + d + 4]); };

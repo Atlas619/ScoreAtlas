@@ -656,7 +656,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .sc-look[data-turned="1"] img { max-width: 100cqh; max-height: 100cqw; }
 .sc-look.busy img { opacity: .5; }
 .sc-look.near { display: block; overflow: auto; } .sc-look.near img { max-width: none; max-height: none; width: 250cqmin; cursor: zoom-out; }
-.sc-look.near[data-turned="1"] img { margin: 0; }
+.sc-look.near[data-turned="1"] img { position: absolute; left: 0; top: 0; }
 .sc-tools { flex: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 14px 16px; }
 .sc-corners > .note { margin: 8px 20px 0; text-align: center; }
 .sc-photo { position: relative; align-self: center; flex: 0 1 auto; min-height: 0; margin: 26px 34px 12px; display: flex; touch-action: none; -webkit-user-select: none; user-select: none; }
