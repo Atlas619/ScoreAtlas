@@ -220,4 +220,12 @@ want text over them.
 9. `7-loop-metronome.png`: a trouble spot looped with the metronome and tempo ladder ("A little faster each clean time")
 10. `8-dark.png`: dark appearance with dark pages ("Easy on the eyes")
 
-Made by `tools/make_screenshots.cjs`; run it again after UI changes.
+**iPhone** (since 1.2; `screenshots/iphone/`, 1206 × 2622, "iPhone with Dynamic Island (medium display)", the size Apple asks for since 2026; the other sizes are made from it), in this order:
+
+1. `1-following.png`: the étude followed, the bar highlighted ("Play. It turns the page.")
+2. `2-scan.png`: the scanner has found the page and is about to take the picture ("Scan your music")
+3. `3-pages.png`: the scanned pages, flat and white, before they are saved ("Straight, flat, white")
+4. `4-practice-history.png`: practice history with the tempo graph
+5. `5-dark.png`: dark pages
+
+Made by `tools/make_screenshots.cjs` (the iPhone's: `phone`); run it again after UI changes.

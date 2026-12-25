@@ -7,7 +7,7 @@ Everything written so far for the release, and what's left. The app will launch 
 - `app-store.md`: name, subtitle, description, promotional text, keywords, category, age rating, what's new, the
   microphone permission text, the App Privacy answers (since 0.6: User Content, not linked to you, for the reader),
   notes for Apple's reviewer and a list of the screenshots. All within Apple's length limits.
-- Screenshots: `screenshots/` (10, iPad 13-inch size), made by `tools/make_screenshots.cjs` from a
+- Screenshots: `screenshots/` (10, iPad 13-inch size) and `screenshots/iphone/` (5), made by `tools/make_screenshots.cjs` from a
   public-domain Chopin edition.
 - Website (live): https://atlas619.com, with privacy (https://atlas619.com/privacy.html), support, terms and open-source pages (`site/`, written by `tools/make_site_pages.py`; the web app's own addresses for the first two lead there).
 - The music reader: `server/` (Audiveris on the rented server; owner's steps in `server/README.md`).
