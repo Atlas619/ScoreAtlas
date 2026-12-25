@@ -1,6 +1,6 @@
 // The scanner while the camera is on (docs/scanner.md): from what is seen in each camera picture (scanworker.js "live") to one tip in plain
 // words, and to when the picture is taken by itself. No camera in here, so every case is tested without one (tests/scan-unit.js).
-import { alike } from "./scanpage.js";
+import { alike, faces } from "./scanpage.js";
 
 export const LIVE = {
   tilt: 24, // degrees: how slanted the page may be seen
@@ -45,6 +45,7 @@ export class Live {
     this.past.push({ now, pages: p && p.pages }); while (this.past.length && now - this.past[0].now > 0.45) this.past.shift();
     const moved = this.moved(p), like = p && this.last ? alike(f.face, this.last) : 0;
     if (this.last && (!p || (moved > 0.05 && moved < 1) || like < 0.5)) this.turned = true; // (something happened to the page taken last: it may be another one now)
+    this.twice = p && p.pages.length === 2 && this.last && this.last.length < f.face.length ? p.pages.find((_, k) => alike(faces(f.face)[k], this.last) > c.same) : null; // (this one of a book's two pages was taken alone before: only the other one is new)
     const seen = p && this.last && (!this.turned || like > c.same);
     if (!p) what = "look";
     else if (p.cut) what = "cut";

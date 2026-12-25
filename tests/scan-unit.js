@@ -26,6 +26,11 @@ for (const [what, f] of Object.entries({ look: { page: null }, cut: { ...good, p
   r = run(l, { ...good, page: page(0.004) }, 8, 1); check("nor when the hand shakes a little", r.shot === null); run(l, { page: null }, 9, 0.5); r = run(l, good, 9.5, 3); check("nor when it is seen again", r.shot === null && r.what === "next", r.what); r = run(l, { ...good, face: faceB }, 13, 2); check("the next page is", r.shot !== null, r.shot);
 }
 { const l = new Live(); run(l, good, 0, 2); l.taking(); l.refused("Blurry. Once more, hold still", 2); check("a picture that wasn't good enough: it says why, and tries again", l.see(good, 2.1).words.startsWith("Blurry") && run(l, good, 2.2, 3).shot !== null); }
+{ // an open book: both pages taken, then only one of them in view; and one page taken, then both in view
+  const both = (a, b) => { const f = new Float32Array(2 * faceA.length); f.set(a); f.set(b, faceA.length); return { ...good, page: { pages: [quad(0.05, 0.1, 0.5, 0.9), quad(0.5, 0.1, 0.95, 0.9)], score: 0.95, cut: false, size: 0.72, fold: -1 }, face: f }; };
+  const l = new Live(); l.took(both(faceA, faceB).face, "Pages 1 and 2 are in", 0); let r = run(l, { ...good, page: page(0.2), face: faceB }, 1, 3); check("one of a book's two pages that are in isn't taken again", r.shot === null && r.what === "next", r.what);
+  l.took(faceB, "Page 2 is in", 5); r = run(l, both(faceA, faceB), 6, 3); check("one page is in, then both are seen: taken, and the one that is in is known", r.shot !== null && JSON.stringify(l.twice) === JSON.stringify(quad(0.5, 0.1, 0.95, 0.9)), JSON.stringify(l.twice));
+}
 check("alike: itself 1, another page low, one page against two 0", alike(faceA, faceA) > 0.999 && alike(faceA, faceB) < 0.3 && alike(faceA, new Float32Array(2 * FACE[0] * FACE[1])) === 0);
 
 /* ---- a page drawn into a photo, in perspective, with a shadow; its corners, its shape, its cut-out ---- */
