@@ -1,7 +1,7 @@
 # ScoreAtlas: App Store listing (1.1 live since 2026-12-17; this file is ready for version 1.2)
 
 Everything App Store Connect asks for, written and checked against Apple's length limits (checked again on 2026-12-25 for
-version 1.2: subtitle 29/30, promotional text 152/170, description 3,996/4,000, keywords 94/100, What's New 2,689/4,000).
+version 1.2: subtitle 29/30, promotional text 152/170, description 3,996/4,000, keywords 94/100, What's New 2,766/4,000).
 The screenshots are in `release/screenshots/` (see the end). Change anything you like.
 
 ## Basics
@@ -86,7 +86,7 @@ sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,se
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
-Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,689 of 4,000 characters:
+Everything since 1.1 (the list in `CLAUDE.md`, "Live on the web"). The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. With the scanner (owner, 2026-12-25). 2,766 of 4,000 characters:
 
 ```
 This update makes following steadier, reads your music better, and gives ScoreAtlas a new look.
@@ -119,6 +119,7 @@ MARKINGS
 • Put the Mark toolbar where you like. While you mark, the page stays where it is.
 
 FIXED
+• On scans with gray or yellow paper, the highlight is on the right bar now.
 • Opening another piece while sheet music was being prepared could give that piece the wrong sheet music. It can't anymore.
 • A finished reading can't be lost anymore when the app is closed at the wrong moment.
 • Setlists can be changed while you play from them, and big backups work.
