@@ -27,7 +27,7 @@ uncommitted.)
    time, Xcode downloads Capacitor (a minute; you'll see "Fetching" at the top).
 5. Connect the iPad with its cable. Trust the computer on the iPad if it asks.
 6. In Xcode, click **App** in the left list (blue icon) → **Signing & Capabilities** → **Team**: pick your dad's team
-   (JAMES YNG JEN CHEN), never "(Personal Team)", and check the Bundle Identifier is `com.atlas619.scoreatlas.app`.
+   (the one without "(Personal Team)" after it), and check the Bundle Identifier is `com.atlas619.scoreatlas.app`.
 7. At the top of the Xcode window, choose your iPad as the device (next to "App"), then press the **▶ Run** button.
    ScoreAtlas appears on the iPad (ScoreAtlasDev once you've done the steps in "ScoreAtlasDev" below). The first time, the iPad may say the developer isn't trusted: **Settings → General
    → VPN & Device Management → your Apple ID → Trust**.
@@ -56,7 +56,7 @@ icon are two settings you make once in Xcode, for Run builds only.
    "App Icon", "Primary App Icon Set Name"...). One row appears, under **Asset Catalog Compiler**, with the value
    `AppIcon`. Click its triangle; set **Debug** to `AppIconDev`. **Release** stays `AppIcon`.
 5. Open the **Signing & Capabilities** tab. Just under it are **All / Debug / Release**:
-   - **Debug**: tick **Automatically manage signing**, Team: your dad's team (**JAMES YNG JEN CHEN**). The Bundle
+   - **Debug**: tick **Automatically manage signing**, Team: your dad's team. The Bundle
      Identifier shows `com.atlas619.scoreatlas.app.dev`; Xcode registers it for that team (a few seconds).
    - **Release**: Team the same, Bundle Identifier `com.atlas619.scoreatlas.app` (no `.dev`).
    Never pick "(Personal Team)", not even for a moment: Xcode would register the `.dev` ID to the personal team and
