@@ -14,6 +14,7 @@ export const LIVE = {
   same: 0.68, // how alike two looks at a page are when it is the same page (50 pages and 4 of exercises in the lab, seen differently and in other light: the same one 0.74 and up, two of them 0.60 at most)
   blank: 0.004, // how much ink a page has at least
   least: 0.9, // seconds a tip stays up
+  patient: 10, // seconds a page is there without a picture: then the tip adds that the button works too
 };
 const WORDS = (it) => ({
   look: "Point the camera at the page",
@@ -32,8 +33,10 @@ const WORDS = (it) => ({
   checking: "Checking the photo…",
 });
 
+const HELPS = new Set(["cut", "dark", "shadow", "glare", "tilt", "close", "still", "blank"]);
+
 export class Live {
-  constructor({ auto = true, device = "iPad", cfg = LIVE } = {}) { Object.assign(this, { auto, cfg, words: WORDS(device), past: [], goodSince: null, shown: { what: "look", since: -9 }, want: null, last: null, busy: null, note: null }); }
+  constructor({ auto = true, device = "iPad", cfg = LIVE } = {}) { Object.assign(this, { auto, cfg, words: WORDS(device), past: [], goodSince: null, shown: { what: "look", since: -9 }, want: null, last: null, busy: null, note: null, waiting: null }); }
 
   // f: { page: { pages, cut } or null, tilt, long, paper, uneven, glare, edge, ink, face }, now in seconds.
   // Returns { what, words, pages, progress (0-1, how soon the picture is taken), shoot }
@@ -55,6 +58,7 @@ export class Live {
     else if (f.ink < c.blank) what = "blank";
     if (this.busy) what = this.busy;
     if (what !== "good") this.goodSince = null; else this.goodSince ??= now;
+    if (!p || seen || this.busy) this.waiting = null; else this.waiting ??= now;
     const progress = this.auto && this.goodSince !== null ? Math.min(1, (now - this.goodSince) / c.hold) : 0, shoot = progress >= 1 && !this.busy;
     if (what === "good" && !this.auto) what = "ready";
     // one tip at a time, and none that only flickers by: a new one has to last a moment, and the old one stays up long enough to be read
@@ -64,7 +68,7 @@ export class Live {
       if (quick || (now - this.want.since >= (what === "look" ? 0.5 : 0.25) && (from === "good" || from === "ready" || from === "next" || now - this.shown.since >= c.least))) { this.shown = { what, since: now }; this.want = null; }
     } else this.want = null;
     if (this.note && now >= this.note.until) this.note = null;
-    return { what: this.shown.what, words: this.note ? this.note.words : this.words[this.shown.what], pages: p ? p.pages : null, progress, shoot };
+    return { what: this.shown.what, words: this.note ? this.note.words : this.words[this.shown.what] + (this.auto && this.waiting !== null && now - this.waiting > c.patient && HELPS.has(this.shown.what) ? ". Or tap the button" : ""), pages: p ? p.pages : null, progress, shoot };
   }
 
   // the picture is being taken; then: it was good (face: how the page looked, so that it isn't taken twice) or not (why)

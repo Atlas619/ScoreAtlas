@@ -11,7 +11,7 @@ subprocess.run(['pdftoppm','-r','40','-gray',ref,W+'/p'],check=True); R=[Image.o
 def leaf(n):
     f=f'{D}/{n:04d}.jp2'
     if not os.path.exists(f):
-        r=subprocess.run(['curl','-fsSL','--retry','4','--retry-delay','8','--max-time','240','-o',f+'.t',f'https://archive.org/download/{b}/{b}_jp2.zip/{b}_jp2%2F{b}_{n:04d}.jp2'])
+        r=subprocess.run(['curl','-fsSL','--retry','6','--retry-all-errors','--retry-delay','8','--max-time','240','-o',f+'.t',f'https://archive.org/download/{b}/{b}_jp2.zip/{b}_jp2%2F{b}_{n:04d}.jp2'])
         if r.returncode: raise SystemExit(f'{t}: no picture {n}')
         os.rename(f+'.t',f)
     return Image.open(f).convert('RGB')

@@ -1,6 +1,6 @@
 #!/bin/bash
 # mac.sh PART REF [...]: what the lab's Linux can't, on GitHub's Macs -> out/
-#   native REF [OLD]      the iPad app compiled (unsigned) and started in the iPad and iPhone simulators, looked at over two minutes, with its own messages; OLD: the same app with another version's web part, to compare
+#   native REF [OLD]      the app compiled for iPad and iPhone (as the owner's Xcode does it once iPhone is added) (unsigned) and started in the iPad and iPhone simulators, looked at over two minutes, with its own messages; OLD: the same app with another version's web part, to compare
 #   safari KIND           the live website and web app in the simulator's real Safari (KIND pad or phone)
 #   tests REF NAME ...    the app's browser tests in Safari's engine (what needs a fake microphone can't run there)
 #   jpeg REF             scans drawn by PDF.js with and without the browser's picture decoder: Safari's engine, then the real Safari of the iPad and iPhone simulators
@@ -13,7 +13,7 @@ boot() { [ $1 = pad ] && u=$(pick "iPad Pro 11|iPad Air 11") || u=$(pick "iPhone
 see() { xcrun simctl io $u screenshot $O/$1.png > /dev/null 2>&1; }
 case $part in
 native) app $ref
-  ( cd native/ios/App; T 2400 xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath $HOME/dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build ) > $O/xcodebuild.log 2>&1; say "build: $?"
+  ( cd native/ios/App; T 2400 xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath $HOME/dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 'TARGETED_DEVICE_FAMILY=1,2' build ) > $O/xcodebuild.log 2>&1; say "build: $?"
   grep -E "error:|warning: .*\.swift|^\*\* BUILD" $O/xcodebuild.log | sort -u | cut -c1-300 | head -30 | tee -a $O/summary.txt
   A=$(find $HOME/dd/Build/Products -name "App.app" -maxdepth 3 | head -1); ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$A/Info.plist")
   for k in pad phone; do boot $k; for v in new ${2:+old}; do B=$A; [ $v = old ] && { B=$HOME/old/App.app; [ -d $B ] || { mkdir -p $HOME/old; cp -R $A $B; rm -rf $B/public; git archive $2 native/ios/App/App/public | tar x -C $HOME/old; mv $HOME/old/native/ios/App/App/public $B/public; }; }
