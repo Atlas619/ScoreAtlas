@@ -255,7 +255,7 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     list = await sessions();
     check('handed to background sending, every file', bg.submitted.length === 1 && bg.added.includes('session.json') && bg.added.some((n) => /^sound\.wav\./.test(n)), bg.added.join(' '));
     const looks = list[0] ? (await (await box(`/${list[0].id}/files/session.json`)).json()).events.filter((e) => e.kind === 'listen') : [], got = list[0] ? Buffer.from(await (await box(`/${list[0].id}/files/listened.wav`)).arrayBuffer()) : Buffer.alloc(44);
-    check('the notes of every listen, the whole listen every 30 s', looks.length > 3 && looks.every((e) => e.rec === 'Transkun' && e.heard.length % 2 === 0) && looks.slice(1).some((e) => e.heard.length) && looks[0].all.length === 60 && looks.filter((e) => e.all).length <= 2, JSON.stringify(looks[1]));
+    check('the notes of every listen: found in silence, so none handed on; the whole listen every 30 s', looks.length > 3 && looks.every((e) => e.rec === 'Transkun' && e.heard.length % 2 === 0) && looks.every((e) => !e.heard.length) && looks[0].all.length === 60 && looks.filter((e) => e.all).length <= 2, JSON.stringify(looks[1]));
     check('the sound the listener got, once', got.length === 44 + 6 * 44100 * 2 && got.readUInt32LE(24) === 44100 && [...Array(1000).keys()].some((i) => got.readInt16LE(got.length - 2 - 2 * i)), `${got.length} bytes`);
     check('nothing left in the page\'s own queue', (await waiting(a.page)) === 0);
     check('the test box lists it (manifest first, files after)', list.length === 1 && list[0].files.length === bg.added.length, `${list.length}`);

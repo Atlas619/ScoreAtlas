@@ -10,6 +10,7 @@
 // notes are right up to 0.1 s before a window's end (old memo, clips against the whole recording: 99%), so its trim
 // is shorter.
 import { NotePace, PACE } from "./engine/notepace.js";
+import { SETTINGS } from "./engine/features.js";
 
 export const LISTEN = { window: 4, trim: 0.25, keep: 10 };
 // (burstShare: the owner's iPad needs 0.4 s for a listen, so one every 0.55 s after a restart or while unsure instead of
@@ -193,10 +194,14 @@ export class NoteListener {
     const took = (performance.now() - t0) / 1000;
     this.pace.ran(took);
     const upTo = end - this.cfg.trim, heard = [], all = []; // [time, pitch, time, pitch ...]
+    const silent = (n) => { // no sound where the note starts: on iPad and iPhone the network's 16-bit arithmetic invents notes in silence (2026-12-25)
+      const from = upToSample - Math.round((W - n.t) * this.rate), x = this.between(from, Math.min(from + Math.round(0.15 * this.rate), this.filled));
+      return x.reduce((a, v) => a + v * v, 0) < x.length * 10 ** (SETTINGS.minLevel / 10);
+    };
     for (const n of got) {
       const t = end - (W - n.t) * speed;
       all.push(+t.toFixed(2), n.midi);
-      if (t >= this.cut && t < upTo) { this.notes.push({ t, midi: n.midi, amp: n.amp }); heard.push(+t.toFixed(2), n.midi); }
+      if (t >= this.cut && t < upTo && !silent(n)) { this.notes.push({ t, midi: n.midi, amp: n.amp }); heard.push(+t.toFixed(2), n.midi); }
     }
     this.cut = Math.max(this.cut, upTo);
     this.notes.sort((a, b) => a.t - b.t);

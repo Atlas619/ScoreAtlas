@@ -76,10 +76,12 @@ async function why(recognizer) {
   const l = new NoteListener({ needs: () => "normal", onNotes: (n) => { for (const x of n) given.set(`${x.t.toFixed(2)} ${x.midi}`, 1); }, onRun: (r) => runs.push(r),
     recognizer: { name: "test", rate: 22050, settings: { window: 6, trim: 0.15, keep: 10 }, incremental: false, async load() {}, async hear() { const from = l.time - 6; return played.filter((n) => n.t > from && n.t < l.time).map((n) => ({ t: n.t - from, midi: n.midi, amp: 1 })); } } });
   await l.start(); clearTimeout(l.timer);
-  for (let k = 0; k < 40; k++) { l.push(new Float32Array(22050), 22050, k); await l.run(); clearTimeout(l.timer); }
+  for (let k = 0; k < 40; k++) { l.push(new Float32Array(22050).fill(k >= 20 && k < 25 ? 5e-5 : 0.01), 22050, k); await l.run(); clearTimeout(l.timer); } // (five seconds of near silence)
   l.stop();
   const heard = runs.flatMap((r) => r.heard.reduce((o, x, i) => (i % 2 ? o : [...o, `${x.toFixed(2)} ${r.heard[i + 1]}`]), []));
-  check("the notes handed on are reported, each once", heard.length === given.size && heard.length > 150 && heard.every((x) => given.has(x)), `${heard.length} of ${given.size}`);
+  check("the notes handed on are reported, each once", heard.length === given.size && heard.length > 130 && heard.every((x) => given.has(x)), `${heard.length} of ${given.size}`);
+  const during = heard.filter((x) => +x.split(" ")[0] > 20 && +x.split(" ")[0] < 24.8).length;
+  check("notes that start in silence aren't handed on, the others are", during === 0 && heard.length === 139, `${during} in the silence, ${heard.length} in all`);
   check("the whole listen every 30 s", runs.filter((r) => r.all).length === 2 && runs.findLast((r) => r.all).all.length === 48, runs.map((r) => (r.all ? r.all.length : "-")).join(" "));
 }
 
