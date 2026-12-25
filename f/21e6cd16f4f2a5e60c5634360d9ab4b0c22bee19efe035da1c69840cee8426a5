@@ -54,6 +54,10 @@
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 13.5L4 9l4.5-4.5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6l11-6.8z" fill="currentColor"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></g></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.5 7.5h3L9.2 5h5.6l1.7 2.5h3a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.8" cy="9.6" r="1.6"/><path d="M4 17l4.6-4.4 3.2 3 3.6-4 5 5"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/></symbol>
+    <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13.200 3L5.500 13.500h5.700L10.800 21l7.700-10.500h-5.700z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-metro" viewBox="0 0 24 24"><path d="M9.2 3.5h5.6L19 20.5H5z"/><path d="M12 15.5l5.5-9"/><path d="M6.5 15.5h11"/></symbol>
     <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V20l-5-3.8L7 20z"/></symbol>
@@ -223,7 +227,7 @@
             <button id="viewBtn" class="cap-btn" type="button" aria-expanded="false" aria-controls="viewMenu" aria-label="More: how pages show, settings, help" title="More"><svg class="i"><use href="#i-more"/></svg></button>
             <div class="view-menu" id="viewMenu" hidden>
               <div class="cells">
-                <label class="switch"><span><b>Two pages side by side</b><small>When the iPad is sideways</small></span><input id="twoUpToggle" type="checkbox"></label>
+                <label class="switch"><span><b>Two pages side by side</b><small>When the screen is sideways</small></span><input id="twoUpToggle" type="checkbox"></label>
                 <label class="switch"><span><b>Half-page turns</b><small>See the next page’s top early</small></span><input id="halfToggle" type="checkbox"></label>
                 <label class="switch"><span><b>Trim margins</b><small>Bigger music</small></span><input id="cropToggle" type="checkbox"></label>
                 <label class="switch"><span><b>Dark pages</b><small>Light notes on dark paper</small></span><input id="darkPagesToggle" type="checkbox"></label>
@@ -271,7 +275,8 @@
       <div class="lib-head">
         <h2>Library</h2>
         <span class="lib-buttons">
-          <button class="btn primary lib-add" type="button"><svg class="i"><use href="#i-plus"/></svg><span>Add music</span></button>
+          <button class="btn lib-scan" type="button" aria-label="Scan pages" hidden><svg class="i"><use href="#i-camera"/></svg><span>Scan</span></button>
+          <button class="btn primary lib-add" type="button" aria-label="Add music"><svg class="i"><use href="#i-plus"/></svg><span>Add music</span></button>
           <button class="round lib-close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
         </span>
       </div>
@@ -319,7 +324,8 @@
         <button class="round small pe-close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
       </div>
       <div class="lib-row">
-        <button class="btn small pe-add" type="button"><svg class="i"><use href="#i-plus"/></svg><span>Add pages from a PDF</span></button>
+        <button class="btn small pe-add" type="button"><svg class="i"><use href="#i-plus"/></svg><span>Add pages</span></button>
+        <button class="btn small pe-scan" type="button" hidden><svg class="i"><use href="#i-camera"/></svg><span>Scan pages</span></button>
         <button class="btn small pe-blank" type="button">Take out blank pages</button>
         <span class="note pe-info" role="status"></span>
         <input class="pe-file" type="file" accept="application/pdf,.pdf" multiple hidden>
@@ -413,10 +419,10 @@
           <a class="row-btn" href="https://atlas619.com/support.html" target="_blank" rel="noopener">Support</a>
           <a class="row-btn" href="https://atlas619.com/privacy.html" target="_blank" rel="noopener">Privacy</a>
           <a class="row-btn" href="https://atlas619.com/terms.html" target="_blank" rel="noopener">Terms</a>
-          <a class="row-btn web-only" href="https://apps.apple.com/us/app/scoreatlas/id6844851225" target="_blank" rel="noopener">Get the iPad app</a>
+          <a class="row-btn web-only" href="https://apps.apple.com/us/app/scoreatlas/id6844851225" target="_blank" rel="noopener">Get the app</a>
           <a class="row-btn app-only" href="https://apps.apple.com/app/id6844851225?action=write-review" target="_blank" rel="noopener">Rate ScoreAtlas</a>
         </div>
-        <p class="note" id="aboutText">ScoreAtlas version 1.2 (build 38) · free · your music stays on this iPad (only PDFs you ask it to read, sent once more when its reader improves unless you turn that off, and pictures of where bar numbers are printed, go to its reader, and are deleted right after).</p>
+        <p class="note" id="aboutText">ScoreAtlas version 1.2 (build 38) · free · your music stays on this device (only PDFs you ask it to read, sent once more when its reader improves unless you turn that off, and pictures of where bar numbers are printed, go to its reader, and are deleted right after).</p>
         <details class="licenses">
           <summary>Open-source software</summary>
           <p class="note">ScoreAtlas is built with these, and thanks their authors. Each license allows use in free and paid apps.</p>
@@ -425,9 +431,9 @@
             <li><b>pdf-lib</b> (Andrew Dillon) · MIT License · Edit pages</li>
             <li><b>TensorFlow.js</b> (Google) · Apache License 2.0 · runs the note listener</li>
             <li><b>Basic Pitch</b> (Spotify) · Apache License 2.0 · the note listener for Check my notes (and Listen for notes in Safari)</li>
-            <li class="app-only"><b>Transkun</b> (Yujia Yan) · MIT License · hears the notes for Listen for notes, on the iPad’s AI chip</li>
+            <li class="app-only"><b>Transkun</b> (Yujia Yan) · MIT License · hears the notes for Listen for notes, on the device’s AI chip</li>
             <li><b>fflate</b> (Arjun Barrett) · MIT License · opens .mxl and backup files</li>
-            <li class="app-only"><b>Capacitor</b> (Ionic) · MIT License · makes ScoreAtlas an iPad app</li>
+            <li class="app-only"><b>Capacitor</b> (Ionic) · MIT License · makes ScoreAtlas an app</li>
             <li><b>Atkinson Hyperlegible</b> (Braille Institute) · SIL Open Font License 1.1 · the typeface of text markings</li>
           </ul>
           <p class="note">The full license texts: <a href="https://github.com/Atlas619/ScoreAtlas/tree/main/vendor" target="_blank" rel="noopener">github.com/Atlas619/ScoreAtlas/tree/main/vendor</a>.</p>
@@ -442,11 +448,20 @@
       </div>
       <details open><summary>Getting started</summary>
         <ol>
-          <li>Open your <b>Library</b> (the books at the top left) and tap <b>Add music</b>: a PDF (scans work too).</li>
+          <li>Open your <b>Library</b> (the books at the top left) and tap <b>Add music</b>: a PDF (scans work too). Only have it on paper? Tap <b>Scan</b>.</li>
           <li>Tap <b>Read the music</b> when ScoreAtlas offers. In a minute or two the piece is ready to follow (you can keep using the app meanwhile). Or tap the piece’s name to add a sheet music file you already have, or to <b>Teach</b> it.</li>
           <li>Tap <b>Follow</b> and play. The first time, allow the microphone.</li>
           <li>To try it straight away: the sample piece, <b>Warm-ups</b>, already has its sheet music. Open it from the Library, tap Follow and play from any page.</li>
         </ol>
+      </details>
+      <details><summary>Scanning music on paper</summary>
+        <ol>
+          <li>Open the <b>Library</b>, tap <b>Scan</b> and hold the iPad or iPhone flat above the page. ScoreAtlas finds the page, tells you what to change (too dark, move closer, hold still) and takes the picture by itself. The round button and a page-turn pedal take it too.</li>
+          <li>Turn to the next page and it goes on. <b>An open book</b> can be scanned two pages at a time: they are cut apart and made flat, and thumbs holding the book at its edges disappear.</li>
+          <li>Tap <b>Done</b> to see all pages. Hold a page and drag it to change the order; tap one to take it again, turn it, set its corners or delete it. Then <b>Save</b>.</li>
+        </ol>
+        <p><b>Already have photos?</b> Tap <b>Photos</b> in the scanner. Each one is checked. A photo whose notes would be read wrongly isn’t used: it says why, and you can scan that page now.</p>
+        <p>Even daylight works best, without your own shadow on the page. The pages stay on your device until you tap Read the music.</p>
       </details>
       <details><summary>Sheet music: reading the music</summary>
         <p>With the piece’s sheet music, ScoreAtlas follows it straight away, with no teaching, and highlights the bar you’re playing.</p>
@@ -462,9 +477,9 @@
         <p>Reading isn’t perfect yet: even when it works, the reader can misread some notes or bars, and following can slip in those places. We’re working on making it better. When a reading fails, the panel under the piece’s name says why. What each reason means, and what helps:</p>
         <dl class="help-reasons">
           <dt>"No staff lines found on page …"</dt>
-          <dd>That page has no music the reader can see: a cover, a title page, a page of words or a photo, or a scan so faint the lines vanish. Take non-music pages out (the piece’s name, then <b>Edit pages</b>), then tap Try again. For a faint scan, scan it again darker.</dd>
+          <dd>That page has no music the reader can see: a cover, a title page, a page of words or a photo, or a scan so faint the lines vanish. Take non-music pages out (the piece’s name, then <b>Edit pages</b>), then tap Try again. For a faint scan, scan it again darker, or use <b>Scan</b> in the Library if you have it on paper.</dd>
           <dt>"The staff lines are too small or blurry"</dt>
-          <dd>The scan has too few dots for the reader to see the lines apart: a phone photo from far away, or a scan made at low resolution. Scan at 300 dpi (in a scanning app, choose the highest quality), fill the page with the music, and keep it flat and straight.</dd>
+          <dd>The scan has too few dots for the reader to see the lines apart: a phone photo from far away, or a scan made at low resolution. If you have it on paper, use <b>Scan</b> in the Library: it tells you when a page is too small or blurry. With another scanner, choose 300 dpi.</dd>
           <dt>"The reader got stuck on page …"</dt>
           <dd>Something on that page confused it: often handwriting, stamps or stickers over the music, an unusual symbol, or a crooked or curled page. A cleaner copy usually works. If it’s one odd page, take it out with Edit pages and read the rest.</dd>
           <dt>"Reading took too long"</dt>
@@ -487,10 +502,10 @@
           <li><b>Learn from my playing</b> (Settings, on by default): after each session with sheet music, the app looks back over the whole session, knowing what came after each moment, and keeps the passages it is sure of (up to 20 minutes per piece, newest first). While following, your own playing of those bars counts beside the sheet music, so it gets better where you practice. It never adds places that aren’t in the sheet music. Not with one hand only. <b>Forget what it learned</b> (under the piece’s name) clears it.</li>
           <li><b>Your tempo</b> (with Learn from my playing): sheet music without a tempo mark is first followed at a moderate tempo. After a session, ScoreAtlas measures how fast you really play the piece and makes its sheet music again at your tempo, so it keeps up better; the panel under the piece’s name says so. When a session doesn’t show your tempo clearly, it quietly tries a few tempos over that session in the background. <b>Forget what it learned</b> resets it too.</li>
           <li><b>Mistakes in the reading</b> (with Learn from my playing and Listen for notes): where the reader missed a clef, left out a trill or got a whole bar badly wrong, the notes you play there show it. After a few times through, a missed clef is put right everywhere, and following listens for what you really play in the bars that were misread (Check my notes and Hear the music still use the reading there). A message says which bars. <b>Forget what it learned</b> undoes it.</li>
-          <li><b>Listen for notes</b> (beta, on unless you turn it off in Settings): with sheet music, ScoreAtlas also hears which notes you play and looks for the bars that have them, so it finds you faster and gets lost less. It listens about once a second, more often when it has lost you, and less often if the iPad gets busy. In the iPad app it uses the iPad’s AI chip (the first time takes a few seconds to get ready). If the iPad (or computer) can’t keep up, it follows by sound as before, Settings says so, and it doesn’t try again for two weeks unless you turn Listen for notes off and on. Settings also says how often it listened last time: those numbers help us tune it.</li>
+          <li><b>Listen for notes</b> (beta, on unless you turn it off in Settings): with sheet music, ScoreAtlas also hears which notes you play and looks for the bars that have them, so it finds you faster and gets lost less. It listens about once a second, more often when it has lost you, and less often if the device gets busy. In the app it uses the device’s AI chip (the first time takes a few seconds to get ready). If the device can’t keep up, it follows by sound as before, Settings says so, and it doesn’t try again for two weeks unless you turn Listen for notes off and on. Settings also says how often it listened last time: those numbers help us tune it.</li>
           <li>Talking is ignored: ScoreAtlas hears when someone speaks and doesn’t move the page for it.</li>
           <li><b>Run-throughs</b>: after half a minute of playing straight through, ScoreAtlas expects you to keep going at your tempo, so a smudged passage doesn’t make it jump, and a page still turns on time. Stopping or turning a page yourself ends that.</li>
-          <li><b>Misread notes corrected</b>: on a fast iPad, ScoreAtlas checks the notes after your sessions. When a note in the sheet music is played differently every single time, in at least three run-throughs on at least two days, it trusts your playing and corrects the note (and says so).</li>
+          <li><b>Misread notes corrected</b>: on a fast device, ScoreAtlas checks the notes after your sessions. When a note in the sheet music is played differently every single time, in at least three run-throughs on at least two days, it trusts your playing and corrects the note (and says so).</li>
 
           <li>Everything for practicing is in the <b>Practice</b> menu at the top.</li>
           <li><b>Loop a passage</b>: then tap the first and the last bar. Each repetition is counted with its tempo.</li>
@@ -505,8 +520,10 @@
         </ul>
       </details>
       <details><summary>Library and setlists</summary>
-        <p>Every PDF you open is kept in the Library. In <b>Setlists</b>, make a list, add pieces in order and tap <b>Play</b>: at the end of a piece, the forward pedal opens the next one, and Follow carries on. <b>Share</b> sends a setlist with its music as one file; on the other iPad, <b>Library → Add music</b> opens it.</p>
-        <p><b>Edit pages</b> (under the piece’s name): take out blank pages, change the order, turn sideways scans, or add pages from another PDF. Tap pages to choose them; to move one, hold it and drag. Markings move with their pages.</p>
+        <p>Every PDF you open is kept in the Library. In <b>Setlists</b>, make a list, add pieces in order and tap <b>Play</b>: at the end of a piece, the forward pedal opens the next one, and Follow carries on. <b>Share</b> sends a setlist with its music as one file; on the other device, <b>Library → Add music</b> opens it.</p>
+        <p><b>An iPhone held sideways</b> shows the page as wide as the screen. A tap, a swipe or the pedal goes on to the next lines, and Follow does it by itself: the line you play is at the top, the next one below it. Pinch for another size.</p>
+        <p><b>From one device to another:</b> scan on your iPhone, play on your iPad. Tap ••• at the piece in the Library → <b>Send</b>, and choose the other one in AirDrop: the piece opens there. The pages, the sheet music and your markings go along.</p>
+        <p><b>Edit pages</b> (under the piece’s name): take out blank pages, change the order, turn sideways scans, add pages from another PDF, or scan more. Tap pages to choose them; to move one, hold it and drag. Markings move with their pages.</p>
       </details>
       <details><summary>Apple Pencil</summary>
         <p>Tap <b>Mark</b> first (so nothing is marked by accident), then write with the Pencil or a finger. Tools: <b>Pen</b> (black, red, blue, or any color from the wheel), <b>Highlight</b>, <b>Text</b> (tap where the note goes, then type), <b>Stamps</b> (dynamics, hairpins, accents, fermata, breath and pedal marks; slide the row for more), fingering <b>1–5</b> and the <b>Eraser</b>. The slider sets the size. With <b>Select</b>, touch any marking (pen lines and highlights too) to pick it: drag it to a new place (it lines up with another marking’s middle when it comes close, with a blue line to show it), turn it by its round knob (it lands on 0°, 90°, 180° or 270° when it comes near one), or resize it by its square corner. The panel beside it changes its color and size, turns it a quarter turn either way, <b>Straighten</b>s it onto the nearest right angle, changes a text note’s words, or deletes it; Undo takes back each change. Two fingers on a picked marking (or on any text note, stamp or finger number) pinch it bigger or smaller and turn it as they twist. Tap a text note with <b>Text</b> to change its words. Pinch elsewhere to zoom in for small notes; with Select, one finger moves around the zoomed page. If the toolbar is in the way, drag its handle (the short bar at its start) to the top, bottom, left or right of the music, or tap the handle to move it to the next side; it stays there next time, and it slides aside by itself while you write near it. Tap <b>Done</b> when finished. Markings stay with the piece. While following, the page stays put as you mark (your pedal still turns it); after Done, following goes on from the page showing.</p>
@@ -514,20 +531,20 @@
       <details><summary>View, pedal and performing</summary>
         <ul>
           <li>The controls step aside while you play or turn pages, so the music has the whole screen. Tap the middle of the page to bring them back. To keep them there: <b>⋯ → Keep controls on screen</b>.</li>
-          <li><b>⋯</b> (top right): two pages side by side when the iPad is sideways; half-page turns; <b>Lock for performing</b> (only the pedal turns pages; hold the lock button to unlock).</li>
+          <li><b>⋯</b> (top right): two pages side by side when the screen is sideways; half-page turns; <b>Lock for performing</b> (only the pedal turns pages; hold the lock button to unlock).</li>
           <li>A Bluetooth page-turn pedal works as forward and back. Tap the right side of the page to go forward, the left side to go back, or swipe.</li>
           <li><b>Long pieces</b>: the dots in the bar at the bottom are the pages, and the blue one is yours. Touch them and slide along: a small picture of each page shows with its bars and bookmarks; let go to go there. (A single tap only opens it, so a stray touch never jumps.) Or tap the page number to go to a page, a bar or a bookmark.</li>
           <li><b>Pinch to zoom</b> with two fingers; while zoomed in, one finger moves the page around (taps still turn pages). <b>Whole page</b> at the bottom right goes back.</li>
         </ul>
       </details>
       <details class="web-only"><summary>Offline and the Home Screen</summary>
-        <p>After loading once with Wi-Fi, ScoreAtlas works without it. For an app icon: <b>Share → Add to Home Screen</b>. ScoreAtlas is also a free iPad app on the <a href="https://apps.apple.com/us/app/scoreatlas/id6844851225" target="_blank" rel="noopener">App Store</a>.</p>
+        <p>After loading once with Wi-Fi, ScoreAtlas works without it. For an app icon: <b>Share → Add to Home Screen</b>. ScoreAtlas is also a free app on the <a href="https://apps.apple.com/us/app/scoreatlas/id6844851225" target="_blank" rel="noopener">App Store</a>.</p>
       </details>
       <details><summary>Something isn’t working</summary>
         <ul>
           <li><b>No pages turn:</b> the piece needs sheet music or one taught playthrough (tap the piece’s name).</li>
           <li class="web-only"><b>The microphone is off:</b> in Safari, tap <b>aA → Website Settings → Microphone → Allow</b>, then reload. <b>Check the microphone and the pedal</b> (below) shows the notes it hears.</li>
-          <li class="app-only"><b>The microphone is off:</b> open the iPad’s <b>Settings → ScoreAtlas</b> and turn on <b>Microphone</b>. <b>Check the microphone and the pedal</b> (below) shows the notes it hears.</li>
+          <li class="app-only"><b>The microphone is off:</b> open <b>Settings → ScoreAtlas</b> on the Home Screen and turn on <b>Microphone</b>. <b>Check the microphone and the pedal</b> (below) shows the notes it hears.</li>
           <li><b>Turns feel late or early:</b> <b>Settings → Turn pages</b>.</li>
           <li><b>It loses you in a passage:</b> turn to the page you’re playing (it then stays there), or teach just that passage (the piece’s name, then <b>Teach</b>); taught sections are used where they fit better.</li>
           <li><b>Check my notes flags a note you played:</b> very soft notes can go unheard, and the sheet music reader sometimes misreads a note. If the same note is flagged every time, the reading is probably wrong there.</li>
@@ -547,7 +564,7 @@
         <p class="seen">Pedal keys received: <span id="keysSeen">none yet</span></p>
       </div>
       <div class="speed-test">
-        <p><b>Note listening speed.</b> How fast this iPad recognizes notes (for Listen for notes, in Settings). It takes about half a minute; nothing is recorded.</p>
+        <p><b>Note listening speed.</b> How fast this device recognizes notes (for Listen for notes, in Settings). It takes about half a minute; nothing is recorded.</p>
         <button id="noteSpeedBtn" class="btn small" type="button">Test note listening speed</button>
         <p class="note" id="noteSpeedText" role="status"></p>
       </div>
@@ -578,12 +595,12 @@
         <img class="sign" src="icons/icon-192.png" width="84" height="84" alt="">
         <h2 id="tourTitle">Welcome to ScoreAtlas</h2>
         <ul class="intro">
-          <li><svg class="i"><use href="#i-library"/></svg><span><b>Add your music</b>PDFs and scans both work.</span></li>
+          <li><svg class="i"><use href="#i-library"/></svg><span><b>Add your music</b>A PDF, or scan it from paper.</span></li>
           <li><svg class="i"><use href="#i-pages"/></svg><span><b>Have it read</b>In a minute or two ScoreAtlas knows every bar of the piece.</span></li>
           <li><svg class="i"><use href="#i-here"/></svg><span><b>Tap Follow and play</b>The bar you’re playing lights up, and the page turns just before you need it. Stop, repeat, skip around: it keeps up.</span></li>
           <li><svg class="i"><use href="#i-pen"/></svg><span><b>Practice and mark</b>Loops, trouble spots, a metronome, and fingerings with Apple Pencil.</span></li>
         </ul>
-        <p class="note">Your music stays on your iPad. Try Follow now on the sample piece, Warm-ups; allow the microphone when it asks.</p>
+        <p class="note">Your music stays on your device. Try Follow now on the sample piece, Warm-ups; allow the microphone when it asks.</p>
         <button id="tourNext" class="btn primary big" type="button">Get started</button>
       </div>
     </div>
@@ -596,6 +613,7 @@
             <li><svg class="i"><use href="#i-look"/></svg><span><b>A new look</b>Easier to read on the music stand, in light and dark.</span></li>
             <li><svg class="i"><use href="#i-here"/></svg><span><b>Steadier following</b>In busy music or a noisy room. When you start somewhere else, the page waits until it’s sure.</span></li>
             <li><svg class="i"><use href="#i-mic"/></svg><span><b>Playing with a partner</b>ScoreAtlas notices a second pianist, or you choose Alone or With a partner.</span></li>
+            <li><svg class="i"><use href="#i-camera"/></svg><span><b>Scan your music</b>Only have it on paper? Tap Scan in the Library: it finds the page and makes it flat. ScoreAtlas is on iPhone too: scan there and send the piece to your iPad.</span></li>
             <li><svg class="i"><use href="#i-pages"/></svg><span><b>Reads scans better</b>And clefs, bars and trills it got wrong are corrected once you’ve played them a few times.</span></li>
             <li><svg class="i"><use href="#i-pen"/></svg><span><b>Markings you can change</b>Select one to move, resize, turn, recolor or edit it.</span></li>
           </ul>
@@ -674,10 +692,11 @@
         <div class="cells rows">
           <button id="editPagesBtn" class="row-btn" type="button">Edit pages</button>
           <button id="shareMarked" class="row-btn" type="button">Share PDF with my markings</button>
+          <button id="sendPiece" class="row-btn" type="button">Send to another device</button>
           <button id="shareRecording" class="row-btn" type="button" hidden>Share the last session’s recording</button>
         </div>
       </section>
-      <p class="offline-note web-only" id="offlineNote" hidden>Saved on this iPad: works without Wi-Fi. For an app icon: Share, then Add to Home Screen.</p>
+      <p class="offline-note web-only" id="offlineNote" hidden>Saved on this device: works without Wi-Fi. For an app icon: Share, then Add to Home Screen.</p>
     </aside>
   </div>
 </body>

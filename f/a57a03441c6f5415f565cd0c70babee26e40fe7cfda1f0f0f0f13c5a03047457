@@ -12,7 +12,7 @@ import * as marksModule from "./marks.js"; // read loosely: an old copy has no M
 import { LibraryUI, keepKeys, empty } from "./library.js";
 import { Metronome, TempoLadder, tempoName } from "./metronome.js";
 import { PageEditor, remapMarks } from "./pages.js";
-import { pairFiles } from "./importer.js";
+import { kindOf, pairFiles } from "./importer.js";
 import { Reader, readingText, readingShare, readNumbers, READER_URL } from "./reader.js";
 import { troubleSpots, troubleText } from "./engine/trouble.js";
 import { synthesize } from "./engine/synth.js";
@@ -107,6 +107,9 @@ const state = { pdf: null, page: 1, count: 0, cache: new Map(), layout: "", name
 let pager = null; // the page scrubber along the bottom (made further down)
 const thumbs = new Map(); // small pictures of pages for the scrubber, by piece and page
 const zoom = { z: 1, x: 0, y: 0, res: 1 }; // pinch to zoom: scale, shift (screen pixels), resolution the pages are drawn at
+// an iPhone held sideways (below): the page as wide as the screen; zoomed by the pianist there; the line in view; where a zoomed page is to start
+// (Infinity: at its top, until it is really drawn); the last showing that was drawn; the page's music
+let wide = false, byHand = false, lineAt = -1, startAt = 0, drawn = 0, inkHere = null;
 const ZOOM_MAX = 4;
 let mode = "idle"; // idle, teach, follow or replay
 let locked = false; // performance lock: taps and Pencil do nothing, only the pedal turns pages
@@ -122,7 +125,7 @@ if (otherWindows) otherWindows.onmessage = async ({ data: key }) => {
 const marks = new Marks({
   save: (data) => {
     const key = marksKey;
-    if (key) saveLesson(`${key}|marks`, data).then(() => otherWindows?.postMessage(key), () => toast("Couldn’t save your markings on this iPad.", 3000));
+    if (key) saveLesson(`${key}|marks`, data).then(() => otherWindows?.postMessage(key), () => toast("Couldn’t save your markings on this device.", 3000));
   },
   enabled: () => !locked && mode !== "replay" && !pinch,
 });
@@ -202,7 +205,7 @@ async function openPdf(data, name) {
   thumbs.clear();
   bookmarks = [];
   Object.assign(state, { pdf, count: pdf.numPages, page: 1, name, lesson: null });
-  zoom.z = 1; zoom.x = 0; zoom.y = 0; zoom.res = 1; applyZoom(); state.layout = layoutKey();
+  zoom.z = 1; zoom.x = 0; zoom.y = 0; zoom.res = 1; byHand = false; applyZoom(); state.layout = layoutKey();
   state.key = `${(pdf.fingerprints && pdf.fingerprints[0]) || name}:${pdf.numPages}`;
   fileName.textContent = name.replace(/\.pdf$/i, "");
   fileName.title = name;
@@ -265,7 +268,7 @@ async function cropFor(n, page) {
       if ((box.x1 - box.x0) * (box.y1 - box.y0) > 0.92) box = FULL; // hardly any margin: leave the page as it is
     }
     c.width = c.height = 0;
-  } catch {}
+  } catch { return FULL; } // (not kept: another piece was opened meanwhile)
   cropCache.set(key, box);
   return box;
 }
@@ -351,7 +354,7 @@ function pageUnit(n, canvas) {
   unit.style.width = canvas.style.width;
   unit.style.height = canvas.style.height;
   unit.append(canvas);
-  const layer = marks.layer(n, parseFloat(canvas.style.width), parseFloat(canvas.style.height), cropOf(canvas));
+  const layer = marks.layer(n, parseFloat(canvas.style.width), parseFloat(canvas.style.height), cropOf(canvas), wide ? 2 : 1);
   if (layer) unit.append(layer);
   return unit;
 }
@@ -393,17 +396,21 @@ async function show(n, opts = {}) {
   state.page = Math.max(1, Math.min(state.count, n));
   const newPage = state.page !== before;
   if (newPage && marks.selected) marks.deselect(); // a picked marking is let go when the page turns
-  const two = isTwoUp();
-  view.half = !!opts.half && !two && state.page < state.count;
+  const two = isTwoUp(), low = lowScreen(), turned = byHand && !low;
+  if (turned) byHand = false;
+  if (newPage || opts.end || (low && !byHand && (!wide || shownPdf !== state.pdf))) startAt = opts.end ? -Infinity : Infinity;
+  if (turned || wide !== (low && !byHand) || (wide && zoom.res !== 2)) { wide = low && !byHand; Object.assign(zoom, { z: 1, x: 0, y: 0, res: wide ? 2 : 1 }); state.layout = layoutKey(); }
+  view.half = !!opts.half && !two && !wide && state.page < state.count;
   updateCounter();
   const token = ++showToken;
   const first = two ? spreadStart(state.page) : state.page;
   const pages = two ? [first, first + 1].filter((p) => p <= state.count) : view.half ? [state.page, state.page + 1] : [state.page];
-  let canvases;
+  let canvases, ink = FULL;
   try {
     canvases = await Promise.all(pages.map((p) => render(p)));
+    if (wide && !view.crop) ink = await cropFor(first, await state.pdf.getPage(first));
   } catch {
-    if (token === showToken) { dropPull(); setStatus(`Page ${state.page} couldn’t be drawn.`, "error"); }
+    if (token === showToken) { drawn = token; dropPull(); setStatus(`Page ${state.page} couldn’t be drawn.`, "error"); }
     return;
   }
   if (token !== showToken) return;
@@ -451,7 +458,11 @@ async function show(n, opts = {}) {
   sheet.classList.toggle("two-up", two);
   sheet.classList.toggle("dark-pages", !!view.darkPages);
   // zoomed in: a new page shows from its top
-  if (zoom.z > 1.01) { if (newPage) zoom.y = Infinity; clampZoom(); applyZoom(); }
+  sheet.classList.remove("gliding");
+  if (wide) zoom.z = Math.max(1.02, wideFor(ink) / sheet.offsetWidth); else if ((turned || sheet.style.transform) && zoom.z <= 1.01) applyZoom();
+  if (zoom.z > 1.01) { if (startAt) { zoom.y = startAt; lineAt = -1; panning = null; } clampZoom(); if (wide && startAt > 0) { zoom.y -= Math.max(0, ink.y0 - 0.015) * sheet.offsetHeight * zoom.z; clampZoom(); } applyZoom(); } // (wide: past an empty margin)
+  startAt = 0; drawn = token; inkHere = ink;
+  if (wide && newPage && !calm()) sheet.animate({ translate: [`0 ${opts.end ? -70 : 70}px`, "0 0"], opacity: [0, 1] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
   fitStage();
   drawOverlay();
   setStatus(null);
@@ -460,15 +471,15 @@ async function show(n, opts = {}) {
   const near = around.filter((p) => p >= 1 && p <= state.count);
   const keep = new Set([...pages, ...near].map((p) => `${p}|${state.layout}`));
   dropCache((key) => !keep.has(key));
-  near.forEach((p) => render(p).catch(() => {}));
+  near.forEach((p) => { render(p).catch(() => {}); if (wide) state.pdf.getPage(p).then((x) => cropFor(p, x)).catch(() => {}); });
 }
 
 // A turn by the pianist: pedal, tap, swipe or the arrow buttons
 function turn(step) {
-  if (!state.pdf) return;
+  if (!state.pdf || (wide && (drawn !== showToken || moveOn(step)))) return; // (a page that isn't drawn yet isn't passed over)
   const two = isTwoUp();
   // half-page turns: forward goes to the half view first, then to the next page; back undoes that
-  if (view.halfTurns && !two) {
+  if (view.halfTurns && !two && !wide) {
     if (step > 0 && !view.half && state.page < state.count) { show(state.page, { half: true }); return; }
     if (step < 0 && view.half) { show(state.page); return; }
   }
@@ -476,7 +487,7 @@ function turn(step) {
   const target = from + step * (two ? 2 : 1);
   if (target < 1) { if (!setlistStep(-1)) toast("First page"); return; }
   if (target > state.count) { if (!setlistStep(1)) toast("Last page"); return; }
-  show(target);
+  show(target, { end: wide && step < 0 });
   if (mode !== "idle") turnLog.push({ page: target, time: lastFrameTime, how: "pianist" });
   if (mode === "teach" && teach) {
     teach.turns.push({ frame: Math.max(0, teach.frames.length - 1), page: target });
@@ -489,8 +500,8 @@ function turn(step) {
 function updateCounter() {
   const two = isTwoUp(), first = spreadStart(state.page);
   pageNum.value = !state.pdf ? "– / –" : two && first < state.count ? `${first}–${first + 1} / ${state.count}` : `${state.page}${view.half ? "½" : ""} / ${state.count}`;
-  $("prevBtn").disabled = !state.pdf || (state.page <= 1 && !view.half && !setlist);
-  $("nextBtn").disabled = !state.pdf || ((two ? first + 1 : state.page) >= state.count && !setlist);
+  $("prevBtn").disabled = !state.pdf || (!wide && state.page <= 1 && !view.half && !setlist);
+  $("nextBtn").disabled = !state.pdf || (!wide && (two ? first + 1 : state.page) >= state.count && !setlist);
   pager?.update();
 }
 
@@ -568,13 +579,18 @@ function micBack() {
   updateModebar();
 }
 setInterval(micWatch, 1000);
+// An iPhone set to silent silences the metronome and Hear the music too, unless the page says that it plays music. Not on the iPad:
+// there it would stop the music of other apps. While the microphone is on, the system chooses.
+const soundAs = (type) => { if (navigator.audioSession && /iPhone/.test(navigator.userAgent)) navigator.audioSession.type = type; };
+soundAs("playback");
 function startMic() {
   if (mic.running && !micStarting) return Promise.resolve();
-  if (!micStarting) micStarting = mic.start().finally(() => { micStarting = null; });
+  if (!micStarting) { soundAs("auto"); micStarting = mic.start().catch((err) => { soundAs("playback"); throw err; }).finally(() => { micStarting = null; }); }
   return micStarting;
 }
+function stopMic() { mic.stop(); soundAs("playback"); }
 function releaseMic() {
-  if (!micCheck && mode === "idle" && mic.running) mic.stop();
+  if (!micCheck && mode === "idle" && mic.running) stopMic();
 }
 
 async function startTeach() {
@@ -622,7 +638,7 @@ function finishTeach() {
   toast(`Learned this section: ${clock(section.length / FRAME_RATE)} of music, ${plural(section.turns.length, "page turn")}` +
     (replaced ? `. It replaces ${replaced === 1 ? "an older section" : `${replaced} older sections`} of the same music.` : ""), 3500);
   keepData();
-  saveLesson(state.key, state.lesson).catch(() => toast("Couldn’t save what was learned on this iPad.", 3000));
+  saveLesson(state.key, state.lesson).catch(() => toast("Couldn’t save what was learned on this device.", 3000));
 }
 
 // Practicing one hand: the reference is the sheet music's notes for that hand only (built once per piece and hand)
@@ -862,7 +878,7 @@ async function startFollow() {
   // it isn't ready yet, it joins once it is)
   const partnerChoose = hands === "both" && partnerCan() ? partnerChoice() : null;
   const withPartner = partnerChoose === "partner";
-  mode = "follow";
+  mode = "follow"; lineAt = -1;
   // Pick up where you left off: the bar the follower was at when the last session stopped, when this is still the page
   // it was on (or the one before or after): copies of the same music elsewhere then lose to that place
   const last = lastPlace && lastPlace.key === state.key && Math.abs(lastPlace.page - state.page) <= 1 ? lastPlace : null;
@@ -1361,7 +1377,7 @@ $("barsReadBtn").addEventListener("click", async () => {
     if (starts.length) { barsInput.value = starts.join(", "); toast("Filled in from your pages: check them, then Apply.", 3500); }
     else toast("No bar numbers were found on your pages.", 3500);
   } catch {
-    toast("Couldn’t read the bar numbers (is the iPad online?).", 3500);
+    toast("Couldn’t read the bar numbers (are you online?).", 3500);
   } finally {
     btn.textContent = label;
     btn.disabled = false;
@@ -1385,6 +1401,7 @@ function drawMarker() {
   const box = m >= 0 && f.layout ? f.layout[m] : null;
   if (box) halfTurnCheck(box);
   const at = entryFor(box);
+  if (at) keepInView(box);
   if (!at || !settings.highlight) { marker.hidden = true; markGlide = null; return; }
   // (it glides to the next bar; anywhere else, after a jump, a repeat or a turn, it goes there at once instead of
   // sliding across the page: 2026-12-19, a picture of a tester session caught it mid-slide between two lines)
@@ -1401,15 +1418,15 @@ function drawMarker() {
 
 // Half-page turns while following: once the pianist is in the bottom half of the page, show the next page's top half
 function halfTurnCheck(box) {
-  if (!view.halfTurns || view.half || isTwoUp() || mode !== "follow" || state.page >= state.count || pagesHeld()) return;
+  if (!view.halfTurns || view.half || wide || isTwoUp() || mode !== "follow" || state.page >= state.count || pagesHeld()) return;
   if (state.page >= loopEndPage()) return; // looping a passage that ends on this page: no peek at the next one
   const canvas = shown.length && shown[0].page === state.page ? shown[0].canvas : null;
   const split = canvas ? splitOf(state.page, canvas) : 0.5;
   if (box.page === state.page && canvas && shownY(canvas, box.y0) >= split - 0.02) show(state.page, { half: true });
 }
 function halfTurnByTime() {
-  if (!view.halfTurns || view.half || isTwoUp() || state.page >= state.count || pagesHeld()) return;
-  if (state.page >= loopEndPage()) return;
+  if (wide ? drawn !== showToken || pinch || panning : !view.halfTurns || view.half || isTwoUp() || state.page >= state.count || state.page >= loopEndPage()) return;
+  if (pagesHeld()) return;
   if (!placeSure()) return;
   const f = follower.lesson, j = follower.position;
   if (f.pageAt[j] !== state.page) return;
@@ -1417,7 +1434,10 @@ function halfTurnByTime() {
   let a = j, z = j;
   while (a > f.startOf[j] && f.pageAt[a - 1] === state.page) a--;
   while (z < f.endOf[j] - 1 && f.pageAt[z + 1] === state.page) z++;
-  if (z < f.endOf[j] - 1 && j - a > (z - a) / 2) show(state.page, { half: true });
+  if (wide) { // (an iPhone held sideways: on by half a screen at a time)
+    const { see, to } = viewHere(), part = Math.floor((j - a) / (z - a + 1) / (see / 2));
+    if (part !== lineAt) { lineAt = part; to((part * see) / 2); }
+  } else if (z < f.endOf[j] - 1 && j - a > (z - a) / 2) show(state.page, { half: true });
 }
 
 /* ---------- Practice: loop a passage, and the report after a session ---------- */
@@ -1604,7 +1624,9 @@ function loopFrame(frame, sure) {
     loopState.endReached = false;
     const sec = scoreSectionOf(), box = sec.layout && sec.layout[loop.from];
     const page = box ? box.page : null;
-    if (page && !showing(page, box.y0) && !pagesHeld()) { show(page); pianistTurned(page); }
+    if (page && !pagesHeld()) {
+      if (showing(page, box.y0)) keepInView(box, true); else { show(page).then(() => keepInView(box, true)); pianistTurned(page); }
+    }
   }
   if (frame.index % FRAME_RATE === 0) {
     const live = practice.report({ refine: false });
@@ -1966,7 +1988,7 @@ function renderReport() {
       b.type = "button";
       b.id = "checkNotesBtn";
       b.addEventListener("click", () => checkMyNotes());
-      body.append(b, el("p", "note", "Listens to the recording of this session for missed and wrong notes. Takes a little while; the iPad works it out on its own. Still learning: if a flag is wrong, tap Not in my music next to it."));
+      body.append(b, el("p", "note", "Listens to the recording of this session for missed and wrong notes. Takes a little while; nothing is sent anywhere. Still learning: if a flag is wrong, tap Not in my music next to it."));
     } else {
       const nc = r.notecheck;
       body.append(el("p", "report-sum", nc.missed + nc.wrong
@@ -2093,6 +2115,7 @@ function flashBar(m, tries = 0) {
   if (!box) return;
   const at = entryFor(box);
   if (!at || !at.canvas.isConnected) { if (tries < 20) setTimeout(() => flashBar(m, tries + 1), 150); return; }
+  keepInView(box, true);
   const el = document.createElement("div");
   el.className = "flash-mark";
   placeOnPage(el, box, at.canvas);
@@ -2195,7 +2218,7 @@ function startNoteListening() {
   }
   let triedTranskun = !!plugin && !slowT;
   // why Transkun isn't the one listening in the iPad app (Settings says so: the owner reports it)
-  let noTranskun = NATIVE && !plugin ? "this build of the app has no Transkun" : slowT ? `Transkun was too slow on this iPad last time (one listen took ${slowT.took.toFixed(2)} s)` : null;
+  let noTranskun = NATIVE && !plugin ? "this build of the app has no Transkun" : slowT ? `Transkun was too slow on this device last time (one listen took ${slowT.took.toFixed(2)} s)` : null;
   const onStatus = (st) => {
     // too slow at the first listen: remembered, so the next Follows don't measure it again
     if (!st.listening && noteListener && noteListener.pace && noteListener.pace.stopped === "too slow" && !noteListener.heardAny) rememberNotesSlow(noteListener.rec.name, noteListener.took);
@@ -2347,7 +2370,7 @@ function showTestStatus(st) {
   const parts = [];
   const playing = (sec) => { const m = Math.round(sec / 60); return sec >= 90 ? `${m} min of playing` : `${Math.round(sec)} s of playing`; };
   if (st.keepError) parts.push(st.keepError);
-  if (st.sending) parts.push(tester && tester.background ? "Handing a session to the iPad for sending…" : "Sending a session…");
+  if (st.sending) parts.push(tester && tester.background ? "Handing a session over for sending…" : "Sending a session…");
   else if (st.waiting) parts.push(`${st.waiting === 1 ? "One session" : `${st.waiting} sessions`} waiting to be sent.`);
   const bg = st.background && st.background.sessions ? st.background.sessions : [];
   for (const b of bg) parts.push(b.error ? `A session (${playing(b.seconds)}) is waiting: ${b.error}` : `Sending ${playing(b.seconds)} in the background (${b.total - b.left} of ${b.total} files sent; this goes on with the app closed).`);
@@ -2405,7 +2428,7 @@ function saveTape(t, info) {
 function tapeError(e) {
   if (!tester) return;
   const full = e && (e.name === "QuotaExceededError" || /quota|space/i.test(e.message || ""));
-  tester.status.keepError = full ? "The iPad is out of room for test sessions: the session couldn’t be saved." : `The session couldn’t be saved (${(e && (e.message || e.name)) || "unknown"}).`;
+  tester.status.keepError = full ? "This device is out of room for test sessions: the session couldn’t be saved." : `The session couldn’t be saved (${(e && (e.message || e.name)) || "unknown"}).`;
   console.log("test session:", e);
   showTestStatus(tester.status);
 }
@@ -2500,7 +2523,7 @@ function startReplay(at = 0, R = lastRecording) {
     buf.getChannelData(0).set(R.samples);
     replay = { ctx, buf, src: null, playing: false, offset: 0, t0: 0, raf: 0, lastM: -1, lastSeen: -1, R };
   }
-  mode = "replay";
+  mode = "replay"; lineAt = -1;
   replayBar.hidden = false;
   rpSeek.max = String(R.duration);
   $("rpKeep").hidden = R !== lastRecording || !!R.kept;
@@ -2572,7 +2595,7 @@ function drawReplay() {
   if (!showing(page, 0.5) && !(page === state.page)) show(page);
   const box = m >= 0 && sec.layout[m];
   const where = box ? entryFor(box) : null;
-  if (where) { placeOnPage(marker, box, where.canvas); marker.hidden = false; } else marker.hidden = true;
+  if (where) { keepInView(box); placeOnPage(marker, box, where.canvas); marker.hidden = false; } else marker.hidden = true;
   rpSeek.value = String(t);
   rpTime.textContent = `${clock(t)} / ${clock(R.duration)}`;
   say(rpPlay, r.playing ? "Pause" : "Play");
@@ -2595,6 +2618,7 @@ rpPlay.addEventListener("click", () => { pauseReplay(); backToMusic(); });
 $("rpBack").addEventListener("click", () => { if (replay) { const t = replayNow() - 5; replay.playing ? playFrom(t) : ((replay.offset = Math.max(0, t)), drawReplay()); } });
 $("rpFwd").addEventListener("click", () => { if (replay) { const t = replayNow() + 5; replay.playing ? playFrom(t) : ((replay.offset = Math.min(replay.R.duration, t)), drawReplay()); } });
 rpSeek.addEventListener("input", () => {
+  lineAt = -1;
   if (!replay) return;
   const t = Number(rpSeek.value);
   if (replay.playing) playFrom(t);
@@ -2642,7 +2666,7 @@ async function keepTake() {
     renderReport();
     toast(`Kept: ${clock(R.duration)} (Practice → Kept takes)`, 2600);
   } catch {
-    toast("Couldn’t keep the take: the iPad may be out of space.", 3500);
+    toast("Couldn’t keep the take: this device may be out of space.", 3500);
   }
 }
 async function showTakes() {
@@ -2655,7 +2679,7 @@ async function showTakes() {
     return;
   }
   const total = list.reduce((n, t) => n + t.duration, 0);
-  body.append(el("p", "note", `${plural(list.length, "take")}, ${clock(total)} in all (about ${Math.max(1, Math.round((total * 32) / 1024))} MB on this iPad).`));
+  body.append(el("p", "note", `${plural(list.length, "take")}, ${clock(total)} in all (about ${Math.max(1, Math.round((total * 32) / 1024))} MB on this device).`));
   const ul = el("ul", "takes-list");
   for (const t of [...list].sort((a, b) => b.date - a.date)) {
     const li = el("li");
@@ -2690,7 +2714,7 @@ async function showTakes() {
 }
 async function loadTake(id) {
   const t = await loadLesson(takeKey(state.key, id));
-  if (!t) { toast("That take isn’t on this iPad anymore", 2500); return null; }
+  if (!t) { toast("That take isn’t on this device anymore", 2500); return null; }
   const samples = new Float32Array(t.samples.length);
   for (let i = 0; i < samples.length; i++) samples[i] = t.samples[i] / 32768;
   return { ...t, samples, sec: scoreSectionOf(), title: t.name, kept: true };
@@ -2947,7 +2971,7 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
     }
     if (!options.quiet && (open() || (await saved.then(() => true, () => false)))) toast(open() ? `Sheet music ready: ${plural(score.measures.length, "measure")}. Tap Follow and play.${note}` : `The sheet music for “${title}” is ready.`, note ? 8000 : 4500);
     keepData();
-    return await saved.then(() => true, () => { toast("Couldn’t save the sheet music on this iPad.", 3000); return null; });
+    return await saved.then(() => true, () => { toast("Couldn’t save the sheet music on this device.", 3000); return null; });
   } catch (err) {
     if (open()) setStatus(`Couldn’t use ${name}: ${err.message || err}`, "error");
     else if (!options.quiet) toast(`Couldn’t use ${name} for “${title}”: ${err.message || err}`, 7000);
@@ -2964,7 +2988,7 @@ scoreInput.addEventListener("change", () => {
   if (!file) return;
   const { key } = state;
   file.arrayBuffer().then((buf) => addScore(new Uint8Array(buf), file.name, { key }),
-    () => setStatus(`Couldn’t read ${file.name}. If it’s in iCloud, download it to the iPad first.`, "error"));
+    () => setStatus(`Couldn’t read ${file.name}. If it’s in iCloud, download it first.`, "error"));
 });
 
 // Forget everything this piece learned (asks for a second tap first)
@@ -3007,7 +3031,7 @@ $("noteSpeedBtn").addEventListener("click", async () => {
     await hearNotes(audio.subarray(0, 22050 * 15), 22050);
     const x = 15 / ((performance.now() - t0) / 1000);
     try { localStorage.setItem("pt-note-speed", String(x)); } catch {}
-    out.textContent = `This iPad recognizes notes at ${x.toFixed(1)}× real time (${m.backend === "webgl" ? "graphics chip" : "processor"}). Listen for notes needs about 3×.`;
+    out.textContent = `This device recognizes notes at ${x.toFixed(1)}× real time (${m.backend === "webgl" ? "graphics chip" : "processor"}). Listen for notes needs about 3×.`;
   } catch (err) {
     out.textContent = `The test couldn’t run: ${err.message || err}`;
   } finally { btn.disabled = false; }
@@ -3053,18 +3077,23 @@ followBtn.addEventListener("click", () => {
 /* ---------- Library and setlists ---------- */
 pills(document.querySelectorAll(ROWS));
 document.addEventListener("click", unfold);
+// Pieces with their sheet music and markings as one .scoreatlas file, for another device (AirDrop opens ScoreAtlas there)
+async function sendMusic(name, what) {
+  toast("Packing the music…", 1500);
+  try {
+    marks.flush();
+    const { file, pieces } = await makeBackup(what);
+    const res = await shareFile(file, `${name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Music"}.scoreatlas`, "application/zip");
+    if (res !== "cancelled") toast(`"${name}"${what.setlist ? ` with ${plural(pieces, "piece")}` : ""}: open it on the other device with Library → Add music`, 3600);
+  } catch (err) { toast(`Couldn’t send it: ${err.message || err}`, 3000); }
+}
 const library = new LibraryUI($("library"), {
   reading: (key) => { const r = reader.of(key); return r ? { text: readingText(r), failed: r.state === "failed" } : null; },
   onOpen: (key, thumb, pages) => { setlist = null; showSetlistChip(); growing(thumb, pages, openFromLibrary(key)); },
   onAdd: () => fileInput.click(),
-  onShare: async (sl) => {
-    toast("Packing the setlist…", 1500);
-    try {
-      const { file, pieces } = await makeBackup({ keys: sl.items, setlist: { ...sl } });
-      const res = await shareFile(file, `${sl.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Setlist"}.scoreatlas`, "application/zip");
-      if (res !== "cancelled") toast(`"${sl.name}" with ${plural(pieces, "piece")}: open it on the other iPad with Library → Add music`, 3600);
-    } catch (err) { toast(`Couldn’t share the setlist: ${err.message || err}`, 3000); }
-  },
+  onScan: () => openScanner(),
+  onSend: (p) => sendMusic(p.name, { keys: [p.key] }),
+  onShare: (sl) => sendMusic(sl.name, { keys: sl.items, setlist: { ...sl } }),
   onPlay: (list, index) => playSetlist(list, index),
   onClose: async () => { await freshSetlist(); if (setlist) showSetlistChip(); },
 });
@@ -3106,12 +3135,12 @@ async function rememberPiece(name, bytes) {
     key, name: old ? old.name : name.replace(/\.pdf$/i, ""), pages,
     added: old ? old.added : Date.now(), opened: Date.now(), thumb: (await pic) || (old && old.thumb), wide: THUMB,
   };
-  return savePiece(key, name, bytes, meta).catch(() => toast("Couldn’t keep this PDF in the library (the iPad may be out of space).", 3500));
+  return savePiece(key, name, bytes, meta).then(() => true, () => { toast("Couldn’t keep this PDF in the library (this device may be out of space).", 3500); return false; });
 }
 
 async function openFromLibrary(key) {
   const piece = await loadPiece(key);
-  if (!piece) { toast("That piece isn’t on this iPad anymore.", 2500); return false; }
+  if (!piece) { toast("That piece isn’t on this device anymore.", 2500); return false; }
   const ok = await openPdf(piece.bytes.slice(), piece.name);
   if (ok) {
     const pdf = state.pdf;
@@ -3187,7 +3216,7 @@ async function stepSetlist(dir) {
   const ok = await openFromLibrary(setlist.key);
   showSetlistChip();
   if (!ok || !setlist) return;
-  if (dir < 0) show(state.count);
+  if (dir < 0) show(state.count, { end: wide });
   toast(`${setlist.index + 1} of ${setlist.list.items.length}: ${fileName.textContent}`, 2000);
   if (wasFollowing && state.lesson) startFollow();
 }
@@ -3576,7 +3605,7 @@ $("twoUpToggle").addEventListener("change", (e) => {
   view.twoUp = e.target.checked;
   saveView();
   state.layout = layoutKey();
-  if (view.twoUp && !isTwoUp()) toast("Two pages show when the iPad is sideways", 2200);
+  if (view.twoUp && !isTwoUp()) toast("Two pages show when the screen is sideways", 2200);
   show(state.page);
 });
 $("halfToggle").addEventListener("change", (e) => {
@@ -3673,8 +3702,7 @@ $("setHighlight").addEventListener("change", (e) => { settings.highlight = e.tar
 $("setAwake").addEventListener("change", (e) => {
   settings.awake = e.target.checked;
   saveSettings();
-  if (settings.awake || NATIVE) keepAwake();
-  else if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  keepAwake();
 });
 for (const b of $("themeChoice").querySelectorAll("button")) b.addEventListener("click", () => {
   settings.theme = b.dataset.theme;
@@ -3809,7 +3837,7 @@ pager = new Pager($("pager"), {
   count: () => (state.pdf ? state.count : 0),
   page: () => state.page,
   span: () => (isTwoUp() ? 2 : 1),
-  visible: () => !!state.pdf && !locked && (mode === "idle" || mode === "follow") && zoom.z <= 1.01,
+  visible: () => !!state.pdf && !locked && (mode === "idle" || mode === "follow") && (zoom.z <= 1.01 || wide),
   go: (n) => { goToPage(n); backToMusic(); },
   thumb: pageThumb,
   info: pageInfo,
@@ -4018,7 +4046,7 @@ async function startHear(fromPlayed = null) {
     src.connect(gain).connect(ctx.destination);
     const startAt = ctx.currentTime + 0.05;
     src.start(startAt);
-    hear = { ctx, src, startAt, starts: Array.from(starts, (x) => (x - t0) / speed + 0.15), k0, order, sec, speed, raf: 0, paused: false };
+    lineAt = -1; hear = { ctx, src, startAt, starts: Array.from(starts, (x) => (x - t0) / speed + 0.15), k0, order, sec, speed, raf: 0, paused: false };
     src.onended = () => { if (hear && hear.src === src && !hear.paused) { toast("End of the music", 1600); stopHear(); } };
     setStatus(null);
     $("hearBar").hidden = false;
@@ -4044,7 +4072,7 @@ function tickHear() {
   if (box) {
     if (!showing(box.page, (box.y0 + box.y1) / 2)) show(box.page);
     const at = entryFor(box);
-    if (at) { placeOnPage(marker, box, at.canvas); marker.hidden = false; }
+    if (at) { keepInView(box); placeOnPage(marker, box, at.canvas); marker.hidden = false; }
   }
   $("hearTime").textContent = `bar ${barName(h.sec, m)}`;
   h.raf = requestAnimationFrame(tickHear);
@@ -4120,7 +4148,7 @@ function practiceSpot(spots, i) {
   $("ladderOn").dispatchEvent(new Event("change"));
   trouble = { spots, index: i, clean: 0, next: i + 1 < spots.length ? spots[i + 1] : null };
   const box = sec.layout[sp.from];
-  if (box) show(box.page);
+  if (box) show(box.page).then(() => keepInView(box, true));
   updateButtons();
   drawOverlay();
   toast(`Trouble spot ${i + 1}: loop ${sp.from === sp.to ? `bar ${barName(sec, sp.from)}` : `bars ${barName(sec, sp.from)}–${barName(sec, sp.to)}`} at ${metro.bpm}, then faster. Tap Follow and play.`, 4200);
@@ -4133,8 +4161,23 @@ function troubleDone() {
 $("troubleBtn").addEventListener("click", () => showTrouble());
 makeMovable($("troublePanel"), $("troublePanel").querySelector(".panel-head"), "pt-trouble-place");
 
+/* ---------- The scanner (scanner.js) ---------- */
+let scanner = null;
+async function openScanner(how) {
+  try {
+    scanner ||= new (await import("./scanner.js")).Scanner({
+      toast, awake: () => keepAwake(),
+      device: /iPhone|Android.*Mobile/.test(navigator.userAgent) ? "phone" : NATIVE || /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? "iPad" : "camera",
+      onSave: async (bytes, name) => { backToMusic(); return addFiles([new File([bytes], name)]); },
+    });
+  } catch { toast("The scanner couldn’t start. Check the internet connection and try again", 4000); return; }
+  await scanner.open(how);
+}
+window.addEventListener("keydown", (e) => { if (scanner && scanner.isOpen && !e.target.closest?.("input")) { if (scanner.key(e)) e.preventDefault(); e.stopImmediatePropagation(); } }, true); // (before the page turns and Escape of the music behind it)
+
 /* ---------- Page tools ---------- */
 const pageEditor = new PageEditor($("pagesPanel"), {
+  onScan: openScanner,
   loadDoc: async (bytes) => (await loadPdfLib()).getDocument({ data: bytes, isEvalSupported: false }).promise,
   toast,
   onSave: async ({ bytes, mapping, asCopy, key: oldKey, still }) => {
@@ -4205,10 +4248,13 @@ function addFiles(files) {
   return run;
 }
 async function addFilesNow(files) {
+  // photos of printed pages: chosen together, they are the pages of one piece; the scanner cuts them out and checks them
+  const photos = files.filter((f) => kindOf(f.name) === "photo"), failed = [];
+  if (photos.length) { files = files.filter((f) => !photos.includes(f)); openScanner({ files: photos }); if (!files.length) return false; }
   const metas = await listMeta();
   const plan = pairFiles(files, metas.map((m) => m.name));
   const read = async (f) => new Uint8Array(await f.arrayBuffer());
-  const added = new Set(), failed = [];
+  const added = new Set();
   let scores = 0;
   const unread = []; // pieces added without sheet music: offer to read them
   // (a file that can't be read doesn't keep the others out)
@@ -4221,7 +4267,7 @@ async function addFilesNow(files) {
     }
     catch (err) {
       const why = String((err && err.message) || err).replace(/\.$/, "");
-      failed.push(`Couldn’t add ${(x.name && x.arrayBuffer ? x : x.pdf || x.score).name}: ${why}.${err && err.name === "NotReadableError" ? " If it’s in iCloud, download it to the iPad first." : ""}`);
+      failed.push(`Couldn’t add ${(x.name && x.arrayBuffer ? x : x.pdf || x.score).name}: ${why}.${err && err.name === "NotReadableError" ? " If it’s in iCloud, download it first." : ""}`);
     }
   };
   // (made after the playing when the pianist plays meanwhile: the other files don't wait for that)
@@ -4234,7 +4280,8 @@ async function addFilesNow(files) {
   await each(plan.bundles, async (b) => {
     marks.flush();
     const res = await restoreBackup(await read(b));
-    if (res.keys.includes(state.key)) await openFromLibrary(state.key); // (as it is kept now, or the next marking would undo it)
+    const sent = res.shared === true && res.keys.length === 1 && mode === "idle" && !setlist ? res.keys[0] : null; // (one piece from another device opens, as a PDF does)
+    if (sent || res.keys.includes(state.key)) await openFromLibrary(sent || state.key); // (the open one as it is kept now, or the next marking would undo it)
     toast(res.shared ? `Added ${typeof res.shared === "string" ? `the setlist "${res.shared}"` : "the shared music"}: ${plural(res.pieces, "piece")}` : `Restored ${plural(res.pieces, "piece")}`, 3000);
     library.refresh && library.refresh();
   });
@@ -4248,8 +4295,7 @@ async function addFilesNow(files) {
     if (!(await openPdf(data, name))) return;
     const piece = state.key;
     saveLastFile(name, copy).catch(() => {});
-    await rememberPiece(name, copy);
-    added.add(piece);
+    if (await rememberPiece(name, copy)) added.add(piece);
     if (score) await made(addScore(await read(score), score.name, { key: piece }));
     else unread.push({ key: piece, name: name.replace(/\.pdf$/i, ""), bytes: copy });
   });
@@ -4263,6 +4309,7 @@ async function addFilesNow(files) {
   // sheet music added by hand for the open piece afterwards wins; only offer for those still without
   const still = unread.filter((u) => !(u.key === state.key && scoreSectionOf()));
   if (still.length) offerReading(still);
+  return added.size > 0;
 }
 
 // The App Store app: a file opened with ScoreAtlas from Files, AirDrop or Mail (the app hands over where it is)
@@ -4278,6 +4325,10 @@ window.scoreAtlasOpen = async (url, name) => {
     return false;
   }
 };
+// The scanner. An iPad app built before 2026-12-24 may not use the camera, and iPadOS would close it when it tries: there
+// it stays hidden until the app itself says that it may (SceneDelegate.swift)
+window.scoreAtlasCamera = () => { document.querySelector(".lib-scan").hidden = document.querySelector(".pe-scan").hidden = false; document.querySelector(".pe-file").accept += ",image/*"; };
+if (!NATIVE) window.scoreAtlasCamera();
 if (NATIVE) native({ ready: true });
 
 /* ---------- Read the music for me (the reading server, reader.js) ---------- */
@@ -4389,7 +4440,7 @@ async function openBarsAsk(key, r) {
       });
       note.textContent = filled ? `Filled in from the bar numbers printed on your pages. Check a few against the pictures.` : "No bar numbers were found on your pages: type them, or keep the guesses.";
     })
-    .catch(() => { if (!ask.hidden) note.textContent = "Couldn’t read the bar numbers on your pages (is the iPad online?). Type them, or keep the guesses."; });
+    .catch(() => { if (!ask.hidden) note.textContent = "Couldn’t read the bar numbers on your pages (are you online?). Type them, or keep the guesses."; });
   $("barsLater").onclick = () => { ask.hidden = true; };
   $("barsOk").onclick = async () => {
     const starts = inputs.slice(1).map((i) => parseInt(i.value, 10)).filter((x) => Number.isFinite(x) && x > 0);
@@ -4968,6 +5019,10 @@ $("shareMarked").addEventListener("click", async () => {
     toast(`Couldn’t make the PDF: ${err.message || err}`, 3000);
   }
 });
+$("sendPiece").addEventListener("click", async () => {
+  if (!(await listMeta()).some((m) => m.key === state.key)) { toast("Open the piece from the Library first", 2500); return; }
+  sendMusic(fileName.textContent, { keys: [state.key] });
+});
 $("shareRecording").addEventListener("click", async () => {
   if (!lastRecording) return;
   const day = new Date().toISOString().slice(0, 10);
@@ -5017,7 +5072,7 @@ function showMicProblem(err) {
   } else if (name === "NotFoundError" || name === "OverconstrainedError") text = "No microphone was found on this device.";
   else if (name === "NotReadableError") text = "Another app is using the microphone. Close it, then try again.";
   else if (name === "NotSupportedError") text = "This page can’t reach the microphone here. Open the app at its own web address in Safari.";
-  if (NATIVE && (name === "NotAllowedError" || name === "SecurityError")) text = "Microphone access is off for ScoreAtlas. Open the iPad’s Settings, tap ScoreAtlas, and turn on Microphone.";
+  if (NATIVE && (name === "NotAllowedError" || name === "SecurityError")) text = "Microphone access is off for ScoreAtlas. Open Settings on the Home Screen, tap ScoreAtlas, and turn on Microphone.";
   earNote.textContent = text;
   earNote.hidden = false;
   openPanel("helpPanel");
@@ -5051,7 +5106,7 @@ document.addEventListener("visibilitychange", () => {
   if (mode !== "idle") toast(mode === "teach" ? "Teaching stopped because the app went into the background." : "Following stopped because the app went into the background.", 4000);
   micCheck = false;
   stopMode();
-  if (mic.running) mic.stop();
+  if (mic.running) stopMic();
   clearEar();
   updateButtons();
 });
@@ -5099,19 +5154,21 @@ function fitStage(moving = false) {
   stage.classList.toggle("moving", moving);
   stage.style.transform = k < 1 || dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k.toFixed(4)})` : "";
 }
+// what the controls showing now cover, at the top, bottom, left and right
+function covered() {
+  const gap = 8, c = { t: 0, b: 0, l: 0, r: 0 };
+  if (marks.markMode) {
+    const dock = markBar.dataset.dock, across = markBar.offsetWidth + 2 * gap, down = markBar.offsetHeight - $("stampRow").offsetHeight - $("digitRow").offsetHeight + 2 * gap; // (the page stays put when the stamps or fingers open)
+    if (dock === "left") c.l = across; else if (dock === "right") c.r = across; else if (dock === "bottom") c.b = down; else c.t = down;
+  } else if (!quiet && !locked) {
+    c.t = rail.offsetTop + rail.offsetHeight + gap - stage.offsetTop;
+    c.b = stand.clientHeight - player.offsetTop + gap;
+  }
+  return c;
+}
 // how a sheet w wide and h high is made smaller and moved, to be clear of whatever shows
 function fitOf(w, h) {
-  const W = stage.clientWidth, H = stage.clientHeight, gap = 8;
-  let t = 0, b = 0, l = 0, r = 0;
-  if (zoom.z <= 1.01 && w && h) {
-    if (marks.markMode) {
-      const dock = markBar.dataset.dock, across = markBar.offsetWidth + 2 * gap, down = markBar.offsetHeight - $("stampRow").offsetHeight - $("digitRow").offsetHeight + 2 * gap; // (the page stays put when the stamps or fingers open)
-      if (dock === "left") l = across; else if (dock === "right") r = across; else if (dock === "bottom") b = down; else t = down;
-    } else if (!quiet && !locked) {
-      t = rail.offsetTop + rail.offsetHeight + gap - stage.offsetTop;
-      b = stand.clientHeight - player.offsetTop + gap;
-    }
-  }
+  const W = stage.clientWidth, H = stage.clientHeight, { t, b, l, r } = zoom.z <= 1.01 && w && h ? covered() : { t: 0, b: 0, l: 0, r: 0 };
   const k = Math.min(1, (W - l - r) / w, (H - t - b) / h);
   // only as far as it takes: a page with room to spare stays in the middle
   const dx = Math.max(l - (W - w * k) / 2, Math.min(0, (W - w * k) / 2 - r)), dy = Math.max(t - (H - h * k) / 2, Math.min(0, (H - h * k) / 2 - b));
@@ -5121,11 +5178,12 @@ function setQuiet(on) {
   clearTimeout(quietTimer);
   on = on && !!state.pdf;
   if (on === quiet) return;
+  const end = !wide ? 0 : zoom.y > zoomRoom().my - 2 ? Infinity : zoom.y < 2 - zoomRoom().my ? -Infinity : 0; // (at the page's top or bottom: it stays there)
   quiet = on;
   if (on) closePanels();
   // following: the player folds up into its dot in the corner, and unfolds from it
   const folds = document.body.classList.contains("live") && !calm() && getComputedStyle(player).opacity > .5;
-  morph(folds && player, () => { document.body.classList.toggle("quiet", on); fitStage(true); });
+  morph(folds && player, () => { document.body.classList.toggle("quiet", on); fitStage(true); if (wide) glideTo(end || zoom.y); });
 }
 const panelOpen = () => !!document.querySelector(".panel:not([hidden]), .view-menu:not([hidden]), .goto-menu:not([hidden]), .tour:not([hidden])");
 // after a page turn, or a moment into following (automated tests keep the controls unless they ask)
@@ -5149,24 +5207,26 @@ function applyZoom() {
   const on = zoom.z > 1.01;
   sheet.style.transform = on ? `translate(${zoom.x.toFixed(1)}px, ${zoom.y.toFixed(1)}px) scale(${zoom.z.toFixed(3)})` : "";
   sheet.classList.toggle("zoomed", on);
-  $("zoomChip").hidden = !on;
-  if (on !== sheet.classList.contains("was-zoomed")) { sheet.classList.toggle("was-zoomed", on); if (on && !keepControls() && !panelOpen() && !marks.markMode) setQuiet(true); fitStage(); }
+  $("zoomChip").hidden = wide || !(on || byHand);
+  if (on !== sheet.classList.contains("was-zoomed")) { sheet.classList.toggle("was-zoomed", on); if (on && !wide && !keepControls() && !panelOpen() && !marks.markMode) setQuiet(true); fitStage(); }
   $("zoomText").textContent = `${Math.round(zoom.z * 100)}%`;
   pager?.update();
   if (marks.selected) placeMarkEdit();
 }
 // keep the zoomed music covering the screen (no empty space past its edges)
+const zoomRoom = () => ({ mx: Math.max(0, (zoom.z * sheet.offsetWidth - stage.clientWidth) / 2), my: Math.max(0, (zoom.z * sheet.offsetHeight - stage.clientHeight) / 2) });
 function clampZoom() {
-  const W = sheet.offsetWidth, H = sheet.offsetHeight;
-  const mx = Math.max(0, (zoom.z * W - stage.clientWidth) / 2), my = Math.max(0, (zoom.z * H - stage.clientHeight) / 2);
-  zoom.x = Math.max(-mx, Math.min(mx, zoom.x));
-  zoom.y = Math.max(-my, Math.min(my, zoom.y));
+  const { mx, my } = zoomRoom(), { t, b, l, r } = wide ? covered() : { t: 0, b: 0, l: 0, r: 0 };
+  zoom.x = Math.max(-mx - r, Math.min(mx + l, zoom.x));
+  zoom.y = Math.max(-my - b, Math.min(my + t, zoom.y));
 }
 // the middle of the music when not zoomed (zooming is around it)
 const sheetCenter = () => { const r = stand.getBoundingClientRect(); return { x: r.left + sheet.offsetLeft + sheet.offsetWidth / 2, y: r.top + stage.offsetTop + sheet.offsetTop + sheet.offsetHeight / 2 }; };
 // zoom to z keeping the point (fx, fy) of the screen where it was, starting from (z0, x0, y0) with that point at (f0x, f0y)
 function zoomTo(z, fx, fy, from = { z: zoom.z, x: zoom.x, y: zoom.y, fx, fy }) {
-  z = Math.max(1, Math.min(ZOOM_MAX, z));
+  if (wide && pinch && Math.abs(z / from.z - 1) < 0.08) z = from.z; // (two fingers that only move it)
+  else { if (lowScreen()) { byHand = true; wide = false; } z = Math.max(1, Math.min(ZOOM_MAX, z)); }
+  sheet.classList.remove("gliding");
   const c = sheetCenter(), k = z / from.z;
   zoom.z = z;
   zoom.x = fx - c.x - k * (from.fx - c.x - from.x);
@@ -5181,6 +5241,7 @@ let sharpenTimer = 0;
 function sharpenLater() {
   clearTimeout(sharpenTimer);
   sharpenTimer = setTimeout(() => {
+    if (wide) return;
     const z = zoom.z, res = z <= 1.05 ? 1 : z <= 1.6 ? 1.5 : z <= 2.2 ? 2 : z <= 3.2 ? 3 : 4;
     if (res === zoom.res) return;
     zoom.res = res;
@@ -5188,7 +5249,7 @@ function sharpenLater() {
     show(state.page, { half: view.half });
   }, 300);
 }
-function resetZoom() { zoom.z = 1; zoom.x = 0; zoom.y = 0; applyZoom(); sharpenLater(); }
+function resetZoom() { if (byHand) { byHand = false; show(state.page); return; } zoom.z = 1; zoom.x = 0; zoom.y = 0; applyZoom(); sharpenLater(); }
 $("zoomReset").addEventListener("click", () => { resetZoom(); backToMusic(); });
 const touches = new Map();
 let pinch = null, panning = null;
@@ -5209,7 +5270,8 @@ stand.addEventListener("pointerdown", (e) => {
     panning = null;
   } else if (touches.size === 1 && zoom.z > 1.01 && !locked && (!marks.markMode || marks.tool.kind === "move")) {
     // one finger moves the zoomed page around (in Mark mode, with Move, when it isn't on a marking)
-    panning = { x: e.clientX, y: e.clientY, x0: zoom.x, y0: zoom.y };
+    sheet.classList.remove("gliding");
+    panning = { x: e.clientX, y: e.clientY, x0: zoom.x, y0: zoom.y, v: 0, at: e.timeStamp };
   }
 }, true);
 stand.addEventListener("pointermove", (e) => {
@@ -5224,8 +5286,9 @@ stand.addEventListener("pointermove", (e) => {
     const [a, b] = [...touches.values()];
     zoomTo(pinch.from.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), (a.x + b.x) / 2, (a.y + b.y) / 2, pinch.from);
   } else if (panning && touches.size === 1 && !(marks.active && marks.active.move)) {
+    const y = panning.y0 + (e.clientY - panning.y); panning.v = (y - zoom.y) / Math.max(1, e.timeStamp - panning.at); panning.at = e.timeStamp;
     zoom.x = panning.x0 + (e.clientX - panning.x);
-    zoom.y = panning.y0 + (e.clientY - panning.y);
+    zoom.y = y;
     clampZoom();
     applyZoom();
   }
@@ -5234,7 +5297,14 @@ const lift = (e) => {
   touches.delete(e.pointerId);
   if (touches.size < 2 && pinch && pinch.resize) marks.endResize();
   if (touches.size < 2) pinch = null;
-  if (!touches.size) panning = null;
+  if (!touches.size) {
+    if (panning && wide) {
+      const dx = Math.abs(e.clientX - panning.x), dy = Math.abs(e.clientY - panning.y);
+      if (dx > 1.5 * dy || Math.max(dx, dy) < 14) { zoom.y = panning.y0; applyZoom(); } // (a tap, or a swipe to the side: a turn, from where the page was)
+      else if (e.timeStamp - panning.at < 60 && Math.abs(panning.v) > 0.3) glideTo(zoom.y + panning.v * 220); // (a flick goes on a little)
+    }
+    panning = null;
+  }
 };
 stand.addEventListener("pointerup", lift, true);
 stand.addEventListener("pointercancel", lift, true);
@@ -5244,6 +5314,51 @@ stand.addEventListener("wheel", (e) => {
   e.preventDefault();
   zoomTo(zoom.z * Math.exp(-e.deltaY / 150), e.clientX, e.clientY);
 }, { passive: false });
+
+/* ---------- An iPhone held sideways ---------- */
+// The whole page would be as small as a stamp there. So it is as wide as the screen (`wide`), a turn (tap, swipe, pedal) goes on
+// to the lines that didn't show yet and after the last ones to the next page, and the line that is played comes to the top, the
+// next one below it. Zoomed by the pianist (`byHand`) it stays like that until the zoom button is tapped or the iPhone turned
+function lowScreen() { return stage.clientHeight < 480 && stage.clientWidth > 1.4 * stage.clientHeight && !isTwoUp(); }
+// how wide a page may be, its music from ink.x0 to ink.x1: as wide as the screen, but no notes under the camera's island
+function wideFor(ink) {
+  const half = stage.clientWidth / 2, css = getComputedStyle(document.documentElement), [l, r] = ["--left", "--right"].map((k) => parseFloat(css.getPropertyValue(k)) || 0);
+  return Math.min(2 * half, (half - l) / Math.max(0.1, 0.5 - ink.x0), (half - r) / Math.max(0.1, ink.x1 - 0.5));
+}
+sheet.addEventListener("transitionend", (e) => { if (e.target === sheet && marks.selected) placeMarkEdit(); });
+function glideTo(y) { sheet.classList.toggle("gliding", !calm()); zoom.y = y; clampZoom(); applyZoom(); }
+// the lines of music on the page showing, [top, bottom] in parts of its height (a crooked scan's bars each have a top of their own)
+function linesHere() {
+  const at = shown[0], out = [];
+  for (const b of (scoreSectionOf()?.layout || []).filter((b) => b && at && b.page === at.page).sort((a, z) => a.y0 - z.y0)) {
+    const y0 = shownY(at.canvas, b.y0), y1 = shownY(at.canvas, b.y1), l = out[out.length - 1];
+    if (l && y0 < (l[0] + l[1]) / 2) l[1] = Math.max(l[1], y1); else out.push([y0, y1]);
+  }
+  return out;
+}
+const above = ([y0, y1]) => y0 - 0.12 * (y1 - y0); // (a little air over a line)
+// what of the page shows, from `top` on and `see` of it (in parts of its height), and a way to bring another spot to the top
+function viewHere() {
+  const H = sheet.offsetHeight * zoom.z, S = stage.clientHeight, { t, b } = covered();
+  return { top: (t - S / 2 + H / 2 - zoom.y) / H, see: (S - t - b) / H, to: (y) => glideTo(t - S / 2 + H / 2 - y * H) };
+}
+// true: there was more of this page to show, and now it does. Nothing is passed over: a line that is taller than the screen is seen
+// in parts, and what is printed below the last line that was read is shown too (a footer isn't)
+function moveOn(step) {
+  const { top, see, to } = viewHere(), lines = linesHere(), last = lines[lines.length - 1], { y0: starts, y1: ends } = view.crop || !inkHere ? FULL : inkHere, end = last && ends - last[1] < 0.6 * (last[1] - last[0]) ? last[1] : ends;
+  if (step > 0 ? top + see > end - 0.01 : top < Math.max(0.01, starts)) return false;
+  if (step > 0) { const cut = lines.find((l) => l[1] > top + see + 0.005), y = cut ? above(cut) : 0; to(y > top + 0.02 ? Math.min(y, top + 0.95 * see) : top + 0.8 * see); }
+  else { const line = lines.find((l) => above(l) >= top - see && l[0] < top); to(Math.max(starts - 0.015, line ? above(line) : top - 0.8 * see)); }
+  return true;
+}
+// the line with this bar comes to the top, once: moved by the pianist, the page stays until the next line
+function keepInView(box, now = false) {
+  if (!wide || marks.markMode || panning || pinch || !shown[0] || box.page !== shown[0].page) return;
+  const y = shownY(shown[0].canvas, (box.y0 + box.y1) / 2), line = linesHere().find((l) => y < l[1]);
+  if (!line || (!now && Math.abs(line[0] - lineAt) < 1e-6)) return;
+  if (!now) lineAt = line[0]; // (shown by hand or by a loop: the follower, still on its old line, doesn't take it back)
+  viewHere().to(above(line));
+}
 
 /* ---------- Taps and swipes ---------- */
 // menus and panels that a tap on the music closes (History and Trouble spots stay: they are read beside the page)
@@ -5345,7 +5460,7 @@ stand.addEventListener("pointerup", (e) => {
     if (go) turnAside(step); // ("Last page", or the next piece of the setlist)
     return;
   }
-  if (zoom.z > 1.01 && Math.hypot(dx, dy) >= 14) return; // moving the zoomed page, not a swipe
+  if (zoom.z > 1.01 && Math.hypot(dx, dy) >= 14 && !(wide && Math.abs(dx) > 1.5 * Math.abs(dy))) return; // moving the zoomed page, not a swipe
   if (marks.markMode && !loopPick) return; // while marking, a touch on the music never turns the page
   const tap = Math.hypot(dx, dy) < 14 && dt < 600;
   if (tap && loopPick) return pickLoopBar(e.clientX, e.clientY);
@@ -5417,12 +5532,15 @@ helpBtn.addEventListener("click", () => setCard(card.hidden));
 
 /* ---------- Keep the screen on while the music is up ---------- */
 let wakeLock = null;
+const awakeNow = () => !!settings.awake || !!(scanner && scanner.isOpen);
 async function keepAwake() {
-  if (NATIVE) { native({ keepAwake: !!settings.awake }); return; } // the App Store app keeps the screen on itself
-  if (!settings.awake || wakeLock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+  if (NATIVE) { native({ keepAwake: awakeNow() }); return; } // the App Store app keeps the screen on itself
+  if (!awakeNow()) { if (wakeLock) wakeLock.release().catch(() => {}); wakeLock = null; return; }
+  if (wakeLock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
   try {
     wakeLock = await navigator.wakeLock.request("screen");
     wakeLock.addEventListener("release", () => { wakeLock = null; });
+    if (!awakeNow()) keepAwake(); // (closed meanwhile)
   } catch { wakeLock = null; }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
