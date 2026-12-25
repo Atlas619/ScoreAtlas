@@ -9,7 +9,7 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
-- **Sure first (owner, 2026-12-24: "I'd rather the app wait a little longer and be sure than jump to the wrong spot"; web app v84, built and tested 2026-12-25, waiting for the owner's yes with these numbers).**
+- **Sure first (owner, 2026-12-24: "I'd rather the app wait a little longer and be sure than jump to the wrong spot"; web app v84, published 2026-12-25 with the owner's yes to these numbers: "Publish the careful jumps").**
   A place the follower in charge has jumped to (more than 4 bars back or 6 on) counts once four of the five followers have agreed on it (within 2 bars) for half a second; the time stands still while they are unsure. **Sooner when what they hear speaks clearly for it:** at a chance of 85% of being right, 0.3 s are enough;
   under 40% the page waits on, up to 9 s. The chance is a logistic model of how many are sure, how much of the notes' belief is there, how much better the notes fit there than anywhere far away, and the sound (`VOTE_SETTINGS.clear`, `chance`), fitted on 2,033 jumps in 23 public scans, never on the owner's sessions.
   Until then the page stays and the highlight waits (`Vote` in `engine/voters.js`, `evidence` in `follower.js` and `notebelief.js`; `jumpHeld`, `placeSure` in `app.js`). At once count: walking on (over a long rest too), a place on the page the pianist turned to, "I'm here"; a pause starts everything afresh.
