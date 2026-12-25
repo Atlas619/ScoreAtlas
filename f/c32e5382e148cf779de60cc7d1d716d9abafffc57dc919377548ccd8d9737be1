@@ -8,7 +8,6 @@ export const kindOf = (name) => {
   if (n.endsWith(".pdf")) return "pdf";
   if (/\.(mxl|musicxml|xml)$/.test(n)) return "score";
   if (/\.(scoreatlas|zip)$/.test(n)) return "bundle";
-  if (/\.(jpe?g|png|heic|heif|webp)$/.test(n)) return "photo";
   return "other";
 };
 

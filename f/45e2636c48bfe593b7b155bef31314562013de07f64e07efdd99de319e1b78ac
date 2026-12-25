@@ -2,7 +2,7 @@
 // Pieces: tap to open; rename; remove (tap twice). Setlists: make one, add pieces, put them in order, play it.
 
 import { listMeta, putMeta, removePiece, loadSetlists, saveSetlists } from "./store.js";
-import { glide } from "./motion.js";
+import { glide, say } from "./motion.js";
 
 const ago = (t) => {
   const d = Math.floor((Date.now() - t) / 86400000);
@@ -20,9 +20,9 @@ export function empty(sign, title, text) {
 }
 
 export class LibraryUI {
-  // panel: the <aside>; onOpen(key); onAdd(): pick new files; onPhotos(): take or pick photos of pages; onPlay(setlist, index); onShare(setlist): send it with its
+  // panel: the <aside>; onOpen(key); onAdd(): pick new files; onPlay(setlist, index); onShare(setlist): send it with its
   // music; reading(key): { text, failed } while the reader is reading that piece's music, else null; onClose()
-  constructor(panel, { onOpen, onAdd, onPhotos, onPlay, onShare, reading, onClose }) {
+  constructor(panel, { onOpen, onAdd, onPlay, onShare, reading, onClose }) {
     Object.assign(this, { panel, onOpen, onAdd, onPlay, onShare, reading, onClose });
     this.tab = "pieces";
     this.editing = null; // the setlist being edited
@@ -32,7 +32,6 @@ export class LibraryUI {
     this.search = panel.querySelector(".lib-search");
     panel.querySelector(".lib-close").addEventListener("click", () => this.close());
     panel.querySelector(".lib-add").addEventListener("click", () => this.onAdd());
-    panel.querySelector(".lib-photos").addEventListener("click", () => onPhotos());
     for (const b of panel.querySelectorAll(".lib-tab")) b.addEventListener("click", () => { this.tab = b.dataset.tab; this.editing = null; this.render(); });
     this.search.addEventListener("input", () => this.render());
     panel.addEventListener("pointerdown", (e) => { if (!e.target.closest(".lib-menu, .lib-more")) this.closeMenus(); });
@@ -149,7 +148,7 @@ export class LibraryUI {
           if (name && name.trim()) { p.name = name.trim(); await putMeta(p); this.render(); }
         }),
         this.button("Remove", "", async (b) => {
-          if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again to remove"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Remove"; }, 4000); return; }
+          if (!b.dataset.armed) { b.dataset.armed = "1"; say(b, "Tap again to remove"); setTimeout(() => { b.dataset.armed = ""; say(b, "Remove"); }, 4000); return; }
           await removePiece(p.key);
           for (const s of this.setlists) s.items = s.items.filter((k) => k !== p.key);
           await saveSetlists(this.setlists);
@@ -229,7 +228,7 @@ export class LibraryUI {
     }
     this.body.append(add);
     const del = this.button("Delete this setlist", "", async (b) => {
-      if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again to delete"; return; }
+      if (!b.dataset.armed) { b.dataset.armed = "1"; say(b, "Tap again to delete"); return; }
       this.setlists = this.setlists.filter((x) => x !== s);
       await save();
       this.editing = null;
