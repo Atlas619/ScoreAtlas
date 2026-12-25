@@ -3,7 +3,22 @@
 //   spacing: pixels between two staff lines · edge: how wide the step from paper to ink is, in spacings (blur, movement, too far away)
 //   lines: how dark the staff lines are between their gaps (0-1) · grain: the paper's noise (a dark room) · uneven: brightest paper / darkest (a shadow)
 export function photoNumbers(gray, w, h) {
-  // paper and ink by blocks: a shadow changes both
+  const { dark, ink, uneven, q } = shades(gray, w, h);
+  // grain: neighbors two pixels apart, both paper
+  const g = []; for (let y = 3; y < h - 3; y += 11) for (let x = 3; x < w - 3; x += 11) { const a = dark(x, y), b = dark(x + 2, y); if (Math.abs(a) < 0.35 && Math.abs(b) < 0.35) g.push(Math.abs(a - b)); }
+  g.sort((a, b) => a - b); const grain = q(g, 0.5);
+  const edge = edgeWidth(dark, w, h);
+  // staff lines: in strips of the page, five dark rows with four light gaps between them; the spacing that fits most strips
+  const S = 24, sw = Math.floor(w / S), rows = []; for (let s = 1; s < S - 1; s++) { const r = new Float32Array(h); for (let y = 0; y < h; y++) { let t = 0; for (let x = s * sw; x < (s + 1) * sw; x += 3) t += dark(x, y); r[y] = t / Math.ceil(sw / 3); } rows.push(r); }
+  const peaks = (d) => { const out = []; for (const r of rows) { const D = new Float32Array(h); for (let y = 0; y + 4 * d < h; y++) { let on = 1, off = 0; for (let k = 0; k < 5; k++) on = Math.min(on, r[Math.round(y + k * d)]); for (let k = 0; k < 4; k++) off = Math.max(off, r[Math.round(y + (k + 0.5) * d)]); D[y] = on - off; }
+    for (let y = 0; y < h; y++) { if (D[y] <= 0.04) continue; let top = true; for (let k = Math.max(0, y - Math.round(3 * d)); k < Math.min(h, y + 3 * d); k++) if (D[k] > D[y] || (D[k] === D[y] && k < y)) { top = false; break; } if (top) out.push(D[y]); } } return out.sort((a, b) => a - b); };
+  let best = { sum: 0, d: 0, p: [] }; for (let d = h / 260; d < h / 80; d *= 1.02) { const p = peaks(d), sum = p.reduce((a, b) => a + b, 0); if (sum > best.sum) best = { sum, d, p }; }
+  const d = best.d || h / 150;
+  return { spacing: d, staves: best.p.length / rows.length, lines: best.p.length ? q(best.p, 0.5) : 0, edge: edge === null ? 1 : edge / d, grain, uneven, ink };
+}
+
+// paper and ink by blocks (a shadow changes both): dark(x, y) is 0 on paper and 1 on black ink
+function shades(gray, w, h) {
   const B = Math.max(16, Math.round(w / 40)), bw = Math.floor(w / B), bh = Math.floor(h / B), paper = new Float32Array(bw * bh), all = new Uint32Array(256);
   for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
     const hist = new Uint32Array(256); let n = 0;
@@ -19,17 +34,24 @@ export function photoNumbers(gray, w, h) {
   let n = 0; for (let y = 1; y < h; y += 5) for (let x = 1; x < w; x += 5) { all[Math.max(0, Math.min(255, Math.round(255 * (1 - gray[y * w + x] / at(x, y)))))]++; n++; }
   let v = 255; for (let acc = 0; v > 0 && acc < 0.01 * n; v--) acc += all[v];
   const ink = Math.max(0.1, v / 255), dark = (x, y) => (1 - gray[y * w + x] / at(x, y)) / ink;
-  // grain: neighbors two pixels apart, both paper
-  const g = []; for (let y = 3; y < h - 3; y += 11) for (let x = 3; x < w - 3; x += 11) { const a = dark(x, y), b = dark(x + 2, y); if (Math.abs(a) < 0.35 && Math.abs(b) < 0.35) g.push(Math.abs(a - b)); }
-  g.sort((a, b) => a - b); const grain = q(g, 0.5);
-  // edges: from a quarter to three quarters dark, down the columns and along the rows; the wider of the two (movement blurs one way only)
+  return { dark, ink, uneven, q };
+}
+
+// how many pixels the step from paper to ink takes, from a quarter to three quarters dark, down the columns and along the rows; the wider of the two (movement blurs one way only); null: too little ink to tell
+function edgeWidth(dark, w, h) {
   const widths = (N, M, val) => { const out = []; for (let k = 5; k < M; k += 9) for (let i = 1, from = -1; i < N; i++) { const a = val(i - 1, k), b = val(i, k); if (a < 0.25 && b >= 0.25) from = i - 1 + (0.25 - a) / (b - a); if (b < a - 0.08 && b < 0.75) from = -1; if (from >= 0 && a < 0.75 && b >= 0.75) { out.push(i - 1 + (0.75 - a) / (b - a) - from); from = -1; } } return out.sort((a, b) => a - b); };
   const ev = widths(h, w, (y, x) => dark(x, y)), eh = widths(w, h, (x, y) => dark(x, y));
-  // staff lines: in strips of the page, five dark rows with four light gaps between them; the spacing that fits most strips
-  const S = 24, sw = Math.floor(w / S), rows = []; for (let s = 1; s < S - 1; s++) { const r = new Float32Array(h); for (let y = 0; y < h; y++) { let t = 0; for (let x = s * sw; x < (s + 1) * sw; x += 3) t += dark(x, y); r[y] = t / Math.ceil(sw / 3); } rows.push(r); }
-  const peaks = (d) => { const out = []; for (const r of rows) { const D = new Float32Array(h); for (let y = 0; y + 4 * d < h; y++) { let on = 1, off = 0; for (let k = 0; k < 5; k++) on = Math.min(on, r[Math.round(y + k * d)]); for (let k = 0; k < 4; k++) off = Math.max(off, r[Math.round(y + (k + 0.5) * d)]); D[y] = on - off; }
-    for (let y = 0; y < h; y++) { if (D[y] <= 0.04) continue; let top = true; for (let k = Math.max(0, y - Math.round(3 * d)); k < Math.min(h, y + 3 * d); k++) if (D[k] > D[y] || (D[k] === D[y] && k < y)) { top = false; break; } if (top) out.push(D[y]); } } return out.sort((a, b) => a - b); };
-  let best = { sum: 0, d: 0, p: [] }; for (let d = h / 260; d < h / 80; d *= 1.02) { const p = peaks(d), sum = p.reduce((a, b) => a + b, 0); if (sum > best.sum) best = { sum, d, p }; }
-  const d = best.d || h / 150;
-  return { spacing: d, staves: best.p.length / rows.length, lines: best.p.length ? q(best.p, 0.5) : 0, edge: ev.length > 50 && eh.length > 50 ? Math.max(q(ev, 0.5), q(eh, 0.5)) / d : 1, grain, uneven, ink };
+  return ev.length > 50 && eh.length > 50 ? Math.max(ev[ev.length >> 1], eh[eh.length >> 1]) : null;
+}
+// the same for a piece of a camera picture; null where there is hardly any ink
+export function blur(gray, w, h) { const s = shades(gray, w, h); return s.ink > 0.2 ? edgeWidth(s.dark, w, h) : null; }
+
+// Why a page can't be read from its photo, or null: fitted on how well the notes were read (docs/scanner.md)
+export const LIMITS = { blur: 0.36, dark: 0.2, shadow: 6, far: 7.5, tilt: 50 };
+export function photoFault(n, tilt = 0, c = LIMITS) {
+  if (n.edge > c.blur && n.ink > 0.2) return n.spacing < c.far * 1.4 ? "far" : "blur";
+  if (n.grain > c.dark) return "dark";
+  if (n.uneven > c.shadow) return "shadow";
+  if (n.staves > 0.5 && n.spacing < c.far) return "far";
+  return tilt > c.tilt ? "tilt" : null;
 }

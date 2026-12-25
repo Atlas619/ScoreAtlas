@@ -3031,7 +3031,7 @@ const library = new LibraryUI($("library"), {
   reading: (key) => { const r = reader.of(key); return r ? { text: readingText(r), failed: r.state === "failed" } : null; },
   onOpen: (key, thumb, pages) => { setlist = null; showSetlistChip(); growing(thumb, pages, openFromLibrary(key)); },
   onAdd: () => fileInput.click(),
-  onPhotos: () => $("photoInput").click(),
+  onScan: () => openScanner(),
   onShare: async (sl) => {
     toast("Packing the setlist…", 1500);
     try {
@@ -4109,8 +4109,23 @@ function troubleDone() {
 $("troubleBtn").addEventListener("click", () => showTrouble());
 makeMovable($("troublePanel"), $("troublePanel").querySelector(".panel-head"), "pt-trouble-place");
 
+/* ---------- The scanner (scanner.js) ---------- */
+let scanner = null;
+async function openScanner(how) {
+  try {
+    scanner ||= new (await import("./scanner.js")).Scanner({
+      toast, awake: (on) => { if (NATIVE) native({ keepAwake: on || !!settings.awake }); else if (on) keepAwake(true); },
+      device: /iPhone|Android.*Mobile/.test(navigator.userAgent) ? "phone" : NATIVE || /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? "iPad" : "camera",
+      onSave: async (bytes, name) => { backToMusic(); return addFiles([new File([bytes], name)]); },
+    });
+  } catch { toast("The scanner couldn’t start. Check the internet connection and try again", 4000); return; }
+  await scanner.open(how);
+}
+window.addEventListener("keydown", (e) => { if (scanner && scanner.isOpen && !e.target.closest?.("input")) { if (scanner.key(e)) e.preventDefault(); e.stopImmediatePropagation(); } }, true); // (before the page turns and Escape of the music behind it)
+
 /* ---------- Page tools ---------- */
 const pageEditor = new PageEditor($("pagesPanel"), {
+  onScan: openScanner,
   loadDoc: async (bytes) => (await loadPdfLib()).getDocument({ data: bytes, isEvalSupported: false }).promise,
   toast,
   onSave: async ({ bytes, mapping, asCopy, key: oldKey, still }) => {
@@ -4181,17 +4196,9 @@ function addFiles(files) {
   return run;
 }
 async function addFilesNow(files) {
-  // photos of printed pages: chosen together, they are the pages of one piece
+  // photos of printed pages: chosen together, they are the pages of one piece; the scanner cuts them out and checks them
   const photos = files.filter((f) => kindOf(f.name) === "photo"), failed = [];
-  if (photos.length) {
-    if (photos.length > 1) setStatus(`Putting ${photos.length} photos together…`);
-    const { photosToPdf } = await import("./pages.js"), { bytes, bad } = await photosToPdf(photos);
-    setStatus(null);
-    const own = photos.map((f) => f.name.replace(/\.\w+$/, "")).find((n) => !/\d{3}|^(image|photo|img)/i.test(n)); // (not a camera's IMG_2043)
-    files = files.filter((f) => !photos.includes(f));
-    if (bytes) files.push(new File([bytes], `${own || `Photos, ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}.pdf`));
-    if (bad.length) failed.push(`Couldn’t open ${bad.join(", ")}: not a photo this device can show.`);
-  }
+  if (photos.length) { files = files.filter((f) => !photos.includes(f)); openScanner({ files: photos }); if (!files.length) return false; }
   const metas = await listMeta();
   const plan = pairFiles(files, metas.map((m) => m.name));
   const read = async (f) => new Uint8Array(await f.arrayBuffer());
@@ -4250,6 +4257,7 @@ async function addFilesNow(files) {
   // sheet music added by hand for the open piece afterwards wins; only offer for those still without
   const still = unread.filter((u) => !(u.key === state.key && scoreSectionOf()));
   if (still.length) offerReading(still);
+  return added.size > 0;
 }
 
 // The App Store app: a file opened with ScoreAtlas from Files, AirDrop or Mail (the app hands over where it is)
@@ -4267,7 +4275,7 @@ window.scoreAtlasOpen = async (url, name) => {
 };
 // Photos of pages. An iPad app built before 2026-12-24 may not use the camera, and iPadOS would close it at "Take Photo": there
 // they stay hidden until the app itself says that it may (SceneDelegate.swift)
-window.scoreAtlasCamera = () => { document.querySelector(".lib-photos").hidden = false; document.querySelector(".pe-file").accept += ",image/*"; };
+window.scoreAtlasCamera = () => { document.querySelector(".lib-scan").hidden = document.querySelector(".pe-scan").hidden = false; document.querySelector(".pe-file").accept += ",image/*"; };
 if (!NATIVE) window.scoreAtlasCamera();
 if (NATIVE) native({ ready: true });
 
@@ -5392,9 +5400,9 @@ window.addEventListener("keydown", (e) => {
   else if (marks.markMode) setMarkMode(false);
   else if (!card.hidden) setCard(false);
 });
-for (const input of [fileInput, $("photoInput")]) input.addEventListener("change", async () => {
-  const files = [...(input.files || [])];
-  input.value = "";
+fileInput.addEventListener("change", async () => {
+  const files = [...(fileInput.files || [])];
+  fileInput.value = "";
   backToMusic();
   if (files.length) await addFiles(files);
 });
@@ -5408,9 +5416,9 @@ helpBtn.addEventListener("click", () => setCard(card.hidden));
 
 /* ---------- Keep the screen on while the music is up ---------- */
 let wakeLock = null;
-async function keepAwake() {
+async function keepAwake(now = settings.awake) {
   if (NATIVE) { native({ keepAwake: !!settings.awake }); return; } // the App Store app keeps the screen on itself
-  if (!settings.awake || wakeLock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+  if (!now || wakeLock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
   try {
     wakeLock = await navigator.wakeLock.request("screen");
     wakeLock.addEventListener("release", () => { wakeLock = null; });
