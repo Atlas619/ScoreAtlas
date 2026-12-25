@@ -458,8 +458,9 @@ function byCountFlat(gray, w, h, total) {
 // page is first straightened: in narrow vertical strips, how far the lines have moved up or down from the strip
 // next to it is measured (the rows of ink of the two strips matched up, region by region down the page), the shifts
 // are added up from the middle of the page outwards, and every column is moved back by its shift. Returns null when
-// the page is straight already.
-export function straighten(gray, w, h) {
+// the page is straight already. steep (the scanner: pages may bend strongly): only thin lines count, and
+// the search goes on from the slope of the strip before.
+export function straighten(gray, w, h, steep = false) {
   const SW = Math.max(24, Math.round(w / 24)); // strip width
   const strips = Math.floor(w / SW);
   if (strips < 4) return null;
@@ -469,7 +470,8 @@ export function straighten(gray, w, h) {
     for (let y = 0; y < h; y++) {
       let ink = 0;
       const o = y * w + k * SW;
-      for (let x = 0; x < SW; x++) ink += 255 - gray[o + x];
+      if (!steep) for (let x = 0; x < SW; x++) ink += 255 - gray[o + x];
+      else if (y > 1 && y + 2 < h) for (let x = 0; x < SW; x++) ink += Math.max(0, Math.min(gray[o + x - 2 * w], gray[o + x + 2 * w]) - gray[o + x]); // (slanted beams would mislead it)
       p[y] = ink / (255 * SW);
     }
     prof.push(p);
@@ -479,14 +481,14 @@ export function straighten(gray, w, h) {
   for (let yc = TH; yc + TH < h; yc += STEP) tiles.push(yc);
   if (!tiles.length) return null;
   // shift[k][t]: how far the lines in strip k+1 sit below those in strip k, around tile t (null: no lines there)
-  const shiftBetween = (a, b, yc) => {
+  const shiftBetween = (a, b, yc, from = 0) => {
     let energy = 0, mean = 0;
     for (let y = yc - TH; y <= yc + TH; y++) mean += a[y];
     mean /= 2 * TH + 1;
     for (let y = yc - TH; y <= yc + TH; y++) energy += (a[y] - mean) ** 2;
     if (energy / (2 * TH + 1) < 0.004) return null; // no staff lines around here
     const score = [];
-    for (let s = -MAXS; s <= MAXS; s++) {
+    for (let s = from - MAXS; s <= from + MAXS; s++) {
       let c = 0;
       for (let y = yc - TH; y <= yc + TH; y++) { const yb = y + s; if (yb >= 0 && yb < h) c += a[y] * b[yb]; }
       score.push(c);
@@ -499,11 +501,12 @@ export function straighten(gray, w, h) {
     if (c <= 0 || sorted[1] > 0.995 * c) return null; // no clear best
     const curve = l - 2 * c + r;
     const frac = curve < 0 ? Math.max(-0.5, Math.min(0.5, (l - r) / (2 * curve))) : 0;
-    return bi - MAXS + frac;
+    return from + bi - MAXS + frac;
   };
-  const pair = [];
-  for (let k = 0; k + 1 < strips; k++) {
-    const row = tiles.map((yc) => shiftBetween(prof[k], prof[k + 1], yc));
+  const pair = [], mid = Math.floor(strips / 2), order = Array.from({ length: strips - 1 }, (_, k) => (k < strips - mid - 1 ? mid + k : strips - 2 - k)); // (from the middle outwards)
+  for (const k of order) {
+    const before = steep ? pair[k >= mid ? k - 1 : k + 1] : null;
+    const row = tiles.map((yc, t) => shiftBetween(prof[k], prof[k + 1], yc, before ? Math.round(before[t]) : 0));
     // fill tiles without lines from the nearest tiles above and below that have them
     for (let t = 0; t < row.length; t++) if (row[t] === null) {
       let u = t - 1, d = t + 1;
@@ -513,10 +516,9 @@ export function straighten(gray, w, h) {
       row[t] = up === null && dn === null ? 0 : up === null ? dn : dn === null ? up : up + ((dn - up) * (t - u)) / (d - u);
     }
     // a lone odd shift is noise: median of three down the strip
-    pair.push(row.map((v, t) => [row[Math.max(0, t - 1)], v, row[Math.min(row.length - 1, t + 1)]].sort((a, b) => a - b)[1]));
+    pair[k] = row.map((v, t) => [row[Math.max(0, t - 1)], v, row[Math.min(row.length - 1, t + 1)]].sort((a, b) => a - b)[1]);
   }
   // add the shifts up from the middle strip outwards: D[k][t] = where strip k's lines sit relative to the middle
-  const mid = Math.floor(strips / 2);
   const D = Array.from({ length: strips }, () => new Float32Array(tiles.length));
   for (let k = mid + 1; k < strips; k++) for (let t = 0; t < tiles.length; t++) D[k][t] = D[k - 1][t] + pair[k - 1][t];
   for (let k = mid - 1; k >= 0; k--) for (let t = 0; t < tiles.length; t++) D[k][t] = D[k + 1][t] - pair[k][t];

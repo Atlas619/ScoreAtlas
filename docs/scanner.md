@@ -28,11 +28,28 @@ sees. Safari takes real photos since 18.4 (`ImageCapture.takePhoto`, which picks
 Trained by the lab on made-up scenes (`lab/scan/gen.py`: a page, a stack, an open book, two pages side by side, on desks, pianos and rooms, with fingers, cables, shadows, lamps). Everything in them is free to use: pages in the
 public domain or engraved by the lab, textures and rooms from Poly Haven (CC0). Never the owner's music: the network's numbers are public. The exam is SmartDoc 2015 (CC BY 4.0, real phone videos of pages; only used for testing).
 
-RESULTS_FINDER
+| Exam | right page | wrong picture | "cut off" though it isn't | nothing found |
+|---|---|---|---|---|
+| 240 made-up scenes it never saw | 93.8% | 3.8% | 2.5% | 0% |
+| SmartDoc, cut so that the page fills the picture as a pianist holds it, a little table showing all around, four desks (173) | 96.0% | 0.6% | 2.9% | 0.6% |
+| the same, a corner of the page at the picture's very edge (245) | 78% | 2% | 18% | 2% |
+| SmartDoc as filmed: the page fills a tenth to a fifth of the picture (600; the app says "Move closer" there) | 71.5% | 15.5% | 0.2% | 12.8% |
+
+Weak: loose sheets lying on each other (71%), a white page on a white desk (67%), pens and cables across the page (3%). Tried and not better: a copy of 256 instead of 192 spots (more wrong pictures from near, 1.7 times
+the time), a third training with more scenes and stacks (scenes 95.0%, but SmartDoc as filmed 51%).
 
 ## The photo check
 
-RESULTS_CHECK
+A photo's fault is one number: how wide the step from paper to ink is (in staff spaces) + the paper's grain - 0.2 x how clearly the staff lines stand out; over 0.17 it is refused (`soft` in `LIMITS`). Too small (fewer than 8 pixels between staff lines), a very deep shadow and a very slanted page are refused too.
+Fitted on 420 photographed pages of 20 public pieces (1 good photo and 20 with faults of each; `photo/faults.py`), read by Audiveris and compared with the true score. A photo counts as **fine** when at most 5 points of the notes (F1) are lost against the piece's own good photos (266), as **bad** from 15 points on (98); between them (56) either answer is right.
+
+| | fine photos refused | bad ones let through |
+|---|---|---|
+| the check, all 20 pieces | 3.8% (10) | 8.2% (8) |
+| weights and limit chosen on half of the pieces, tried on the other half (300 random halves, separate code: `photo/half.py`) | 4.0% | 9.9% |
+| each number with a limit of its own (the first attempt) | 7.8% | 11.3% |
+
+A photo that is refused wrongly can be kept with "Keep it anyway".
 
 ## How it was tested
 
@@ -40,4 +57,9 @@ RESULTS_CHECK
 - Lab (`lab/scan` in `scoreatlas-lab`): `eval.mjs` (finder), `book.py` + `book.mjs` (books: how flat, in pixels), `up.py` + `up.mjs` (which way up, 582 pages), `fing.py` (thumbs), `same.py` (the same page twice), `work.mjs PHOTO` (the whole worker on one photo).
 - Lab on GitHub's computers: `jobs/scan.sh` (546 photographed pages through the scanner, then read, against the true score), `photo/limits.py` (the limits from that).
 
-RESULTS_REST
+**What each fault costs** (20 pieces; notes right, F1, mean; the clean scan itself 82.5, a good photo of it 84.1): dark 80.9, shadow 83.4, angle 82.6, far away 79.8, bent page 79.8, blur 65.6 (without sharpening 24.1), camera moved 33.6. So holding still matters most, and light, shadow and angle hardly matter once the page is made even.
+All 420 photos: 58.9 without sharpening, 69.9 with it.
+
+**Strongly bent pages** (found with these photos: 3 of the 8 bad ones let through): the staff lines were followed at most 4 pixels from one strip of the page to the next, and on the gray photo. Now it looks at the cleaned page, only at thin lines (slanted beams mislead it: without that, open books came out worse), and goes on from the slope of the strip before (`steep` in `straighten`; the reader's own use of it is unchanged).
+How far spots of the page are up or down from where they belong, 9 of 10 spots, page 1000 pixels wide: strongly bent pages 12 to 18 before with staff lines lost, 1 to 2 now (12 pages, `photo/flatness.py`); open books 1 to 3 before and now (16 pages, `scan/book.mjs`).
+Read again after the change: see "Bent pages read again" in `docs/history.md`.

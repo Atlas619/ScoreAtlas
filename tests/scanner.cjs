@@ -44,7 +44,7 @@ const shut = (page) => page.waitForSelector('.scanner', { state: 'hidden', timeo
     let page; if (!process.env.LUCK) {
     page = await fresh(); await start(page); await page.click('#libraryBtn'); await page.click('.lib-scan');
     /* ---- the camera ---- */
-    check('Scan opens the camera, the one on the back', await page.waitForSelector('.scanner[data-view="camera"]', { timeout: 8000 }).then(() => true, () => false) && await page.evaluate(() => window.__want.video.facingMode.ideal === 'environment' && window.__want.audio === false));
+    check('Scan opens the camera, the one on the back', await page.waitForSelector('.scanner[data-view="camera"]', { timeout: 8000 }).then(() => true, () => false) && await page.waitForFunction(() => window.__want, null, { timeout: 8000 }).then(() => true, () => false) && await page.evaluate(() => window.__want.video.facingMode.ideal === 'environment' && window.__want.audio === false));
     check('an empty table: point the camera at the page', await tip(page, 'Point the camera at the page') && (await page.waitForTimeout(1500), !(await page.isVisible('.sc-tray'))));
     await page.evaluate(() => __put(0, { light: 0.16 })); check('too dark: it says so', await tip(page, 'Too dark'));
     await page.evaluate(() => __put(0, { size: 0.4 })); check('too far away: it says so', await tip(page, 'Move closer')); check('and takes no picture meanwhile', !(await page.isVisible('.sc-tray')));

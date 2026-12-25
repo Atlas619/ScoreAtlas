@@ -9,6 +9,14 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **One kind of motion for one kind of thing (owner, 2026-12-25: "These transitions need to be uniform and applied everywhere if they are applied to one place"; web app v87, published the same day).** Measured before: the mark glided to the next
+  choice in the History tabs, the appearance and the Mark tools, but in none of the hands, the library's tabs or most of the metronome's, and inks, highlighter, fingers and stamps had no moving mark at all. Now every row of choices goes through `pills`
+  (`motion.js`), content comes from the side the mark went to (`arrive`), boxes change their height (`stretch`), details open like a drawer (`unfold`), the Mark toolbar changes shape (`reshape`), small panels fade in place. Heavy work after a choice waits until
+  the mark has arrived (`landed`, 0.44 s): choosing a hand stuttered for 0.5 to 0.9 s before. The website's tools have the same moving mark. Tests found one real fault: the stage could be scrolled by 13 pixels, so markings sat beside the finger (now `overflow: clip`).
+  The website's tab icon got a new address (`favicon.ico`): browsers went on showing the old logo they had kept.
+- **Hearing the notes sooner, best possible case (2026-12-25, parked).** With notes heard half a second earlier, careful jumps would bring the right page within 2 s of a restart 58.2% instead of 53.4% of the time and within 4 s 91.1 instead of 86.3, but only
+  90.4% of the jumps land right instead of 96.3%: against the owner's "sure first".
+- **A scanned piece named by its printed title (2026-12-25, dropped):** the title was read right on 1 of 3 of the owner's pieces; the name stays "Scan, Dec 25" with the box ready to type.
 - **Sure first (owner, 2026-12-24: "I'd rather the app wait a little longer and be sure than jump to the wrong spot"; web app v84, published 2026-12-25 with the owner's yes to these numbers: "Publish the careful jumps").**
   A place the follower in charge has jumped to (more than 4 bars back or 6 on) counts once four of the five followers have agreed on it (within 2 bars) for half a second; the time stands still while they are unsure. **Sooner when what they hear speaks clearly for it:** at a chance of 85% of being right, 0.3 s are enough;
   under 40% the page waits on, up to 9 s. The chance is a logistic model of how many are sure, how much of the notes' belief is there, how much better the notes fit there than anywhere far away, and the sound (`VOTE_SETTINGS.clear`, `chance`), fitted on 2,033 jumps in 23 public scans, never on the owner's sessions.
