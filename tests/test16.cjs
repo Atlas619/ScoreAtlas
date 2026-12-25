@@ -86,7 +86,12 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('practicing a spot loops it with the metronome and the tempo ladder', lp && lp.from === 4 && lp.to === 6 && await page.isVisible('#metroBar') && await page.isChecked('#ladderOn'), `loop ${JSON.stringify(lp)}, tempo ${await page.inputValue('#metroTempo')}`);
   await page.click('#metroClose');
   await menu();
-  await page.click('#loopBtn'); // loop off
+  // ... and another piece opened with the loop on: the loop stays behind (it held the new piece's page turns, and one without sheet music didn't open)
+  const said = []; await page.exposeFunction('__said', (t) => said.push(t)); await page.evaluate(() => new MutationObserver(() => window.__said(document.querySelector('#toast').textContent)).observe(document.querySelector('#toast'), { childList: true }));
+  await page.keyboard.press('Escape'); const mine = await page.evaluate(() => window.pageTurner.key);
+  await page.setInputFiles('#fileInput', path.join(__dirname, 'fixtures/scan-test.pdf')); await page.waitForFunction((k) => window.pageTurner.key !== k, mine); await page.waitForTimeout(1200);
+  check('a loop ends when another piece is opened', (await page.evaluate(() => window.pageTurner.loop)) === null && !said.some((t) => /Couldn/.test(t)), said.join(' | ') || JSON.stringify(await page.evaluate(() => window.pageTurner.loop)));
+  await page.click('#libraryBtn'); await page.click('.lib-piece[data-piece="aba_dc"] .lib-name'); await page.waitForFunction((k) => window.pageTurner.key === k, mine); await page.waitForTimeout(800);
 
   // ---------- Notes over time in the journal ----------
   await menu();
@@ -150,7 +155,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('the sheet music was matched to the new pages', /Sheet music: 16 measures/.test(await page.textContent('#lessonInfo')));
   await page.click('#libraryBtn');
   await page.waitForSelector('.lib-piece', { timeout: 5000 }).catch(() => {});
-  check('the edited piece replaced the old one in the library', (await page.$$('.lib-piece')).length === 1, `${(await page.$$('.lib-piece')).length} pieces`);
+  check('the edited piece replaced the old one in the library', (await page.$$('.lib-piece')).length === 2, `${(await page.$$('.lib-piece')).length} pieces with the one added above`);
 
   // ---------- Share a setlist ----------
   await page.click('.lib-tab[data-tab=setlists]');

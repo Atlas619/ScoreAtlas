@@ -206,6 +206,7 @@ async function openPdf(data, name) {
   thumbs.clear();
   bookmarks = [];
   Object.assign(state, { pdf, count: pdf.numPages, page: 1, name, lesson: null });
+  loop = null; loopPick = 0; // (its bars are the other piece's)
   zoom.z = 1; zoom.x = 0; zoom.y = 0; zoom.res = 1; byHand = false; applyZoom(); state.layout = layoutKey();
   state.key = `${(pdf.fingerprints && pdf.fingerprints[0]) || name}:${pdf.numPages}`;
   fileName.textContent = name.replace(/\.pdf$/i, "");
@@ -3022,6 +3023,7 @@ forgetBtn.addEventListener("click", () => {
   }
   const key = state.key, music = scoreSectionOf(), taught = music ? sectionsOf(state.lesson).filter((s) => !s.fromScore && !s.learned) : [];
   state.lesson = taught.length ? { version: 2, sections: taught } : null;
+  if (music) { loop = null; loopPick = 0; }
   (taught.length ? saveLesson(key, state.lesson) : forgetLesson(key)).catch(() => {});
   updateLessonInfo();
   updateButtons();
@@ -4198,11 +4200,18 @@ async function oddSheets(p) {
   let pdf = own;
   try {
     if (!pdf) pdf = await (await loadPdfLib()).getDocument({ data: p.bytes.slice(), isEvalSupported: false }).promise;
-    const sheets = [];
-    for (let n = 1; n <= pdf.numPages; n++) { sheets.push(await sheetOf(pdf, n)); await breathe(); }
+    const N = pdf.numPages, step = Math.ceil(N / 8), sheets = [], t0 = performance.now(), odd = (l) => l.some((x) => x.turn || x.cut);
+    // eight from all over the piece first: a page of a color scan can take a second, so when they and ten seconds show nothing, the rest is trusted
+    const order = Array.from({ length: N }, (_, i) => i + 1).sort((a, b) => (a % step !== 1 % step) - (b % step !== 1 % step));
+    for (const [i, n] of order.entries()) {
+      if (i > 7 && performance.now() - t0 > 10000 && !odd(waysOf(sheets.filter(Boolean)))) break;
+      sheets[n - 1] = await sheetOf(pdf, n);
+      if (i % 10 === 9) toast(`Looking at the pages… ${i + 1} of ${N}`, 20000);
+      await breathe();
+    }
     if (own && own !== state.pdf) throw new Error("closed"); // (its last pages may have come out empty)
-    const fix = waysOf(sheets);
-    return fix.some((x) => x.turn || x.cut) ? fix : null;
+    const seen = sheets.filter(Boolean), fix = waysOf(seen);
+    return seen.length === N && odd(fix) ? fix : null;
   } catch { return own && own !== state.pdf ? oddSheets(p) : null; } // (another piece was opened meanwhile: from its own bytes, then)
   finally { if (pdf && !own) pdf.destroy(); }
 }

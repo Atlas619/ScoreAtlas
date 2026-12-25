@@ -278,8 +278,9 @@ export class PageEditor extends PageGrid {
 
   // small pictures of the pages, and how much ink each has (to find blank ones)
   async thumbs() {
-    for (const it of this.items) {
-      if (it.thumb || !this.isOpen) continue;
+    const tried = new Set(); // (pages are moved and cut meanwhile: always the first one without its picture)
+    for (let it; this.isOpen && (it = this.items.find((x) => !x.thumb && !tried.has(x))); ) {
+      tried.add(it);
       try { await this.thumb(it); } catch {} // (a page that can't be drawn doesn't keep the others back; saved meanwhile: the PDF is gone)
     }
   }
