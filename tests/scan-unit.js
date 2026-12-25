@@ -60,6 +60,8 @@ check("a page's true shape from its corners", Math.abs(proportion(quad(0.1, 0.1,
   const q = cleanLook(px, w, h), lum = (x, y) => q[(y * w + x) * 4 + 1]; let left = 0, lost = 0, n = 0; for (let y = 660; y < 740; y += 4) for (let x = 0; x < 58; x += 4) if (lum(x, y) < 200) left++; for (let x = 220; x < w - 5; x += 10) if (lum(x, h - 4) < 200) left++; for (let y = 160; y < 1240; y += 3) for (let x = 90; x < 910; x += 3) if (black(x, y) && black(x, y + 1) && black(x, y - 1)) { n++; if (lum(x, y) > 128) lost++; } check("a thumb at the edge and a strip of the desk are gone, the notes aren't", left < 8 && lost < 0.01 * n, `${left} left, ${lost} of ${n} lost`);
 }
 
+{ const n = photoNumbers(Uint8Array.from({ length: 600 * 800 }, (_, i) => (i % 600 > 200 && i % 600 < 260 && ((i / 600) | 0) > 300 && ((i / 600) | 0) < 306 ? 30 : 240)), 600, 800); check("a title page with hardly any ink isn't called blurry", photoFault(n) === null, String(photoFault(n))); }
+
 /* ---- finding the page in what the network sees ---- */
 { const w = 96, h = 72, m = { w, h, sheet: new Float32Array(w * h).fill(-6), outline: new Float32Array(w * h).fill(-6), fold: new Float32Array(w * h).fill(-6) }; check("nothing there: no page", !pagesIn(m)); }
 console.log(bad ? `${bad} failed` : "all passed"); process.exit(bad ? 1 : 0);

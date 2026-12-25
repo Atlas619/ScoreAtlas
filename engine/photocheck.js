@@ -49,7 +49,7 @@ export function blur(gray, w, h) { const s = shades(gray, w, h); const e = s.ink
 // Why a page can't be read from its photo, or null: fitted on how well the notes were read (docs/scanner.md)
 export const LIMITS = { blur: 0.36, dark: 0.2, shadow: 6, far: 7.5, tilt: 50 };
 export function photoFault(n, tilt = 0, c = LIMITS) {
-  if (n.edge > c.blur && n.ink > 0.2) return n.spacing < c.far * 1.4 ? "far" : "blur";
+  if (n.wide && n.edge > c.blur && n.ink > 0.2) return n.spacing < c.far * 1.4 ? "far" : "blur";
   if (n.grain > c.dark) return "dark";
   if (n.uneven > c.shadow) return "shadow";
   if (n.staves > 0.5 && n.spacing < c.far) return "far";
