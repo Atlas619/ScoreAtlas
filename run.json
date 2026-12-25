@@ -1,25 +1,18 @@
 {
  "jobs": [
   {
-   "name": "native-26",
+   "name": "hiss-15",
    "tag": "mac",
-   "need": "mac",
-   "on": "macos-26",
-   "cmd": "sudo xcode-select -s \"$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)\"; bash jobs/mac.sh native 04f3f6f9bdfb7924c81a520e5d073d0c291ed4a4"
-  },
-  {
-   "name": "native-15",
-   "tag": "mac",
-   "need": "mac",
+   "need": "mac sound",
    "on": "macos-15",
-   "cmd": "sudo xcode-select -s \"$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)\"; bash jobs/mac.sh native 04f3f6f9bdfb7924c81a520e5d073d0c291ed4a4"
+   "cmd": "sudo xcode-select -s \"$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)\"; HISS=1 bash jobs/mac.sh notes main main"
   },
   {
-   "name": "native-15i",
+   "name": "hiss-26",
    "tag": "mac",
-   "need": "mac",
-   "on": "macos-15-intel",
-   "cmd": "sudo xcode-select -s \"$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)\"; bash jobs/mac.sh native 04f3f6f9bdfb7924c81a520e5d073d0c291ed4a4"
+   "need": "mac sound",
+   "on": "macos-26",
+   "cmd": "sudo xcode-select -s \"$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)\"; HISS=1 bash jobs/mac.sh notes main main"
   }
  ]
 }

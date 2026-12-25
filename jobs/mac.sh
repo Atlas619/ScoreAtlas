@@ -28,6 +28,8 @@ jpeg) npm i -g --silent playwright@1.63.0; T 900 npx -y playwright@1.63.0 instal
   for k in pad phone; do boot $k; sudo safaridriver --enable; (safaridriver -p 4444 > $O/safaridriver-$k.log 2>&1 & echo $! > $O/pid); sleep 3; T 900 node $J/jpeg.mjs $u $W/jobs/brk/jpeg.js 2>&1 | tee -a $O/summary.txt; kill $(cat $O/pid); sleep 3; done ;;
 notes) app $ref; P=native/plugins/transkun/Sources/TranskunPlugin; afconvert -f WAVE -d LEI16 $W/testsound/listen.flac $HOME/l.wav
   python3 -c "import wave,sys;w=wave.open(sys.argv[1]);assert (w.getframerate(),w.getnchannels())==(44100,1);open(sys.argv[2],'wb').write(w.readframes(w.getnframes()))" $HOME/l.wav $HOME/l.s16
+  # HISS=1: a minute of hiss as quiet as a silent room (1.07 steps of 16 bit) instead of the piano: no notes are in it
+  [ -z "$HISS" ] || python3 -c "import random,struct,sys;random.seed(3);open(sys.argv[1],'wb').write(b''.join(struct.pack('<h',round(random.gauss(0,1.07))) for _ in range(62*44100)))" $HOME/l.s16
   for v in "$@"; do n=${v//\//-}; D=$HOME/n-$n; cp -R $J/notes $D; for f in TranskunEngine.swift Resources/transkun-front.bin; do git show origin/$v:$P/$f > $D/Sources/notes/$(basename $f); done; git archive origin/$v $P/Resources/transkun.mlpackage | tar x -C $D; mv $D/$P/Resources/transkun.mlpackage $D/Sources/notes/
     (cd $D && T 1500 swift build -c release > $O/notes-$n.build.log 2>&1; T 900 .build/release/notes $HOME/l.s16 8 60 2 > $O/notes-$n.jsonl 2>> $O/notes-$n.build.log); say "$v: $(head -1 $O/notes-$n.jsonl) $(wc -l < $O/notes-$n.jsonl) lines"; done ;;
 esac; true
