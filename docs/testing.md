@@ -71,6 +71,8 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     `READER=http://localhost:8792` runs it against the real Docker image instead.
   - `NODE_PATH="$(npm root -g)" node tests/loop-turn.cjs`: a loop ending at the bottom of a page doesn't turn it; playing
     on past the loop does (Warm-ups recording).
+  - `NODE_PATH="$(npm root -g)" node tests/far-jump.cjs`: playing on from page 1 to page 4 and back, with pages that take 1.2 s to draw:
+    the far page is drawn while the followers are still making sure, so it stands there sooner than that.
   - `NODE_PATH="$(npm root -g)" node tests/native-sim.cjs`: `native/www` served with stand-ins for Capacitor and the
     message handler: opens, says ready and keep awake, fonts built in, a handed-over file opens, web-only help hidden,
     no missing files, no requests outside the app.

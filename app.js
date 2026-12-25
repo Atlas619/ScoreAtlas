@@ -284,6 +284,7 @@ function layoutKey() {
   return `${stage.clientWidth}x${stage.clientHeight}@${window.devicePixelRatio || 1}${isTwoUp() ? "|2" : ""}${view.crop ? "|crop" : ""}${zoom.res > 1 ? `|z${zoom.res}` : ""}`;
 }
 
+let slowDrawing = 0; // (tests)
 function render(n) {
   const key = `${n}|${state.layout}`;
   if (state.cache.has(key)) return state.cache.get(key);
@@ -312,6 +313,7 @@ function render(n) {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    if (slowDrawing) await new Promise((r) => setTimeout(r, slowDrawing));
     page.cleanup();
     return canvas;
   })();
@@ -329,7 +331,7 @@ function dropCache(shouldDrop) {
 }
 
 // What is on screen: [{ page, canvas, unit, y0, y1 }] (the part of each page that shows, as fractions of its height)
-let shown = [], shownPdf = null;
+let shown = [], shownPdf = null, near = [], ahead = 0; // near: the pages kept ready around them; ahead: a page far away that may be next (takeVote)
 const showing = (page, y = 0.5) => shown.find((e) => e.page === page && y >= e.y0 - 1e-6 && y <= e.y1 + 1e-6) || null;
 const cropOf = (canvas) => (canvas && canvas.crop) || FULL;
 // a page fraction (across or down) as a fraction of what the canvas shows
@@ -468,10 +470,15 @@ async function show(n, opts = {}) {
   setStatus(null);
   // Keep the pages around ready so a turn is instant
   const around = two ? [first - 2, first - 1, first + 2, first + 3] : [state.page - 1, state.page + 1, state.page + 2];
-  const near = around.filter((p) => p >= 1 && p <= state.count);
-  const keep = new Set([...pages, ...near].map((p) => `${p}|${state.layout}`));
+  near = around.filter((p) => p >= 1 && p <= state.count);
+  ahead = 0;
+  drawAhead(near, [...pages, ...near]);
+}
+// draws pages that aren't on the screen yet, and keeps only these pages
+function drawAhead(ready, kept) {
+  const keep = new Set(kept.map((p) => `${p}|${state.layout}`));
   dropCache((key) => !keep.has(key));
-  near.forEach((p) => { render(p).catch(() => {}); if (wide) state.pdf.getPage(p).then((x) => cropFor(p, x)).catch(() => {}); });
+  ready.forEach((p) => { render(p).catch(() => {}); if (wide) state.pdf.getPage(p).then((x) => cropFor(p, x)).catch(() => {}); });
 }
 
 // A turn by the pianist: pedal, tap, swipe or the arrow buttons
@@ -817,8 +824,9 @@ function pianistTurned(page) { vote.told(pagesShown(page)); for (const F of foll
 // the page the follower in charge asks for
 function followTurn(page, why) {
   if (pagesHeld()) { holdTurn(page, why === "jump" ? "jump" : "auto"); return; }
-  show(page);
-  turnLog.push({ page, time: lastFrameTime, how: why === "jump" ? "jump" : "auto" });
+  const t = performance.now(), turn = { page, time: lastFrameTime, how: why === "jump" ? "jump" : "auto" };
+  turnLog.push(turn);
+  show(page).then(() => { turn.ms = Math.round(performance.now() - t); if (tape) tape.event(lastFrameTime, "drawn", { page, ms: turn.ms }); }); // (how long the pianist waited for the picture)
   flashMode(why === "jump" ? `Found you on page ${page}` : `Turned to page ${page}`);
 }
 // who leads while following: the partner's follower or the pianist's own
@@ -1010,6 +1018,7 @@ const turnLog = [];
 window.pageTurner = {
   // for tests: the microphone taken away (its sound cut off) and the iPad refusing to start it again without a tap
   stallMic: () => { if (mic.source) mic.source.disconnect(); },
+  slowDrawing: (ms) => { slowDrawing = ms; }, // a page takes this much longer to draw, as a big scan does on an iPad
   refuseMic: (on) => { micTestRefuse = !!on; },
   micLost: () => (micLost ? { shown: micLost.shown } : null),
   micTime: () => mic.time,
@@ -1139,6 +1148,11 @@ function takeVote() {
     if (far) jumps++;
   }
   if (Math.min(page, state.count) !== state.page) followTurn(page, "jump"); // (sheet music can have more pages than the PDF)
+  // a page that two of them name but that doesn't count yet: drawn already (a big scan takes a second), so it stands there at once when it does
+  else if (vote.found?.held[1] !== undefined && vote.found.page !== ahead && drawn === showToken && !pagesHeld()) { // (not while another one is on its way)
+    const far = pagesShown(ahead = vote.found.page).filter((p) => p <= state.count);
+    drawAhead(far, [...shown.map((x) => x.page), ...near, ...far]);
+  }
 }
 
 // The pianist's part rests from where they are to the end of the page (the orchestra plays on, in a concerto): the

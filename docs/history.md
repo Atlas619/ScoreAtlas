@@ -9,6 +9,9 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **A far page is drawn before its place counts (2026-12-25, `takeVote` in `app.js`).** A jump had to wait for the picture as well: a scan from a public library takes 1.5 to 3 s to unpack on the lab's computer (the owner's Henle 0.1 s), and no replay ever counted that. In the owner's nine sessions
+  the page shown after a far jump was the candidate of two or more followers half a second earlier in the middle case, a second in a quarter of them (`ab/foundlead.mjs`): it is drawn from then on, less than one page a minute for nothing. What is decided, and when, stays the same, so wrong jumps can't change.
+  With drawing slowed to 1.2 s the page stands there after 0.01 to 0.75 s instead of 1.2 (`tests/far-jump.cjs`). Tester sessions now write down how long each page took to show (event `drawn`).
 - **The scanner (owner, 2026-12-24: 'turn "take a photo" into a built-in scanner, like Genius Scan'; 2026-12-25: "you have my go-ahead with the scanner ... just show me pictures and report back").** How it works and every number: `docs/scanner.md`. In short: a small network of our own finds the page in the camera's picture (right on 94% of made-up scenes, 96% of real
   phone videos), one tip in plain words, the picture is taken by itself, the page cut out, flattened and whitened, open books as two pages; photos from the library go the same way; everything on the device. The photo check comes from 420 photographed pages of 20 public pieces that were really read: **3.8% of the photos that read well are refused, 8.2% of the bad ones get through** (with the finished code, 19 of the pieces: 3.2% and 9.4%)
   (worked out twice; 4.0 and 9.9% on pieces it wasn't fitted on). Sharpening brings 58.9 -> 69.9% of the notes right over all 420; movement of the camera costs most (33.6%), light, shadow and angle nearly nothing.

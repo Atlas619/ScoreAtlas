@@ -15,8 +15,8 @@ export const VOTE_SETTINGS = {
   clear: { chance: 0.85, hold: 0.3, weak: 0.4, weights: { base: -0.953, four: 0.616, five: 1.055, mass: 1.68, margin: 3.248, sound: -2.034 } },
 };
 
-// where a follower is: in the bars as written, and in the order they are played (over a repeat sign the one jumps, the other goes on)
-const where = (F) => ({ bar: place(F), played: place(F, "played") });
+// where a follower is: in the bars as written, and in the order they are played (over a repeat sign the one jumps, the other goes on), and its page
+const where = (F) => ({ bar: place(F), played: place(F, "played"), page: F.lesson.pageAt[F.position] });
 // going on, bar after bar, or a few back: not a jump
 const goesOn = (a, b) => ["bar", "played"].some((k) => b[k] - a[k] >= -4 && b[k] - a[k] <= 6), together = (a, b) => Math.abs(a.bar - b.bar) <= 2;
 
@@ -49,7 +49,7 @@ export class Vote {
   wait = null; // a place two or more pages away that has to hold first: { bar, time (since) }
   held = false; // the one in charge has jumped, and that place doesn't count yet: go by nothing it says
   at = null; // the last place that counted: { bar, played, lead, moves (how often it had jumped by then) }
-  found = null; // the place most of them have jumped to: { bar, played, sure (how many are), time, held: [seconds that one, two, ... of them have been sure of it], heard (notes since the last pause), notes (what they last said, also once they are old), chance (that it is right: chance()), clear (for how long that has been high) }
+  found = null; // the place most of them have jumped to: { bar, played, page, sure (how many are), time, held: [seconds that one, two, ... of them have been sure of it], heard (notes since the last pause), notes (what they last said, also once they are old), chance (that it is right: chance()), clear (for how long that has been high) }
 
   // pages: the ones showing. The pianist chose them (the start, a turn by hand), so a place found there counts at once
   // lead: the one followed alone until now, if there was one: its place counts already
