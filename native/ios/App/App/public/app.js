@@ -4193,13 +4193,15 @@ async function openScanner(how) {
 window.addEventListener("keydown", (e) => { if (scanner && scanner.isOpen && !e.target.closest?.("input")) { if (scanner.key(e)) e.preventDefault(); e.stopImmediatePropagation(); } }, true); // (before the page turns and Escape of the music behind it)
 
 /* ---------- Page tools ---------- */
-async function sheetOf(pdf, n) { const { gray, w, h } = await pageImage(n, pdf, 1556); return { ...sheetWays(gray, w, h), w, h }; }
+// A step that never ends must not hold up the reading: after so many seconds (not counting those in the background, where drawing stands still) it counts as failed
+const within = (seconds, work) => { let t; return Promise.race([work, new Promise((_, no) => { t = setInterval(() => document.hidden || --seconds > 0 || no(new Error("took too long")), 1000); })]).finally(() => clearInterval(t)); };
+async function sheetOf(pdf, n) { const { gray, w, h } = await within(20, pageImage(n, pdf, 1556)); return { ...sheetWays(gray, w, h), w, h }; }
 // What the sheets of a piece need before it can be read: the reader finds nothing or nonsense on pages that lie on their side or upside down, or two on a sheet. null: nothing
 async function oddSheets(p) {
   const own = p.key === state.key ? state.pdf : null;
   let pdf = own;
   try {
-    if (!pdf) pdf = await (await loadPdfLib()).getDocument({ data: p.bytes.slice(), isEvalSupported: false }).promise;
+    if (!pdf) pdf = await within(30, (await loadPdfLib()).getDocument({ data: p.bytes.slice(), isEvalSupported: false }).promise);
     const N = pdf.numPages, step = Math.ceil(N / 8), sheets = [], t0 = performance.now(), odd = (l) => l.some((x) => x.turn || x.cut);
     // eight from all over the piece first: a page of a color scan can take a second, so when they and ten seconds show nothing, the rest is trusted
     const order = Array.from({ length: N }, (_, i) => i + 1).sort((a, b) => (a % step !== 1 % step) - (b % step !== 1 % step));

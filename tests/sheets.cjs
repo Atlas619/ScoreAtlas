@@ -56,6 +56,13 @@ const ROOT = path.resolve(__dirname, '..'), ORIGIN = `http://localhost:${process
     doc = await arrives();
     check('... asked again: read as it is', !!doc && doc.getPage(0).getWidth() === H && !doc.getPage(0).getRotation().angle);
 
+    // a page whose drawing never ends doesn't hold the reading up: read as it is, twenty seconds later
+    await page.evaluate(async () => { const lib = await import('/vendor/pdfjs/pdf.min.mjs'), d = await lib.getDocument({ data: await (await fetch('/samples/warm-ups.pdf')).arrayBuffer() }).promise, P = Object.getPrototypeOf(await d.getPage(1)), real = P.render; P.render = function (o) { return this.pageNumber === 2 && Math.abs(Math.max(o.viewport.width, o.viewport.height) - 1556) < 2 ? { promise: new Promise(() => {}), cancel() {} } : real.call(this, o); }; window.realRender = () => { P.render = real; }; });
+    await add(file('doubleside'));
+    doc = (await arrives()) || (await arrives());
+    check('a page that never gets drawn: read as it is, nothing stands still', !!doc && doc.getPageCount() === 2 && doc.getPage(0).getWidth() === H && await page.isHidden('#pagesPanel'));
+    await page.evaluate(() => window.realRender());
+
     // by hand: only offered for wide pages
     const cut = '.pe-tools [data-do="cut"]';
     // two taps before the pages are looked at: one Edit pages; closed while it saves: the saved piece is read all the same
@@ -83,6 +90,13 @@ const ROOT = path.resolve(__dirname, '..'), ORIGIN = `http://localhost:${process
     check('a tall page: no Cut in two', await page.isHidden(cut) && await page.isVisible('.pe-tools'));
     await page.click('.pe-save');
     check('... saved with three', await until(() => document.querySelector('#pageNum').value === '1 / 3'), await count());
+    // moved while the small pictures are still being drawn: none is forgotten
+    await page.setInputFiles('#fileInput', file('long')); await page.waitForSelector('#readAsk:not([hidden])'); await page.click('#readNo');
+    await until(() => document.querySelector('#pageNum').value === '1 / 12'); await page.waitForTimeout(500);
+    if (await page.isHidden('#card')) await page.click('#helpBtn');
+    await page.evaluate(() => { document.querySelectorAll('.pe-page').forEach((e) => e.remove()); document.querySelector('#editPagesBtn').click(); });
+    const moved = await page.waitForFunction(() => { const all = [...document.querySelectorAll('.pe-page')], n = all.filter((e) => e.querySelector('img')).length; if (all.length !== 12 || n < 2 || n > 6) return false; const one = all[n + 2]; one.click(); for (let i = 0; i < 6; i++) document.querySelector('.pe-tools [data-do="-1"]').click(); return true; }, null, { polling: 5, timeout: 20000 }).then(() => true, () => false);
+    check('a page moved while the small pictures are drawn: every page gets its picture', moved && await page.waitForFunction(() => document.querySelectorAll('.pe-page img').length === 12, null, { timeout: 15000 }).then(() => true, () => false), `${await page.evaluate(() => document.querySelectorAll('.pe-page img').length)} of 12`);
     check('no page errors', errors.length === 0, errors.join(' | '));
   } catch (err) { check('ran without throwing', false, err.message); }
   console.log(results.join('\n'));
