@@ -4,7 +4,7 @@ import { Live, LIVE } from "../engine/scanlive.js";
 import { realEdges, edgesAt, flat, proportion, cutOut, cleanLook, sharpen, slant, glance, alike, FACE } from "../engine/scanpage.js";
 import { findPage, pagesIn, area } from "../engine/pagefinder.js";
 import { photoNumbers, photoFault } from "../engine/photocheck.js";
-import { upright } from "../engine/upright.js";
+import { upright, sheetWays, waysOf } from "../engine/upright.js";
 import { straighten } from "../engine/layout.js";
 
 let bad = 0; const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra !== "" ? `  (${extra})` : ""}`); if (!ok) bad++; };
@@ -58,6 +58,15 @@ check("a page's true shape from its corners", Math.abs(proportion(quad(0.1, 0.1,
 { // a page of music as the clean look leaves it: staves with a clef-like sign at their starts, notes that differ
   const w = 800, h = 1100, g = new Uint8Array(w * h).fill(255), box = (x, y, a, b) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) g[j * w + i] = 0; }; for (let s = 0; s < 10; s++) { const y = 80 + s * 100; for (let k = 0; k < 5; k++) box(60, y + k * 7, 680, 1); box(60, y, 2, 29); box(70, y - 6, 8, 40); box(66, y + 12, 16, 8); box(84, y + 3, 5, 14); for (let n = 0; n < 14; n++) { const x = 120 + n * 44 + Math.floor(rnd() * 14), v = y + Math.floor(rnd() * 28); box(x, v, 8, 6); box(x + 7, v - 20, 1, 20); } }
   const turn = (p, a, b) => { const q = new Uint8Array(a * b); for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) q[i * b + (b - 1 - j)] = p[j * a + i]; return q; }; let p = g, a = w, b = h; const ways = []; for (let k = 0; k < 4; k++) { ways.push(upright(p, a, b).turn); p = turn(p, a, b); [a, b] = [b, a]; } check("which way up: a page held four ways", ways.join(" ") === "0 3 2 1", ways.join(" ")); check("an empty page isn't turned", upright(new Uint8Array(w * h).fill(255), w, h).turn === 0);
+  // sheets of a PDF: two pages on one, wide pages, and what a piece's sheets say together
+  const one = (n) => { const q = new Uint8Array(w * h).fill(255); q.set(g.subarray(0, w * (60 + n * 100))); return q; }, beside = (l, r) => { const q = new Uint8Array(2 * w * h); for (let y = 0; y < h; y++) { q.set(l.subarray(y * w, (y + 1) * w), 2 * y * w); q.set(r.subarray(y * w, (y + 1) * w), (2 * y + 1) * w); } return q; };
+  const four = (q, a, b) => { const l = []; for (let k = 0; k < 4; k++) { const s = sheetWays(q, a, b); l.push(`${s.turn}${s.cut ? "/" + s.cut.toFixed(1) : ""}`); q = turn(q, a, b); [a, b] = [b, a]; } return l.join(" "); }, of = (q, a = w, b = h) => ({ ...sheetWays(q, a, b), w: a, h: b });
+  check("a sheet with two pages, held four ways: turned and cut in the middle", four(beside(g, g), 2 * w, h) === "0/0.5 3/0.5 2/0.5 1/0.5", four(beside(g, g), 2 * w, h)); check("... one page held four ways isn't cut", four(g, w, h) === "0 3 2 1", four(g, w, h));
+  const wide = new Uint8Array(2 * w * h).fill(255); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) wide[2 * y * w + 2 * x] = wide[2 * y * w + 2 * x + 1] = g[y * w + x]; check("... nor is one wide page", four(wide, 2 * w, h).split(" ").every((x) => !x.includes("/")), four(wide, 2 * w, h));
+  const none = new Uint8Array(w * h).fill(255), on = (q) => turn(q, w, h), said = (l) => waysOf(l).map((x) => `${x.turn}${x.cut ? "/" + x.cut.toFixed(1) : ""}`).join(" ");
+  check("a piece on its side: its empty page and its page with one line go along", said([of(on(none), h, w), of(on(g), h, w), of(on(one(1)), h, w), of(on(g), h, w)]) === "3 3 3 3", said([of(on(none), h, w), of(on(g), h, w), of(on(one(1)), h, w), of(on(g), h, w)]));
+  check("an upright piece with an empty page and a page with one line: nothing to do", said([of(none), of(g), of(one(1)), of(g)]) === "0 0 0 0"); check("one sheet on its side among upright ones is turned alone", said([of(g), of(on(g), h, w), of(one(1)), of(none)]) === "0 3 0 0", said([of(g), of(on(g), h, w), of(one(1)), of(none)]));
+  check("sheets with two pages: the last one, half empty, is cut too", said([beside(none, g), beside(g, g), beside(g, g), beside(g, none)].map((q) => of(q, 2 * w, h))) === "0/0.5 0/0.5 0/0.5 0/0.5", said([beside(none, g), beside(g, g), beside(g, g), beside(g, none)].map((q) => of(q, 2 * w, h))));
 }
 { // ink blurred, then sharpened: closer to what it was
   const w = 240, h = 200, ink1 = (x, y) => (x > 20 && x < 220 && (y - 40) % 12 < 2 && y >= 40 && y < 100) || (x % 40 < 9 && y % 60 > 45 && y % 60 < 53), px = new Uint8ClampedArray(w * h * 4), sharp = Uint8Array.from({ length: w * h }, (_, i) => (ink1(i % w, (i / w) | 0) ? 0 : 255)), s = 2.2, r = 7, k = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * s * s))), sum = k.reduce((x, y) => x + y); const c = (i, n) => Math.max(0, Math.min(n - 1, i)), A = new Float32Array(w * h);

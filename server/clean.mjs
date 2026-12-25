@@ -261,12 +261,20 @@ function writePdf(pages) {
   return Buffer.concat(parts);
 }
 
+// Pages cropped in another app still hold what was cut away: only what the app shows is read (a frame a point smaller is rounding)
+async function cropped(file) {
+  const out = await run("pdfinfo", ["-box", "-f", "1", "-l", "9999", file]).catch(() => ""), of = (name) => [...String(out).matchAll(new RegExp(`${name}: +([-\\d. ]+)`, "g"))].map((m) => m[1].trim().split(/ +/).map(Number));
+  const media = of("MediaBox"), crop = of("CropBox");
+  return crop.some((c, i) => c.some((v, k) => Math.abs(v - (media[i] || c)[k]) > 1)) ? ["-cropbox"] : [];
+}
+
 // IN.pdf -> OUT.pdf, cleaned; returns { pages, curved: [pixels of curve per page] }
 export async function cleanPdf(inFile, outFile, opts = {}) {
   const dir = await fs.mkdtemp(path.join(opts.tmp || os.tmpdir(), "clean-"));
   try {
     const dpi = opts.dpi || 300;
-    await run(opts.pdftoppm || "pdftoppm", ["-r", String(dpi), "-gray", inFile, path.join(dir, "p")]);
+    const crop = await cropped(inFile);
+    await run(opts.pdftoppm || "pdftoppm", ["-r", String(dpi), ...crop, "-gray", inFile, path.join(dir, "p")]);
     const files = (await fs.readdir(dir)).filter((f) => f.endsWith(".pgm")).sort();
     const pages = [], curved = [];
     const scaled = [];
@@ -277,7 +285,7 @@ export async function cleanPdf(inFile, outFile, opts = {}) {
       const k = opts.rescale === false ? 1 : pageScale(staffSpacing(img.gray, img.w, img.h), img.w, img.h);
       if (k !== 1) {
         const r = Math.round(dpi * k);
-        await run(opts.pdftoppm || "pdftoppm", ["-r", String(r), "-gray", "-f", String(i + 1), "-l", String(i + 1), inFile, path.join(dir, "s")]);
+        await run(opts.pdftoppm || "pdftoppm", ["-r", String(r), ...crop, "-gray", "-f", String(i + 1), "-l", String(i + 1), inFile, path.join(dir, "s")]);
         const sf = (await fs.readdir(dir)).find((x) => x.startsWith("s") && x.endsWith(".pgm"));
         img = { ...readPgm(await fs.readFile(path.join(dir, sf))), dpi: r };
         await fs.rm(path.join(dir, sf));

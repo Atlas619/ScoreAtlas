@@ -16,7 +16,7 @@ sees. Safari takes real photos since 18.4 (`ImageCapture.takePhoto`, which picks
 | 3. One tip in plain words, and when the picture is taken; never the same page twice | `engine/scanlive.js` (all limits in `LIVE`) |
 | 4. On the photo at full size: the corners move onto the paper's real edges, bent edges are followed | `realEdges` in `engine/scanpage.js` |
 | 5. The page is made flat: up and down from the edges and the staff lines (`straighten` in `engine/layout.js`), sideways from the height the bend shows (`flat`) | `engine/scanpage.js` |
-| 6. Which way up: the staff lines say upright or on its side, clefs at the starts of the lines say which end is up; both pages of a book together (engraved pages turned every way: 98.4% set upright, old printed ones with clefs 86.5%, an upright one turned wrongly: none of 194) | `engine/upright.js` |
+| 6. Which way up: the staff lines say upright or on its side, clefs at the starts of the lines say which end is up (a page with a single line of piano music stays as it is); both pages of a book together (engraved pages turned every way: 98.4% set upright, old printed ones with clefs 86.5%, an upright one turned wrongly: none of 194) | `engine/upright.js` |
 | 7. Cut out at up to 300 dots an inch; measured for whether its notes can be read | `cutOut`, `engine/photocheck.js` (`LIMITS`) |
 | 8. The clean look: light evened out, paper white, colors of markings kept; thumbs over the edge and strips of the desk removed; a slight blur taken out | `cleanLook`, `sharpen` |
 | 9. All pages as one PDF, pages of nearly the same shape made the same | `pagesToPdf` in `pages.js` |
