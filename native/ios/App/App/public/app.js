@@ -568,13 +568,18 @@ function micBack() {
   updateModebar();
 }
 setInterval(micWatch, 1000);
+// An iPhone set to silent silences the metronome and Hear the music too, unless the page says that it plays music. Not on the iPad:
+// there it would stop the music of other apps. While the microphone is on, the system chooses.
+const soundAs = (type) => { if (navigator.audioSession && /iPhone/.test(navigator.userAgent)) navigator.audioSession.type = type; };
+soundAs("playback");
 function startMic() {
   if (mic.running && !micStarting) return Promise.resolve();
-  if (!micStarting) micStarting = mic.start().finally(() => { micStarting = null; });
+  if (!micStarting) { soundAs("auto"); micStarting = mic.start().catch((err) => { soundAs("playback"); throw err; }).finally(() => { micStarting = null; }); }
   return micStarting;
 }
+function stopMic() { mic.stop(); soundAs("playback"); }
 function releaseMic() {
-  if (!micCheck && mode === "idle" && mic.running) mic.stop();
+  if (!micCheck && mode === "idle" && mic.running) stopMic();
 }
 
 async function startTeach() {
@@ -5080,7 +5085,7 @@ document.addEventListener("visibilitychange", () => {
   if (mode !== "idle") toast(mode === "teach" ? "Teaching stopped because the app went into the background." : "Following stopped because the app went into the background.", 4000);
   micCheck = false;
   stopMode();
-  if (mic.running) mic.stop();
+  if (mic.running) stopMic();
   clearEar();
   updateButtons();
 });

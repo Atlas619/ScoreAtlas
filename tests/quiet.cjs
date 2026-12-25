@@ -69,6 +69,14 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
   // an open menu in the library stays open while a reading's progress is drawn
   await page.click('.lib-more'); await page.evaluate(() => window.pageTurner.library.update()); await page.waitForTimeout(200);
   check('a piece\'s menu stays open while the library is drawn again', await page.isVisible('.lib-menu'));
+  // an iPhone set to silent: the page says that it plays music, and leaves the choice to the system while it listens. An iPad's page says nothing
+  for (const [device, idle] of [['iPhone; CPU iPhone OS 18_5', 'playback'], ['iPad; CPU OS 18_5', 'auto']]) {
+    const other = await b.newPage({ viewport: { width: 402, height: 874 }, permissions: ['microphone'], userAgent: `Mozilla/5.0 (${device} like Mac OS X)` }); other.on('pageerror', (e) => errors.push(e.message));
+    await other.addInitScript(() => { localStorage.setItem('pt-test-sample', '1'); Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } }); }); await other.goto(`http://localhost:${process.env.PORT || 8765}/`); await other.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
+    const type = () => other.evaluate(() => navigator.audioSession.type), seen = [await type()]; if (await other.isVisible('#tour')) await other.click('#tourNext');
+    await other.click('#followBtn'); await other.waitForFunction(() => window.pageTurner.mode === 'follow', null, { timeout: 15000 }).catch(() => {}); await other.waitForTimeout(800); seen.push(await type());
+    await other.click('#followBtn'); await other.waitForTimeout(800); seen.push(await type()); check(`${device.slice(0, 6)}: how its sound is announced (at rest, listening, after)`, seen.join() === [idle, 'auto', idle].join(), seen.join()); await other.close();
+  }
   check('no page errors', !errors.length, errors.join('; '));
   await b.close(); server.close(); process.exit(failed ? 1 : 0);
 })();
