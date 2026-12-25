@@ -31,7 +31,7 @@ Every test, what it needs and what it gives today. The short list is in `CLAUDE.
     practice sessions with sections). Currently all pass (14/14 found, 10/10 turns).
   - `node tests/recorder-unit.js`: the recorder (length, clock, a 440 Hz tone kept, the limit).
   - `node tests/practice-unit.js`: practice insights from made-up sessions (plays, hesitations, tempo, loop).
-  - `NODE_PATH="$(npm root -g)" node tests/sideways.cjs`: an iPhone held sideways (15 checks; plays `tests/output/perf/faster.wav`, 1.7 minutes).
+  - `NODE_PATH="$(npm root -g)" node tests/sideways.cjs`: an iPhone held sideways (24 checks; plays `tests/output/perf/faster.wav`, 1.7 minutes).
   - `NODE_PATH="$(npm root -g)" node tests/test17.cjs`: pinch to zoom (synthetic two-finger pointers: 3x, sharper
     redraw, one-finger pan without a turn, a turn keeps the zoom from the top, Whole page) and kept takes (keep after a
     session with the fake microphone, rename, play after a reload with the highlight, share as WAV, delete).

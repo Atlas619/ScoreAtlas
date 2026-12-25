@@ -354,7 +354,7 @@ function pageUnit(n, canvas) {
   unit.style.width = canvas.style.width;
   unit.style.height = canvas.style.height;
   unit.append(canvas);
-  const layer = marks.layer(n, parseFloat(canvas.style.width), parseFloat(canvas.style.height), cropOf(canvas));
+  const layer = marks.layer(n, parseFloat(canvas.style.width), parseFloat(canvas.style.height), cropOf(canvas), wide ? 2 : 1);
   if (layer) unit.append(layer);
   return unit;
 }
@@ -398,7 +398,7 @@ async function show(n, opts = {}) {
   if (newPage && marks.selected) marks.deselect(); // a picked marking is let go when the page turns
   const two = isTwoUp(), low = lowScreen(), turned = byHand && !low;
   if (turned) byHand = false;
-  if (newPage || (low && !byHand && (!wide || shownPdf !== state.pdf))) startAt = opts.end ? -Infinity : Infinity;
+  if (newPage || opts.end || (low && !byHand && (!wide || shownPdf !== state.pdf))) startAt = opts.end ? -Infinity : Infinity;
   if (turned || wide !== (low && !byHand) || (wide && zoom.res !== 2)) { wide = low && !byHand; Object.assign(zoom, { z: 1, x: 0, y: 0, res: wide ? 2 : 1 }); state.layout = layoutKey(); }
   view.half = !!opts.half && !two && !wide && state.page < state.count;
   updateCounter();
@@ -459,8 +459,8 @@ async function show(n, opts = {}) {
   sheet.classList.toggle("dark-pages", !!view.darkPages);
   // zoomed in: a new page shows from its top
   sheet.classList.remove("gliding");
-  if (wide) zoom.z = Math.max(1.02, wideFor(ink) / sheet.offsetWidth); else if (sheet.style.transform && zoom.z <= 1.01) applyZoom();
-  if (zoom.z > 1.01) { if (startAt) { zoom.y = startAt; lineAt = -1; } clampZoom(); applyZoom(); }
+  if (wide) zoom.z = Math.max(1.02, wideFor(ink) / sheet.offsetWidth); else if ((turned || sheet.style.transform) && zoom.z <= 1.01) applyZoom();
+  if (zoom.z > 1.01) { if (startAt) { zoom.y = startAt; lineAt = -1; panning = null; } clampZoom(); applyZoom(); }
   startAt = 0; drawn = token; inkHere = ink;
   if (wide && newPage && !calm()) sheet.animate({ translate: [`0 ${opts.end ? -70 : 70}px`, "0 0"], opacity: [0, 1] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
   fitStage();
@@ -500,8 +500,8 @@ function turn(step) {
 function updateCounter() {
   const two = isTwoUp(), first = spreadStart(state.page);
   pageNum.value = !state.pdf ? "– / –" : two && first < state.count ? `${first}–${first + 1} / ${state.count}` : `${state.page}${view.half ? "½" : ""} / ${state.count}`;
-  $("prevBtn").disabled = !state.pdf || (state.page <= 1 && !view.half && !setlist);
-  $("nextBtn").disabled = !state.pdf || ((two ? first + 1 : state.page) >= state.count && !setlist);
+  $("prevBtn").disabled = !state.pdf || (!wide && state.page <= 1 && !view.half && !setlist);
+  $("nextBtn").disabled = !state.pdf || (!wide && (two ? first + 1 : state.page) >= state.count && !setlist);
   pager?.update();
 }
 
@@ -878,7 +878,7 @@ async function startFollow() {
   // it isn't ready yet, it joins once it is)
   const partnerChoose = hands === "both" && partnerCan() ? partnerChoice() : null;
   const withPartner = partnerChoose === "partner";
-  mode = "follow";
+  mode = "follow"; lineAt = -1;
   // Pick up where you left off: the bar the follower was at when the last session stopped, when this is still the page
   // it was on (or the one before or after): copies of the same music elsewhere then lose to that place
   const last = lastPlace && lastPlace.key === state.key && Math.abs(lastPlace.page - state.page) <= 1 ? lastPlace : null;
@@ -1425,8 +1425,8 @@ function halfTurnCheck(box) {
   if (box.page === state.page && canvas && shownY(canvas, box.y0) >= split - 0.02) show(state.page, { half: true });
 }
 function halfTurnByTime() {
-  if (!view.halfTurns || view.half || wide || isTwoUp() || state.page >= state.count || pagesHeld()) return;
-  if (state.page >= loopEndPage()) return;
+  if (wide ? drawn !== showToken || pinch || panning : !view.halfTurns || view.half || isTwoUp() || state.page >= state.count || state.page >= loopEndPage()) return;
+  if (pagesHeld()) return;
   if (!placeSure()) return;
   const f = follower.lesson, j = follower.position;
   if (f.pageAt[j] !== state.page) return;
@@ -1434,7 +1434,10 @@ function halfTurnByTime() {
   let a = j, z = j;
   while (a > f.startOf[j] && f.pageAt[a - 1] === state.page) a--;
   while (z < f.endOf[j] - 1 && f.pageAt[z + 1] === state.page) z++;
-  if (z < f.endOf[j] - 1 && j - a > (z - a) / 2) show(state.page, { half: true });
+  if (wide) { // (an iPhone held sideways: on by half a screen at a time)
+    const { see, to } = viewHere(), part = Math.floor((j - a) / (z - a + 1) / (see / 2));
+    if (part !== lineAt) { lineAt = part; to((part * see) / 2); }
+  } else if (z < f.endOf[j] - 1 && j - a > (z - a) / 2) show(state.page, { half: true });
 }
 
 /* ---------- Practice: loop a passage, and the report after a session ---------- */
@@ -1621,7 +1624,9 @@ function loopFrame(frame, sure) {
     loopState.endReached = false;
     const sec = scoreSectionOf(), box = sec.layout && sec.layout[loop.from];
     const page = box ? box.page : null;
-    if (page && !showing(page, box.y0) && !pagesHeld()) { show(page); pianistTurned(page); }
+    if (page && !pagesHeld()) {
+      if (showing(page, box.y0)) keepInView(box, true); else { show(page).then(() => keepInView(box, true)); pianistTurned(page); }
+    }
   }
   if (frame.index % FRAME_RATE === 0) {
     const live = practice.report({ refine: false });
@@ -2518,7 +2523,7 @@ function startReplay(at = 0, R = lastRecording) {
     buf.getChannelData(0).set(R.samples);
     replay = { ctx, buf, src: null, playing: false, offset: 0, t0: 0, raf: 0, lastM: -1, lastSeen: -1, R };
   }
-  mode = "replay";
+  mode = "replay"; lineAt = -1;
   replayBar.hidden = false;
   rpSeek.max = String(R.duration);
   $("rpKeep").hidden = R !== lastRecording || !!R.kept;
@@ -2613,6 +2618,7 @@ rpPlay.addEventListener("click", () => { pauseReplay(); backToMusic(); });
 $("rpBack").addEventListener("click", () => { if (replay) { const t = replayNow() - 5; replay.playing ? playFrom(t) : ((replay.offset = Math.max(0, t)), drawReplay()); } });
 $("rpFwd").addEventListener("click", () => { if (replay) { const t = replayNow() + 5; replay.playing ? playFrom(t) : ((replay.offset = Math.min(replay.R.duration, t)), drawReplay()); } });
 rpSeek.addEventListener("input", () => {
+  lineAt = -1;
   if (!replay) return;
   const t = Number(rpSeek.value);
   if (replay.playing) playFrom(t);
@@ -3210,7 +3216,7 @@ async function stepSetlist(dir) {
   const ok = await openFromLibrary(setlist.key);
   showSetlistChip();
   if (!ok || !setlist) return;
-  if (dir < 0) show(state.count);
+  if (dir < 0) show(state.count, { end: wide });
   toast(`${setlist.index + 1} of ${setlist.list.items.length}: ${fileName.textContent}`, 2000);
   if (wasFollowing && state.lesson) startFollow();
 }
@@ -4040,7 +4046,7 @@ async function startHear(fromPlayed = null) {
     src.connect(gain).connect(ctx.destination);
     const startAt = ctx.currentTime + 0.05;
     src.start(startAt);
-    hear = { ctx, src, startAt, starts: Array.from(starts, (x) => (x - t0) / speed + 0.15), k0, order, sec, speed, raf: 0, paused: false };
+    lineAt = -1; hear = { ctx, src, startAt, starts: Array.from(starts, (x) => (x - t0) / speed + 0.15), k0, order, sec, speed, raf: 0, paused: false };
     src.onended = () => { if (hear && hear.src === src && !hear.paused) { toast("End of the music", 1600); stopHear(); } };
     setStatus(null);
     $("hearBar").hidden = false;
@@ -4142,7 +4148,7 @@ function practiceSpot(spots, i) {
   $("ladderOn").dispatchEvent(new Event("change"));
   trouble = { spots, index: i, clean: 0, next: i + 1 < spots.length ? spots[i + 1] : null };
   const box = sec.layout[sp.from];
-  if (box) show(box.page);
+  if (box) show(box.page).then(() => keepInView(box, true));
   updateButtons();
   drawOverlay();
   toast(`Trouble spot ${i + 1}: loop ${sp.from === sp.to ? `bar ${barName(sec, sp.from)}` : `bars ${barName(sec, sp.from)}–${barName(sec, sp.to)}`} at ${metro.bpm}, then faster. Tap Follow and play.`, 4200);
@@ -5210,8 +5216,8 @@ function applyZoom() {
 // keep the zoomed music covering the screen (no empty space past its edges)
 const zoomRoom = () => ({ mx: Math.max(0, (zoom.z * sheet.offsetWidth - stage.clientWidth) / 2), my: Math.max(0, (zoom.z * sheet.offsetHeight - stage.clientHeight) / 2) });
 function clampZoom() {
-  const { mx, my } = zoomRoom(), { t, b } = wide ? covered() : { t: 0, b: 0 };
-  zoom.x = Math.max(-mx, Math.min(mx, zoom.x));
+  const { mx, my } = zoomRoom(), { t, b, l, r } = wide ? covered() : { t: 0, b: 0, l: 0, r: 0 };
+  zoom.x = Math.max(-mx - r, Math.min(mx + l, zoom.x));
   zoom.y = Math.max(-my - b, Math.min(my + t, zoom.y));
 }
 // the middle of the music when not zoomed (zooming is around it)
@@ -5293,7 +5299,8 @@ const lift = (e) => {
   if (touches.size < 2) pinch = null;
   if (!touches.size) {
     if (panning && wide) {
-      if (Math.abs(e.clientX - panning.x) > 1.5 * Math.abs(e.clientY - panning.y)) { zoom.y = panning.y0; applyZoom(); } // (a swipe to the side: a turn, from where the page was)
+      const dx = Math.abs(e.clientX - panning.x), dy = Math.abs(e.clientY - panning.y);
+      if (dx > 1.5 * dy || Math.max(dx, dy) < 14) { zoom.y = panning.y0; applyZoom(); } // (a tap, or a swipe to the side: a turn, from where the page was)
       else if (e.timeStamp - panning.at < 60 && Math.abs(panning.v) > 0.3) glideTo(zoom.y + panning.v * 220); // (a flick goes on a little)
     }
     panning = null;
@@ -5318,6 +5325,7 @@ function wideFor(ink) {
   const half = stage.clientWidth / 2, css = getComputedStyle(document.documentElement), [l, r] = ["--left", "--right"].map((k) => parseFloat(css.getPropertyValue(k)) || 0);
   return Math.min(2 * half, (half - l) / Math.max(0.1, 0.5 - ink.x0), (half - r) / Math.max(0.1, ink.x1 - 0.5));
 }
+sheet.addEventListener("transitionend", (e) => { if (e.target === sheet && marks.selected) placeMarkEdit(); });
 function glideTo(y) { sheet.classList.toggle("gliding", !calm()); zoom.y = y; clampZoom(); applyZoom(); }
 // the lines of music on the page showing, [top, bottom] in parts of its height (a crooked scan's bars each have a top of their own)
 function linesHere() {
@@ -5345,10 +5353,11 @@ function moveOn(step) {
 }
 // the line with this bar comes to the top, once: moved by the pianist, the page stays until the next line
 function keepInView(box, now = false) {
-  if (!wide || marks.markMode || panning || !shown[0] || box.page !== shown[0].page) return;
+  if (!wide || marks.markMode || panning || pinch || !shown[0] || box.page !== shown[0].page) return;
   const y = shownY(shown[0].canvas, (box.y0 + box.y1) / 2), line = linesHere().find((l) => y < l[1]);
   if (!line || (!now && Math.abs(line[0] - lineAt) < 1e-6)) return;
-  lineAt = line[0]; viewHere().to(above(line));
+  if (!now) lineAt = line[0]; // (shown by hand or by a loop: the follower, still on its old line, doesn't take it back)
+  viewHere().to(above(line));
 }
 
 /* ---------- Taps and swipes ---------- */
