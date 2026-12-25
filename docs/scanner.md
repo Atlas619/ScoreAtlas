@@ -23,6 +23,9 @@ sees. Safari takes real photos since 18.4 (`ImageCapture.takePhoto`, which picks
 
 `scanworker.js` does 1, 2 and 4 to 8 off the screen's thread; `scanner.js` has the screens (camera, pages, one page, corners by hand) and keeps a scan that isn't saved yet on the device. Photos chosen from the library go through 1, 2 and 4 to 9 too.
 
+**The shutter is heard** (owner, 2026-12-25): one soft double click for every picture, made in code (`shutterSound` in `scanner.js`). While the scanner is open an iPhone's page is announced as "ambient"
+(`soundAs` in `app.js`), so that a phone set to silent stays silent and other apps' music plays on.
+
 ## The page finder
 
 Trained by the lab on made-up scenes (`lab/scan/gen.py`: a page, a stack, an open book, two pages side by side, on desks, pianos and rooms, with fingers, cables, shadows, lamps). Everything in them is free to use: pages in the
