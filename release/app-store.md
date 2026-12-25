@@ -214,7 +214,7 @@ want text over them.
 3. `1-following.png`: the moment the page turns by itself ("Turned to page 3")
 4. `2-practice-history.png`: practice history with the tempo graph and bars tinted by practice ("See how your practice went")
 5. `3-markings.png`: Pencil markings: fingering, dynamics, a pedal mark, a circle, a text note ("Mark it like paper")
-6. `4-two-pages-landscape.png`: two pages side by side, pages 3 and 4 ("Your whole music stand")
+6. `4-scan.png`: the scanner has found the page on the desk and is about to take the picture ("Only on paper? Scan it")
 7. `5-practice-menu.png`: the Practice menu ("Practice tools built in")
 8. `6-trouble-spots.png`: trouble spots from recent sessions ("Practice what needs it")
 9. `7-loop-metronome.png`: a trouble spot looped with the metronome and tempo ladder ("A little faster each clean time")

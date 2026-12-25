@@ -2,7 +2,7 @@
 // The music: Chopin's "Revolutionary" Etude (Op. 10 No. 12; Mutopia Project edition by Roland Goretzki, public domain), read
 // by our reader and followed. HERO_DIR holds etude.pdf (from mutopiaproject.org, ChopinFF/O10/op-10-12-wfi), etude.mxl (the
 // reading) and play.wav (synthesized from the reading, see tools/synth_wav.mjs, played to a fake microphone).
-// And for the iPhone with Dynamic Island (1206 × 2622) into release/screenshots/iphone/: `phone`, which also needs HERO_DIR/desk-0.jpg to desk-3.jpg, the
+// And for the iPhone with Dynamic Island (1206 × 2622) into release/screenshots/iphone/: `phone`, which also needs (as `scanner` does) HERO_DIR/desk-0.jpg to desk-3.jpg, the
 // same pages photographed on a desk (made by the lab: scan/desk.py).
 //   HERO_DIR=... NODE_PATH="$(npm root -g)" node tools/make_screenshots.cjs [only-this-name]
 const { chromium } = require('playwright');
@@ -15,15 +15,15 @@ const DIR = process.env.HERO_DIR;
 const only = process.argv[2];
 fs.mkdirSync(OUT, { recursive: true });
 
-async function open({ landscape = false, mic = false, theme = 'light', phone = false } = {}) {
+async function open({ landscape = false, mic = false, theme = 'light', phone = false, camera = false } = {}) {
   const args = mic ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${path.join(DIR, 'play.wav')}%noloop`] : [];
   const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pt-shot-')), {
     viewport: phone ? { width: 402, height: 874 } : landscape ? { width: 1376, height: 1032 } : { width: 1032, height: 1376 }, deviceScaleFactor: phone ? 3 : 2, hasTouch: phone, args,
     ...(phone ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)' } : {}),
   });
   const page = ctx.pages()[0] || (await ctx.newPage());
-  if (phone) {
-    await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 62, bottom: 34, left: 0, right: 0 } });
+  if (phone) await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 62, bottom: 34, left: 0, right: 0 } });
+  if (camera) {
     await page.route('**/desk-*.jpg', (r) => r.fulfill({ body: fs.readFileSync(path.join(DIR, path.basename(r.request().url()))), contentType: 'image/jpeg' }));
     await page.addInitScript(() => { // a camera that sees the desk (window.look(n): page n)
       const cv = document.createElement('canvas'); cv.width = 1440; cv.height = 1920; const x = cv.getContext('2d'); let im = null; setInterval(() => { x.fillStyle = '#4a4a4a'; x.fillRect(0, 0, 1440, 1920); if (im) x.drawImage(im, 0, 0, 1440, 1920); }, 50);
@@ -56,6 +56,11 @@ async function open({ landscape = false, mic = false, theme = 'light', phone = f
   await quiet(page);
   return { ctx, page };
 }
+// the scanner has found the page and is about to take the picture
+const scan = async (page, name) => {
+  await page.click('#libraryBtn'); await page.click('.lib-scan'); await page.waitForTimeout(1500); await page.evaluate(() => window.look(0));
+  await page.waitForFunction(() => /^Hold still…/.test(document.querySelector('.sc-tip').textContent), null, { timeout: 30000, polling: 50 }); await page.waitForTimeout(120); await shot(page, name);
+};
 // no passing messages in the pictures, and no button under the mouse
 const quiet = async (page) => { await page.mouse.move(2, 700); await page.waitForTimeout(600); await page.evaluate(() => { const t = document.querySelector('#toast'); if (t) t.style.visibility = 'hidden'; }); };
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
@@ -137,15 +142,8 @@ const shots = {
     await shot(page, '3-markings');
     await ctx.close();
   },
-  // 4. Two pages side by side when the iPad is sideways
-  async twopages() {
-    const { ctx, page } = await open({ landscape: true });
-    await page.keyboard.press('ArrowRight'); // (3 and 4; 1 and 2 are in the second picture)
-    await page.waitForTimeout(1200);
-    await quiet(page);
-    await shot(page, '4-two-pages-landscape');
-    await ctx.close();
-  },
+  // 4. The scanner at work
+  async scanner() { const { ctx, page } = await open({ camera: true }); await scan(page, '4-scan'); await ctx.close(); },
   // 5. Practice tools: trouble spots from a practice history, with the metronome and tempo ladder
   async practice() {
     const { ctx, page } = await open();
@@ -181,9 +179,7 @@ const shots = {
     let { ctx, page } = await open({ phone: true, mic: true });
     await page.click('#followBtn'); await page.waitForFunction(() => window.pageTurner.mode === 'follow'); await page.waitForTimeout(+(process.env.HERO_AT || 14) * 1000); await quiet(page); await shot(page, 'iphone/1-following');
     await page.waitForTimeout(50000); await page.click('#followBtn'); await page.waitForSelector('#report:not([hidden])', { timeout: 30000 }); await page.waitForTimeout(2500); await quiet(page); await shot(page, 'iphone/4-practice-history'); await ctx.close();
-    ({ ctx, page } = await open({ phone: true })); await page.click('#libraryBtn'); await page.click('.lib-scan'); await page.waitForTimeout(1500); await page.evaluate(() => window.look(0));
-    await page.waitForFunction(() => /^Hold still…/.test(document.querySelector('.sc-tip').textContent), null, { timeout: 30000, polling: 50 }); await page.waitForTimeout(120); await shot(page, 'iphone/2-scan');
-    for (const n of [1, 2, 3, 4]) { await page.waitForFunction((n) => document.querySelector('.sc-tray b').textContent === String(n), n, { timeout: 60000 }); if (n < 4) await page.evaluate((n) => window.look(n), n); }
+    ({ ctx, page } = await open({ phone: true, camera: true })); await scan(page, 'iphone/2-scan'); for (const n of [1, 2, 3, 4]) { await page.waitForFunction((n) => document.querySelector('.sc-tray b').textContent === String(n), n, { timeout: 60000 }); if (n < 4) await page.evaluate((n) => window.look(n), n); }
     await page.click('.sc-done'); await page.waitForSelector('.sc-grid .pe-page:nth-child(4) img'); await page.fill('.sc-name', 'Chopin – Revolutionary Étude'); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(4000); await quiet(page); await shot(page, 'iphone/3-pages'); await ctx.close();
     ({ ctx, page } = await open({ phone: true, theme: 'dark' })); await page.click('#viewBtn'); await page.check('#darkPagesToggle'); await page.keyboard.press('Escape'); await page.waitForTimeout(800); await quiet(page); await shot(page, 'iphone/5-dark'); await ctx.close();
   },
@@ -203,7 +199,7 @@ const shots = {
 (async () => {
   const server = await serve(ROOT);
   for (const [name, fn] of Object.entries(shots)) {
-    if (only ? name !== only : name === 'phone' && !fs.existsSync(path.join(DIR, 'desk-0.jpg'))) continue;
+    if (only ? name !== only : (name === 'phone' || name === 'scanner') && !fs.existsSync(path.join(DIR, 'desk-0.jpg'))) continue;
     try { await fn(); console.log('made', name); } catch (e) { console.log('FAILED', name, e.message.split('\n')[0]); }
   }
   server.close(); process.exit(0); // (a picture that failed leaves its browser open)

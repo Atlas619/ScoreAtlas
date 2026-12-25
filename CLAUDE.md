@@ -76,7 +76,7 @@ private: the owner's recordings, sheet music, sessions, keys and readings never 
 browser tests in Safari's engine (the lab's is Chrome's, the iPad's is Safari's): before every release that changes the look or the native part.
 **Never just wait** (owner, 2026-12-24). Keep a short list of light work and start on it as soon as a long test runs in the background; don't check on it. **Code, small tests, code review, only then the big tests.**
 One heavy job at a time here, all public ones on GitHub. Never skip reviews, app tests or a number's second check to save time. No busywork: with nothing useful left, waiting is fine. A new session goes first.
-The list now: the scanner; the upload of 1.2; the next idea for faster jumps.
+The list now: the upload of 1.2; the next idea for faster jumps.
 **Usage:** mostly re-reading the conversation at every step: independent calls go in one step.
 
 **Two standing checks** (owner, 2026-12-22), for every session and scheduled task:
@@ -106,15 +106,14 @@ Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Dr
 ## Where things stand (2026-12-24; keep this current)
 
 - **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v84**, everything on `main`: sure first, the transitions (`motion.js`; two rounds, 2026-12-24), the redesign of app and website, and the website that plays (`site/ear/`) to your own piano, the new sign, library and setlist fixes, clearer privacy and terms (the look's rules: `docs/code.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload brings the new one and needs new App Store pictures (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
+- **Web app: cache v89**, everything on `main`: the scanner (`docs/scanner.md`) and the iPhone's layout, one kind of motion everywhere (`motion.js`), sure first, the redesign of app and website, the website that plays (`site/ear/`) (the look's rules: `docs/code.md`). The owner, 2026-12-24: "You have my permission to publish all your fixes to the website/app": tested fixes only; new features and changes still need a yes. The App Store's 1.1 still has the old look: the next upload needs all pictures replaced, and iPhone ones (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
   publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 17, patches 33** (2026-12-24, owner's yes).
 - **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
   typing in search and password boxes; staying on the copy on your page; playing with a partner (Automatic, Alone, With a
   partner); marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
   microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; the three session-8 fixes; calmer
-  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 to 17; five followers that vote; listening for notes in bursts; the new look; bar numbers read in Safari; pianos out of tune; trills learned from playing; the metronome's click no longer disturbs following; what attacking app and website found; updates that come whole; the transitions; the new ear for noisy rooms; sessions longer than half an hour (the last half hour is kept).
-- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2, from `claude/next`: with the six-second listener and sure first. **The scanner** (`docs/scanner.md` on `claude/scanner`; owner, 2026-12-25): "Don't stop iterating ... until theres nothing left
-  to improve ... Once you are TRULY done, then you have my go-ahead ... show me pictures and report back ... Ideally, I want the scanner in 1.2."
+  following with random playing; second endings and D.S. al Coda followed; missed clefs corrected from playing; badly read bars learned from playing; reader 14; a page turn at a page's end kept; a line whose brace was missed kept; a D.S. back over two pages; readers 15 to 17; five followers that vote; listening for notes in bursts; the new look; bar numbers read in Safari; pianos out of tune; trills learned from playing; the metronome's click no longer disturbs following; what attacking app and website found; updates that come whole; the transitions; the scanner; the new ear for noisy rooms; sessions longer than half an hour (the last half hour is kept).
+- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2 (build 38), from `claude/next`: six-second listener, sure first, the scanner, the iPhone (the owner adds it in Xcode: `release/README.md`). **When the owner says "85%"** (of the week's usage): wrap up, a full coherence check of everything, try hardest to break it, fix, then the upload steps.
 - **App icon: decided**: two joined notes carry a globe (`icons/logo*.svg`, drawn in the lab by `icon/fin5.py`), on `main`; it changes on the iPad only with an App Store upload.
 - **The last session (2026-12-24, 72 min, six-second listener), what the iPad showed:** right bar 91.9%, wrong 2.1%, right page 97.8%. A listen takes 0.19 s (0.38 before), the iPad listens 32% of the time (50 before) and kept its pace to the end.
 - **To check on the next tester session:** bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; bars 435-439 of the Schumann taken for 14-16 for 3 s (twice on 2026-12-24).
@@ -176,6 +175,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
 | `listen.js`, `notelisten.js`, `pitch.js`, `engine/transkun.js` | microphone; listening for notes |
 | `reader.js`, `server/` | "Read the music for me": Audiveris 5.9.0 with our patches (`server/audiveris-patches/`), page cleaning (`clean.mjs`), the test box (`testbox.mjs`) |
 | `motion.js` | what moves on the screen, and how: the page's turn, a piece opening, rows finding their place |
+| `scanner.js`, `scanworker.js` | the scanner (`docs/scanner.md`) |
 | `store.js`, `library.js`, `marks.js`, `pages.js`, `pager.js`, `share.js`, `importer.js`, `journal.js`, `metronome.js`, `tester.js` | storage (IndexedDB) and the rest of the screens |
 | `tempoworker.js`, `partnerworker.js` | slow work off the screen's thread |
 | `native/` | the iPad app (Capacitor 8, Swift plugins for Transkun and background sending) |
