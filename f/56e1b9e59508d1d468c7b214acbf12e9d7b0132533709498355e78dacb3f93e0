@@ -579,7 +579,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .pages-panel > * { flex-shrink: 0; }
 .pages-panel > .pe-grid { flex: 0 1 auto; min-height: 140px; overflow: auto; overscroll-behavior: contain; padding: 4px; }
 .pages-panel .panel-head { cursor: default; }
-@media (max-height: 560px) { .panel.pages-panel { overflow: auto; } .pages-panel > .pe-grid { flex: none; overflow: visible; } }
+@media (max-height: 700px) { .panel.pages-panel { overflow: auto; } .pages-panel > .pe-grid { flex: none; overflow: visible; } }
 .pe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; }
 .pe-page { display: grid; gap: 8px; align-content: start; padding: 6px; border: 0; border-radius: 14px; background: none; font: inherit; color: inherit; text-align: center; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .pe-page[data-removed="1"] > * { opacity: .42; }
@@ -588,10 +588,14 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .pe-page.lifted .pe-thumb { box-shadow: var(--pop-shadow); }
 .pe-thumb { aspect-ratio: 3 / 4; display: grid; place-items: center; overflow: hidden; background: #fff; border-radius: 6px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 4px 12px rgba(0, 0, 0, .08); }
 .pe-thumb img { max-width: 100%; max-height: 100%; transition: transform .2s; }
+.pe-thumb.lying img { max-width: 133.33%; max-height: 75%; }
 .pe-label { display: grid; font-size: 14px; }
 .pe-from { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pe-tools { position: static; align-self: center; transform: none; }
+@media (max-width: 480px) { .pe-grid { grid-template-columns: repeat(2, 1fr); } .pe-tools { gap: 4px; flex-wrap: wrap; justify-content: center; } .pe-tools .btn:not(.icon) { padding: 0 10px; } .pe-actions .btn { padding: 0 12px; } .pe-tools .btn:not(.icon) .i { display: none; } .pe-tools .btn.icon { flex-shrink: 0; } }
+@media (max-width: 374px) { .pe-actions { gap: 4px; } .pe-actions .btn { padding: 0 8px; } }
 .pe-actions { justify-content: flex-end; }
+@media (max-height: 700px) { .pe-tools, .pe-actions { position: sticky; left: auto; bottom: -20px; z-index: 3; } .pe-tools { bottom: 48px; } .pe-actions { margin-bottom: -20px; padding: 10px 0 14px; background: linear-gradient(transparent, var(--panel) 10px); } }
 
 /* ---------- The scanner (scanner.js): dark around the camera, like the stand around the pages after it ---------- */
 .scanner { position: fixed; inset: 0; z-index: 25; background: var(--stand); overflow: hidden; transition: opacity .24s var(--out), scale .3s var(--out), display .24s allow-discrete; } /* (opens as the library does) */
@@ -822,7 +826,9 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
 .metro-unit { font-size: 20px; color: var(--muted); white-space: nowrap; }
 #metroTempo { width: 3.2ch; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--ink); text-align: center; font: 600 44px/1.1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .metro-go { min-width: 92px; }
-@media (max-width: 430px), (max-height: 480px) { .metro-main { gap: 8px; } .metro-main .metro-go { min-width: 0; padding: 0 16px; } #metroTempo { width: 2em; font-size: 32px; } .metro-bpm { gap: 2px; } .metro-unit { font-size: 17px; } } /* (a phone) */
+@media (max-width: 430px), (max-height: 480px) { .metro-main { gap: 8px; } .metro-main .metro-go { min-width: 0; padding: 0 16px; } #metroTempo { width: 2em; font-size: 32px; } .metro-bpm { gap: 2px; } .metro-unit { font-size: 17px; } body.marking .metrobar { display: none; } } /* (a phone: no room for both; it goes on clicking) */
+@media (min-width: 431px) and (max-width: 900px) { body.marking .stand:has(.markbar[data-dock="bottom"]) .metrobar { bottom: calc(max(var(--bottom), 8px) + 124px); } } /* (the Mark toolbar takes two rows there) */
+@media (max-width: 374px) { .metro-main { gap: 4px; } #metroTempo { width: 1.9em; font-size: 28px; } .metro-unit { font-size: 14px; } .history-tabs button { padding: 0 8px; } .markbar:not([data-dock="left"], [data-dock="right"]) { gap: 4px 2px; } .markbar:not([data-dock="left"], [data-dock="right"]) .mark-grip { width: 18px; } .markbar:not([data-dock="left"], [data-dock="right"]) .tools { gap: 1px; } .markbar:not([data-dock="left"], [data-dock="right"]) .tools .tool-btn { width: 37px; } }
 .metro-slider { width: 100%; }
 .metro-name { text-align: center; font-size: 14px; color: var(--muted); margin-top: -12px; }
 .metro-opts { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
