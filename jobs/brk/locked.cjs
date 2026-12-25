@@ -1,0 +1,12 @@
+// locked.cjs: the locked PDF made editable and saved, step by step with pictures (Safari's engine showed an empty page in tests/pages-locked.cjs)
+const L = require('./lib.cjs');
+(async () => { const a = await L.open(), p = a.p, F = L.REPO + 'tests/fixtures/locked.pdf'; let n = 0;
+  const ink = () => p.evaluate(() => [...document.querySelectorAll('.page canvas, .pe-page img')].map((c) => { const k = document.createElement('canvas'); k.width = c.width || c.naturalWidth; k.height = c.height || c.naturalHeight; const g = k.getContext('2d'); try { g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, k.width, k.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) s++; return `${c.tagName} ${c.className} ${k.width}x${k.height} ${(400 * s / d.length).toFixed(3)}%`; } catch (e) { return String(e); } }));
+  const see = async (t) => { console.log('  ' + t, JSON.stringify(await ink())); await p.screenshot({ path: `locked-${++n}-${t.replace(/\W+/g, '-')}.png` }); };
+  await p.setInputFiles('#fileInput', F); await p.waitForFunction(() => document.querySelector('#pageNum').value === '1 / 2', null, { timeout: 20000 }); await p.waitForTimeout(2500); await see('opened');
+  await p.evaluate(() => document.querySelector('#editPagesBtn').click()); await p.waitForTimeout(3000); await see('edit pages');
+  await p.click('.pe-page:nth-child(2)'); await p.click('.pe-tools [data-do="out"]'); await p.click('.pe-unlock'); await p.waitForFunction(() => /Editable copy ready/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 }); await p.waitForTimeout(2500); await see('copy ready');
+  await p.click('.pe-save'); await p.waitForFunction(() => document.querySelector('#pageNum').value === '1 / 1', null, { timeout: 30000 }); for (const s of [1, 3, 8, 15]) { await p.waitForTimeout(s * 400); await see(`saved ${s}`); }
+  await p.setViewportSize({ width: 700, height: 1000 }); await p.waitForTimeout(2500); await see('drawn again');
+  const pdf = await p.evaluate(async () => { const s = await import('./store.js'), m = (await s.listMeta()).find((x) => /locked/.test(x.name)), f = await s.loadPiece(m.key); let t = ''; const b = new Uint8Array(f.bytes); for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(t); }); require('fs').writeFileSync('locked-saved.pdf.png', Buffer.from(pdf, 'base64')); // (.png: so that the job keeps it)
+  console.log('  page errors', a.E.join(' | ')); await a.close(); process.exit(0); })();
