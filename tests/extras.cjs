@@ -129,6 +129,16 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   const inside = await page.evaluate(async (b) => { const { unzipSync, strFromU8 } = await import('./vendor/fflate/fflate.js'), d = JSON.parse(strFromU8(unzipSync(new Uint8Array(b))['scoreatlas.json'])); return { pieces: d.stores.files.map(([k]) => k), lessons: d.stores.lessons.map(([k]) => k), settings: Object.keys(d.settings).length }; }, [...fs.readFileSync(sentPath)]);
   check('one piece is sent as one file, alone', sent.suggestedFilename() === `${shownName}.scoreatlas` && inside.pieces.filter((k) => k.startsWith('piece|')).length === 1 && !inside.settings, `${sent.suggestedFilename()} ${JSON.stringify(inside).slice(0, 200)}`);
 
+  { // on the other device it opens by itself, and only once is kept
+    const there = await (await ctx.browser().newContext()).newPage(); await there.goto(page.url()); await there.waitForFunction(() => /^1 \/ 4$/.test(document.querySelector('#pageNum').value));
+    for (let k = 0; k < 2; k++) { await there.setInputFiles('#fileInput', sentPath); await there.waitForTimeout(1500); }
+    check('it opens on the other device', (await there.textContent('#fileName')) === shownName && (await there.evaluate(async () => (await (await import('./store.js')).listMeta()).length)) === 1, await there.textContent('#fileName')); await there.context().close();
+  }
+  { // the library's three dots send it too
+    await page.keyboard.press('Escape'); await page.click('#libraryBtn'); await page.click('.lib-more'); const [again] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('.lib-menu:not([hidden]) >> text=Send')]);
+    check('Send in the library', /\.scoreatlas$/.test(again.suggestedFilename()), again.suggestedFilename());
+  }
+
   // ---------- Backup and restore ----------
   await page.keyboard.press('Escape');
   await page.click('#viewBtn');

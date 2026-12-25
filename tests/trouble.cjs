@@ -146,9 +146,17 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       await p.waitForTimeout(500);
       await p.keyboard.press('ArrowRight'); await p.waitForTimeout(400);
       const at = await p.textContent('#pageNum');
+      const set = await p.evaluate(async (b) => { // the same as a setlist
+        const { unzipSync, zipSync, strFromU8, strToU8 } = await import('./vendor/fflate/fflate.js'), files = unzipSync(new Uint8Array(b));
+        files['scoreatlas.json'] = strToU8(JSON.stringify({ ...JSON.parse(strFromU8(files['scoreatlas.json'])), shared: 'Choir' }));
+        return [...zipSync(files)];
+      }, bytes);
+      await add(p, [file('from-a-friend.scoreatlas', Buffer.from(set))]);
+      await p.waitForTimeout(1500);
+      check('a shared setlist without the open piece: its page stays', /^2 /.test(at) && (await p.textContent('#pageNum')) === at, `${at}, then ${await p.textContent('#pageNum')}`);
       await add(p, [file('from-a-friend.scoreatlas', Buffer.from(bytes))]);
       await p.waitForTimeout(1500);
-      check('shared music without the open piece: its page stays', /^2 /.test(at) && (await p.textContent('#pageNum')) === at, `${at}, then ${await p.textContent('#pageNum')}`);
+      check('one piece sent alone opens', (await p.textContent('#fileName')) === 'mine', await p.textContent('#fileName'));
       await add(p, [file('mine.pdf', pdf('mine'))], () => document.querySelector('#fileName').textContent === 'mine');
       await p.waitForTimeout(500);
       await line(p, 800);

@@ -20,10 +20,10 @@ export function empty(sign, title, text) {
 }
 
 export class LibraryUI {
-  // panel: the <aside>; onOpen(key); onAdd(): pick new files; onScan(): scan pages, or choose photos of them; onPlay(setlist, index); onShare(setlist): send it with its
+  // panel: the <aside>; onOpen(key); onAdd(): pick new files; onScan(): scan pages, or choose photos of them; onPlay(setlist, index); onSend(piece): to another device; onShare(setlist): send it with its
   // music; reading(key): { text, failed } while the reader is reading that piece's music, else null; onClose()
-  constructor(panel, { onOpen, onAdd, onScan, onPlay, onShare, reading, onClose }) {
-    Object.assign(this, { panel, onOpen, onAdd, onPlay, onShare, reading, onClose });
+  constructor(panel, { onOpen, onAdd, onScan, onPlay, onSend, onShare, reading, onClose }) {
+    Object.assign(this, { panel, onOpen, onAdd, onPlay, onSend, onShare, reading, onClose });
     this.tab = "pieces";
     this.editing = null; // the setlist being edited
     this.pieces = [];
@@ -131,7 +131,7 @@ export class LibraryUI {
       info.append(nameEl, this.el("span", "lib-meta", `${p.pages} page${p.pages === 1 ? "" : "s"} · ${ago(p.opened || p.added)}`));
       const r = this.reading && this.reading(p.key);
       if (r) { const st = this.el("span", `lib-reading${r.failed ? " failed" : ""}`, r.text); st.title = r.text; info.append(st); }
-      // Rename and Remove wait behind the three dots
+      // Rename, Send and Remove wait behind the three dots
       const actions = this.el("div", "lib-menu");
       actions.hidden = true;
       const more = this.el("button", "lib-more");
@@ -150,6 +150,7 @@ export class LibraryUI {
           const name = window.prompt("New name for this piece:", p.name);
           if (name && name.trim()) { p.name = name.trim(); await putMeta(p); this.render(); }
         }),
+        this.button("Send", "", () => this.onSend(p)),
         this.button("Remove", "", async (b) => {
           if (!b.dataset.armed) { b.dataset.armed = "1"; say(b, "Tap again to remove"); setTimeout(() => { b.dataset.armed = ""; say(b, "Remove"); }, 4000); return; }
           await removePiece(p.key);
