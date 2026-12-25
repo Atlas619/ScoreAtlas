@@ -64,5 +64,8 @@ All 420 photos: 58.9 without sharpening, 69.9 with it.
 How far spots of the page are up or down from where they belong, 9 of 10 spots, page 1000 pixels wide: strongly bent pages 12 to 18 before with staff lines lost, 1 to 2 now (12 pages, `photo/flatness.py`); open books 1 to 3 before and now (16 pages, `scan/book.mjs`).
 Read again (notes right, F1): Chopin's op. 10/5 53.4 -> 92.9, Schumann's Arabeske 49.2 -> 72.1 (flat: 93.7 and 75.5).
 
+**Safari's engine runs the same code at another speed** (found 2026-12-25 in the same test): a look at the camera picture took 0.7 s there against 0.07 s in Chrome's engine, because the network's loops worked on slices (`subarray`) of its numbers. Without slices and with several numbers in one pass: 292 -> 24 ms in Safari's
+engine by itself, 52 -> 32 in Chrome's, the results the same to nine decimals. Safari's JavaScript engine by itself is what Bun runs on (`npm i bun`, then `bun tests/scan-unit.js`): measure anything heavy with it too. The followers, the sheet music's sound and the photo's own steps are as fast there or faster.
+
 **Slow devices** (found 2026-12-25 with the scanner's test in Safari's engine on a slow computer): "hold still" compared looks at most 0.45 s old, so a device that manages fewer than two looks a second never had one to compare with, said "Hold still" forever
 and never took the picture. Now the look before always counts. Times here (4 cores, no graphics chip): a look 0.06 to 0.12 s, from the photo to "Page 1 is in" 2.2 s, the finished page 1.2 s later.
