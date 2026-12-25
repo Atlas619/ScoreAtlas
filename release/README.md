@@ -52,7 +52,7 @@ Everything written so far for the release, and what's left. The app will launch 
    README link to it.
 8. The Mac helper (`mac/`) is no longer needed now that the app reads music itself; it stays in the project but is no
    longer mentioned in the app or the support page.
-9. **The next upload: version 1.1, build 37** (owner, 2026-12-15: "The upload is called 1.1"; everything since 1.0:
+9. Done (live since 2026-12-17): **version 1.1, build 37** (owner, 2026-12-15: "The upload is called 1.1"; everything since 1.0:
    the development versions numbered 1.1 to 1.2.7 were never uploaded, and together with the four additions of
    2026-12-15 (version 1.1, pieces read again with the new reader, the What's New page, Listen for notes on by default)
    they are this one update). Checked on 2026-12-15 against the app: the description (with the features since 1.0,
