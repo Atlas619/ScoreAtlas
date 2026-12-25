@@ -106,14 +106,33 @@ export function grayOf(rgba) { const out = new Uint8Array(rgba.length / 4); for 
 // light all go): on a copy a quarter the size every spot takes the brightest of its surroundings, then the darkest of those, which washes
 // the ink out and leaves the edge of a shadow where it is. The picture is divided by that, and what is nearly paper made white.
 export function cleanLook(rgba, w, h, { white = 0.9, black = 0.12, wide = 1 / 90 } = {}) {
-  const B = Math.max(2, Math.round(w / 620)), bw = Math.ceil(w / B), bh = Math.ceil(h / B), n = bw * bh, R = Math.max(3, Math.round(bw * wide)), maps = [];
+  const B = Math.max(2, Math.round(w / 620)), bw = Math.ceil(w / B), bh = Math.ceil(h / B), n = bw * bh, R = Math.max(3, Math.round(bw * wide)), maps = [], raw = []; let green;
   for (let c = 0; c < 3; c++) {
     let p = new Float32Array(n); for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { let s = 0, k = 0; for (let y = j * B; y < Math.min(h, (j + 1) * B); y++) for (let x = i * B; x < Math.min(w, (i + 1) * B); x++) { s += rgba[(y * w + x) * 4 + c]; k++; } p[j * bw + i] = s / k; }
-    p = most(p, bw, bh, R, 1); p = most(p, bw, bh, R, -1); p = soften(soften(p, bw, bh, R >> 1), bw, bh, R >> 1);
+    if (c === 1) green = p; p = most(p, bw, bh, R, 1); p = most(p, bw, bh, R, -1); raw.push(p); p = soften(soften(p, bw, bh, R >> 1), bw, bh, R >> 1);
     const top = Float32Array.from(p).sort()[Math.floor(0.9 * n)]; for (let i = 0; i < n; i++) p[i] = Math.max(p[i], 0.22 * top, 4); maps.push(p); // (a black picture on the page stays black)
   }
   const out = new Uint8ClampedArray(rgba.length), span = 255 / (white - black);
   for (let y = 0, o = 0; y < h; y++) { const fy = Math.max(0, Math.min(bh - 1.001, (y + 0.5) / B - 0.5)), j = fy | 0, v = fy - j; for (let x = 0; x < w; x++, o += 4) { const fx = Math.max(0, Math.min(bw - 1.001, (x + 0.5) / B - 0.5)), i = fx | 0, u = fx - i, k = j * bw + i, p = (1 - u) * (1 - v), q = u * (1 - v), r = (1 - u) * v, s = u * v; for (let c = 0; c < 3; c++) { const m = maps[c]; out[o + c] = (rgba[o + c] / (p * m[k] + q * m[k + 1] + r * m[k + bw] + s * m[k + bw + 1]) - black) * span; } out[o + 3] = 255; } }
+  const hand = fingers(raw, green, bw, bh, R); if (hand) for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o += 4) { const m = hand[((y / B) | 0) * bw + ((x / B) | 0)]; if (m === 2 || (m === 1 && Math.min(out[o], out[o + 1], out[o + 2]) > 100)) out[o] = out[o + 1] = out[o + 2] = 255; }
+  return edgesOff(out, w, h);
+}
+// The fingers that hold the page down: skin-colored against the paper, coming in over an edge, no larger than a finger, no ink on it
+// (an old page's brown stain has some). 2: a finger, 1: right
+// beside it (its outline and its shadow go, ink stays), 0: the page; or null
+function fingers([red, green, blue], seen, w, h, R) {
+  const n = w * h, mid = (f) => Float32Array.from({ length: n >> 2 }, (_, i) => f(i * 4)).sort()[n >> 3], rb = (i) => Math.log(red[i] + 4) - Math.log(blue[i] + 4), rg = (i) => Math.log(red[i] + 4) - Math.log(green[i] + 4), b0 = mid(rb), g0 = mid(rg), skin = (i) => rb(i) - b0 > 0.16 && rb(i) - b0 < 1.6 && rg(i) - g0 > 0.07;
+  const fine = most(most(seen, w, h, 2, 1), w, h, 2, -1), ink = (i) => seen[i] < 0.75 * fine[i], id = new Uint8Array(n), stack = []; let any = false; const start = (i) => { if (id[i] || !skin(i)) return; const all = [i]; id[i] = 3; stack.push(i); let x0 = w, x1 = 0, y0 = h, y1 = 0; while (stack.length) { const j = stack.pop(), x = j % w, y = (j / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (const k of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j - w, j + w]) if (k >= 0 && k < n && !id[k] && skin(k)) { id[k] = 3; all.push(k); stack.push(k); } } if (Math.min(x1 - x0, y1 - y0) > 0.02 * w && Math.min(x1 - x0, y1 - y0) < 0.2 * w && Math.max(x1 - x0, y1 - y0) < 0.4 * w && all.filter(ink).length < 0.01 * all.length) { any = true; for (const j of all) id[j] = 2; } };
+  for (let x = 0; x < w; x++) { start(w * 2 + x); start((h - 3) * w + x); } for (let y = 0; y < h; y++) { start(y * w + 2); start(y * w + w - 3); } if (!any) return null;
+  const on = Float32Array.from(id, (v) => (v === 2 ? 1 : 0)), in_ = most(on, w, h, Math.ceil(R / 3), 1), by = most(on, w, h, 2 * R, 1); return Uint8Array.from(on, (_, i) => (in_[i] ? 2 : by[i] ? 1 : 0));
+}
+// a strip of desk (or of the next page) left along an edge: something dark that starts at the edge and runs along it
+function edgesOff(out, w, h) {
+  const deep = Math.round(0.016 * w), run = Math.round(0.03 * w);
+  for (const [n, m, along, into, at] of [[w, h, 4, w * 4, 0], [w, h, 4, -w * 4, (h - 1) * w * 4], [h, w, w * 4, 4, 0], [h, w, w * 4, -4, (w - 1) * 4]]) {
+    const d = new Int16Array(n); for (let i = 0; i < n; i++) { let last = -1; for (let k = 0, miss = 0; k < deep && miss < 3; k++) { const o = at + i * along + k * into; if (Math.min(out[o], out[o + 1], out[o + 2]) < 215) { last = k; miss = 0; } else miss++; } d[i] = last + 1; }
+    for (let i = 0; i < n; ) { if (!d[i]) { i++; continue; } let j = i, gap = 0; while (j < n && gap < 4) { if (d[j]) gap = 0; else gap++; j++; } if (j - i > run) for (let k = i; k < j; k++) for (let q = 0; q < Math.min(m, d[k] + 2); q++) { const o = at + k * along + q * into; out[o] = out[o + 1] = out[o + 2] = 255; } i = j; }
+  }
   return out;
 }
 // the largest (sign 1) or smallest (-1) value up to R away, along the rows and then the columns, in the same time for any R (van Herk)

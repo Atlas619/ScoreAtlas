@@ -96,7 +96,7 @@ export class Scanner extends PageGrid {
     on(".sc-back", () => this.show("pages")); on(".sc-prev", () => this.turnTo(-1)); on(".sc-next", () => this.turnTo(1)); on(".sc-now", () => this.camera(this.at)); on(".sc-keep", () => this.keep(this.at));
     on("[data-look]", (e) => { const it = this.at, look = e.currentTarget.dataset.look; if (it.look !== look) { it.look = look; this.redo(it); } });
     on("[data-do]", (e) => { const it = this.at; ({ retake: () => this.camera(it), corners: () => this.corners(it), turn: () => { it.rot = (it.rot + 90) % 360; this.showPage(); this.keepDraft(); }, delete: () => this.remove(it) })[e.currentTarget.dataset.do](); });
-    on(".sc-cancel", () => this.show("page")); on(".sc-ok", () => { const it = this.at; it.corners = this.quad.map((p) => ({ ...p })); it.fault = null; this.show("page"); this.redo(it); }); on(".sc-whole", () => { this.quad = WHOLE.map((p) => ({ ...p })); this.drawQuad(); });
+    on(".sc-cancel", () => this.show("page")); on(".sc-ok", () => { const it = this.at; it.corners = this.quad.map((p) => ({ ...p })); it.fault = null; this.show("page"); this.redo(it); }); on(".sc-whole", () => { this.quad = WHOLE.map((_, i) => ({ ...WHOLE[(i - this.at.way + 4) % 4] })); this.drawQuad(); });
     this.file.addEventListener("change", () => { const files = [...this.file.files]; this.file.value = ""; if (files.length) this.photos(files); });
     this.name.addEventListener("input", () => this.keepDraft()); this.name.addEventListener("keydown", (e) => { if (e.key === "Enter") this.name.blur(); });
     $(".sc-look").addEventListener("click", (e) => this.zoom(e)); this.swipes(); this.handles(); this.dragging();
@@ -219,7 +219,7 @@ export class Scanner extends PageGrid {
   }
   // its pages go to the end, or to the place of the one taken again; how many there are
   put(got, slot = null) {
-    const photo = { id: newId(), blob: got.blob }, new_ = got.pages.map((p, k) => ({ id: newId(), photo, side: got.pages.length > 1 ? k : -1, corners: p.corners, look: "clean", rot: 0, fault: got.fault, url: null, out: null }));
+    const photo = { id: newId(), blob: got.blob }, new_ = got.pages.map((p, k) => ({ id: newId(), photo, side: got.pages.length > 1 ? k : -1, fold: p.fold ?? -1, way: p.way || 0, corners: p.corners, look: "clean", rot: 0, fault: got.fault, url: null, out: null }));
     let use = new_; const i = slot ? this.items.indexOf(slot) : -1; if (i >= 0 && slot.side >= 0 && new_.length === 2) use = [new_[slot.side]]; // (one page of an open book: only that one)
     if (i >= 0) { if (slot.url) URL.revokeObjectURL(slot.url); this.items.splice(i, 1, ...use); } else this.items.push(...use);
     use.forEach((it) => { it.ready = got.done ? got.done.then((r) => this.finish(it, r.pages[new_.indexOf(it)])) : Promise.resolve(); it.ready.catch(() => this.failed(it)); }); this.keepDraft(); return use.length;
@@ -231,7 +231,7 @@ export class Scanner extends PageGrid {
   }
   redo(it) { // other corners, or another look
     it.busy = true; this.drawItem(it); if (this.at === it) this.showPage(); const n = (it.turn = (it.turn || 0) + 1);
-    it.ready = (async () => { const { rgba, w, h } = await decode(it.photo.blob), r = await this.hand.ask({ task: "pages", rgba, w, h, corners: it.corners, look: it.look, keep: it.side < 0 ? [] : [it.side ? 3 : 1] }, [rgba.buffer]); if (n !== it.turn) return it.ready; it.busy = false; await this.finish(it, r.pages[0]); })();
+    it.ready = (async () => { const { rgba, w, h } = await decode(it.photo.blob), r = await this.hand.ask({ task: "pages", rgba, w, h, corners: it.corners, look: it.look, fold: it.fold }, [rgba.buffer]); if (n !== it.turn) return it.ready; it.busy = false; await this.finish(it, r.pages[0]); })();
     it.ready.catch(() => { it.busy = false; if (this.isOpen) this.toast("That didn’t work. The page stays as it was", 3000); if (this.at === it && this.view === "page") this.showPage(); });
   }
   // photos chosen from the library, one after the other: the good ones are in, the others say why not
@@ -299,6 +299,6 @@ export class Scanner extends PageGrid {
 
   /* ---------- What isn't saved yet is kept on the device ---------- */
   keepDraft() { if (this.into || !this.isOpen) return; clearTimeout(this.draftTimer); this.draftTimer = setTimeout(() => this.writeDraft(), 400); }
-  writeDraft() { const items = this.items.filter((x) => x.url || x.fault === "open"); const done = saveScan({ name: this.name.value, items: items.map(({ id, photo, side, corners, look, rot, fault, out }) => ({ id, photo, side, corners, look, rot, fault, out })), fresh: items.filter((x) => !x.saved).map((x) => x.id) }).then(() => { for (const x of items) x.saved = true; }); done.catch(() => {}); return done; }
+  writeDraft() { const items = this.items.filter((x) => x.url || x.fault === "open"); const done = saveScan({ name: this.name.value, items: items.map(({ id, photo, side, fold, way, corners, look, rot, fault, out }) => ({ id, photo, side, fold, way, corners, look, rot, fault, out })), fresh: items.filter((x) => !x.saved).map((x) => x.id) }).then(() => { for (const x of items) x.saved = true; }); done.catch(() => {}); return done; }
   restore({ name, items }) { if (name) this.name.value = name; this.items = items.map((x) => ({ ...x, saved: true, url: x.out ? URL.createObjectURL(x.out.blob) : null, ready: Promise.resolve() })); }
 }
