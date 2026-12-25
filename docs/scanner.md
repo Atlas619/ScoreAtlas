@@ -63,3 +63,6 @@ All 420 photos: 58.9 without sharpening, 69.9 with it.
 **Strongly bent pages** (found with these photos: 3 of the 8 bad ones let through): the staff lines were followed at most 4 pixels from one strip of the page to the next, and on the gray photo. Now it looks at the cleaned page, only at lines as thin as this page's staff lines (measured first; slanted beams mislead it: without that, open books came out worse), and goes on from the slope of the strip before (`steep` in `straighten`; the reader's own use of it is unchanged).
 How far spots of the page are up or down from where they belong, 9 of 10 spots, page 1000 pixels wide: strongly bent pages 12 to 18 before with staff lines lost, 1 to 2 now (12 pages, `photo/flatness.py`); open books 1 to 3 before and now (16 pages, `scan/book.mjs`).
 Read again (notes right, F1): Chopin's op. 10/5 53.4 -> 92.9, Schumann's Arabeske 49.2 -> 72.1 (flat: 93.7 and 75.5).
+
+**Slow devices** (found 2026-12-25 with the scanner's test in Safari's engine on a slow computer): "hold still" compared looks at most 0.45 s old, so a device that manages fewer than two looks a second never had one to compare with, said "Hold still" forever
+and never took the picture. Now the look before always counts. Times here (4 cores, no graphics chip): a look 0.06 to 0.12 s, from the photo to "Page 1 is in" 2.2 s, the finished page 1.2 s later.
