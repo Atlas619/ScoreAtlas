@@ -222,7 +222,7 @@ async function openPdf(data, name) {
     updateLessonInfo();
     updateButtons();
     applyRead(key).then(() => applyReread(key)); // sheet music the reader brought back while this piece was closed
-    refitMeters(key).then(() => reorder(key)).then(() => resound(key)).then(() => writtenNotes(key)).then(() => relayout(key)); // (relayout last: it keeps what was learned, and the others see to it that this still fits)
+    printedFirst(key).then(() => refitMeters(key)).then(() => reorder(key)).then(() => resound(key)).then(() => writtenNotes(key)).then(() => relayout(key)); // (relayout last: it keeps what was learned, and the others see to it that this still fits)
     loadLesson(`${key}|bookmarks`).then((b) => { if (state.key === key) { bookmarks = (b && b.list) || []; pager?.update(); } }, () => {});
   }
   // false when another file was opened while this one loaded: the callers keep this file in the library, add its sheet
@@ -5565,15 +5565,17 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // version gets them found again (with its sheet music and options) the next time it's opened.
 // 2 (0.6.0.3): hole punches and stamps in the margin, tilted scans, staves grouped by the line joining them.
 const LAYOUT_VERSION = 5; // 3 (0.6.2): curved scans straightened, systems by their joining line, rest bars, printed bar numbers; 4 (0.8.0.3): rests found in a reading of the pianist's own two-piano PDF and in the first bar of a line, a reading with too many lines boxed by the picture; 5 (1.2): gray paper, a stray "staff" no longer splits every line
+// (bar numbers typed for another edition: the numbers printed on the pages are read before any step makes the piece again: where each line starts)
+async function printedFirst(key) {
+  const sec = scoreSectionOf();
+  if (sec && sec.scoreFile && (sec.layoutVersion || 1) < LAYOUT_VERSION && sec.options?.pageStarts?.length && mode === "idle" && state.key === key) await pageBarNumbers(key).catch(() => null);
+}
 async function relayout(key) {
   const sec = scoreSectionOf();
   const recal = !!(sec && sec.scoreFile && sec.voiceTag); // made with a calibration (tried in 0.8): the standard sound again
   if (!sec || !sec.scoreFile || ((sec.layoutVersion || 1) >= LAYOUT_VERSION && !recal) || mode !== "idle" || state.key !== key) return;
   if (sec.name === "warm-ups.musicxml" && !recal) return; // the sample is fixed by fixSample (and its layout was always right)
   try {
-    // bar numbers typed for another edition: read the numbers printed on the pages first (where each line starts)
-    if (sec.options && sec.options.pageStarts && sec.options.pageStarts.length) await pageBarNumbers(key).catch(() => null);
-    if (mode !== "idle" || state.key !== key) return;
     if ((await addScore(sec.scoreFile, sec.name, { ...sec.options, quiet: true, keepLearned: true, readByApp: sec.readByApp, from: sec })) && state.key === key && JSON.stringify(scoreSectionOf()?.layout) !== JSON.stringify(sec.layout)) toast("Improved where the bars are on the pages", 2600);
   } catch { /* stays as it was */ }
 }
