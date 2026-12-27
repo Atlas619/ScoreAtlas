@@ -9,6 +9,8 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Version 1.2 (build 38) is in the App Store since 2026-12-26, 15:54 UTC, and on the web since 2026-12-27 (web app 99):** `claude/next` came to `main` with its own files taken whole, because `main` still had the 1.1 numbers and a plain merge would have kept them. The app's code is the one tested for 1.2 (commit 3987e31: all 16 jobs on GitHub's computers).
+  New on the web: silence isn't music (next entry), the scanner's shutter is heard. The website's front page now says "iPad and iPhone".
 - **Silence no longer moves the page (tester sessions 915h51 and 6p5r24, 2026-12-24 and 25; owner's yes to build and test, 2026-12-25; for 1.2, in ScoreAtlasDev since update 24 = web app 99; on the web together with 1.2):**
   7 minutes of almost pure silence (median -92 dB, a normal session about -40), a few taps, no piano: after 17 s the app left the chosen page 7 for page 2. Two causes, two rules, one level:
   (a) "Music" was judged only against the room's own noise, so 11.9% of the moments counted as music. Now sound under -80 dB never does (`minLevel` in `engine/features.js`).
