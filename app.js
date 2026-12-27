@@ -2325,6 +2325,7 @@ function startNoteListening() {
       triedTranskun = false;
       noTranskun = `Transkun didn’t start: ${String(st.why).replace(/^The note recognizer couldn’t load \((.*)\): following by sound\.$/, "$1").replace(/: following by sound\.$/, "")}`;
       noteListener = make(basicPitch());
+      if (paused) noteListener.pause();
       noteListener.start();
       return;
     }

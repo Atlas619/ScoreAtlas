@@ -15,7 +15,14 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
     const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push(`${device}: ${e.message}`));
     await page.addInitScript(() => {
       localStorage.setItem('pt-test-quiet', '1'); localStorage.setItem('pt-test-sample', '1');
-      const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); window.streams = []; window.slowMic = 0;
+      window.streams = []; window.slowMic = 0;
+      // (Safari's engine has no fake microphone: the same sound, played into a stream)
+      if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {} });
+      const get = /Chrome/.test(navigator.userAgent) ? navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices) : async () => {
+        const ctx = new AudioContext(), out = ctx.createMediaStreamDestination(), src = ctx.createBufferSource();
+        ctx.resume(); src.buffer = await ctx.decodeAudioData(await (await fetch('/tests/output/scores/warmups_play.wav')).arrayBuffer());
+        src.connect(out); src.start(); return out.stream;
+      };
       navigator.mediaDevices.getUserMedia = async (c) => { await new Promise((r) => setTimeout(r, window.slowMic)); const s = await get(c); window.streams.push(s); return s; };
     });
     await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
