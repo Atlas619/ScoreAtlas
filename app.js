@@ -995,6 +995,7 @@ function pauseFollow() {
   micLost = null;
   micCheck = false;
   stopMic(true);
+  if (noteListener) noteListener.pause();
   clearEar();
   if (practice) practice.pause();
   noteLastPlace();
@@ -1009,6 +1010,7 @@ async function resumeFollow() {
   paused = false;
   lastFrameWall = 0;
   const ready = startMic(); // must begin inside the tap
+  if (noteListener) noteListener.resume();
   if (tape) tape.event(lastFrameTime, "resume");
   updateButtons();
   updateModebar();
@@ -1066,6 +1068,7 @@ function stopMode(quiet = false) {
 // For automated tests and troubleshooting: the audio clock, and every page turn with its time
 let lastFrameTime = 0;
 let sessionFrom = null; // the clock at the session's first frame
+let heardAt = 0; // the date and time of its last one
 const sessionSeconds = () => (sessionFrom === null ? 0 : Math.floor(lastFrameTime - sessionFrom + 1e-6)); // (on the screen and in the history)
 const turnLog = [];
 window.pageTurner = {
@@ -1157,6 +1160,7 @@ function onFrame(frame) {
     if (teach.frames.length % 25 === 0) updateModebar();
   } else if (mode === "follow" && follower) {
     sessionFrom ??= frame.time;
+    heardAt = Date.now();
     showTime();
     // (frames held up a third of a second or more: the iPad is busy, page drawing stutters; listen for notes less often)
     const wall = performance.now();
@@ -1730,7 +1734,7 @@ function saveSession(refine = true) {
   try { r = practice.report({ refine }); } catch (err) { console.warn("practice report failed", err); return null; }
   if (!r.bars.length) return null;
   r.seconds = sessionSeconds();
-  const key = state.key, was = savedAs, date = savedAs = Date.now();
+  const key = state.key, was = savedAs, date = savedAs = heardAt; // (a session left paused and stopped the next day stays on the day it was played)
   const summary = {
     date, hand: sessionHands, seconds: r.seconds, plays: [...r.plays], hesitations: [...r.hesitations],
     tempo: r.longest ? r.longest.map((b) => [b.measure, b.tempo ? Math.round(b.tempo) : null]) : [],

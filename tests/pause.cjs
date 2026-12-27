@@ -34,7 +34,7 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
     check(`${device}: the time runs, also in the corner`, Math.abs(Math.floor(going.clock) - +going.time.split(':')[1]) <= 1 && (await page.isVisible('#sessionTime')) && (await fits()), JSON.stringify(going));
     await page.click('#pauseBtn'); await page.waitForTimeout(700);
     const at = await now(); await page.waitForTimeout(2500); const later = await now();
-    check(`${device}: Pause: the microphone is off, the time and the bar stand still, the controls show`, at.live === 0 && at.paused && at.says === 'Paused' && !at.quiet && at.clock === later.clock && at.time === later.time && [0, 1].includes(at.bar - going.bar) && (await page.isVisible('.marker')), JSON.stringify(later));
+    check(`${device}: Pause: the microphone is off, the time and the bar stand still, the controls show`, at.live === 0 && at.paused && at.says === 'Paused' && !at.quiet && at.clock === later.clock && at.time === later.time && [0, 1].includes(at.bar - going.bar) && (await page.isVisible('.measure-mark')), JSON.stringify(later));
     check(`${device}: ... with Resume and Stop`, (await page.getByRole('button', { name: 'Resume', exact: true }).isVisible()) && (await page.getByRole('button', { name: 'Stop', exact: true }).isVisible()) && (await fits()));
     const kept = await history();
     check(`${device}: ... and what was played is in the history already, with that time`, kept.length === 1 && `0:${kept[0].seconds}` === later.time, kept.map((s) => s.seconds).join());

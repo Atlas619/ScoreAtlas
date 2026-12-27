@@ -91,7 +91,7 @@ export class Microphone {
       this.keep = null;
       source.connect(node);
       node.connect(sink);
-      Object.assign(this, { source, node, sink, extractor });
+      Object.assign(this, { source, node, sink, extractor, lastFeed: performance.now() }); // (the wait for sound counts from now)
     } catch (err) {
       if (gone()) return;
       this.stop();

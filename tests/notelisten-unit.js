@@ -104,5 +104,22 @@ async function why(recognizer) {
   check("... and its notes keep their time", got.notes?.length === 1 && Math.abs(got.notes[0].t - 5) < 0.01, got.notes?.[0]?.t.toFixed(3) + " s");
 }
 
+{ // Follow paused (the app left, and suspended for longer than a slow listen) during a listen, and during the first one that tells the speed
+  let look = 0.05, listens = 0;
+  const p = { async start() { return {}; }, async reset() {}, async push() {}, async listen() { listens++; const s = look; await new Promise((r) => setTimeout(r, s * 1000)); return { notes: [] }; } };
+  const l = new NoteListener({ needs: () => "normal", onNotes: () => {}, recognizer: transkun(p) }), at = (s) => new Promise((r) => setTimeout(r, s * 1000));
+  look = 2.2; const started = l.start(); await at(0.1); l.pause(); look = 0.05; await at(2.3);
+  check("paused while its speed is measured: waits, not stopped", !l.stopped && !l.pace && listens === 1, `${listens} ${l.why}`);
+  l.resume(); await started;
+  check("... and measured again after Resume", !l.stopped && l.took < 0.5, `${l.took} ${l.why}`);
+  let t = 0; const feed = setInterval(() => { l.push(new Float32Array(11025), 44100, t); t += 0.25; }, 250);
+  await at(1.5); look = 2.2; const n = listens; while (listens === n) await at(0.02);
+  l.pause(); look = 0.05; await at(2.6);
+  check("paused during a listen that takes long: goes on listening after Resume", !l.stopped && !l.pace.stopped && listens === n + 1, `${listens - n} ${l.why}`);
+  l.resume(); l.pause(); l.resume(); await at(2.5); clearInterval(feed);
+  check("... at the usual pace, not twice", listens - n >= 2 && listens - n <= 5, String(listens - n));
+  l.pause(); l.stop(); check("stopped while paused", l.stopped && !l.resumed);
+}
+
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);
