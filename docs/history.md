@@ -9,6 +9,7 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **Website, 2026-12-27 (owner's yes): the sides of the page turn it,** in the Étude and in Ode to Joy, with small arrows beside the page; the music goes on from the top of the page turned to. Bars between the sides (15% each) are still tapped to jump. Only `site/` and its tests; the app is unchanged.
 - **Version 1.2 (build 38) is in the App Store since 2026-12-26, 15:54 UTC, and on the web since 2026-12-27 (web app 99):** `claude/next` came to `main` with its own files taken whole, because `main` still had the 1.1 numbers and a plain merge would have kept them. The app's code is the one tested for 1.2 (commit 3987e31: all 16 jobs on GitHub's computers).
   New on the web: silence isn't music (next entry), the scanner's shutter is heard. The website's front page now says "iPad and iPhone".
 - **Silence no longer moves the page (tester sessions 915h51 and 6p5r24, 2026-12-24 and 25; owner's yes to build and test, 2026-12-25; for 1.2, in ScoreAtlasDev since update 24 = web app 99; on the web together with 1.2):**
