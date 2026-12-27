@@ -85,6 +85,11 @@ h2 { font-size: clamp(32px, 3.9vw, 52px); line-height: 1.1; letter-spacing: -.02
 .sheet.after { z-index: 1; } .sheet.after ~ .sheet.after { z-index: 0; }
 .sheet.before { z-index: 3; clip-path: inset(100% -30px -30px); }
 .here { position: absolute; border: 1.5px solid var(--here-line); border-radius: 6px; background: var(--here); mix-blend-mode: multiply; pointer-events: none; }
+/* the sides turn the page, as in the app; the bars between them are for jumping to */
+.leaf { position: absolute; z-index: 4; top: 0; bottom: 74px; width: max(44px, 15%); padding: 0 3px; border: 0; background: none; color: var(--muted); display: flex; align-items: center; cursor: pointer; touch-action: manipulation; transition: opacity .2s; }
+.leaf.back { left: 0; } .leaf.on { right: 0; justify-content: flex-end; }
+.leaf:disabled { opacity: 0; pointer-events: none; } .leaf:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .leaf:hover { color: var(--ink); } }
 .player { position: absolute; z-index: 4; left: 50%; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 28px; background: var(--float); box-shadow: var(--float-shadow); transform: translateX(-50%); }
 .now { min-width: 5.4em; padding: 0 12px 0 8px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @container (max-width: 285px) { .now { display: none; } }
@@ -130,7 +135,7 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .found { position: relative; }
 .found button { position: absolute; padding: 0; border: 1.5px solid var(--here-line); border-radius: 5px; background: rgba(0, 104, 219, .1); mix-blend-mode: multiply; cursor: pointer; opacity: 0; transform: scale(1.04); transition: opacity .18s calc(var(--n) * 45ms), transform .25s calc(var(--n) * 45ms) cubic-bezier(.23, 1, .32, 1), background-color .12s; }
 .found.seen button { opacity: 1; transform: none; } .found button:hover { background: rgba(0, 104, 219, .2); } .found button.on { background: rgba(0, 104, 219, .36); }
-@media (scripting: none) { .found button { opacity: 1; } #try, .tools, .piano, #demo .player { display: none; } }
+@media (scripting: none) { .found button { opacity: 1; } #try, .tools, .piano, #demo :is(.player, .leaf) { display: none; } }
 .noplay .found button { opacity: 1; } .noplay :is(#try, .tools, .piano) { display: none; } /* (play.js didn't come) */
 /* a page to draw on, with the app's Mark toolbar */
 .paper { position: relative; container-type: inline-size; width: min(100%, max(300px, (100svh - 84px) * 1.217)); margin-inline: auto; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }

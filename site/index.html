@@ -90,6 +90,11 @@ h2 { font-size: clamp(32px, 3.9vw, 52px); line-height: 1.1; letter-spacing: -.02
 .sheet.after { z-index: 1; } .sheet.after ~ .sheet.after { z-index: 0; }
 .sheet.before { z-index: 3; clip-path: inset(100% -30px -30px); }
 .here { position: absolute; border: 1.5px solid var(--here-line); border-radius: 6px; background: var(--here); mix-blend-mode: multiply; pointer-events: none; }
+/* the sides turn the page, as in the app; the bars between them are for jumping to */
+.leaf { position: absolute; z-index: 4; top: 0; bottom: 74px; width: max(44px, 15%); padding: 0 3px; border: 0; background: none; color: var(--muted); display: flex; align-items: center; cursor: pointer; touch-action: manipulation; transition: opacity .2s; }
+.leaf.back { left: 0; } .leaf.on { right: 0; justify-content: flex-end; }
+.leaf:disabled { opacity: 0; pointer-events: none; } .leaf:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .leaf:hover { color: var(--ink); } }
 .player { position: absolute; z-index: 4; left: 50%; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 28px; background: var(--float); box-shadow: var(--float-shadow); transform: translateX(-50%); }
 .now { min-width: 5.4em; padding: 0 12px 0 8px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @container (max-width: 285px) { .now { display: none; } }
@@ -135,7 +140,7 @@ section > .wrap > h2 + .lede { max-width: 34em; margin-top: 16px; }
 .found { position: relative; }
 .found button { position: absolute; padding: 0; border: 1.5px solid var(--here-line); border-radius: 5px; background: rgba(0, 104, 219, .1); mix-blend-mode: multiply; cursor: pointer; opacity: 0; transform: scale(1.04); transition: opacity .18s calc(var(--n) * 45ms), transform .25s calc(var(--n) * 45ms) cubic-bezier(.23, 1, .32, 1), background-color .12s; }
 .found.seen button { opacity: 1; transform: none; } .found button:hover { background: rgba(0, 104, 219, .2); } .found button.on { background: rgba(0, 104, 219, .36); }
-@media (scripting: none) { .found button { opacity: 1; } #try, .tools, .piano, #demo .player { display: none; } }
+@media (scripting: none) { .found button { opacity: 1; } #try, .tools, .piano, #demo :is(.player, .leaf) { display: none; } }
 .noplay .found button { opacity: 1; } .noplay :is(#try, .tools, .piano) { display: none; } /* (play.js didn't come) */
 /* a page to draw on, with the app's Mark toolbar */
 .paper { position: relative; container-type: inline-size; width: min(100%, max(300px, (100svh - 84px) * 1.217)); margin-inline: auto; aspect-ratio: 1400 / 1150; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: var(--page-shadow); }
@@ -269,6 +274,8 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
           <div class="sheet after"><img data-src="img/etude-4.webp" width="1240" height="1753" alt=""></div>
           <div class="sheet after"><img data-src="img/etude-5.webp" width="1240" height="1753" alt=""></div>
           <div class="sheet after"><img data-src="img/etude-6.webp" width="1240" height="1753" alt=""></div>
+          <button class="leaf back" type="button" aria-label="Previous page" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="leaf on" type="button" aria-label="Next page"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9.500 5.500L16 12l-6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="player">
             <button class="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor"/><path d="M15.7 8.8a4.6 4.6 0 0 1 0 6.4M18.3 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Hear it</span></button>
             <button class="pause" type="button">Pause</button>
@@ -278,7 +285,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       </figure>
     </div>
     <div class="piano" aria-hidden="true"></div>
-    <p class="caption">Edward Neeman plays Chopin’s Revolutionary Étude, and ScoreAtlas listens. The blue bar is exactly what it showed, through all 84 bars. Tap any bar to jump there.</p>
+    <p class="caption">Edward Neeman plays Chopin’s Revolutionary Étude, and ScoreAtlas listens. The blue bar is exactly what it showed, through all 84 bars. Tap the side of the page to turn it, or any bar to jump there.</p>
   </section>
 
   <section id="try">
@@ -288,6 +295,8 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       <div class="ipad wide"><div class="screen">
         <div class="sheet"><img src="img/ode-1.svg" width="1400" height="966" alt="The first page of Beethoven’s Ode to Joy, eight bars, with the bar being played highlighted"></div>
         <div class="sheet after"><img data-src="img/ode-2.svg" width="1400" height="966" alt="The second page, bars 9 to 16"></div>
+        <button class="leaf back" type="button" aria-label="Previous page" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="leaf on" type="button" aria-label="Next page"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9.500 5.500L16 12l-6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="player"><button class="listen" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.8v14.4a.6.6 0 0 0 .9.5l11.6-7.2a.6.6 0 0 0 0-1L7.9 4.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg><span>Play it for me</span></button><span class="now" aria-live="polite">Bar 1</span></div>
       </div></div>
       <div class="keys" role="group" aria-label="Piano keys"></div>
@@ -408,18 +417,19 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
 <script>
   // The page at the top is the app at work: ScoreAtlas followed this recording through the microphone, and LINE is what it
   // showed ([second, page, bar], bar -1: none yet). BARS are the bars it found in this PDF ([page, left, top, width, height]
-  // in thousandths of the page). Silent until asked; tap a bar to go on from there.
+  // in thousandths of the page). Silent until asked; tap a bar to go on from there, or the side of the page to turn it.
   (() => {
     const BARS = [[0,109,122,475,118],[0,584,122,366,118],[0,38,305,338,103],[0,376,305,256,103],[0,633,305,317,103],[0,37,472,351,119],[0,389,472,285,119],[0,674,472,276,119],[0,38,656,357,115],[0,395,656,275,115],[0,670,656,280,115],[0,38,836,350,114],[0,388,836,276,114],[0,664,836,286,114],[1,38,48,506,110],[1,545,48,405,110],[1,38,206,508,98],[1,546,206,404,98],[1,38,352,359,114],[1,397,352,273,114],[1,670,352,280,114],[1,38,513,348,115],[1,386,513,275,115],[1,661,513,289,115],[1,37,675,352,118],[1,390,675,285,118],[1,675,675,275,118],[1,38,841,477,110],[1,515,841,435,110],[2,37,43,486,123],[2,523,43,427,123],[2,37,246,459,118],[2,496,246,454,118],[2,36,445,515,129],[2,551,445,399,129],[2,38,656,514,109],[2,552,656,398,109],[2,38,846,361,109],[2,399,846,271,109],[2,670,846,280,109],[3,38,54,353,106],[3,391,54,279,106],[3,670,54,280,106],[3,38,247,334,99],[3,372,247,316,99],[3,688,247,262,99],[3,37,433,365,118],[3,403,433,277,118],[3,680,433,270,118],[3,38,638,362,117],[3,400,638,275,117],[3,675,638,275,117],[3,38,841,341,117],[3,380,841,263,117],[3,643,841,307,117],[4,37,44,480,120],[4,517,44,433,120],[4,38,205,381,117],[4,419,205,268,117],[4,687,205,263,117],[4,37,363,354,120],[4,391,363,285,120],[4,676,363,274,120],[4,37,525,335,124],[4,373,525,267,124],[4,640,525,310,124],[4,37,690,474,124],[4,511,690,439,124],[4,38,855,361,104],[4,399,855,278,104],[4,677,855,273,104],[5,38,46,474,96],[5,512,46,438,96],[5,38,184,513,101],[5,551,184,399,101],[5,38,326,494,103],[5,532,327,418,103],[5,37,471,354,118],[5,391,471,287,119],[5,678,471,272,118],[5,38,636,426,104],[5,464,636,286,104],[5,750,637,90,104],[5,840,637,106,104]];
     const LINE = [[0,0,-1],[2.9,0,1],[4.2,0,2],[5.9,0,3],[7.5,0,4],[9.6,0,5],[10.9,0,6],[12.5,0,7],[14.2,0,8],[16.8,0,9],[17.7,0,10],[19.6,0,11],[21.3,0,12],[23.1,0,13],[23.6,1,-1],[24.6,1,14],[26.5,1,15],[28.4,1,16],[30.2,1,17],[32.0,1,18],[34.0,1,19],[35.5,1,20],[37.5,1,21],[39.4,1,22],[41.5,1,23],[43.3,1,24],[45.0,1,25],[46.5,1,26],[48.8,1,27],[50.9,1,28],[51.2,2,-1],[52.6,2,29],[54.6,2,30],[56.5,2,31],[58.4,2,32],[60.0,2,33],[61.8,2,34],[63.5,2,35],[65.6,2,36],[67.6,2,37],[70.3,2,38],[71.2,2,39],[72.1,3,-1],[73.5,3,40],[75.3,3,41],[76.8,3,42],[78.5,3,43],[80.2,3,44],[81.8,3,45],[83.9,3,46],[85.5,3,47],[87.2,3,48],[89.7,3,49],[91.1,3,50],[92.9,3,51],[94.8,3,52],[96.5,3,53],[98.2,3,54],[98.8,4,-1],[100.0,4,55],[102.3,4,56],[104.4,4,57],[106.2,4,58],[108.0,4,59],[109.6,4,60],[111.2,4,61],[113.5,4,62],[115.5,4,63],[117.3,4,64],[119.5,4,65],[121.5,4,66],[123.3,4,67],[126.0,4,68],[127.5,4,69],[129.9,4,70],[130.8,5,-1],[132.0,5,71],[134.9,5,72],[136.3,5,73],[137.3,5,72],[137.7,5,73],[138.8,5,74],[140.5,5,75],[142.6,5,76],[144.9,5,77],[146.6,5,78],[147.4,5,79],[148.3,5,80],[149.2,5,81],[150.7,5,82],[150.9,5,79],[152.6,5,80],[155.3,5,81],[156.7,5,82],[158.9,5,83]];
     const END = 162, START = LINE.find((l) => l[2] === 9)[0]; // seconds; it starts a few bars before the first page turn: that is what it is all about
     const demo = document.getElementById("demo"), $ = (q) => demo.querySelector(q), sheets = [...demo.querySelectorAll(".sheet")];
-    const screen = $(".screen"), now = $(".now"), button = $(".pause"), listen = $(".listen");
+    const screen = $(".screen"), now = $(".now"), button = $(".pause"), listen = $(".listen"), back = $(".leaf.back"), on = $(".leaf.on");
     const here = document.createElement("div"); here.className = "here"; here.hidden = true;
     const moves = !matchMedia("(prefers-reduced-motion: reduce)").matches; let at = START, since = 0, playing = false, wanted = moves, inView = false, audio = null, shown = null, timer = 0, last = -1;
     const load = (p) => { const i = sheets[p] && sheets[p].querySelector("img[data-src]"); if (!i) return;
       const src = i.dataset.src; i.removeAttribute("data-src"); i.src = src;
-      i.addEventListener("error", () => setTimeout(() => { i.dataset.src = src.split("?")[0] + "?" + Date.now(); }, 3000), { once: true }); // (a bad connection: asked for again; Safari doesn't ask twice for the same address)
+      i.addEventListener("load", () => show(), { once: true }); // (turned to while paused: it comes as soon as it is there)
+      i.addEventListener("error", () => setTimeout(() => { i.dataset.src = src.split("?")[0] + "?" + Date.now(); show(); }, 3000), { once: true }); // (a bad connection: asked for again; Safari doesn't ask twice for the same address)
     };
     const there = (p) => { const i = sheets[p].querySelector("img"); return i.complete && i.naturalWidth > 0; };
     const time = () => (audio && audio.readyState ? audio.currentTime : audio ? at : playing ? at + (performance.now() - since) / 1000 : at);
@@ -434,6 +444,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       const [, page, bar] = entry;
       load(page); if (document.readyState === "complete") load(page + 1);
       sheets.forEach((s, i) => { s.classList.toggle("before", i < page); s.classList.toggle("after", i > page); });
+      back.disabled = !page; on.disabled = page === sheets.length - 1;
       here.hidden = bar < 0;
       if (entry === LINE[0]) now.textContent = "Listening";
       if (bar < 0) return;
@@ -480,6 +491,8 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       const hit = BARS.findIndex(([p, l, t, w, h]) => p === page && x >= l && x <= l + w && y >= t - 20 && y <= t + h + 20);
       if (hit >= 0) seek(hit ? LINE.find((l) => l[2] >= hit)[0] : 0);
     });
+    const flip = (p) => { if (shown && sheets[p]) seek(p ? LINE.find((l) => l[1] === p && l[2] >= 0)[0] : 0); }; // (the music goes on from the top of that page)
+    back.addEventListener("click", () => flip(shown[1] - 1)); on.addEventListener("click", () => flip(shown[1] + 1));
     document.addEventListener("visibilitychange", update);
     const begin = () => { show(); new IntersectionObserver((e) => { inView = e[0].isIntersecting; update(); }).observe(screen); }; // (once the first page is there)
     update(); // (what the button says)

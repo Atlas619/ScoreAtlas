@@ -45,6 +45,12 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   const box = await page.locator('#try .sheet').first().boundingBox(); await page.mouse.click(box.x + box.width * .85, box.y + box.height * .8);
   check('a screen reader hears which key is next', (await page.getAttribute('.keys .next', 'aria-label')) === 'D 4, next' && new Set(await page.$$eval('.keys button', (k) => k.map((x) => x.getAttribute('aria-label')))).size === 20);
   check('a tapped bar is gone to', (await bar()) === 8 && (await page.locator('.keys .next').getAttribute('data-n')) === '62', `bar ${await bar()}`);
+  await page.click('#try .leaf.on'); await page.waitForTimeout(600);
+  check('the right side turns the page and begins at its top', (await shown()) === 2 && (await bar()) === 9 && (await page.isDisabled('#try .leaf.on')), `bar ${await bar()}`);
+  await page.click('#try .leaf.back'); await page.waitForTimeout(600);
+  check('the left side turns it back', (await shown()) === 1 && (await bar()) === 1 && (await page.isDisabled('#try .leaf.back')), `bar ${await bar()}`);
+  await play('EEFGG'); check('and the keys go on from there', (await bar()) === 2, `bar ${await bar()}`);
+  const now = await page.locator('#try .sheet').first().boundingBox(); await page.mouse.click(now.x + now.width * .82, now.y + now.height * .8); // (the page may have scrolled)
   await page.click('#try .listen'); await page.waitForTimeout(3400);
   check('it can play by itself', (await bar()) === 9 && (await shown()) === 2 && (await page.textContent('#try .listen')).trim() === 'Stop', `bar ${await bar()}`);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
