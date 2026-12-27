@@ -102,6 +102,9 @@ export class NoteListener {
     this.notes = [];
     this.cut = -Infinity; // notes before this time have been handed on
     this.stopped = false;
+    this.pauses = 0; // (a listen that was going on at a pause says nothing about this device's speed: the app may have been suspended)
+    this.resumed = null; // while paused: a promise for resume()
+    this.running = false;
     this.pace = null;
     this.timer = null;
     this.phase = 0;
@@ -142,9 +145,14 @@ export class NoteListener {
       await this.rec.load();
       if (this.stopped) return;
       // a run over silence tells how fast this device is (load has already run the recognizer once)
-      const t0 = performance.now();
-      await this.rec.hear(this.rec.incremental ? new Float32Array(0) : new Float32Array(this.rate * this.cfg.window));
-      await this.wait(this.test.slow);
+      let t0, pauses;
+      do {
+        await this.resumed;
+        if (this.stopped) return;
+        t0 = performance.now(); pauses = this.pauses;
+        await this.rec.hear(this.rec.incremental ? new Float32Array(0) : new Float32Array(this.rate * this.cfg.window));
+        await this.wait(this.test.slow);
+      } while (pauses !== this.pauses);
       const took = Math.max(0.001, (performance.now() - t0) / 1000); // (0 would read as "speed unknown": seen with a test's instant recognizer)
       this.pace = this.test.anySpeed ? new NotePace(0.1, { ...PACE, slowRun: Infinity, backoff: 1, slowest: 0 }) : new NotePace(took, { ...PACE, ...(this.cfg.burstShare && { burstShare: this.cfg.burstShare, burst: this.cfg.burst }) });
       this.took = took;
@@ -165,8 +173,22 @@ export class NoteListener {
     return d ? `: ${d}` : "";
   }
 
+  // Follow paused: no new listens until resume()
+  pause() {
+    if (this.resumed || this.stopped) return;
+    this.pauses++;
+    this.resumed = new Promise((r) => { this.wake = r; });
+    clearTimeout(this.timer);
+  }
+  resume() {
+    if (!this.resumed) return;
+    this.resumed = null;
+    this.wake();
+    if (this.pace && !this.running) this.schedule(); // (else start() or run() goes on by itself)
+  }
+
   schedule() {
-    if (this.stopped) return;
+    if (this.stopped || this.resumed) return;
     const i = this.pace.interval(this.needs ? this.needs() : "normal");
     if (i === null) return void this.stop(`Listening for notes fell behind (one listen took ${(this.pace.last || 0).toFixed(2)} s${this.detail()}): following by sound until you tap Follow again.`);
     this.timer = setTimeout(() => this.run(), i * 1000);
@@ -180,19 +202,20 @@ export class NoteListener {
     // no new sound since the last listen (the microphone went quiet: another app took it): nothing new to hear
     if (this.filled === this.lastRun) return this.schedule();
     this.lastRun = this.filled;
-    const end = this.time, speed = this.speed, upToSample = this.filled, t0 = performance.now();
+    const end = this.time, speed = this.speed, upToSample = this.filled, t0 = performance.now(), pauses = this.pauses;
     const samples = this.rec.incremental ? this.between(this.sent, upToSample) : this.recent(W);
     let got;
     try {
       this.sent = upToSample;
+      this.running = true;
       got = await this.rec.hear(samples);
       await this.wait(this.test.slow);
     } catch (err) {
       return this.stop(`The note recognizer stopped (${err.message || err}): following by sound.`);
-    }
+    } finally { this.running = false; }
     if (this.stopped) return;
     const took = (performance.now() - t0) / 1000;
-    this.pace.ran(took);
+    if (pauses === this.pauses) this.pace.ran(took);
     const upTo = end - this.cfg.trim, heard = [], all = []; // [time, pitch, time, pitch ...]
     const silent = (n) => { // no sound where the note starts: on iPad and iPhone the network's 16-bit arithmetic invents notes in silence (2026-12-25)
       const from = upToSample - Math.round((W - n.t) * this.rate), x = this.between(from, Math.min(from + Math.round(0.15 * this.rate), this.filled));
@@ -233,6 +256,7 @@ export class NoteListener {
     if (this.rec && this.rec.stop) this.rec.stop();
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    if (this.resumed) { this.resumed = null; this.wake(); }
     if (why) { this.why = why; this.status(); }
   }
 }
