@@ -16,13 +16,13 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
     await page.addInitScript(() => {
       localStorage.setItem('pt-test-quiet', '1'); localStorage.setItem('pt-test-sample', '1');
       window.streams = []; window.slowMic = 0;
-      // (Safari's engine has no fake microphone: the same sound, played into a stream)
+      // (Safari's engine has no fake microphone: a pretend one that plays the same sound)
       if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {} });
-      const get = /Chrome/.test(navigator.userAgent) ? navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices) : async () => {
-        const ctx = new AudioContext(), out = ctx.createMediaStreamDestination(), src = ctx.createBufferSource();
-        ctx.resume(); src.buffer = await ctx.decodeAudioData(await (await fetch('/tests/output/scores/warmups_play.wav')).arrayBuffer());
-        src.connect(out); src.start(); return out.stream;
+      const real = /Chrome/.test(navigator.userAgent), get = real ? navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices) : async () => {
+        window.sound ||= await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch('/tests/output/scores/warmups_play.wav')).arrayBuffer());
+        const track = { readyState: 'live', stop() { this.readyState = 'ended'; } }; return { getTracks: () => [track], getAudioTracks: () => [track] };
       };
+      if (!real) AudioContext.prototype.createMediaStreamSource = function () { const src = this.createBufferSource(); src.buffer = window.sound; src.start(); return src; };
       navigator.mediaDevices.getUserMedia = async (c) => { await new Promise((r) => setTimeout(r, window.slowMic)); const s = await get(c); window.streams.push(s); return s; };
     });
     await page.goto(`http://localhost:${process.env.PORT || 8765}/`);
@@ -35,7 +35,7 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
 
     check(`${device}: at rest, no time and no Pause`, (await page.isHidden('#sessionTime')) && (await page.isHidden('#pauseBtn')));
     await page.click('#followBtn');
-    await page.waitForFunction(() => window.pageTurner.audioTime > 13 && window.pageTurner.followBar !== null && window.pageTurner.quiet, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.pageTurner.audioTime > 13 && window.pageTurner.followBar !== null && window.pageTurner.quiet, null, { timeout: 60000 }).catch(async (e) => { console.log(`FAIL ${device}: it never follows`, JSON.stringify(await now())); throw e; });
     await page.waitForTimeout(500);
     const going = await now();
     check(`${device}: the time runs, also in the corner`, Math.abs(Math.floor(going.clock) - +going.time.split(':')[1]) <= 1 && (await page.isVisible('#sessionTime')) && (await fits()), JSON.stringify(going));
