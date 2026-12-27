@@ -16,7 +16,7 @@ import { kindOf, pairFiles } from "./importer.js";
 import { Reader, readingText, readingShare, readNumbers, READER_URL } from "./reader.js";
 import { troubleSpots, troubleText } from "./engine/trouble.js";
 import { synthesize } from "./engine/synth.js";
-import { renderJournal } from "./journal.js";
+import { clock, renderJournal } from "./journal.js";
 import { makeBackup, restoreBackup, shareFile, wavFile, markedPdf } from "./share.js";
 import { expectedNotes, checkNotes, noteName } from "./engine/notecheck.js";
 import { readScore, keepParts, keepHand, withPageStarts, shiftPages, parsePageStarts, playOrder, suggestParts, timeline, barNumbers, sameBars, fitMeters } from "./engine/score.js";
@@ -79,7 +79,7 @@ const $ = (id) => document.getElementById(id);
 const stand = $("stand"), sheet = $("sheet"), pageNum = $("pageNum");
 const fileName = $("fileName"), fileInput = $("fileInput");
 const card = $("card"), helpBtn = $("helpBtn"), keysSeen = $("keysSeen");
-const teachBtn = $("teachBtn"), followBtn = $("followBtn"), micBtn = $("micBtn"), forgetBtn = $("forgetBtn");
+const teachBtn = $("teachBtn"), followBtn = $("followBtn"), micBtn = $("micBtn"), forgetBtn = $("forgetBtn"), pauseBtn = $("pauseBtn");
 const scoreBtn = $("scoreBtn"), scoreInput = $("scoreInput");
 const scoreOpts = $("scoreOpts"), partsBox = $("partsBox"), partsList = $("partsList"), barsInput = $("barsInput"), applyBtn = $("applyBtn");
 // the measure highlight, drawn over the page
@@ -113,6 +113,7 @@ const zoom = { z: 1, x: 0, y: 0, res: 1 }; // pinch to zoom: scale, shift (scree
 let wide = false, byHand = false, lineAt = -1, startAt = 0, drawn = 0, inkHere = null;
 const ZOOM_MAX = 4;
 let mode = "idle"; // idle, teach, follow or replay
+let paused = false; // following, but the microphone is off until Resume (pauseFollow)
 let locked = false; // performance lock: taps and Pencil do nothing, only the pedal turns pages
 let marksKey = null; // the piece the markings belong to
 // The same piece in two browser windows: what is written in one shows in the other (which would otherwise save over it)
@@ -542,7 +543,6 @@ function toast(text, ms = 1400) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
-const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /* ---------- Teach and Follow ---------- */
@@ -558,6 +558,7 @@ const MIC_WATCH = { stall: 2.5, relisten: 5, retry: 15 };
 let micLost = null, relistening = null, micTestRefuse = false;
 mic.onTrouble = (what) => { if (tape && mode === "follow") tape.event(lastFrameTime, what ? "mic-trouble" : "mic-ok", { what: what || "back" }); };
 function micWatch() {
+  if (paused) return;
   if (mode !== "follow" && mode !== "teach") { micLost = null; return; }
   if (micStarting || (!mic.running && !micLost)) return;
   const gap = mic.running ? (performance.now() - mic.lastFeed) / 1000 : Infinity;
@@ -594,10 +595,18 @@ const soundAs = (type) => { if (navigator.audioSession && /iPhone/.test(navigato
 soundAs("playback");
 function startMic() {
   if (mic.running && !micStarting) return Promise.resolve();
-  if (!micStarting) { soundAs("auto"); micStarting = mic.start().catch((err) => { soundAs("playback"); throw err; }).finally(() => { micStarting = null; }); }
+  if (!micStarting) {
+    soundAs("auto");
+    const start = micStarting = mic.start().catch((err) => { soundAs("playback"); throw err; }).finally(() => { if (micStarting === start) micStarting = null; });
+  }
   return micStarting;
 }
-function stopMic() { mic.stop(); soundAs("playback"); }
+function stopMic(pausing = false) {
+  mic.pause();
+  if (!pausing) mic.keep = null;
+  micStarting = null; // (one still starting lets go of the microphone by itself)
+  soundAs("playback");
+}
 function releaseMic() {
   if (!micCheck && mode === "idle" && mic.running) stopMic();
 }
@@ -958,6 +967,7 @@ async function startFollow() {
   sessionHands = hands;
   sessionPartner = withPartner;
   sessionPage = state.page;
+  sessionFrom = null; savedAs = 0;
   startRecording();
   startNoteListening();
   updateButtons();
@@ -975,6 +985,43 @@ async function startFollow() {
 // another room). Leftovers from a device that tried it are cleared; pieces whose sheet music was made with it (voiceTag)
 // are made again with the standard sound when opened (relayout).
 try { localStorage.removeItem("pt-calibration"); localStorage.removeItem("pt-calibrate-test"); } catch {}
+
+// Pause: the microphone is off, so the engine's clock stands still, and with it the time, the recording and the
+// followers. Resume goes on with the same session. What was played is saved at once: the iPad may close an app that
+// was left.
+function pauseFollow() {
+  if (mode !== "follow" || paused) return;
+  paused = true;
+  micLost = null;
+  micCheck = false;
+  stopMic(true);
+  clearEar();
+  if (practice) practice.pause();
+  noteLastPlace();
+  if (tape) { tape.event(lastFrameTime, "pause"); saveTape(tape); }
+  saveSession(false);
+  updateButtons();
+  updateModebar();
+  setQuiet(locked || marks.markMode);
+}
+async function resumeFollow() {
+  if (!paused) return;
+  paused = false;
+  lastFrameWall = 0;
+  const ready = startMic(); // must begin inside the tap
+  if (tape) tape.event(lastFrameTime, "resume");
+  updateButtons();
+  updateModebar();
+  stepAside(2500);
+  const session = followSession;
+  try {
+    await ready;
+  } catch (err) {
+    if (session !== followSession || mode !== "follow") return;
+    pauseFollow();
+    showMicProblem(err);
+  }
+}
 
 function resumeFrame(lesson, p) {
   const L = flattenLesson(lesson);
@@ -1000,8 +1047,10 @@ function stopMode(quiet = false) {
   if (mode === "follow") noteLastPlace();
   if (mode === "replay") { stopReplay(); return; }
   if (mode === "follow") keepRecording();
-  if (mode === "follow" && !quiet && practice && practice.n > 10 * FRAME_RATE) finishPractice();
+  if (mode === "follow") { if (!quiet) finishPractice(); else if (savedAs) saveSession(); }
   practice = null;
+  paused = false;
+  mic.keep = null;
   mode = "idle";
   follower = aloneF = partnerF = null;
   voters = [];
@@ -1016,6 +1065,8 @@ function stopMode(quiet = false) {
 
 // For automated tests and troubleshooting: the audio clock, and every page turn with its time
 let lastFrameTime = 0;
+let sessionFrom = null; // the clock at the session's first frame
+const sessionSeconds = () => (sessionFrom === null ? 0 : Math.floor(lastFrameTime - sessionFrom + 1e-6)); // (on the screen and in the history)
 const turnLog = [];
 window.pageTurner = {
   // for tests: the microphone taken away (its sound cut off) and the iPad refusing to start it again without a tap
@@ -1029,6 +1080,8 @@ window.pageTurner = {
   get library() { return library; },
   get audioTime() { return lastFrameTime; },
   get mode() { return mode; },
+  get paused() { return paused; },
+  get micOn() { return mic.running; },
   get page() { return state.page; },
   turns: turnLog,
   // the measure boxes on the page on screen (page fractions), for tests
@@ -1103,6 +1156,8 @@ function onFrame(frame) {
     teach.frames.push({ chroma: frame.chroma, onset: frame.onset, sounding: frame.sounding });
     if (teach.frames.length % 25 === 0) updateModebar();
   } else if (mode === "follow" && follower) {
+    sessionFrom ??= frame.time;
+    showTime();
     // (frames held up a third of a second or more: the iPad is busy, page drawing stutters; listen for notes less often)
     const wall = performance.now();
     if (noteListener && lastFrameWall && wall - lastFrameWall > 330) noteListener.fellBehind();
@@ -1191,6 +1246,11 @@ function flashMode(text) {
   updateModebar();
 }
 
+function showTime() {
+  const text = clock(sessionSeconds());
+  if ($("sessionTime").textContent !== text) $("sessionTime").textContent = text;
+}
+
 function updateModebar(st = follower && follower.state()) {
   const lost = !!(micLost && micLost.shown && mode !== "idle");
   modebar.hidden = mode === "idle" || mode === "replay" || mode === "hear";
@@ -1200,6 +1260,8 @@ function updateModebar(st = follower && follower.state()) {
   let sure = false;
   if (lost) {
     modeText.textContent = "Not hearing the microphone: another app may be using it";
+  } else if (paused) {
+    modeText.textContent = "Paused";
   } else if (mode === "teach") {
     const secs = teach ? teach.frames.length / FRAME_RATE : 0;
     modeText.textContent = `Teaching from page ${teach ? teach.startPage : state.page} · ${clock(secs)} · ${plural(teach ? teach.turns.length : 0, "page turn")}`;
@@ -1222,6 +1284,12 @@ function updateModebar(st = follower && follower.state()) {
 
 function updateButtons() {
   document.body.classList.toggle("live", mode === "follow" || mode === "teach");
+  document.body.classList.toggle("paused", paused);
+  $("sessionTime").hidden = pauseBtn.hidden = mode !== "follow";
+  pauseBtn.setAttribute("aria-label", paused ? "Resume" : "Pause");
+  pauseBtn.querySelector("use").setAttribute("href", paused ? "#i-play" : "#i-pause");
+  showTime();
+  micBtn.disabled = paused;
   document.body.classList.toggle("barred", mode === "replay" || mode === "hear");
   pager?.update();
   forgetBtn.hidden = !sectionsOf(state.lesson).length || mode !== "idle";
@@ -1229,6 +1297,7 @@ function updateButtons() {
   teachBtn.setAttribute("aria-pressed", String(mode === "teach"));
   teachBtn.disabled = !state.pdf || mode === "follow" || mode === "replay";
   say(followBtn.querySelector(".lbl"), mode === "follow" ? "Stop" : "Follow", [followBtn.querySelector("use"), mode === "follow" ? "#i-stop" : "#i-here"]);
+  followBtn.setAttribute("aria-label", mode === "follow" ? "Stop" : "Follow"); // (its word hides in the corner and on phones)
   followBtn.setAttribute("aria-pressed", String(mode === "follow"));
   // without sheet music or teaching, Follow explains what to do instead of doing nothing
   followBtn.dataset.ready = String(!!state.lesson);
@@ -1653,24 +1722,33 @@ function loopFrame(frame, sure) {
   }
 }
 
-// After a session: work out the report, keep a summary of it on the iPad, and show it
-function finishPractice() {
-  const sec = scoreSectionOf();
+// The session so far, kept in the piece's history (at a pause, and again at Stop: one session, not two)
+let savedAs = 0, saving = Promise.resolve(); // savedAs: the date this session was last saved under
+function saveSession(refine = true) {
+  if (!practice || practice.n <= 10 * FRAME_RATE) return null;
   let r;
-  try { r = practice.report(); } catch (err) { console.warn("practice report failed", err); return; }
-  if (!r.bars.length) return;
-  const date = Date.now();
-  lastReport = { ...r, sec, log: practice, hand: sessionHands, partner: sessionPartner, date, key: state.key };
-  const key = state.key;
+  try { r = practice.report({ refine }); } catch (err) { console.warn("practice report failed", err); return null; }
+  if (!r.bars.length) return null;
+  r.seconds = sessionSeconds();
+  const key = state.key, was = savedAs, date = savedAs = Date.now();
   const summary = {
-    date, hand: sessionHands, seconds: Math.round(r.seconds), plays: [...r.plays], hesitations: [...r.hesitations],
+    date, hand: sessionHands, seconds: r.seconds, plays: [...r.plays], hesitations: [...r.hesitations],
     tempo: r.longest ? r.longest.map((b) => [b.measure, b.tempo ? Math.round(b.tempo) : null]) : [],
     loop: r.loop ? playedRangeToMeasures(r.loop) : null, loopReps: r.loopReps.map((x) => Math.round(x.tempo)),
   };
-  loadLesson(`${key}|practice`).then((old) => {
-    const sessions = [...((old && old.sessions) || []), summary].slice(-50);
+  saving = saving.then(() => loadLesson(`${key}|practice`)).then((old) => {
+    const sessions = [...((old && old.sessions) || []).filter((s) => s.date !== was), summary].slice(-50);
     return saveLesson(`${key}|practice`, { sessions });
   }).catch(() => {});
+  return { ...r, date, key };
+}
+
+// After a session: work out the report, keep a summary of it on the iPad, and show it
+function finishPractice() {
+  const r = saveSession();
+  if (!r) return;
+  const sec = scoreSectionOf(), { key } = r;
+  lastReport = { ...r, sec, log: practice, hand: sessionHands, partner: sessionPartner };
   renderReport();
   setReport(true);
   learnTakes(practice, sec, key).catch((err) => console.warn("learning failed", err));
@@ -3097,6 +3175,7 @@ followBtn.addEventListener("click", () => {
   else startFollow();
   backToMusic();
 });
+pauseBtn.addEventListener("click", () => { if (paused) resumeFollow(); else pauseFollow(); backToMusic(); });
 
 /* ---------- Library and setlists ---------- */
 pills(document.querySelectorAll(ROWS));
@@ -3234,7 +3313,7 @@ async function stepSetlist(dir) {
   const i = dir > 0 ? Math.floor(setlist.index) + 1 : Math.ceil(setlist.index) - 1; // (it can be between two pieces)
   if (i < 0) { toast("First piece of the setlist"); return; }
   if (i >= setlist.list.items.length) { toast("End of the setlist"); return; }
-  const wasFollowing = mode === "follow";
+  const wasFollowing = mode === "follow" && !paused;
   setlist.index = i;
   setlist.key = setlist.list.items[i];
   const ok = await openFromLibrary(setlist.key);
@@ -5177,7 +5256,8 @@ micBtn.addEventListener("click", async () => {
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) return;
-  if (mode !== "idle") toast(mode === "teach" ? "Teaching stopped because the app went into the background." : "Following stopped because the app went into the background.", 4000);
+  if (mode === "follow") return pauseFollow();
+  if (mode === "teach") toast("Teaching stopped because the app went into the background.", 4000);
   micCheck = false;
   stopMode();
   if (mic.running) stopMic();
@@ -5264,7 +5344,7 @@ const panelOpen = () => !!document.querySelector(".panel:not([hidden]), .view-me
 const keepControls = () => { try { return view.keep || (navigator.webdriver && localStorage.getItem("pt-test-quiet") !== "1"); } catch { return view.keep; } };
 function stepAside(wait = 0) {
   clearTimeout(quietTimer);
-  if (keepControls()) return;
+  if (paused || keepControls()) return;
   quietTimer = setTimeout(() => {
     if (hear || mode === "replay") return;
     if (panelOpen() || pager?.drag) { if (mode === "follow" || mode === "teach") stepAside(2500); return; }

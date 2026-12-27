@@ -26,6 +26,7 @@ export class PracticeLog {
     this.size = 0;
     this.grow(4096);
     this.loop = null;
+    this.breaks = []; // frames at which Follow went on after a pause
     // first lesson frame of each played bar
     this.firstFrame = new Int32Array(order.length).fill(-1);
     for (let j = 0; j < lesson.length; j++) {
@@ -77,6 +78,9 @@ export class PracticeLog {
     return Math.max(1, b - a);
   }
 
+  // Follow was paused: what comes next is a new run, and stopping here is no hesitation
+  pause() { this.breaks.push(this.n); }
+
   // A loop over played bars from..to (inclusive); null clears it
   setLoop(from, to) {
     this.loop = from === null || from === undefined ? null : { from: Math.min(from, to), to: Math.max(from, to) };
@@ -85,9 +89,10 @@ export class PracticeLog {
   // Stretches played straight through: [{ i0, i1 }] (live frames)
   runs() {
     const out = [], gap = this.cfg.lostGap * RATE, played = this.lesson.played;
-    let cur = null;
+    let cur = null, b = 0, resumed = false;
     for (let i = 0; i < this.n; i++) {
       const p = this.pos[i];
+      if (this.breaks[b] <= i) { while (this.breaks[b] <= i) b++; if (cur) out.push(cur); cur = null; resumed = true; }
       if (p < 0) { if (cur && i - cur.i1 > gap) { out.push(cur); cur = null; } continue; }
       // a jump by the follower starts a new run, unless it only corrected itself (landing about where it was)
       // (the follower also steps back a second or so now and then when it corrects itself: going back further than
@@ -95,7 +100,7 @@ export class PracticeLog {
       const back = this.cfg.back * RATE;
       const jumped = cur && this.moves[i] !== cur.moves && (p < cur.maxP - back || p > cur.maxP + 3 * RATE);
       if (cur && (jumped || p < cur.maxP - back)) { out.push(cur); cur = null; }
-      if (!cur) cur = { i0: i, i1: i, moves: this.moves[i], maxP: p };
+      if (!cur) { cur = { i0: i, i1: i, moves: this.moves[i], maxP: p, resumed }; resumed = false; }
       cur.moves = this.moves[i];
       cur.i1 = i;
       cur.maxP = Math.max(cur.maxP, p);
@@ -197,11 +202,12 @@ export class PracticeLog {
       const tempos = bars.map((b) => b.tempo).filter(Boolean).sort((x, y) => x - y);
       const usual = tempos.length ? tempos[Math.floor(tempos.length / 2)] : 0;
       for (const b of bars) if (b.tempo && b.tempo > 2.2 * usual) { b.tempo = null; b.seconds = null; }
-      return { bars, startBar, endBar };
+      return { bars, startBar, endBar, resumed: run.resumed };
     });
     const lastBar = this.order.length - 1, Lp = this.loop;
     runs.forEach((r, ri) => {
-      for (const b of r.bars) bump(plays, b.measure);
+      const goesOn = r.resumed && ri > 0 && runs[ri - 1].endBar === r.startBar; // (paused inside that bar: played once)
+      r.bars.forEach((b, i) => { if (i || !goesOn) bump(plays, b.measure); });
       r.bars.forEach((b, i) => {
         if (b.pause >= cfg.pause && b.played < r.endBar) b.hesitation = "paused";
         else if (b.tempo) {
@@ -215,7 +221,7 @@ export class PracticeLog {
       // stopped and went back: the next run starts at or before the bar this one stopped in (not at the end of the
       // piece, and not at the end of the loop being practiced)
       const next = runs[ri + 1];
-      if (next && r.endBar < lastBar && next.startBar <= r.endBar && !(Lp && r.endBar === Lp.to)) r.bars[r.bars.length - 1].hesitation = "went back";
+      if (next && !next.resumed && r.endBar < lastBar && next.startBar <= r.endBar && !(Lp && r.endBar === Lp.to)) r.bars[r.bars.length - 1].hesitation = "went back";
       for (const b of r.bars) if (b.hesitation) bump(hes, b.measure);
     });
     // loop repetitions: runs that go from the start of the loop's first bar through its last

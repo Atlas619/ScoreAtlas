@@ -9,6 +9,11 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **A timer and Pause while following (2026-12-27, web part 100, for ScoreAtlasDev first; design OK'd by the owner the same day):** the time counts the sound heard (the engine's clock), so it stands
+  still in a pause by itself, as do the recording and the followers (their code is untouched). Pause lets go of the microphone and keeps the feature extractor (`Microphone.pause`), the session is saved in the history
+  at every pause and replaced at Stop (one session); leaving the app or locking the screen pauses instead of stopping. The history shows the same seconds as the timer (before: rounded to minutes). Found on the way: a microphone
+  stopped while it was still starting stayed on; after a second change of the sample rate the clock jumped back.
+
 - **Version 1.2 (build 38) is in the App Store since 2026-12-26, 15:54 UTC, and on the web since 2026-12-27 (web app 99):** `claude/next` came to `main` with its own files taken whole, because `main` still had the 1.1 numbers and a plain merge would have kept them. The app's code is the one tested for 1.2 (commit 3987e31: all 16 jobs on GitHub's computers).
   New on the web: silence isn't music (next entry), the scanner's shutter is heard. The website's front page now says "iPad and iPhone".
 - **Silence no longer moves the page (tester sessions 915h51 and 6p5r24, 2026-12-24 and 25; owner's yes to build and test, 2026-12-25; for 1.2, in ScoreAtlasDev since update 24 = web app 99; on the web together with 1.2):**

@@ -6,7 +6,8 @@ import { empty } from "./library.js";
 
 const DAY = 86400000;
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const minutes = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
+// 12:34, or 1:02:03 from an hour on: the time while following and in the history, the same to the second
+export const clock = (s) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ""}${String(Math.floor(s / 60) % 60).padStart(s >= 3600 ? 2 : 1, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 // The parts of the journal, for the page to show
 export function journal(sessions, now = Date.now()) {
@@ -65,7 +66,7 @@ export function renderJournal(el, sessions, barName) {
   }
   const j = journal(sessions);
   const stats = make("div", "stats");
-  for (const [value, what] of [[j.weekSeconds ? minutes(j.weekSeconds) : "0 min", "this week"], [j.weekDays, j.weekDays === 1 ? "day this week" : "days this week"], [j.total, j.total === 1 ? "session in all" : "sessions in all"]]) {
+  for (const [value, what] of [[clock(j.weekSeconds), "this week"], [j.weekDays, j.weekDays === 1 ? "day this week" : "days this week"], [j.total, j.total === 1 ? "session in all" : "sessions in all"]]) {
     const s = make("p");
     s.append(make("b", null, String(value)), make("span", null, what));
     stats.append(s);
@@ -108,7 +109,7 @@ export function renderJournal(el, sessions, barName) {
     const when = new Date(s.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
     const wrong = s.notes ? ` · ${s.notes.missed + s.notes.wrong} of ${s.notes.checked} notes off` : "";
     const hand = s.hand && s.hand !== "both" ? ` · ${s.hand} hand` : "";
-    ul.append(row(when, `${minutes(s.seconds)} · ${bars} bars${hand}${h ? ` · ${h} hesitation${h === 1 ? "" : "s"}` : ""}${s.loopReps && s.loopReps.length ? ` · loop ×${s.loopReps.length}` : ""}${wrong}`));
+    ul.append(row(when, `${clock(s.seconds)} · ${bars} bars${hand}${h ? ` · ${h} hesitation${h === 1 ? "" : "s"}` : ""}${s.loopReps && s.loopReps.length ? ` · loop ×${s.loopReps.length}` : ""}${wrong}`));
   }
   el.append(ul);
 }
@@ -168,7 +169,7 @@ function dayChart(days, make) {
     }
     if (i % 2 === 1 || i === days.length - 1) add("text", { x: x + bw / 2, y: H - 5, class: "axis", "text-anchor": "middle" }, String(new Date(d.day).getDate()));
     const hit = add("rect", { x: L + i * slot, y: T, width: slot, height: H - T - B, fill: "transparent" });
-    const show = () => { tip.textContent = `${label}: ${Math.round(v)} min`; tip.hidden = false; tip.style.left = `${((x + bw / 2) / W) * 100}%`; };
+    const show = () => { tip.textContent = `${label}: ${clock(d.seconds)}`; tip.hidden = false; tip.style.left = `${((x + bw / 2) / W) * 100}%`; };
     hit.addEventListener("pointerenter", show);
     hit.addEventListener("pointerdown", show);
   });

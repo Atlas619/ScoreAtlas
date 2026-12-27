@@ -144,6 +144,13 @@ a.btn, a.row-btn { text-decoration: none; }
 .btn.follow { flex: none; min-width: 112px; gap: 7px; background: var(--blue-fill); color: #fff; }
 .btn.follow[data-ready="false"] { background: var(--fill); color: var(--ink); }
 .btn.follow[aria-pressed="true"] { background: var(--fill); color: var(--ink); }
+/* the session's time, and Pause: a round button that opens into Resume */
+.session-time { flex: none; padding: 0 6px 0 10px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.btn.pause { flex: none; min-width: 44px; width: 44px; height: 44px; margin-right: 4px; padding: 0; gap: 7px; border-radius: 22px; background: var(--fill); color: var(--ink); }
+.btn.pause .lbl { display: none; }
+body.paused .btn.pause { width: auto; min-width: 112px; padding: 0 16px; background: var(--blue-fill); color: #fff; }
+body.paused .btn.pause .lbl { display: inline; }
+body.paused .marker { opacity: .55; }
 .player .btn.small { min-height: 44px; border-radius: 22px; padding: 0 20px; font-size: 16px; }
 .player:has(#teachDone:not([hidden])) .follow { display: none; }
 
@@ -153,6 +160,7 @@ body:not(.quiet) .map:has(#pager:not([hidden])) .modebar { position: absolute; l
 #modeText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modebar .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--blue-fill); box-shadow: 0 0 0 3px var(--blue-wash); transition: background .3s, box-shadow .3s; }
 .modebar[data-sure="false"] .dot { background: var(--muted); box-shadow: 0 0 0 5px var(--fill-strong); animation: breathe 1.8s ease-in-out infinite; }
+body.paused .modebar .dot { box-shadow: none; animation: none; }
 .modebar[data-mode="teach"] .dot { background: var(--red); box-shadow: none; animation: breathe 1.8s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: .45; } }
 
@@ -165,7 +173,7 @@ body.quiet .rail > *, body.marking .rail > *, body.locked .rail > * { pointer-ev
 body.quiet .rail { transform: translateY(-14px); }
 body.quiet .player { transform: translate(-50%, 14px); }
 /* following or teaching: only the dot and Stop stay, in the corner; words come back when there is something to say */
-body.quiet.live:is(:not(.marking):not(.locked), :has(#micAgain:not([hidden]))) .player {
+body.quiet.live:is(:not(.marking):not(.locked), .paused.locked, :has(#micAgain:not([hidden]))) .player {
   opacity: 1; visibility: visible; pointer-events: auto; left: auto; right: calc(var(--right) + 12px); transform: none; width: auto; max-width: calc(100% - 24px); height: 44px; padding: 0 0 0 16px; gap: 10px; border-radius: 22px;
   overflow: hidden;
 }
@@ -175,6 +183,8 @@ body.quiet.live .player .modebar { font-size: 15px; font-weight: 600; color: var
 body.quiet.live .modebar[data-sure="true"] #modeText { display: none; }
 body.quiet.live .btn.follow { min-width: 44px; width: 44px; padding: 0; background: transparent; }
 body.quiet.live .btn.follow .lbl { display: none; }
+body.quiet.live .session-time { padding: 0; color: var(--muted); }
+body.quiet.live:not(.paused) .btn.pause { margin: 0 -10px 0 0; background: transparent; }
 body.quiet.live .player .btn.small { min-height: 36px; margin-right: 4px; }
 
 /* ---------- The music ---------- */
@@ -896,6 +906,9 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
   .counter .round { width: 40px; }
   #pageNum { min-width: 46px; font-size: 15px; }
   .btn.follow { min-width: 96px; padding: 0 14px; }
+  .session-time { padding: 0 6px 0 2px; }
+  body.live .btn.follow, body.paused .btn.pause { min-width: 44px; width: 44px; padding: 0; }
+  body.live .btn.follow .lbl, body.paused .btn.pause .lbl { display: none; }
   /* the menus span the screen, so their buttons don't hold them */
   .capsule { background: var(--pop); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .view-wrap { position: static; }

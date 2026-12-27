@@ -267,6 +267,8 @@
       </div>
       <button id="micAgain" class="btn small primary" type="button" hidden>Listen again</button>
       <button id="teachDone" class="btn small primary" type="button" hidden>Done</button>
+      <span id="sessionTime" class="session-time" role="timer" aria-label="Time in this session" hidden>0:00</span>
+      <button id="pauseBtn" class="btn pause" type="button" aria-label="Pause" hidden><svg class="i"><use href="#i-pause"/></svg><span class="lbl">Resume</span></button>
       <button id="followBtn" class="btn follow" type="button" aria-pressed="false"><svg class="i"><use href="#i-here"/></svg><span class="lbl">Follow</span></button>
     </footer>
 
@@ -517,6 +519,7 @@
           <li><b>Hear the music</b>: plays the sheet music from the page on screen with the bar highlighted; drag Speed to slow it down.</li>
           <li><b>Keep this take</b> (in the practice report, or while listening back) saves the session’s recording with the piece; <b>Kept takes</b> plays them back with the highlight, or shares them as sound files.</li>
           <li><b>Metronome</b>: tap the number to type a tempo, or Tap tempo; pick any time signature and 1–4 clicks a beat. With a loop, the tempo ladder speeds up after each clean time.</li>
+          <li><b>Pause</b> (beside the time, while following) turns the microphone off and stops the clock; <b>Resume</b> goes on with the same session, from the same bar or wherever you play next. Leaving the app or locking the screen pauses too.</li>
           <li>Tap <b>Stop</b> for the <b>practice report</b>: bars you practiced most, where you hesitated, your tempo bar by bar. <b>Listen back</b> plays your session with the pages following (of a long one, the last half hour).</li>
           <li><b>Check my notes</b> (in the report, with sheet music): listens to the session for missed and wrong notes and marks those bars in red. It takes a little while and works without Wi-Fi. <b>Not in my music</b> stops a note from being checked (for notes the sheet music reader added by mistake). The <b>Practice journal</b> shows your notes over time.</li>
         </ul>

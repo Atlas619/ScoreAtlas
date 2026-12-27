@@ -1,6 +1,6 @@
 // The practice journal and the tempo ladder, from made-up data.
 //   node tests/extras-unit.js
-import { journal } from "../journal.js";
+import { clock, journal } from "../journal.js";
 import { TempoLadder } from "../metronome.js";
 
 let fails = 0;
@@ -30,4 +30,5 @@ add(70); check("too slow: once more", [l.update(reps, () => false), l.tempo], ["
 add(85); check("a hesitation: once more", [l.update(reps, () => true), l.tempo], ["again", 84]);
 check("nothing new: nothing happens", l.update(reps, () => false), null);
 add(85); check("reaching the goal", [l.update(reps, () => false), l.tempo], ["goal", 88]);
+check("the time, to the second", [0, 59.9, 754, 3600, 3723].map(clock), ["0:00", "0:59", "12:34", "1:00:00", "1:02:03"]);
 process.exit(fails ? 1 : 0);

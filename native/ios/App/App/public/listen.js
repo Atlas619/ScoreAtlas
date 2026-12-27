@@ -11,7 +11,7 @@ export class Microphone {
     this.tune = true; // false: notes are looked for at A440 even when the piano isn't there
     this.ctx = null;
     this.lastFeed = 0; // performance.now() when sound last arrived
-    this.keep = null; // a feature extractor kept across relisten(), so the clock (and the room's learned noise) go on
+    this.keep = null; // a feature extractor kept across pause() and relisten(), so the clock (and the room's learned noise) go on
   }
 
   get running() {
@@ -30,35 +30,38 @@ export class Microphone {
     const ctx = new AudioCtx();
     this.ctx = ctx;
     ctx.resume().catch(() => {});
+    let stream = null;
+    // (stopped or paused while it was starting: whatever comes in late is let go, or the microphone would stay on)
+    const gone = () => { if (this.ctx === ctx) return false; if (stream) stream.getTracks().forEach((t) => t.stop()); return true; };
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         // Voice-call processing would treat sustained piano notes as noise, so turn it off
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
+      if (gone()) return;
+      this.stream = stream;
       await ctx.resume().catch(() => {});
-      const source = ctx.createMediaStreamSource(this.stream);
+      if (gone()) return;
+      const source = ctx.createMediaStreamSource(stream);
       // sound already on its way when the microphone stops is ignored
       const kept = this.keep;
-      this.keep = null;
-      let extractor;
-      if (kept && kept.sampleRate === ctx.sampleRate) {
-        extractor = kept;
-        extractor.onFrame = (frame) => { if (this.ctx === ctx) this.onFrame(frame); };
-      } else {
+      let extractor = kept;
+      if (!kept || kept.sampleRate !== ctx.sampleRate) {
         // a new extractor (another sample rate): its clock and frame count go on from the old one's
-        const t0 = kept ? kept.samples / kept.sampleRate : 0, i0 = kept && kept.frameCount ? kept.frameCount : 0;
-        extractor = new FeatureExtractor(ctx.sampleRate, (frame) => {
-          if (this.ctx !== ctx) return;
-          if (t0) { frame.time += t0; frame.index += i0; }
-          this.onFrame(frame);
-        }, { ...SETTINGS, ...(this.tune ? {} : { tuneFrom: 0 }), ...this.hearing });
-        extractor.timeBase = t0;
+        extractor = new FeatureExtractor(ctx.sampleRate, null, { ...SETTINGS, ...(this.tune ? {} : { tuneFrom: 0 }), ...this.hearing });
+        extractor.timeBase = kept ? (kept.timeBase || 0) + kept.samples / kept.sampleRate : 0;
+        extractor.indexBase = kept ? (kept.indexBase || 0) + (kept.frameCount || 0) : 0;
       }
+      extractor.onFrame = (frame) => {
+        if (this.ctx !== ctx) return;
+        if (extractor.timeBase) { frame.time += extractor.timeBase; frame.index += extractor.indexBase; }
+        this.onFrame(frame);
+      };
       // the system can take the microphone away while the app stays on screen (a recording app in Slide Over, a call,
       // Siri): say so, and say when it comes back
       const tell = (what) => { if (this.ctx === ctx && this.onTrouble) this.onTrouble(what); };
       ctx.onstatechange = () => { if (ctx.state === "running") tell(null); else if (ctx.state !== "closed") { tell("interrupted"); ctx.resume().catch(() => {}); } };
-      for (const t of this.stream.getAudioTracks()) {
+      for (const t of stream.getAudioTracks()) {
         t.onmute = () => tell("muted");
         t.onunmute = () => tell(null);
         t.onended = () => tell("ended");
@@ -84,10 +87,13 @@ export class Microphone {
         node = ctx.createScriptProcessor(2048, 1, 1);
         node.onaudioprocess = (e) => this.feed(extractor, e.inputBuffer.getChannelData(0));
       }
+      if (gone()) return;
+      this.keep = null;
       source.connect(node);
       node.connect(sink);
       Object.assign(this, { source, node, sink, extractor });
     } catch (err) {
+      if (gone()) return;
       this.stop();
       throw err;
     }
@@ -99,13 +105,18 @@ export class Microphone {
     extractor.push(samples);
   }
 
+  // Off (its light goes out) until start(), which goes on from the same moment on the clock
+  pause() {
+    const ex = this.extractor || this.keep;
+    this.stop();
+    this.keep = ex;
+  }
+
   // Start the microphone again after the system took it away, keeping the clock: the follower, the recording and
   // the note listener carry on as after a pause. (Without a tap the iPad may refuse: the caller then asks for one.)
   async relisten() {
-    const ex = this.extractor;
-    this.stop();
-    this.keep = ex;
-    try { await this.start(); } catch (err) { this.keep = ex; throw err; }
+    this.pause();
+    await this.start();
   }
 
   // how many cents the piano is off A440, as far as heard (0: in tune)

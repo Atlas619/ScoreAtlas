@@ -93,7 +93,7 @@ Moved out of `CLAUDE.md` word for word on 2026-12-22 (the short table is there).
   `engine/pagenet.js` + `pagenet.bin` (the small network that sees where the paper is), `pagefinder.js` (its sides and corners; a book's two pages, or the one that is meant), `scanlive.js` (one tip in plain words, and when the picture is taken; `LIVE`), `scanpage.js` (real edges, flat, clean, sharp),
   `upright.js` (which way up; for PDFs also where to cut a sheet with two pages, `sheetWays`, `waysOf`), `photocheck.js` (can the notes be read? `LIMITS`). In `app.js` only `openScanner` and `sendMusic` (one piece or a setlist to another device). `store.js` keeps a scan that isn't saved yet (`saveScan`).
   `pager.js`: the page scroll bar (1.1.1). `notelisten.js`: listening for notes (1.2). `tester.js`: sending test sessions (tester builds only, 2026-12-16). `partnerworker.js`: the partner's part made off the screen's thread (2026-12-19). `sw.js`: offline and updates, a version only as a whole (its file list is also what the iPad app copies; started in `index.html`). `pages.js`: Edit pages. `importer.js`: pairing added files.
-  `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`.
+  `metronome.js`: `Metronome` (beats, unit, subdiv, tap) and `TempoLadder`. `journal.js`: journal and `noteHistory`; `clock` writes a time (12:34) everywhere.
 - `mac/`: the ScoreAtlas Reader helper for the owner's Mac (see Test 16); no longer mentioned since 0.6.
 - `reader.js`: Read the music for me (see 0.6), `readNumbers` (0.6.2). `server/`: the reading server. `site/`: the website atlas619.com.
 - `engine/barnumbers.js`: printed bar numbers from OCR and barline counts, and the bar map between editions (see 0.6.2).

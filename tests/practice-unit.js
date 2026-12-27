@@ -21,6 +21,7 @@ function run(script, loop) {
   let t = 0, moves = 0, lastPos = -1;
   const zero = new Float32Array(12);
   for (const [bar, secs, o = {}] of script) {
+    if (bar === "pause") { log.pause(); continue; }
     const n = Math.round(secs * 50), a = o.from ?? 0, z = o.to ?? 1;
     for (let k = 0; k < n; k++) {
       const pos = o.lost || bar < 0 ? -1 : Math.round((bar + a + ((z - a) * k) / n) * BAR);
@@ -48,6 +49,14 @@ const steady = (from, to, secs = 2) => Array.from({ length: to - from + 1 }, (_,
 { // a pause inside bar 5
   const r = run([...steady(0, 3), [4, 1, { to: 0.5 }], [4, 1.2, { from: 0.5, to: 0.5, sound: false }], [4, 1, { from: 0.5 }], ...steady(5, 8)]);
   check("a pause inside a bar is a hesitation", [...r.hesitations.keys()], [4]);
+}
+{ // Follow paused inside bar 5, and going on from there, or a bar before: no hesitation, and the bar counts once
+  const on = run([...steady(0, 3), [4, 1, { to: 0.5 }], ["pause"], [4, 1, { from: 0.5 }], ...steady(5, 8)]);
+  check("Pause and Resume in the same bar", [on.hesitations.size, [...on.plays.values()].join("")], [0, "111111111"]);
+  const back = run([...steady(0, 3), [4, 1, { to: 0.5 }], ["pause"], ...steady(3, 8)]);
+  check("Resume a bar before", [back.hesitations.size, back.plays.get(3), back.plays.get(4)], [0, 2, 2]);
+  const before = run([["pause"], ...steady(0, 3), ["pause"], ["pause"]]);
+  check("Pause before and after the music", [...before.plays.values()].join(""), "1111");
 }
 { // looping bars 3-5 three times (going back to the start each time), the last one faster
   const r = run([...steady(2, 4), [-1, 1], ...steady(2, 4), [-1, 1], ...steady(2, 4, 1.6), [-1, 1]], [2, 4]);
