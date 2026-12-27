@@ -4,7 +4,7 @@
    "name": "webkit",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 3c8c44ebc21f4ab2c40563083db199da207e04fd pause"
+   "cmd": "bash jobs/webkit.sh tests dc66e4794cfd24c7c3369177551f1da7701d9aa3 pause"
   }
  ]
 }
