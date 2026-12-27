@@ -48,6 +48,15 @@ const check = (name, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
   await tap(BARS.findIndex((b) => b[0] === 1)); // (the first bar of the page shown)
   await page.waitForTimeout(200);
   check('the first bar of a page can be tapped', (await bar()) === last + 2, `bar ${await bar()}`);
+  const now = () => page.textContent('.now'), turnTo = async (q) => { await page.click(`#demo .leaf.${q}`); await page.waitForTimeout(600); return front(); };
+  check('the right side turns on, while paused too', (await turnTo('on')) === 3 && (await turnTo('on')) === 4 && (await now()) === `Bar ${BARS.findIndex((b) => b[0] === 3) + 1}`, await now());
+  check('the left side turns back', (await turnTo('back')) === 3 && (await turnTo('back')) === 2 && (await turnTo('back')) === 1);
+  check('there is nothing before the first page', await page.isDisabled('#demo .leaf.back'));
+  for (let i = 0; i < 5; i++) await turnTo('on');
+  check('nor after the last', (await front()) === 6 && (await page.isDisabled('#demo .leaf.on')));
+  await tap(BARS.length - 1); check('there the bar at the edge is still a bar', (await bar()) === BARS.length, await now());
+  for (let i = 0; i < 4; i++) await turnTo('back');
+  await tap(BARS.findIndex((b) => b[0] === 1));
   await page.unroute('**/etude.m4a'); await page.route('**/etude.m4a', (r) => r.abort());
   await page.click('.listen'); await page.waitForTimeout(600);
   const b1 = await bar(); await page.waitForTimeout(2600);

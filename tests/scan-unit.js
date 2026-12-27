@@ -1,11 +1,12 @@
 // The scanner's engine without a camera (docs/scanner.md): the tips and when the picture is taken by itself, corners, straightening, light, faults.
 //   node tests/scan-unit.js
 import { Live, LIVE } from "../engine/scanlive.js";
-import { realEdges, edgesAt, flat, proportion, cutOut, cleanLook, sharpen, slant, glance, alike, FACE } from "../engine/scanpage.js";
+import { realEdges, edgesAt, proportion, cutOut, cleanLook, grayOf, sharpen, slant, glance, alike, FACE } from "../engine/scanpage.js";
+import { howItLies, rolled } from "../engine/scansheet.js";
 import { findPage, pagesIn, area } from "../engine/pagefinder.js";
 import { photoNumbers, photoFault } from "../engine/photocheck.js";
 import { upright, sheetWays, waysOf } from "../engine/upright.js";
-import { straighten } from "../engine/layout.js";
+import { staffEnds, straighten } from "../engine/layout.js";
 
 let bad = 0; const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra !== "" ? `  (${extra})` : ""}`); if (!ok) bad++; };
 const quad = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
@@ -48,8 +49,16 @@ check("rough corners move onto the page's real ones", err(found.corners, truth) 
 check("slant: 0 from above, more from the side", slant(quad(0.1, 0.1, 0.9, 0.9), W, H) < 1 && slant([{ x: 0.3, y: 0.2 }, { x: 0.7, y: 0.2 }, { x: 0.9, y: 0.8 }, { x: 0.1, y: 0.8 }], W, H) > 25);
 const cut = cutOut(photo, W, H, found.corners, PW, PH), clean = cleanLook(cut, PW, PH), at = (p, x, y) => p[(y * PW + x) * 4]; let wrong = 0, n = 0; for (let y = 60; y < PH - 60; y += 3) for (let x = 60; x < PW - 60; x += 3) { const i = [-1, 0, 1].map((d) => ink((x + 0.5) / PW, (y + 0.5 + d) / PH)); if (i[0] !== i[1] || i[1] !== i[2]) continue; n++; if (ink((x + 0.5) / PW, (y + 0.5) / PH) !== at(clean, x, y) < 128) wrong++; }
 check("cut out and cleaned: paper white and ink dark, in the shadow and out of it", wrong / n < 0.02, `${wrong} of ${n} wrong`);
-{ const curved = draw(truth, { bend: 0.02 }), r = realEdges(curved, W, H, off), f = flat(r.corners, r.bow, W, H); const g = cleanLook(cutOut(curved, W, H, r.corners, PW, PH, f && f.lift, f && f.along), PW, PH), row = (x) => { let best = 0, y0 = 0; for (let y = 300; y < 380; y++) { let s = 0; for (let k = 0; k < 5; k++) s += 255 - g[(Math.round(y + k * 8) * PW + x) * 4]; if (s > best) { best = s; y0 = y; } } return y0; }; const ys = [70, 200, 300, 400, 530].map(row); check("a page that bends comes out flat", !!f && Math.max(...ys) - Math.min(...ys) <= 3, ys.join(" "));
-  const again = edgesAt(curved, W, H, r.corners), g2 = flat(again.corners, again.bow, W, H); check("made again from its corners (another look): still flat", !!g2 && Math.abs(g2.lift(0.5, 0.5) - f.lift(0.5, 0.5)) < 0.003, g2 && g2.lift(0.5, 0.5).toFixed(4) + " " + f.lift(0.5, 0.5).toFixed(4));
+{ // a sheet that bends like paper does (rolled around an upright cylinder), seen at a slant, its rolled edges and its staff lines bent
+  const A = 0.75, R = 0.62, far = 0.8 * H, tip = 0.35, cs = Math.cos(tip), sn = Math.sin(tip), D = 1.1, px = new Uint8ClampedArray(W * H * 4);
+  const where = (X, Y) => { const dx = (X - W / 2) / far, dy = (Y - H / 2) / far, d = [dx, cs * dy + sn, -sn * dy + cs], o = [0, -sn * D, -cs * D], a = d[0] ** 2 + d[2] ** 2, b = o[0] * d[0] + (o[2] - R) * d[2], c = o[0] ** 2 + (o[2] - R) ** 2 - R * R, q = b * b - a * c; if (q < 0) return null; const t = (-b - Math.sqrt(q)) / a, x = o[0] + t * d[0], z = o[2] + t * d[2]; return [(R * Math.atan2(x, R - z)) / A + 0.5, o[1] + t * d[1] + 0.5]; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let r = 0; for (let k = 0; k < 4; k++) { const p = where(x + 0.25 + 0.5 * (k % 2), y + 0.25 + 0.5 * (k >> 1)); r += p && p[0] > 0 && p[0] < 1 && p[1] > 0 && p[1] < 1 ? (ink(...p) ? 40 : 230) : 95 + 12 * Math.sin(x / 9); } const i = (y * W + x) * 4; px[i] = px[i + 1] = px[i + 2] = r / 4; px[i + 3] = 255; }
+  const spot = (u, v) => { let x = W / 2, y = H / 2; for (let k = 0; k < 40; k++) { const p = where(x, y) || [0.5, 0.5]; x += 0.7 * (u - p[0]) * W * 0.6; y += 0.7 * (v - p[1]) * H * 0.7; } return { x: x / W, y: y / H }; }, C = [spot(0, 0), spot(1, 0), spot(1, 1), spot(0, 1)];
+  const r = realEdges(px, W, H, C.map((p) => ({ x: p.x + 0.003, y: p.y - 0.003 }))), look = (c) => (at, w, h) => grayOf(cleanLook(cutOut(px, W, H, c, w, h, at), w, h)), lies = howItLies(px, W, H, r, [], look(r.corners), PW);
+  const miss = (l) => Math.max(...[0.03, 0.25, 0.5, 0.75, 0.97].flatMap((u) => [0.05, 0.5, 0.95].map((v) => { const [x, y] = l.at(u, v), p = spot(u, v); return Math.hypot(x + 0.5 - p.x * W, y + 0.5 - p.y * H); })));
+  check("a sheet that bends: its edges are seen to", !!r.bow[0] && !!r.bow[2]); check("... every spot of it is found in the photo", miss(lies) < 3, `${miss(lies).toFixed(1)} px, from its edges alone ${miss(rolled(r.corners, r.bow, W, H)).toFixed(1)}`); check("... and its true shape", Math.abs(lies.shape / A - 1) < 0.015, lies.shape.toFixed(3));
+  const again = edgesAt(px, W, H, r.corners), l2 = howItLies(px, W, H, again, [], look(again.corners), PW); check("made again from its corners (another look): the same", miss(l2) < 3, miss(l2).toFixed(1));
+  const flat = look(r.corners)(lies.at, PW, PH), e = staffEnds(flat, PW, PH), apart = (k) => Math.max(...e.map((q) => q[k])) - Math.min(...e.map((q) => q[k])); check("... its staves start and end below each other", e.length === 6 && apart("left") < 4 && apart("right") < 4, `${e.length} staves, ${apart("left")} ${apart("right")} px`);
   const moved = edgesAt(photo, W, H, off); check("corners set by hand stay where they were put", moved.corners.every((p, i) => Math.hypot((p.x - off[i].x) * W, (p.y - off[i].y) * H) < 0.0105 * Math.max(W, H)) && moved.bow.every((b) => !b)); }
 { const a = glance(photo, W, H, truth), dark = glance(draw(truth, { light: 0.25 }), W, H, truth); check("a quick look: bright enough or not, shadow, ink", a.paper > 90 && dark.paper < 70 && a.uneven > 1.5 && dark.uneven < 1.3 && a.ink > 0.01 && a.glare === 0, `${a.paper.toFixed(0)} ${dark.paper.toFixed(0)} ${a.uneven.toFixed(2)} ${dark.uneven.toFixed(2)}`); check("the same page looks alike in other light", alike(a.face, dark.face) > LIVE.same, alike(a.face, dark.face).toFixed(2)); }
 check("a page's true shape from its corners", Math.abs(proportion(quad(0.1, 0.1, 0.9, 0.9), W, H) - 0.75) < 0.01);

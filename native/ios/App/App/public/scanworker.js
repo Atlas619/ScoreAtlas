@@ -4,10 +4,11 @@
 //   pages: a photo (and its corners, if the pianist set them) -> its page, or both pages of an open book: cut out, flat, clean, and measured
 import { openNet } from "./engine/pagenet.js";
 import { findPage, FINDER } from "./engine/pagefinder.js";
-import { realEdges, edgesAt, flat, proportion, cutOut, cleanLook, sharpen, grayOf, slant, glance } from "./engine/scanpage.js";
+import { realEdges, edgesAt, proportion, cutOut, smaller, cleanLook, sharpen, grayOf, slant, toCorners, glance } from "./engine/scanpage.js";
 import { photoNumbers, blur } from "./engine/photocheck.js";
 import { straighten } from "./engine/layout.js";
 import { upright } from "./engine/upright.js";
+import { howItLies, rolled } from "./engine/scansheet.js";
 
 let net = null;
 const LONG = 3300; // pixels along a page's longer side at most (300 dots an inch on Letter paper)
@@ -15,8 +16,8 @@ const SHARP = 0.07; // a blur wider than this (in staff spaces) is taken out of 
 const sharper = (rgba, { w, h, numbers: n }, from) => { if (!n.wide || n.edge < from) return rgba; const [x, y] = n.wide.map((v) => Math.sqrt(Math.max(0.16, (v / 1.349) ** 2 - 0.16))); return sharpen(rgba, w, h, x, y); }; // (from a quarter to three quarters of the way is 1.349 widths of a Gauss curve; a sharp edge has 0.4 of its own)
 const side = (p, q, w, h) => Math.hypot((p.x - q.x) * w, (p.y - q.y) * h);
 const longest = (q, w, h) => Math.max(side(q[0], q[3], w, h), side(q[1], q[2], w, h), side(q[0], q[1], w, h), side(q[3], q[2], w, h));
-const backOf = (f) => (u) => { let a = 0, b = 1; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (f(m) < u) a = m; else b = m; } return (a + b) / 2; }; // (the other way round, for a function that only grows)
 const middle = (l) => ({ x: l.reduce((s, p) => s + p.x, 0) / l.length, y: l.reduce((s, p) => s + p.y, 0) / l.length }), towards = (q, o, w, h) => { const m = middle(o), d = q.map((p, i) => side(middle([p, q[(i + 1) % 4]]), m, w, h)); return d.indexOf(Math.min(...d)); }; // which side of a page is next to the other one
+const onPage = (q, w, h) => { const [a, b, c, d, e, f, g, i] = toCorners(q.map((p) => ({ x: p.x * w - 0.5, y: p.y * h - 0.5 }))); return (u, v) => { const z = g * u + i * v + 1; return [(a * u + b * v + c) / z, (d * u + e * v + f) / z]; }; }; // where a spot of a flat page is in the picture
 const WHOLE = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
 
 const TASKS = {
@@ -36,18 +37,20 @@ const TASKS = {
     let found = null, list = corners ? [corners] : null;
     if (!list) { found = findPage(rgba, w, h, net); if (found && found.score < FINDER.good - 0.04) found = null; list = found ? found.pages : [WHOLE]; }
     const small = 1100, two = list.length > 1, edges = list.map((q, k) => { const f = two ? towards(q, list[1 - k], w, h) : found && found.fold >= 0 ? found.fold : fold, e = found || corners ? (corners ? edgesAt : realEdges)(rgba, w, h, q, { ...(corners ? { reach } : {}), book: f >= 0, keep: f < 0 ? [] : [f] }) : { corners: q, bow: [null, null, null, null] }; return { ...e, fold: f }; }); // (the fold is no edge)
-    const formOf = (c, bow) => { const bend = flat(c, bow, w, h); return { bend, shape: bend ? bend.shape : found || corners ? proportion(c, w, h) : (side(c[0], c[1], w, h) + side(c[2], c[3], w, h)) / (side(c[0], c[3], w, h) + side(c[1], c[2], w, h)) }; };
-    const lookOf = (c, { bend, shape }) => { const H = Math.round(small / shape); return grayOf(cleanLook(cutOut(rgba, w, h, c, small, H, bend && bend.lift, bend && bend.along), small, H)); }; // (small, on white paper)
+    const formOf = (c, bow) => (bow.some(Boolean) ? rolled(c, bow, w, h) : { at: null, shape: found || corners ? proportion(c, w, h) : (side(c[0], c[1], w, h) + side(c[2], c[3], w, h)) / (side(c[0], c[3], w, h) + side(c[1], c[2], w, h)) });
+    const n = Math.max(1, Math.floor(Math.max(w, h) / 1800)), less = n > 1 ? smaller(rgba, w, h, n) : { rgba, w, h }; // (small looks from a smaller photo: much faster)
+    const lookAt = (c, at, W, H) => grayOf(cleanLook(cutOut(less.rgba, less.w, less.h, c, W, H, at && ((u, v) => at(u, v).map((x) => (x + 0.5) / n - 0.5))), W, H, { fine: 275 })), lookOf = (c, { at, shape }) => lookAt(c, at, small, Math.round(small / shape)); // (small, on white paper)
     if (!corners) { // (both pages of a book lie the same way: the surer one says it)
       const ways = edges.map((e) => { const f = formOf(e.corners, e.bow); e.look = lookOf(e.corners, f); return upright(e.look, small, Math.round(small / f.shape)); }), { turn } = ways.reduce((a, b) => (b.sure > a.sure ? b : a));
       if (turn) { const go = (l) => l.map((_, i) => l[(i - turn + 4) % 4]); for (const e of edges) { e.corners = go(e.corners); e.bow = go(e.bow); e.look = null; if (e.fold >= 0) e.fold = (e.fold + turn) % 4; } if (two && edges[0].fold === 3) edges.reverse(); } for (const e of edges) e.way = turn;
     }
     const cuts = edges.map(({ corners: c, bow, fold: f, look: seen, way = 0 }) => {
-      const form = formOf(c, bow), { bend, shape } = form, tall = Math.max(side(c[0], c[3], w, h), side(c[1], c[2], w, h)), wide = Math.max(side(c[0], c[1], w, h), side(c[3], c[2], w, h));
+      let { shape, at } = formOf(c, bow), gray = seen || lookOf(c, { shape, at }), wave = straighten(gray, small, Math.round(small / shape), true);
+      if ((found || corners) && (bow.some(Boolean) || (wave && wave.most > 2.5))) { ({ shape, at } = howItLies(rgba, w, h, { corners: c, bow }, f < 0 ? [] : [f], (at, W, H) => lookAt(c, at, W, H), small) || { shape: proportion(c, w, h), at: null }); gray = lookOf(c, { shape, at }); wave = straighten(gray, small, Math.round(small / shape), true); }
+      const tall = Math.max(side(c[0], c[3], w, h), side(c[1], c[2], w, h)), wide = Math.max(side(c[0], c[1], w, h), side(c[3], c[2], w, h));
       const H = Math.round(Math.min(Math.max(tall, wide / shape), LONG / Math.max(1, shape))), W = Math.round(H * shape);
-      const along = bend && bend.along; let lift = bend && bend.lift; const sh = Math.round(small / shape), s = straighten(seen || lookOf(c, form), small, sh, true); // what bending is left shows in the staff lines (on white paper: gray hides it)
-      if (s) { const edge = lift, back = along && backOf(along); lift = (u, v) => { const v2 = v + s.shift((back ? back(u) : u) * small, v * sh) / sh; return v2 - v + (edge ? edge(u, Math.max(0, Math.min(1, v2))) : 0); }; }
-      const cut = cutOut(rgba, w, h, c, W, H, lift, along); return { cut, w: W, h: H, corners: c, numbers: photoNumbers(grayOf(cut), W, H), tilt: slant(c, w, h), way, fold: f };
+      const flat = at || onPage(c, w, h), sh = Math.round(small / shape); // (what bending is left shows in the staff lines, on white paper: gray hides it)
+      const cut = cutOut(rgba, w, h, c, W, H, wave ? (u, v) => flat(u, v + wave.shift(u * small, v * sh) / sh) : at); return { cut, w: W, h: H, corners: c, numbers: photoNumbers(grayOf(cut), W, H), tilt: slant(c, w, h), way, fold: f };
     });
     const about = { found: !!found, cut: !!found && found.cut };
     self.postMessage({ id, step: true, ...about, pages: cuts.map(({ cut, ...p }) => p) });

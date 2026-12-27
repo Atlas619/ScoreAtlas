@@ -15,7 +15,7 @@ sees. Safari takes real photos since 18.4 (`ImageCapture.takePhoto`, which picks
 | 2. Straight lines through that: one page, or the two of an open book | `engine/pagefinder.js` |
 | 3. One tip in plain words, and when the picture is taken; never the same page twice | `engine/scanlive.js` (all limits in `LIVE`) |
 | 4. On the photo at full size: the corners move onto the paper's real edges, bent edges are followed | `realEdges` in `engine/scanpage.js` |
-| 5. The page is made flat: up and down from the edges and the staff lines (`straighten` in `engine/layout.js`), sideways from the height the bend shows (`flat`) | `engine/scanpage.js` |
+| 5. The page is made flat: up and down from the edges and the staff lines (`straighten` in `engine/layout.js`), sideways from the sheet's own form (`howItLies`, below) | `engine/scansheet.js` |
 | 6. Which way up: the staff lines say upright or on its side, clefs at the starts of the lines say which end is up (a page with a single line of piano music stays as it is); both pages of a book together (engraved pages turned every way: 98.4% set upright, old printed ones with clefs 86.5%, an upright one turned wrongly: none of 194) | `engine/upright.js` |
 | 7. Cut out at up to 300 dots an inch; measured for whether its notes can be read | `cutOut`, `engine/photocheck.js` (`LIMITS`) |
 | 8. The clean look: light evened out, paper white, colors of markings kept; thumbs over the edge and strips of the desk removed; a slight blur taken out | `cleanLook`, `sharpen` |
@@ -25,6 +25,29 @@ sees. Safari takes real photos since 18.4 (`ImageCapture.takePhoto`, which picks
 
 **The shutter is heard** (owner, 2026-12-25): one soft double click for every picture, made in code (`shutterSound` in `scanner.js`). While the scanner is open an iPhone's page is announced as "ambient"
 (`soundAs` in `app.js`), so that a phone set to silent stays silent and other apps' music plays on.
+
+## A sheet that isn't flat (2026-12-27)
+
+Paper bends but doesn't stretch: it is a plane rolled along one direction. `rolled` in `engine/scansheet.js` looks for the sheet (how it lies before the camera, its shape, which way and how it is rolled) that agrees best with what
+the photo shows: its four edges, the staff lines (each lies at one height of the page) and the staves' ends (below each other on nearly every page). One look at the edges, then three turns: the page made flat with
+what is known so far, the staff lines and ends found on that, and the edges looked for again where they should be. What doesn't agree counts less and less, so the edges of the sheets below in a stack don't matter.
+What is left (a crease, a corner that curls) is taken out with the staff lines as before.
+
+**Compared with Apple's own scanning engine** (Vision's document finder, its perspective correction and document enhancer, on GitHub's Macs; whether the Notes app uses exactly these isn't known): 81 iPhone photos of 10 printed pages
+(Greg Clarke's "Sheet Music Scanner test set", CC BY 4.0), each scan laid over the page as it was printed. How far a spot is from where it belongs (half of them / 9 of 10 are closer), in thousandths of the page's width; the page's shape, % off:
+
+| Photos | Before | Now | Apple's |
+|---|---|---|---|
+| lying flat (20) | 1.1 / 2.0, 0.6% | 1.1 / 2.0, 0.5% | 1.3 / 2.6, 1.3% |
+| in shadow (10) | 1.0 / 1.8, 0.7% | 0.9 / 1.7, 0.5% | 1.2 / 2.4, 0.7% |
+| from the side (10) | 1.7 / 2.7, **9.0%** | 1.5 / 2.5, 0.8% | 1.9 / 4.4, 7.0% |
+| a stack on a stand (10) | 1.6 / 2.8, 0.8% | 1.1 / 1.9, 0.6% | 1.2 / 2.3, 2.7% |
+| bent (21) | **8.6 / 15.6, 7.1%** | 2.3 / 4.1, 0.6% | 10.7 / 18.1, 6.7% |
+| bent, in shadow (10) | **11.9 / 22.5, 7.0%** | 3.6 / 7.0, 0.5% | 11.5 / 20.6, 5.7% |
+
+Page by page, 80 of the 81 are at least as good as Apple's in all of it (also ink that got lost, dirt, how dark the ink is); on the last one half of the spots are within 2.0 instead of 1.4 thousandths, about a tenth of a millimeter, and its shape is truer (1.4% off, Apple's 7.2%).
+Tried and not better: more turns, another focal length (the camera sees 0.8 of its picture's longer side far; 0.70 and 0.75 straighten bent pages a little more and spoil the shape), staves all equally tall.
+Time: 4.6 s for a photo of 12 megapixels instead of 3.8 (4 cores, all of it).
 
 ## The page finder
 
@@ -57,7 +80,7 @@ A photo that is refused wrongly can be kept with "Keep it anyway".
 
 ## How it was tested
 
-- `tests/scan-unit.js`: the engine without a camera. `tests/scanner.cjs`: the screens with a pretend camera, photos from the library, Edit pages, no camera.
+- `tests/scan-unit.js`: the engine without a camera (also a sheet rolled around a cylinder, drawn with other code: every spot found to 2 pixels). `tests/scanner.cjs`: the screens with a pretend camera, photos from the library, Edit pages, no camera.
 - Lab (`lab/scan` in `scoreatlas-lab`): `eval.mjs` (finder), `book.py` + `book.mjs` (books: how flat, in pixels), `up.py` + `up.mjs` (which way up, 582 pages), `fing.py` (thumbs), `same.py` (the same page twice), `work.mjs PHOTO` (the whole worker on one photo).
 - Lab on GitHub's computers: `jobs/scan.sh` (546 photographed pages through the scanner, then read, against the true score), `photo/limits.py` (the limits from that).
 

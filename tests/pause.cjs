@@ -17,7 +17,7 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
       localStorage.setItem('pt-test-quiet', '1'); localStorage.setItem('pt-test-sample', '1');
       window.streams = []; window.slowMic = 0;
       // (Safari's engine has no fake microphone: a pretend one that plays the same sound)
-      if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {} });
+      if (!/Chrome/.test(navigator.userAgent)) Object.defineProperty(navigator, 'mediaDevices', { value: new EventTarget() }); // (its own forgets what is put on it)
       const real = /Chrome/.test(navigator.userAgent), get = real ? navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices) : async () => {
         window.sound = window.sound || await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch('/tests/output/scores/warmups_play.wav')).arrayBuffer());
         const track = { readyState: 'live', stop() { this.readyState = 'ended'; } }; return { getTracks: () => [track], getAudioTracks: () => [track] };

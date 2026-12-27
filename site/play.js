@@ -44,7 +44,7 @@
   const TUNE = "E4 1 E4 1 F4 1 G4 1|G4 1 F4 1 E4 1 D4 1|C4 1 C4 1 D4 1 E4 1|E4 1.5 D4 .5 D4 2|E4 1 E4 1 F4 1 G4 1|G4 1 F4 1 E4 1 D4 1|C4 1 C4 1 D4 1 E4 1|D4 1.5 C4 .5 C4 2|D4 1 D4 1 E4 1 C4 1|D4 1 E4 .5 F4 .5 E4 1 C4 1|D4 1 E4 .5 F4 .5 E4 1 D4 1|C4 1 D4 1 G3 2|E4 1 E4 1 F4 1 G4 1|G4 1 F4 1 E4 1 D4 1|C4 1 C4 1 D4 1 E4 1|D4 1.5 C4 .5 C4 2"
     .split("|").flatMap((b, bar) => b.match(/\S+ \S+/g).map((x) => { const [n, d] = x.split(" "); return { n: { C: 0, D: 2, E: 4, F: 5, G: 7 }[n[0]] + 12 * (+n[1] + 1), d: +d, bar }; }));
   const BOXES = [[0,63,206,290,287],[0,353,206,197,287],[0,550,206,197,287],[0,747,206,192,287],[0,63,664,263,286],[0,326,664,206,286],[0,532,664,206,286],[0,738,664,201,286],[1,63,77,255,296],[1,318,77,211,296],[1,530,77,215,296],[1,744,77,195,296],[1,63,652,261,298],[1,324,652,203,298],[1,528,652,204,298],[1,731,652,208,298]], PER_PAGE = 8;
-  const box = $("#try"), pages = [...box.querySelectorAll(".sheet")], word = $(".now", box), say = $(".say", box), auto = $(".listen", box), board = $(".keys", box), keys = keyboard(board, 53, 72, "button");
+  const box = $("#try"), pages = [...box.querySelectorAll(".sheet")], word = $(".now", box), say = $(".say", box), auto = $(".listen", box), board = $(".keys", box), keys = keyboard(board, 53, 72, "button"), back = $(".leaf.back", box), on = $(".leaf.on", box);
   const here = el("div", "here"); let belief, at = -1, page = 0, playing = 0, timer = 0;
   // where the player is: a chance for every note of the piece, moved on with every key (the next note, one left out, the same again, or anywhere else)
   const start = (i = -1) => { belief = TUNE.map((x, j) => (i < 0 ? (j ? 0 : 1) : +(j === i))); at = i - 1; if (i >= 0) show(i); };
@@ -60,7 +60,7 @@
     else { point(best + 1); if (say.textContent !== hint) say.textContent = hint; }
   };
   const point = (i) => { for (const [n, k] of Object.entries(keys)) { const on = +n === TUNE[i].n; k.classList.toggle("next", on); k.setAttribute("aria-label", k.getAttribute("aria-label").replace(", next", "") + (on ? ", next" : "")); } };
-  const turn = (p) => { page = p; pages.forEach((s, i) => { s.classList.toggle("before", i < p); s.classList.toggle("after", i > p); }); };
+  const turn = (p) => { page = p; pages.forEach((s, i) => { s.classList.toggle("before", i < p); s.classList.toggle("after", i > p); }); back.disabled = !p; on.disabled = p === pages.length - 1; };
   const show = (i, again) => {
     const bar = TUNE[i].bar, [p, x, y, w, h] = BOXES[bar], end = !TUNE[i + 1] || Math.floor(TUNE[i + 1].bar / PER_PAGE) > p;
     pages[p].append(here); here.style.cssText = `left:${x / 10}%;top:${y / 10}%;width:${w / 10}%;height:${h / 10}%`;
@@ -108,11 +108,12 @@
   new IntersectionObserver((e) => { near = e[0].isIntersecting; if (!near) stop(); }, { threshold: .35 }).observe(board);
   new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { getReady(); for (const i of box.querySelectorAll("img[data-src]")) i.src = i.dataset.src; o.disconnect(); } }, { rootMargin: "900px" }).observe(box);
 
-  // tap a bar to begin there; or let it play by itself
+  // tap a bar to begin there, or the side of the page to turn it and begin at its top; or let it play by itself
+  const go = (bar) => { stop(); const i = TUNE.findIndex((t) => t.bar === bar); start(i); fresh = true; point(i); if (ear) ear.from(i, page); };
+  back.addEventListener("click", () => go((page - 1) * PER_PAGE)); on.addEventListener("click", () => go((page + 1) * PER_PAGE));
   pages.forEach((s, p) => s.addEventListener("click", (e) => {
     const r = s.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, y = (e.clientY - r.top) / r.height * 1000;
-    const bar = BOXES.findIndex(([q, l, t, w, h]) => q === p && x >= l && x <= l + w && y >= t - 30 && y <= t + h + 30); if (bar < 0) return;
-    stop(); const i = TUNE.findIndex((t) => t.bar === bar); start(i); fresh = true; point(i); if (ear) ear.from(i, page);
+    const bar = BOXES.findIndex(([q, l, t, w, h]) => q === p && x >= l && x <= l + w && y >= t - 30 && y <= t + h + 30); if (bar >= 0) go(bar);
   }));
   const stop = () => { if (!playing) return; clearTimeout(playing); playing = 0; for (const n of Object.keys(keys)) lift(+n); demo.say(auto.lastElementChild, "Play it for me"); };
   auto.addEventListener("click", () => {
