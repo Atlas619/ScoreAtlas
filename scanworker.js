@@ -37,20 +37,20 @@ const TASKS = {
     let found = null, list = corners ? [corners] : null;
     if (!list) { found = findPage(rgba, w, h, net); if (found && found.score < FINDER.good - 0.04) found = null; list = found ? found.pages : [WHOLE]; }
     const small = 1100, two = list.length > 1, edges = list.map((q, k) => { const f = two ? towards(q, list[1 - k], w, h) : found && found.fold >= 0 ? found.fold : fold, e = found || corners ? (corners ? edgesAt : realEdges)(rgba, w, h, q, { ...(corners ? { reach } : {}), book: f >= 0, keep: f < 0 ? [] : [f] }) : { corners: q, bow: [null, null, null, null] }; return { ...e, fold: f }; }); // (the fold is no edge)
-    const formOf = (c, bow) => (bow.some(Boolean) ? rolled(c, bow, w, h) : { at: null, shape: found || corners ? proportion(c, w, h) : (side(c[0], c[1], w, h) + side(c[2], c[3], w, h)) / (side(c[0], c[3], w, h) + side(c[1], c[2], w, h)) });
-    const n = Math.max(1, Math.floor(Math.max(w, h) / 1800)), less = n > 1 ? smaller(rgba, w, h, n) : { rgba, w, h }; // (small looks from a smaller photo: much faster)
-    const lookAt = (c, at, W, H) => grayOf(cleanLook(cutOut(less.rgba, less.w, less.h, c, W, H, at && ((u, v) => at(u, v).map((x) => (x + 0.5) / n - 0.5))), W, H, { fine: 275 })), lookOf = (c, { at, shape }) => lookAt(c, at, small, Math.round(small / shape)); // (small, on white paper)
+    const formOf = (c, bow) => { const plain = { at: null, shape: found || corners ? proportion(c, w, h) : (side(c[0], c[1], w, h) + side(c[2], c[3], w, h)) / (side(c[0], c[3], w, h) + side(c[1], c[2], w, h)) }, s = bow.some(Boolean) && rolled(c, bow, w, h); return s && s.shape > plain.shape / 1.6 && s.shape < plain.shape * 1.6 ? s : plain; };
+    const less = [null, { rgba, w, h }], shrunk = (c) => { const n = Math.max(1, Math.floor(Math.min(...c.map((p, i) => side(p, c[(i + 1) % 4], w, h))) / small)); return [n, (less[n] ||= smaller(rgba, w, h, n))]; }; // (small looks from a smaller photo: much faster)
+    const lookAt = (c, at, W, H) => { const [n, p] = shrunk(c); return grayOf(cleanLook(cutOut(p.rgba, p.w, p.h, c, W, H, at && ((u, v) => at(u, v).map((x) => (x + 0.5) / n - 0.5))), W, H, { fine: 275 })); }, lookOf = (c, { at, shape }) => lookAt(c, at, small, Math.round(small / shape)); // (small, on white paper)
     if (!corners) { // (both pages of a book lie the same way: the surer one says it)
       const ways = edges.map((e) => { const f = formOf(e.corners, e.bow); e.look = lookOf(e.corners, f); return upright(e.look, small, Math.round(small / f.shape)); }), { turn } = ways.reduce((a, b) => (b.sure > a.sure ? b : a));
       if (turn) { const go = (l) => l.map((_, i) => l[(i - turn + 4) % 4]); for (const e of edges) { e.corners = go(e.corners); e.bow = go(e.bow); e.look = null; if (e.fold >= 0) e.fold = (e.fold + turn) % 4; } if (two && edges[0].fold === 3) edges.reverse(); } for (const e of edges) e.way = turn;
     }
     const cuts = edges.map(({ corners: c, bow, fold: f, look: seen, way = 0 }) => {
       let { shape, at } = formOf(c, bow), gray = seen || lookOf(c, { shape, at }), wave = straighten(gray, small, Math.round(small / shape), true);
-      if ((found || corners) && (bow.some(Boolean) || (wave && wave.most > 2.5))) { ({ shape, at } = howItLies(rgba, w, h, { corners: c, bow }, f < 0 ? [] : [f], (at, W, H) => lookAt(c, at, W, H), small) || { shape: proportion(c, w, h), at: null }); gray = lookOf(c, { shape, at }); wave = straighten(gray, small, Math.round(small / shape), true); }
+      if ((found || corners) && (bow.some(Boolean) || (wave && wave.most > 2.5))) { ({ shape, at } = howItLies(rgba, w, h, { corners: c, bow }, { keep: f < 0 ? [] : [f], set: !!corners }, (at, W, H) => lookAt(c, at, W, H), small) || { shape, at }); gray = lookOf(c, { shape, at }); wave = straighten(gray, small, Math.round(small / shape), true); }
       const tall = Math.max(side(c[0], c[3], w, h), side(c[1], c[2], w, h)), wide = Math.max(side(c[0], c[1], w, h), side(c[3], c[2], w, h));
       const H = Math.round(Math.min(Math.max(tall, wide / shape), LONG / Math.max(1, shape))), W = Math.round(H * shape);
       const flat = at || onPage(c, w, h), sh = Math.round(small / shape); // (what bending is left shows in the staff lines, on white paper: gray hides it)
-      const cut = cutOut(rgba, w, h, c, W, H, wave ? (u, v) => flat(u, v + wave.shift(u * small, v * sh) / sh) : at); return { cut, w: W, h: H, corners: c, numbers: photoNumbers(grayOf(cut), W, H), tilt: slant(c, w, h), way, fold: f };
+      const cut = cutOut(rgba, w, h, c, W, H, wave && wave.most >= 1.5 ? (u, v) => flat(u, v + wave.shift(u * small, v * sh) / sh) : at); return { cut, w: W, h: H, corners: at ? [at(0, 0), at(1, 0), at(1, 1), at(0, 1)].map(([x, y]) => ({ x: (x + 0.5) / w, y: (y + 0.5) / h })) : c, numbers: photoNumbers(grayOf(cut), W, H), tilt: slant(c, w, h), way, fold: f };
     });
     const about = { found: !!found, cut: !!found && found.cut };
     self.postMessage({ id, step: true, ...about, pages: cuts.map(({ cut, ...p }) => p) });

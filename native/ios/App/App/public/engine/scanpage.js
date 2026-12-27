@@ -17,13 +17,13 @@ export function edgesAt(rgba, w, h, corners, { reach = 0.004, ...how } = {}) {
   const near = realEdges(rgba, w, h, corners, { reach, ...how }); if (near.bow.some(Boolean)) return near;
   const far = realEdges(rgba, w, h, corners, how), big = Math.max(w, h); return far.bow.some(Boolean) && far.corners.every((p, i) => Math.hypot((p.x - corners[i].x) * w, (p.y - corners[i].y) * h) < 0.006 * big) ? far : near;
 }
-// The edges looked for close to where they should be: at(u, v) as in cutOut
-export function edgesNear(rgba, w, h, at, keep = [], reach = [0.008, 0.008, 0.008, 0.008]) {
+// The edges looked for close to where they should be: at(u, v) as in cutOut; room: how far into the page each can be at most (where its music starts)
+export function edgesNear(rgba, w, h, at, keep = [], reach = [0.008, 0.008, 0.008, 0.008], room = [1, 1, 1, 1]) {
   const big = Math.max(w, h), C = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)].map(([x, y]) => ({ x: x + 0.5, y: y + 0.5 })), way = [(t) => at(t, 0), (t) => at(1, t), (t) => at(1 - t, 1), (t) => at(0, 1 - t)];
   const known = way.map((f, s) => { const a = C[s], b = C[(s + 1) % 4], L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, P = Array.from({ length: 41 }, (_, i) => { const [x, y] = f(i / 40), p = x + 0.5 - a.x, q = y + 0.5 - a.y; return { t: (p * ux + q * uy) / L, d: (p * uy - q * ux) / big }; }); return (t) => { let i = 1; while (i < 40 && P[i].t < t) i++; const p = P[i - 1], q = P[i]; return p.d + ((q.d - p.d) * (t - p.t)) / (q.t - p.t || 1); }; });
-  return lookAlong(rgba, w, h, C.map((p) => ({ x: p.x / w, y: p.y / h })), known, reach, keep, true);
+  return lookAlong(rgba, w, h, C.map((p) => ({ x: p.x / w, y: p.y / h })), known, reach, keep, room);
 }
-function lookAlong(rgba, w, h, corners, known, reach, keep, paper = false) {
+function lookAlong(rgba, w, h, corners, known, reach, keep, room = null) {
   const big = Math.max(w, h), P = corners.map((p) => ({ x: p.x * w, y: p.y * h })), K = 60, mid = { x: P.reduce((s, p) => s + p.x, 0) / 4, y: P.reduce((s, p) => s + p.y, 0) / 4 };
   const at = (x, y, c) => { x = Math.max(0, Math.min(w - 1.001, x)); y = Math.max(0, Math.min(h - 1.001, y)); const a = x | 0, b = y | 0, u = x - a, v = y - b, i = (b * w + a) * 4 + c, d = w * 4; return (1 - v) * ((1 - u) * rgba[i] + u * rgba[i + 4]) + v * ((1 - u) * rgba[i + d] + u * rgba[i + d + 4]); };
   const sides = [0, 1, 2, 3].map((s) => {
@@ -35,7 +35,8 @@ function lookAlong(rgba, w, h, corners, known, reach, keep, paper = false) {
       const row = [0, 1, 2].map((c) => { const r = []; for (let d = -n - 3; d <= n + 3; d++) { let v = 0; for (const o of [-2, 0, 2]) v += at(cx + d * step * nx + o * step * ux, cy + d * step * ny + o * step * uy, c); r.push(v / 3); } return r; });
       const g = new Float32Array(2 * n + 1); for (let d = 0; d <= 2 * n; d++) { for (const r of row) g[d] = Math.max(g[d], Math.abs(r[d + 4] + r[d + 5] + r[d + 6] - r[d] - r[d + 1] - r[d + 2]) / 3); g[d] = Math.min(60, g[d]) * (1 - 0.4 * Math.abs(d - n) / n); }
       // far from where it should be, only paper on one side and none on the other is an edge: a staff line has paper on both
-      if (paper && reach[s] > 0.01) { const m = Math.max(3, Math.round(n / 6)); for (let d = 0; d <= 2 * n; d++) { let far = 0; for (const r of row) { let a = 0, b = 0, p = 0, q = 0; for (let i = 1; i <= m; i++) { if (d + 3 - i - 1 >= 0) { a += r[d + 3 - i - 1]; p++; } if (d + 3 + i + 1 < r.length) { b += r[d + 3 + i + 1]; q++; } } far = Math.max(far, Math.abs(a / (p || 1) - b / (q || 1))); } g[d] = Math.min(g[d], 1.5 * far); } }
+      if (room) g.fill(0, Math.max(0, Math.ceil(n + (room[s] * big) / step)));
+      if (room && reach[s] > 0.01) { const m = Math.max(3, Math.round(n / 6)); for (let d = 0; d <= 2 * n; d++) { let far = 0; for (const r of row) { let a = 0, b = 0, p = 0, q = 0; for (let i = 1; i <= m; i++) { if (d + 3 - i - 1 >= 0) { a += r[d + 3 - i - 1]; p++; } if (d + 3 + i + 1 < r.length) { b += r[d + 3 + i + 1]; q++; } } far = Math.max(far, Math.abs(a / (p || 1) - b / (q || 1))); } g[d] = Math.min(g[d], 1.5 * far); } }
       tries.push({ t: k / K, g });
     }
     // the way along the side with the strongest steps that doesn't jump: a straight edge and a bent one alike
@@ -62,7 +63,7 @@ function lookAlong(rgba, w, h, corners, known, reach, keep, paper = false) {
     for (let k = 0; k < 2; k++) { const M = Array.from({ length: E }, () => new Float64Array(E + 1)); for (const p of spots) { const v = f(p.t); for (let i = 0; i < E; i++) { for (let j = 0; j < E; j++) M[i][j] += p.g * v[i] * v[j]; M[i][E] += p.g * v[i] * p.d; } } for (let i = 0; i < E; i++) M[i][i] += 0.02 * (1 + i); c = solve(M); spots = spots.filter((p) => Math.abs(p.d - f(p.t).reduce((s, v, i) => s + v * c[i], 0)) < Math.max(3 * q.step, 0.002 * big) / big); if (spots.length < 15) return null; }
     return (t) => f(t).reduce((s, v, i) => s + v * c[i], 0);
   });
-  return { corners: C.map((p) => ({ x: p.x / w, y: p.y / h })), bow, found: sides.map((s, i) => s.pts.length > 0 || keep.includes(i)) };
+  return { corners: C.map((p) => ({ x: p.x / w, y: p.y / h })), bow, found: sides.map((s, i) => keep.includes(i) || (s.pts.length > 0 && (!s.bent || !!bow[i]))) };
 }
 function solve(M) { const n = M.length; for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; [M[i], M[p]] = [M[p], M[i]]; for (let r = 0; r < n; r++) if (r !== i && M[i][i]) { const f = M[r][i] / M[i][i]; for (let k = i; k <= n; k++) M[r][k] -= f * M[i][k]; } } return M.map((r, i) => (r[i] ? r[n] / r[i] : 0)); }
 

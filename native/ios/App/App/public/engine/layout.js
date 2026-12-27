@@ -338,7 +338,7 @@ function realStaves(gray, w, found) {
 }
 
 // Where the staves of a page start and end: on nearly every page they do so below each other (scansheet.js)
-export function staffEnds(gray, w, h) { return realStaves(gray, w, staves(staffLines(gray, w, h))).map((st) => ({ ...extent(gray, w, st), y: (st.top + st.bottom) / 2 })); }
+export function staffEnds(gray, w, h) { return realStaves(gray, w, staves(staffLines(gray, w, h))).map((st) => ({ ...extent(gray, w, st), y: (st.top + st.bottom) / 2, space: st.space })); }
 
 function measuresFlat(gray, w, h, counts) {
   const all = staves(staffLines(gray, w, h)); // strongest first
@@ -573,7 +573,7 @@ export function straighten(gray, w, h, steep = false) {
   for (const r of D) for (const v of r) most = Math.max(most, Math.abs(v));
   // (what was really seen: for every height the spots along it, from the middle outwards)
   const lines = steep ? tiles.map((yc, t) => { const l = [{ x: (mid + 0.5) * SW, y: yc }]; for (const d of [1, -1]) for (let k = mid + d; k >= 0 && k < strips && seen[d > 0 ? k - 1 : k][t]; k += d) l.push({ x: (k + 0.5) * SW, y: yc + D[k][t] }); return l; }).filter((l) => l.length > strips / 3) : null;
-  if (most < 1.5) return null;
+  if (most < 1.5) return steep ? { gray, shift: () => 0, most, lines } : null;
   // shift at any (x, y): strip centers and tile centers, interpolated between them
   const at = (x, y) => {
     const fx = Math.max(0, Math.min(strips - 1.001, (x - SW / 2) / SW)), k = Math.floor(fx), ax = fx - k;

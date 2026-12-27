@@ -29,7 +29,7 @@ sees. Safari takes real photos since 18.4 (`ImageCapture.takePhoto`, which picks
 ## A sheet that isn't flat (2026-12-27)
 
 Paper bends but doesn't stretch: it is a plane rolled along one direction. `rolled` in `engine/scansheet.js` looks for the sheet (how it lies before the camera, its shape, which way and how it is rolled) that agrees best with what
-the photo shows: its four edges, the staff lines (each lies at one height of the page) and the staves' ends (below each other on nearly every page). One look at the edges, then three turns: the page made flat with
+the photo shows: its four edges, the staff lines (each lies at one height of the page) and the staves' ends (below each other on nearly every page). An edge that isn't seen (white paper on a white table) stays about where it was and is never within the music; corners set by hand hold when they cut off a part of the paper. One look at the edges, then three turns: the page made flat with
 what is known so far, the staff lines and ends found on that, and the edges looked for again where they should be. What doesn't agree counts less and less, so the edges of the sheets below in a stack don't matter.
 What is left (a crease, a corner that curls) is taken out with the staff lines as before.
 
@@ -40,14 +40,14 @@ What is left (a crease, a corner that curls) is taken out with the staff lines a
 |---|---|---|---|
 | lying flat (20) | 1.1 / 2.0, 0.6% | 1.1 / 2.0, 0.5% | 1.3 / 2.6, 1.3% |
 | in shadow (10) | 1.0 / 1.8, 0.7% | 0.9 / 1.7, 0.5% | 1.2 / 2.4, 0.7% |
-| from the side (10) | 1.7 / 2.7, **9.0%** | 1.5 / 2.5, 0.8% | 1.9 / 4.4, 7.0% |
-| a stack on a stand (10) | 1.6 / 2.8, 0.8% | 1.1 / 1.9, 0.6% | 1.2 / 2.3, 2.7% |
+| from the side (10) | 1.7 / 2.7, **9.0%** | 1.4 / 2.4, 0.7% | 1.9 / 4.4, 7.0% |
+| a stack on a stand (10) | 1.6 / 2.8, 0.8% | 1.0 / 1.9, 0.6% | 1.2 / 2.3, 2.7% |
 | bent (21) | **8.6 / 15.6, 7.1%** | 2.3 / 4.1, 0.6% | 10.7 / 18.1, 6.7% |
 | bent, in shadow (10) | **11.9 / 22.5, 7.0%** | 3.6 / 7.0, 0.5% | 11.5 / 20.6, 5.7% |
 
-Page by page, 80 of the 81 are at least as good as Apple's in all of it (also ink that got lost, dirt, how dark the ink is); on the last one half of the spots are within 2.0 instead of 1.4 thousandths, about a tenth of a millimeter, and its shape is truer (1.4% off, Apple's 7.2%).
+Page by page, all 81 are at least as good as Apple's in all of it (also ink that got lost, dirt, how dark the ink is; differences too small to see, under 0.4 thousandths for half of the spots, don't count).
 Tried and not better: more turns, another focal length (the camera sees 0.8 of its picture's longer side far; 0.70 and 0.75 straighten bent pages a little more and spoil the shape), staves all equally tall.
-Time: 4.6 s for a photo of 12 megapixels instead of 3.8 (4 cores, all of it).
+Time: about 4.8 s for a photo of 12 megapixels instead of 3.8 (4 cores, all of it).
 
 ## The page finder
 
