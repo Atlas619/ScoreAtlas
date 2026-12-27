@@ -1,10 +1,1 @@
-{
- "jobs": [
-  {
-   "name": "webkit",
-   "tag": "app",
-   "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests dc66e4794cfd24c7c3369177551f1da7701d9aa3 pause"
-  }
- ]
-}
+{"jobs": [{"name": "webkit", "tag": "app", "need": "mac", "cmd": "bash jobs/webkit.sh tests 8f55f480b8bb73acbcb2e99b537c3c3df473b9ae pause scanner"}]}

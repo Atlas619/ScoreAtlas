@@ -17,7 +17,13 @@ export function edgesAt(rgba, w, h, corners, { reach = 0.004, ...how } = {}) {
   const near = realEdges(rgba, w, h, corners, { reach, ...how }); if (near.bow.some(Boolean)) return near;
   const far = realEdges(rgba, w, h, corners, how), big = Math.max(w, h); return far.bow.some(Boolean) && far.corners.every((p, i) => Math.hypot((p.x - corners[i].x) * w, (p.y - corners[i].y) * h) < 0.006 * big) ? far : near;
 }
-function lookAlong(rgba, w, h, corners, known, reach, keep) {
+// The edges looked for close to where they should be: at(u, v) as in cutOut; room: how far into the page each can be at most (where its music starts)
+export function edgesNear(rgba, w, h, at, keep = [], reach = [0.008, 0.008, 0.008, 0.008], room = [1, 1, 1, 1]) {
+  const big = Math.max(w, h), C = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)].map(([x, y]) => ({ x: x + 0.5, y: y + 0.5 })), way = [(t) => at(t, 0), (t) => at(1, t), (t) => at(1 - t, 1), (t) => at(0, 1 - t)];
+  const known = way.map((f, s) => { const a = C[s], b = C[(s + 1) % 4], L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, P = Array.from({ length: 41 }, (_, i) => { const [x, y] = f(i / 40), p = x + 0.5 - a.x, q = y + 0.5 - a.y; return { t: (p * ux + q * uy) / L, d: (p * uy - q * ux) / big }; }); return (t) => { let i = 1; while (i < 40 && P[i].t < t) i++; const p = P[i - 1], q = P[i]; return p.d + ((q.d - p.d) * (t - p.t)) / (q.t - p.t || 1); }; });
+  return lookAlong(rgba, w, h, C.map((p) => ({ x: p.x / w, y: p.y / h })), known, reach, keep, room);
+}
+function lookAlong(rgba, w, h, corners, known, reach, keep, room = null) {
   const big = Math.max(w, h), P = corners.map((p) => ({ x: p.x * w, y: p.y * h })), K = 60, mid = { x: P.reduce((s, p) => s + p.x, 0) / 4, y: P.reduce((s, p) => s + p.y, 0) / 4 };
   const at = (x, y, c) => { x = Math.max(0, Math.min(w - 1.001, x)); y = Math.max(0, Math.min(h - 1.001, y)); const a = x | 0, b = y | 0, u = x - a, v = y - b, i = (b * w + a) * 4 + c, d = w * 4; return (1 - v) * ((1 - u) * rgba[i] + u * rgba[i + 4]) + v * ((1 - u) * rgba[i + d] + u * rgba[i + d + 4]); };
   const sides = [0, 1, 2, 3].map((s) => {
@@ -28,6 +34,9 @@ function lookAlong(rgba, w, h, corners, known, reach, keep) {
       // brightness and color along a short line across the side, from outside to inside; three places beside each other averaged
       const row = [0, 1, 2].map((c) => { const r = []; for (let d = -n - 3; d <= n + 3; d++) { let v = 0; for (const o of [-2, 0, 2]) v += at(cx + d * step * nx + o * step * ux, cy + d * step * ny + o * step * uy, c); r.push(v / 3); } return r; });
       const g = new Float32Array(2 * n + 1); for (let d = 0; d <= 2 * n; d++) { for (const r of row) g[d] = Math.max(g[d], Math.abs(r[d + 4] + r[d + 5] + r[d + 6] - r[d] - r[d + 1] - r[d + 2]) / 3); g[d] = Math.min(60, g[d]) * (1 - 0.4 * Math.abs(d - n) / n); }
+      // far from where it should be, only paper on one side and none on the other is an edge: a staff line has paper on both
+      if (room) g.fill(0, Math.max(0, Math.ceil(n + (room[s] * big) / step)));
+      if (room && reach[s] > 0.01) { const m = Math.max(3, Math.round(n / 6)); for (let d = 0; d <= 2 * n; d++) { let far = 0; for (const r of row) { let a = 0, b = 0, p = 0, q = 0; for (let i = 1; i <= m; i++) { if (d + 3 - i - 1 >= 0) { a += r[d + 3 - i - 1]; p++; } if (d + 3 + i + 1 < r.length) { b += r[d + 3 + i + 1]; q++; } } far = Math.max(far, Math.abs(a / (p || 1) - b / (q || 1))); } g[d] = Math.min(g[d], 1.5 * far); } }
       tries.push({ t: k / K, g });
     }
     // the way along the side with the strongest steps that doesn't jump: a straight edge and a bent one alike
@@ -54,7 +63,7 @@ function lookAlong(rgba, w, h, corners, known, reach, keep) {
     for (let k = 0; k < 2; k++) { const M = Array.from({ length: E }, () => new Float64Array(E + 1)); for (const p of spots) { const v = f(p.t); for (let i = 0; i < E; i++) { for (let j = 0; j < E; j++) M[i][j] += p.g * v[i] * v[j]; M[i][E] += p.g * v[i] * p.d; } } for (let i = 0; i < E; i++) M[i][i] += 0.02 * (1 + i); c = solve(M); spots = spots.filter((p) => Math.abs(p.d - f(p.t).reduce((s, v, i) => s + v * c[i], 0)) < Math.max(3 * q.step, 0.002 * big) / big); if (spots.length < 15) return null; }
     return (t) => f(t).reduce((s, v, i) => s + v * c[i], 0);
   });
-  return { corners: C.map((p) => ({ x: p.x / w, y: p.y / h })), bow };
+  return { corners: C.map((p) => ({ x: p.x / w, y: p.y / h })), bow, found: sides.map((s, i) => keep.includes(i) || (s.pts.length > 0 && (!s.bent || !!bow[i]))) };
 }
 function solve(M) { const n = M.length; for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; [M[i], M[p]] = [M[p], M[i]]; for (let r = 0; r < n; r++) if (r !== i && M[i][i]) { const f = M[r][i] / M[i][i]; for (let k = i; k <= n; k++) M[r][k] -= f * M[i][k]; } } return M.map((r, i) => (r[i] ? r[n] / r[i] : 0)); }
 
@@ -71,18 +80,18 @@ export function proportion(corners, w, h, far = 0.8) {
   return Math.hypot(a / F, d / F, g) / Math.hypot(b / F, e / F, i);
 }
 
-// the page cut out of the picture and straightened, W x H: every pixel the average of about as many as it covers. `lift(u, v)`: how far
-// below its place on a flat page a spot is found, in parts of the page's height; `along(u)`: how far along (paper that bends: flat() below)
-export function cutOut(rgba, w, h, corners, W, H, lift = null, along = null) {
-  const GX = 32, GY = 24, net = lift && Float32Array.from({ length: (GX + 1) * (GY + 1) }, (_, i) => lift((i % (GX + 1)) / GX, ((i / (GX + 1)) | 0) / GY));
-  const across = along && Float32Array.from({ length: 2 * W }, (_, i) => along((i + 0.5) / (2 * W)));
-  const bent = (u, v) => { const x = Math.min(GX - 1e-6, u * GX), y = Math.min(GY - 1e-6, v * GY), i = x | 0, j = y | 0, a = x - i, b = y - j, k = j * (GX + 1) + i; return v + (1 - b) * ((1 - a) * net[k] + a * net[k + 1]) + b * ((1 - a) * net[k + GX + 1] + a * net[k + GX + 2]); };
+// the page cut out of the picture and straightened, W x H: every pixel the average of about as many as it covers.
+// `at(u, v)`: where a spot of the page is in the picture, in pixels, if it doesn't lie flat between the corners (scansheet.js)
+export function cutOut(rgba, w, h, corners, W, H, at = null) {
+  const NX = 64, NY = 80, spots = at && Float32Array.from({ length: (NX + 1) * (NY + 1) * 2 }, (_, i) => at(((i >> 1) % (NX + 1)) / NX, (((i >> 1) / (NX + 1)) | 0) / NY)[i & 1]);
   const [a, b, c, d, e, f, g, i] = toCorners(corners.map((p) => ({ x: p.x * w - 0.5, y: p.y * h - 0.5 }))), out = new Uint8ClampedArray(W * H * 4), row = w * 4;
   const len = (p, q) => Math.hypot((p.x - q.x) * w, (p.y - q.y) * h), over = Math.max(1, Math.min(3, Math.round(Math.max(len(corners[0], corners[1]) / W, len(corners[1], corners[2]) / H)))), n = over * over;
   for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o += 4) {
     let R = 0, G = 0, B = 0;
     for (let k = 0; k < n; k++) {
-      const u0 = (x + ((k % over) + 0.5) / over) / W, u = across ? across[Math.min(2 * W - 1, (u0 * 2 * W) | 0)] : u0, v0 = (y + (((k / over) | 0) + 0.5) / over) / H, v = net ? bent(u, v0) : v0, z = 1 / (g * u + i * v + 1); let X = (a * u + b * v + c) * z, Y = (d * u + e * v + f) * z;
+      const u = (x + ((k % over) + 0.5) / over) / W, v = (y + (((k / over) | 0) + 0.5) / over) / H; let X, Y;
+      if (!spots) { const z = 1 / (g * u + i * v + 1); X = (a * u + b * v + c) * z; Y = (d * u + e * v + f) * z; }
+      else { const x = Math.min(NX - 1e-4, u * NX), y = Math.min(NY - 1e-4, v * NY), i = x | 0, j = y | 0, a = x - i, b = y - j, k = (j * (NX + 1) + i) * 2, q = k + (NX + 1) * 2; X = (1 - b) * ((1 - a) * spots[k] + a * spots[k + 2]) + b * ((1 - a) * spots[q] + a * spots[q + 2]); Y = (1 - b) * ((1 - a) * spots[k + 1] + a * spots[k + 3]) + b * ((1 - a) * spots[q + 1] + a * spots[q + 3]); }
       X = X < 0 ? 0 : X > w - 1.001 ? w - 1.001 : X; Y = Y < 0 ? 0 : Y > h - 1.001 ? h - 1.001 : Y; const xi = X | 0, yi = Y | 0, s = X - xi, t = Y - yi, j = yi * row + xi * 4, p = (1 - s) * (1 - t), q = s * (1 - t), r = (1 - s) * t, m = s * t;
       R += p * rgba[j] + q * rgba[j + 4] + r * rgba[j + row] + m * rgba[j + row + 4]; G += p * rgba[j + 1] + q * rgba[j + 5] + r * rgba[j + row + 1] + m * rgba[j + row + 5]; B += p * rgba[j + 2] + q * rgba[j + 6] + r * rgba[j + row + 2] + m * rgba[j + row + 6];
     }
@@ -91,18 +100,11 @@ export function cutOut(rgba, w, h, corners, W, H, lift = null, along = null) {
   return out;
 }
 
-// Paper that bends (a book, a sheet that curls): its upper and lower edge bend with it, and what lies between them bends in between. Where it
-// rises toward the camera it is seen taller, and what slopes away is seen narrower: from the height at every place along the page follow its
-// distance, the true way along the paper, and the page's true shape. { lift(u, v), along(U), shape }, or null for a flat page
-export function flat(corners, bow, w, h, far = 0.8) {
-  if (!bow[0] && !bow[2]) return null; const big = Math.max(w, h), N = 64, m = toCorners(corners.map((p) => ({ x: (p.x - 0.5) * w, y: (p.y - 0.5) * h }))), spot = (u, v) => { const z = m[6] * u + m[7] * v + 1; return { x: (m[0] * u + m[1] * v + m[2]) / z, y: (m[3] * u + m[4] * v + m[5]) / z }; }, out = (s, t) => (bow[s] ? bow[s](t) * big : 0);
-  // t: how far along the straight line between the corners u is (in perspective not the same)
-  const part = (u, v) => { const a = spot(0, v), b = spot(1, v), p = spot(u, v); return Math.hypot(p.x - a.x, p.y - a.y) / Math.hypot(b.x - a.x, b.y - a.y); }, tall = (u) => { const a = spot(u, 0), b = spot(u, 1); return Math.hypot(a.x - b.x, a.y - b.y); };
-  const lift = (u, v) => ((1 - v) * -out(0, part(u, 0)) + v * out(2, 1 - part(u, 1))) / tall(u);
-  const a = spot(0, 0.5), b = spot(1, 0.5), L = Math.hypot(b.x - a.x, b.y - a.y), ex = (b.x - a.x) / L, ey = (b.y - a.y) / L, way = new Float64Array(N + 1); let old = null;
-  for (let i = 0; i <= N; i++) { const u = i / N, p = spot(u, 0.5), H = tall(u) + out(0, part(u, 0)) + out(2, 1 - part(u, 1)), at = { x: (p.x * ex + p.y * ey) / H, z: (far * big) / H }; if (old) way[i] = way[i - 1] + Math.hypot(at.x - old.x, at.z - old.z); old = at; }
-  const along = (U) => { const s = U * way[N]; let i = 1; while (i < N && way[i] < s) i++; return (i - 1 + (s - way[i - 1]) / (way[i] - way[i - 1])) / N; };
-  return { lift, along, shape: way[N] };
+// a photo n times smaller, every pixel the average of n x n
+export function smaller(rgba, w, h, n) {
+  const W = (w / n) | 0, H = (h / n) | 0, out = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o += 4) { let r = 0, g = 0, b = 0; for (let j = 0; j < n; j++) for (let i = 0, k = ((y * n + j) * w + x * n) * 4; i < n; i++, k += 4) { r += rgba[k]; g += rgba[k + 1]; b += rgba[k + 2]; } out[o] = r / (n * n); out[o + 1] = g / (n * n); out[o + 2] = b / (n * n); out[o + 3] = 255; }
+  return { rgba: out, w: W, h: H };
 }
 
 export function grayOf(rgba) { const out = new Uint8Array(rgba.length / 4); for (let i = 0; i < out.length; i++) out[i] = lum(rgba, i * 4); return out; }
@@ -110,8 +112,8 @@ export function grayOf(rgba) { const out = new Uint8Array(rgba.length / 4); for 
 // Even light, white paper, dark ink; colored pencil keeps its color. The paper's own color is measured everywhere (a shadow, a lamp and yellow
 // light all go): on a copy a quarter the size every spot takes the brightest of its surroundings, then the darkest of those, which washes
 // the ink out and leaves the edge of a shadow where it is. The picture is divided by that, and what is nearly paper made white.
-export function cleanLook(rgba, w, h, { white = 0.9, black = 0.12, wide = 1 / 90 } = {}) {
-  const B = Math.max(2, Math.round(w / 620)), bw = Math.ceil(w / B), bh = Math.ceil(h / B), n = bw * bh, R = Math.max(3, Math.round(bw * wide)), maps = [], raw = []; let green;
+export function cleanLook(rgba, w, h, { white = 0.9, black = 0.12, wide = 1 / 90, fine = 620 } = {}) {
+  const B = Math.max(2, Math.round(w / fine)), bw = Math.ceil(w / B), bh = Math.ceil(h / B), n = bw * bh, R = Math.max(3, Math.round(bw * wide)), maps = [], raw = []; let green;
   for (let c = 0; c < 3; c++) {
     let p = new Float32Array(n); for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { let s = 0, k = 0; for (let y = j * B; y < Math.min(h, (j + 1) * B); y++) for (let x = i * B; x < Math.min(w, (i + 1) * B); x++) { s += rgba[(y * w + x) * 4 + c]; k++; } p[j * bw + i] = s / k; }
     if (c === 1) green = p; p = most(p, bw, bh, R, 1); p = most(p, bw, bh, R, -1); raw.push(p); p = soften(soften(p, bw, bh, R >> 1), bw, bh, R >> 1);

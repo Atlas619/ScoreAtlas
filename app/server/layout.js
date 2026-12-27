@@ -337,6 +337,9 @@ function realStaves(gray, w, found) {
   return all.sort((a, b) => a.top - b.top);
 }
 
+// Where the staves of a page start and end: on nearly every page they do so below each other (scansheet.js)
+export function staffEnds(gray, w, h) { return realStaves(gray, w, staves(staffLines(gray, w, h))).map((st) => ({ ...extent(gray, w, st), y: (st.top + st.bottom) / 2, space: st.space })); }
+
 function measuresFlat(gray, w, h, counts) {
   const all = staves(staffLines(gray, w, h)); // strongest first
   const systemsWanted = counts.length;
@@ -546,10 +549,11 @@ export function straighten(gray, w, h, steep = false) {
     const frac = curve < 0 ? Math.max(-0.5, Math.min(0.5, (l - r) / (2 * curve))) : 0;
     return from + bi - MAXS + frac;
   };
-  const pair = [], mid = Math.floor(strips / 2), order = Array.from({ length: strips - 1 }, (_, k) => (k < strips - mid - 1 ? mid + k : strips - 2 - k)); // (from the middle outwards)
+  const pair = [], seen = [], mid = Math.floor(strips / 2), order = Array.from({ length: strips - 1 }, (_, k) => (k < strips - mid - 1 ? mid + k : strips - 2 - k)); // (from the middle outwards)
   for (const k of order) {
     const before = steep ? pair[k >= mid ? k - 1 : k + 1] : null;
     const row = tiles.map((yc, t) => shiftBetween(prof[k], prof[k + 1], yc, before ? Math.round(before[t]) : 0));
+    seen[k] = row.map((v) => v !== null);
     // fill tiles without lines from the nearest tiles above and below that have them
     for (let t = 0; t < row.length; t++) if (row[t] === null) {
       let u = t - 1, d = t + 1;
@@ -567,7 +571,9 @@ export function straighten(gray, w, h, steep = false) {
   for (let k = mid - 1; k >= 0; k--) for (let t = 0; t < tiles.length; t++) D[k][t] = D[k + 1][t] - pair[k][t];
   let most = 0;
   for (const r of D) for (const v of r) most = Math.max(most, Math.abs(v));
-  if (most < 1.5) return null;
+  // (what was really seen: for every height the spots along it, from the middle outwards)
+  const lines = steep ? tiles.map((yc, t) => { const l = [{ x: (mid + 0.5) * SW, y: yc }]; for (const d of [1, -1]) for (let k = mid + d; k >= 0 && k < strips && seen[d > 0 ? k - 1 : k][t]; k += d) l.push({ x: (k + 0.5) * SW, y: yc + D[k][t] }); return l; }).filter((l) => l.length > strips / 3) : null;
+  if (most < 1.5) return steep ? { gray, shift: () => 0, most, lines } : null;
   // shift at any (x, y): strip centers and tile centers, interpolated between them
   const at = (x, y) => {
     const fx = Math.max(0, Math.min(strips - 1.001, (x - SW / 2) / SW)), k = Math.floor(fx), ax = fx - k;
@@ -583,7 +589,7 @@ export function straighten(gray, w, h, steep = false) {
       out[y * w + x] = (1 - f) * gray[y0 * w + x] + f * gray[(y0 + 1) * w + x];
     }
   }
-  return { gray: out, shift: at, most };
+  return { gray: out, shift: at, most, lines };
 }
 
 // boxes found on the straightened page, back on the page as it is (the box grows to cover the curve)
