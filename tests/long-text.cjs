@@ -5,7 +5,7 @@
 //   NODE_PATH="$(npm root -g)" node tests/long-text.cjs [--shots]
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { serve } = require('./serve.cjs');
+const { serve, still } = require('./serve.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHOTS = process.argv.includes('--shots');
@@ -199,7 +199,7 @@ const ROOTS = ['.rail', '#player', '#library', '#card', '#report', '#settingsPan
     await page.waitForTimeout(600);
     for (const [name, open] of Object.entries(screens)) {
       try { await open(); } catch (e) { console.log(`${label} · ${name}: couldn't open (${e.message.split('\n').slice(0, 6).join(' | ')})`); continue; }
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(250); await still(page);
       const res = await page.evaluate(audit, ROOTS);
       total += res.length;
       console.log(`${label} · ${name}: ${res.length ? res.length + ' problem(s)' : 'ok'}`);

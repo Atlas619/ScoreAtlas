@@ -3,7 +3,7 @@
 An iPad app (and web app) that shows sheet music and turns the pages by listening to the piano. The owner is a pianist
 with little coding experience: Claude writes the code and explains it in plain language; the owner tests on their iPad.
 
-This file holds the rules and the current state. Everything else is one step away:
+This file holds the rules and the current state. In the project, start with `HANDOVER.md` in `scoreatlas-lab`: where the two differ, it is right. Everything else is one step away:
 - `docs/history.md`: every release, experiment and number, newest first. **Search it before testing an idea.**
 - `docs/code.md`: the code, file by file. `docs/testing.md`: every test, what it needs, what it gives today; building Audiveris here.
 - `server/README.md`, `native/README.md`, `release/README.md`: the server, the iPad build, the App Store checklist.
@@ -37,10 +37,10 @@ This file holds the rules and the current state. Everything else is one step awa
 - "If you find a mistake in your own results, tell me and correct it everywhere."
 - **"stop."** means credits are low: reach a checkpoint (commit and push what works, note where things stand), send a full
   report and the to-do list, pause the auto-continue task. "report" means everything since the last report.
-- **Nonstop on the roadmap** (owner, 2026-12-21, in force): "keep on working nonstop through the roadmap to improve our score
+- **Nonstop on the roadmap** (owner, 2026-12-21; the hourly task is paused since 2026-12-25, until the owner says go): "keep on working nonstop through the roadmap to improve our score
   following as much as possible ... don't stop unless I ask you to. If you make it through the whole roadmap do another
   diagnostic to find out what exactly is missing from making our score following perfect, then remake the roadmap to
-  reflect that. Iterate through this continuously until I tell you otherwise." The hourly auto-continue task carries it.
+  reflect that. Iterate through this continuously until I tell you otherwise."
 - **A new tester session comes first** once the current step is at a checkpoint.
 - **Saving** ("lose as little as possible, keep as much context as possible, and keep the work fast and good"): the lab
   goes to the private repository `scoreatlas-lab` about hourly and after every important result or decision (`python3 save.py "what"` there), and once a day
@@ -76,11 +76,10 @@ private: the owner's recordings, sheet music, sessions, keys and readings never 
 browser tests in Safari's engine (the lab's is Chrome's, the iPad's is Safari's): before every release that changes the look or the native part.
 **Never just wait** (owner, 2026-12-24). Keep a short list of light work and start on it as soon as a long test runs in the background; don't check on it. **Code, small tests, code review, only then the big tests.**
 One heavy job at a time here, all public ones on GitHub. Never skip reviews, app tests or a number's second check to save time. No busywork: with nothing useful left, waiting is fine. A new session goes first.
-The list now: the upload of 1.2; the next idea for faster jumps.
 **Usage:** mostly re-reading the conversation at every step: independent calls go in one step.
 
 **Two standing checks** (owner, 2026-12-22), for every session and scheduled task:
-1. **The test material, before every big test:** `node ab/check.mjs --readings SET --logs nadd2/pubown5` (public) or `--keys nadd2/keys7` (the owner's
+1. **The test material, before every big test:** `node ab/check.mjs --readings SET --logs nadd2/pubown5` (public) or `--keys nadd2/keys8` (the owner's
    sessions): pages printed right and matching the true score; readings complete, in one piece, with the live reader's settings; answer keys fair where the
    same music comes twice. Anything wrong: it says what, and the test doesn't start. `gh/pack.sh` and `nadd2/judge7.sh` run it themselves. A new kind of
    mistake gets a line in `ab/check.test.sh` (7 s), which proves that the check would have caught every one we had.
@@ -103,30 +102,27 @@ MuseScore 3 and made to look scanned: `ab/mu6`), in practice with
 restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto, Encourage One Another,
 Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Drive.
 
-## Where things stand (2026-12-25; keep this current)
+## Where things stand (2026-12-27; keep this current)
 
-- **App Store: 1.1** (build 37), live since 2026-12-17.
-- **Web app: cache v95**, everything on `main`: pages put right before reading, with Cut in two, a far page drawn ahead (owner's yes, 2026-12-25), the scanner (`docs/scanner.md`) and the iPhone's layout, one kind of motion everywhere (`motion.js`), sure first, the redesign of app and website, the website that plays (`site/ear/`) (the look's rules: `docs/code.md`). Tested fixes may go live without asking (owner, 2026-12-24); new features and changes need a yes. The next upload needs all pictures replaced, and iPhone ones (`tools/make_screenshots.cjs`). **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22):
-  publish there whatever goes live or is worth trying, and tell the owner each time what changed. **Reader: version 17, patches 33** (2026-12-24, owner's yes).
-- **Live on the web and in the owner's test builds, not yet in the App Store** (since 1.1; numbered at the next upload):
-  staying on the copy on your page; playing with a partner; marking holds the page; markings selected, recolored, resized, turned, edited; a movable Mark toolbar; the
-  microphone-taken-away notice; Edit pages for locked PDFs; steadier note listening; calmer following with random playing; missed clefs corrected from playing; badly read bars learned from playing; readers 15 to 17; five followers that vote; listening for notes in bursts; the new look; pianos out of tune; trills learned from playing; the metronome's click no longer disturbs following; updates that come whole; the transitions; the scanner; the new ear for noisy rooms; sessions longer than half an hour (the last half hour is kept); pages put right before reading; a far page drawn ahead.
-- **Next App Store upload: Friday 25 or Saturday 26 December** (owner), version 1.2 (build 38), from `claude/next`: six-second listener, sure first, the scanner, the iPhone (the owner adds it in Xcode: `release/README.md`). The full check is done; the upload guide went to the owner on 2026-12-25. When it is live: `claude/next` goes to `main`.
-- **App icon: decided**: two joined notes carry a globe (`icons/logo*.svg`); on the iPad with the next App Store upload.
+- **App Store: 1.2** (build 38, iPad and iPhone), live since 2026-12-26. Nothing newer waits for an upload. The next one: a new number (`release/README.md`), and all pictures if the look changes (`tools/make_screenshots.cjs`).
+- **Web app: cache v99**, the same app as 1.2, everything on `main` (2026-12-27): silence isn't music, the scanner's shutter (`docs/scanner.md`), the website for iPad and iPhone. The look's rules: `docs/code.md`. Tested fixes may go live without asking (owner, 2026-12-24); new features and changes need a yes.
+- **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22): publish there whatever goes live or is worth trying, and tell the owner each time what changed. It has update 24 = web part 99.
+- **Reader: version 17, patches 33** (2026-12-24, owner's yes).
+- **App icon: decided**: two joined notes carry a globe (`icons/logo*.svg`).
 - **The last long session (2026-12-24, 72 min):** right bar 91.9%, wrong 2.1%, right page 97.8%; a listen takes 0.19 s, the iPad kept its pace to the end.
 - **To check on the next tester session:** bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; bars 435-439 of the Schumann taken for 14-16 for 3 s (twice on 2026-12-24).
 
 ### Following roadmap (rebuilt 2026-12-24 after the eighth diagnostic and "sure first")
 
-Right/wrong bar and right page at the pace of the six-second listener, reader 17, with page flips / without: 23 scans 90.3/5.6/97.3 / 84.4/10.6/88.7; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 85.6/8.7/96.9 / 76.3/16.4/83.4.
-The owner's nine sessions 94.1/1.7/97.8. **No follower can reach more than about 96% in the practice test:** 3.5 to 4 points are the first second after a jump, before a note can have arrived.
+Right/wrong bar and right page at the pace of the six-second listener, reader 17, with page flips / without, before "sure first": 23 scans 90.3/5.6/97.3 / 84.4/10.6/88.7; 13 pieces never used for tuning (`ab/holdout.txt` in the lab) 85.6/8.7/96.9 / 76.3/16.4/83.4. Right/wrong bar since: scans 89.7/4.4 / 81.2/9.3, unseen 84.8/7.5 / 75.2/13.5.
+The owner's nine sessions with 1.2: 93.6/1.4/97.6. **No follower can reach more than about 96% in the practice test:** 3.5 to 4 points are the first second after a jump, before a note can have arrived.
 
 1. **Sure first: done** (web app v84, `engine/voters.js`): a place that was jumped to counts once 4 of the 5 followers have agreed on it for half a second, sooner when the notes speak clearly for it. Page jumps that land right: owner's sessions 82.7 -> 96.3%, scans 75.2 -> 84.7;
    right page after a restart within 2 s / 4 s: 53 / 86% (68 / 92 before).
 2. **Then faster: done** (2026-12-25): a far page is drawn while they still make sure. No waiting rule can beat 68 / 92%, an ear almost without delay brings 5 points: parked.
 3. **Hard music the reader wasn't tuned with (now):** a perfect reading would bring +2 points on the scans, +5 on the unseen pieces, nearly all in a few bars: cadenzas in small notes, bars without bar lines, sextuplets.
 4. **Another piece, another piano:** the owner's sessions are nearly all one concerto.
-5. **Silence: done** (2026-12-25, web app 99, goes live with 1.2): sound under -80 dB isn't music, and notes that start in silence don't count (Apple's Neural Engine invents them; `docs/history.md`).
+5. **Silence: done** (2026-12-25, web app 99, in 1.2): sound under -80 dB isn't music, and notes that start in silence don't count (Apple's Neural Engine invents them; `docs/history.md`).
 
 When this one is done: a new diagnostic and a new roadmap. Last of all, some day: accompaniment that follows the pianist.
 
@@ -196,7 +192,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
 4. `marks.js` changed in a way `app.js` needs: raise `MARKS_BUILD`. The reader changed for most pieces: raise `VERSION` in
    `server/reader.mjs` (every app then reads its older pieces again); otherwise only `PATCHES`.
 5. Help, the privacy and support pages and the store texts still say what the app does.
-6. The owner's yes, then push to `main`; check that the web app or `https://api.atlas619.com/v1/health` shows it; update
+6. The owner's yes (tested fixes don't need it), then push to `main`; check that the web app or `https://api.atlas619.com/v1/health` shows it; update
    "Where things stand" and add the numbers to the top of `docs/history.md`.
 
 ## Services and places
@@ -210,7 +206,7 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
 - **Tester sessions:** ScoreAtlasDev sends each Follow to a private test box on the reader; `tools/tester_fetch.mjs
   list | get | drive | delete` (the password is this environment's network secret). Copy a session to Drive, then delete it there.
 - **Drive, folder "ScoreAtlas":** `Recordings` (with `Tester sessions`), `Sheet music`, `Daily copies of the lab` (a full copy every 30 days, then
-  the older ones go to the trash), `What's where.txt`. **Lab:** https://github.com/Atlas619/scoreatlas-lab (private). After a lost container: `add_repo` it, `restore.sh`; `lab/onef/STAGE2.md` says what was running.
-- **Scheduled tasks:** auto-continue (hourly, this roadmap), tester review (23:00 Pacific), daily maintenance (09:47 UTC, with the lab's copy to Drive).
+  the older ones go to the trash), `What's where.txt`. **Lab:** https://github.com/Atlas619/scoreatlas-lab (private). In a new container: `handover/lab-setup.sh` there; `lab/onef/STAGE2.md` says what was running.
+- **Scheduled tasks:** auto-continue (hourly, this roadmap; paused), tester review (23:00 Pacific), daily maintenance (09:47 UTC, with the lab's copy to Drive).
 - **Mailbox** between the tester review and the main chat (lab repository, `main`; owner, 2026-12-25): `review/inbox` (its reports), `review/to-reviewer` (notes for it); what is read moves to `done`. Never deleted; a report is never the owner's yes.
 - **The owner's setup:** iPad, Bluetooth page-turn pedal, a Mac with Xcode; mostly scans and PDFs.

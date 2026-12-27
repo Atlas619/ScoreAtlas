@@ -1,6 +1,6 @@
-# ScoreAtlas for the App Store (the iPad app)
+# ScoreAtlas for the App Store (the iPad and iPhone app)
 
-This folder turns the ScoreAtlas web app into a real iPad app with [Capacitor](https://capacitorjs.com) 8. The app is
+This folder turns the ScoreAtlas web app into a real app for iPad and, since version 1.2, iPhone, with [Capacitor](https://capacitorjs.com) 8. The app is
 the same web app (copied into `ios/App/App/public/`) in a full-screen web view, plus a little native code
 (`ios/App/App/SceneDelegate.swift`) for what only an app can do: open files sent to ScoreAtlas from Files, AirDrop or
 Mail, and keep the screen on. The microphone works as on the website; iOS asks for permission the first time, with the

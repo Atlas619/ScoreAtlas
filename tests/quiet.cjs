@@ -75,7 +75,9 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
     await other.addInitScript(() => { localStorage.setItem('pt-test-sample', '1'); Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } }); }); await other.goto(`http://localhost:${process.env.PORT || 8765}/`); await other.waitForFunction(() => /Sheet music: 64 measures/.test(document.querySelector('#lessonInfo').textContent), null, { timeout: 60000 });
     const type = () => other.evaluate(() => navigator.audioSession.type), seen = [await type()]; if (await other.isVisible('#tour')) await other.click('#tourNext');
     await other.click('#followBtn'); await other.waitForFunction(() => window.pageTurner.mode === 'follow', null, { timeout: 15000 }).catch(() => {}); await other.waitForTimeout(800); seen.push(await type());
-    await other.click('#followBtn'); await other.waitForTimeout(800); seen.push(await type()); check(`${device.slice(0, 6)}: how its sound is announced (at rest, listening, after)`, seen.join() === [idle, 'auto', idle].join(), seen.join()); await other.close();
+    await other.click('#followBtn'); await other.waitForTimeout(800); seen.push(await type());
+    await other.click('#libraryBtn'); await other.click('.lib-scan'); await other.waitForSelector('.scanner:not([hidden])'); seen.push(await type()); await other.keyboard.press('Escape'); await other.waitForSelector('.scanner', { state: 'hidden' }); seen.push(await type());
+    check(`${device.slice(0, 6)}: how its sound is announced (at rest, listening, after, in the scanner, after)`, seen.join() === [idle, 'auto', idle, idle === 'auto' ? 'auto' : 'ambient', idle].join(), seen.join()); await other.close();
   }
   check('no page errors', !errors.length, errors.join('; '));
   await b.close(); server.close(); process.exit(failed ? 1 : 0);

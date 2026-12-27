@@ -55,5 +55,10 @@ for (const [name, tones, loud] of [["a hum", [120, 240], 1.7e-4], ["a whine", [3
 // The mains' hum far louder than the playing: its tones aren't the piano's tuning (it was heard half a semitone off)
 const under = new FeatureExtractor(RATE, () => {}); under.push(withRoom(hum, -20));
 check("a hum louder than the playing: the piano is still in tune", !under.tuning, `${under.tuning.toFixed(0)} cents`);
+// A silent room, about -92 dB: its small sounds, 85 to 95 dB below full, stood out from it and turned a page (tester session 915h51). Very soft playing (about -65 dB) still counts
+const tones = (loud) => { const x = Float32Array.from({ length: 80 * RATE }, () => 4e-5 * rnd()); for (let k = 1; k < 16; k++) chord(x, 4 * k, [55 + (k * 5) % 24, 67 + (k * 7) % 24], loud, 1.2); return share(hear(x), 0.1, 0.6); };
+const small = tones(8e-5), pp = tones(8e-4);
+check("a silent room: its small sounds aren't music", small === 0, `${(100 * small).toFixed(0)}%`);
+check("... but very soft playing in it is", pp > 0.7, `${(100 * pp).toFixed(0)}%`);
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);

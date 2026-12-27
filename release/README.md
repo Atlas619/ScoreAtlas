@@ -25,7 +25,7 @@ Everything written so far for the release, and what's left. The app will launch 
   press **+** and choose **iPhone** (this is `TARGETED_DEVICE_FAMILY` in `project.pbxproj`, which Claude never edits). Run on the iPhone once: scan, follow, send a piece to the iPad.
 - **There is no way back:** Apple doesn't accept an update that runs on fewer devices than the version before (Technical Q&A QA1623).
 - **App Store Connect** then asks for iPhone pictures too: at least one of 1206 × 2622 (iPhone with Dynamic Island, medium display); ours are in `screenshots/iphone/`.
-- **When 1.2 is out:** the website's front page says "for iPad and iPhone" (`site/index.html`: the description at the top and "Free on the App Store, for iPad.").
+- Since 1.2 is out (2026-12-26) the website's front page says "for iPad and iPhone" (`site/index.html`).
 - Checked for every release: GitHub's Macs compile the app for both and start it in both simulators (`docs/testing.md`, `native REF`).
 
 ## Still to do
@@ -62,8 +62,7 @@ Everything written so far for the release, and what's left. The app will launch 
    the tour, and every test. In App Store Connect: a new version 1.1, paste the description and What's New, pick build
    37, submit. Releases after this one are numbered from the App Store's 1.1. Upload from Xcode as at 1.0 (if Distribute App does nothing, `xcodebuild -exportArchive` from
    Terminal), always with the paid team (not the Personal Team) selected.
-10. **The next upload: version 1.2, build 38** (owner, 2026-12-24: Friday 25 or Saturday 26 December). Ready: the number (`Info.plist`, About), the What's New page, `app-store.md`,
-    the ten pictures with the new look (all ten have to be replaced in App Store Connect), the icon. Same privacy answers as 1.1.
+10. Done (live since 2026-12-26): **version 1.2, build 38**, for iPad and iPhone, with new pictures and the new icon. Same privacy answers as 1.1.
 
 ## Done since the groundwork
 

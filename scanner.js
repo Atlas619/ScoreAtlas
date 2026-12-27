@@ -75,6 +75,15 @@ async function decode(blob, side = 4096) {
     const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, c.width, c.height); return { rgba: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
   } finally { c.width = c.height = 0; URL.revokeObjectURL(url); } // (an iPad needs the memory back at once)
 }
+// the shutter's sound (owner, 2026-12-25), made here: two clicks of a few damped tones and a little noise, the second one lower and softer
+export function shutterSound(rate) {
+  const x = new Float32Array(Math.round(0.14 * rate)); let seed = 3; const noise = () => 2 * ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) - 1;
+  for (const [at, loud, k] of [[0.002, 0.5, 1], [0.068, 0.34, 0.82]]) for (let i = Math.round(at * rate); i < x.length; i++) {
+    const t = i / rate - at, tone = (f, low) => Math.sin(2 * Math.PI * f * k * t) * Math.exp(-t / low);
+    x[i] += loud * Math.min(1, t / 0.0004) * (0.5 * tone(180, 0.011) + 0.45 * tone(1850, 0.005) + 0.35 * tone(3100, 0.004) + 0.25 * tone(5200, 0.003) + 0.5 * noise() * Math.exp(-t / 0.0045));
+  }
+  return x;
+}
 async function encode(rgba, w, h) {
   const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").putImageData(new ImageData(rgba, w, h), 0, 0);
   const blob = await new Promise((done) => c.toBlob(done, "image/jpeg", 0.85)); c.width = c.height = 0; if (!blob) throw new Error("not enough memory for this page"); return blob;
@@ -113,7 +122,7 @@ export class Scanner extends PageGrid {
   async start(into, files) {
     const begin = (on) => { this.begun = on; for (const b of this.el.querySelectorAll(".sc-photos, .sc-more, .sc-name")) b.disabled = !on; }; begin(false); // (photos wait for the helper, and nothing is written before the last scan was looked for)
     this.back = document.activeElement; this.into = into; this.el.hidden = false; for (const e of document.querySelectorAll(".app")) e.inert = true;
-    this.items = []; this.queue = Promise.resolve(); this.named = null; this.name.value = `Scan, ${day()}`; this.name.hidden = !!into; this.$(".sc-save").textContent = into ? "Add" : "Save"; this.loose = !!into; this.live = null; this.awake(true); this.show(files ? "pages" : "camera"); this.showTip({ words: "One moment…", what: "look" }); const turn = (this.turn = (this.turn || 0) + 1), gone = () => turn !== this.turn || !this.isOpen;
+    this.items = []; this.queue = Promise.resolve(); this.named = null; this.name.value = `Scan, ${day()}`; this.name.hidden = !!into; this.$(".sc-save").textContent = into ? "Add" : "Save"; this.loose = !!into; this.live = null; this.awake(true); this.soundOn(); this.show(files ? "pages" : "camera"); this.showTip({ words: "One moment…", what: "look" }); const turn = (this.turn = (this.turn || 0) + 1), gone = () => turn !== this.turn || !this.isOpen;
     try { const buf = await (this.net ||= Promise.race([fetch(new URL("engine/pagenet.bin", import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }), wait(20000).then(() => { throw new Error("slow"); })])); if (gone()) return; this.numbers = buf; this.eye = new Helper(buf); this.hand = new Helper(buf); } catch { this.net = null; if (gone()) return; this.close(); this.toast("The scanner couldn’t start. Check the internet connection and try again", 4000); return; }
     let old = null; if (!into) try { old = await loadScan(); } catch { this.loose = true; } if (gone()) return; if (this.parked && !into) { old = this.parked; this.parked = null; } begin(true); // (the storage didn't answer: what may be in it isn't written over)
     if (old && old.items.length) { this.restore(old); if (!files) { this.show("pages"); this.say("Your last scan wasn’t saved yet. Here it is."); return; } }
@@ -123,7 +132,7 @@ export class Scanner extends PageGrid {
   // what would be lost (pages for the piece in Edit pages, photos not checked yet): leaving without it is asked twice
   leave() { const { items } = this, more = !!items.coming; if (!(more || (this.into && items.length)) || this.leaving) { this.close(); return; } this.leaving = true; setTimeout(() => { this.leaving = false; }, 3000); this.toast(`${more ? "Still checking" : "Not added yet"}. ${this.view === "pages" ? "Tap Close again" : "Close again"} to leave without ${more ? (items.coming === 1 ? "the last photo" : "the other photos") : items.length === 1 ? "this page" : "these pages"}`, 3000); }
   close() {
-    this.stopCamera(); clearTimeout(this.draftTimer); if (this.items.length && !this.into) { const kept = { name: this.name.value, items: this.items }, park = () => { this.parked = kept; this.toast("There’s no room to keep this scan. Its pages stay here until you close the app", 5000); }; if (this.loose) park(); else this.writeDraft().catch(park); } // (it is there when the scanner is opened again)
+    this.stopCamera(); if (this.ctx) this.ctx.suspend().catch(() => {}); clearTimeout(this.draftTimer); if (this.items.length && !this.into) { const kept = { name: this.name.value, items: this.items }, park = () => { this.parked = kept; this.toast("There’s no room to keep this scan. Its pages stay here until you close the app", 5000); }; if (this.loose) park(); else this.writeDraft().catch(park); } // (it is there when the scanner is opened again)
     this.leaving = false; this.el.hidden = true; this.view = null; for (const e of document.querySelectorAll(".app")) e.inert = false; for (const h of [this.eye, this.hand]) if (h) h.end(); for (const it of this.items) if (it.url) URL.revokeObjectURL(it.url);
     this.items = []; this.eye = this.hand = null; this.awake(false); if (this.back && this.back.isConnected) this.back.focus({ preventScroll: true });
   }
@@ -202,8 +211,12 @@ export class Scanner extends PageGrid {
     const v = this.video, c = document.createElement("canvas"); if (!v.videoWidth) throw new Error("no picture"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0); const b = await new Promise((done) => c.toBlob(done, "image/jpeg", 0.95)); c.width = c.height = 0; if (!b) throw new Error("no picture"); return b;
     function cap(s) { return s.cap.takePhoto(s.size); }
   }
+  soundOn() { try { this.ctx ||= new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume().catch(() => {}); } catch {} } // (iOS lets sound begin only with a tap: the one that opens the scanner)
+  snap() {
+    try { this.soundOn(); const c = this.ctx, src = c.createBufferSource(); if (!this.click) { const x = shutterSound(c.sampleRate); (this.click = c.createBuffer(1, x.length, c.sampleRate)).copyToChannel(x, 0); } src.buffer = this.click; src.connect(c.destination); src.start(); } catch {}
+  }
   async shoot() {
-    const live = this.live, twice = live && live.twice, face = this.face, slot = this.slot, mine = this.session; if (!this.track || !live || live.busy) return; live.taking(); this.offer(null); const list = this.items; list.coming = (list.coming || 0) + 1; if (!calm()) this.$(".sc-flash").animate({ opacity: [0.85, 0] }, { duration: 260, easing: "ease-out" });
+    const live = this.live, twice = live && live.twice, face = this.face, slot = this.slot, mine = this.session; if (!this.track || !live || live.busy) return; live.taking(); this.snap(); this.offer(null); const list = this.items; list.coming = (list.coming || 0) + 1; if (!calm()) this.$(".sc-flash").animate({ opacity: [0.85, 0] }, { duration: 260, easing: "ease-out" });
     const now = () => performance.now() / 1000, here = () => mine === this.session, number = () => this.items.filter((x) => !x.fault).length;
     try {
       const photo = this.photo(); this.shot = photo.catch(() => {}); const blob = await photo; if (this.items !== list) return; live.checking(); const got = await this.take(blob);

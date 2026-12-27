@@ -38,7 +38,7 @@ import { Pager } from "./pager.js";
 import { arrive, band, calm, fly, glide, landed, morph, pills, reshape, ROWS, say, slide, stretch, unfold, wipe } from "./motion.js";
 import { REREAD, rereadReason, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars as sameBarsAs, withinBudget, spend, due } from "./engine/reread.js";
 import { NoteListener, basicPitch, transkun, transkunPlugin } from "./notelisten.js";
-import { SessionTape, TEST_SETTINGS } from "./engine/testsession.js";
+import { SessionTape, TEST_SETTINGS, wavBytes } from "./engine/testsession.js";
 import { Tester } from "./tester.js";
 import { PartnerWatch, partnerRests } from "./engine/partnerwatch.js";
 import { VOTE_SETTINGS, Vote, Steady, HeldPlaces, place, placeIn } from "./engine/voters.js";
@@ -2253,8 +2253,15 @@ function startNoteListening() {
     needs: () => (follower && session === followSession ? follower.needsNotes() : "normal"),
     onNotes: (notes, upTo) => { if (session === followSession && mode === "follow") { for (const F of followers()) F.hearNotes(notes, upTo); if (sessionNotes) sessionNotes.add(notes, upTo); } },
     onStatus,
-    // tester sessions log every listen (how long it took, the wait until the next one), so a review sees the pace
-    onRun: (r) => { if (tape && session === followSession) tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r }); },
+    // tester sessions log every listen (how long it took, the wait until the next one, the notes), so a review sees the pace
+    onRun: (r) => {
+      if (!tape || session !== followSession) return;
+      tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r });
+      // many notes in near silence (seen on the iPad 2026-12-24, cause open): the very sound the recognizer got, once a session
+      if (!(r.all && r.all.length > 40) || tape.attached.some((a) => a.name === "listened.wav")) return;
+      const x = noteListener.recent(noteListener.cfg.window);
+      if (x.every((v) => Math.abs(v) < 0.001)) tape.attach("listened.wav", wavBytes(Int16Array.from(x, (v) => Math.round(v * 32768)), noteListener.rate));
+    },
     recognizer,
     test,
     tuning: () => mic.tuning,
@@ -3747,7 +3754,7 @@ $("helpTour").addEventListener("click", showTour);
 /* ---------- What's new (1.1: brings back the What's new removed in 0.5.4.2, at the owner's request) ---------- */
 // Shown once, by itself, the first time the app opens after an update; any time from Settings → About and Help. A
 // brand-new pianist gets the welcome tour instead (everything is new to them; What's new is there when they want it).
-const WHATS_NEW = "1.1";
+const WHATS_NEW = "1.2";
 function whatsNewSeen() { try { return localStorage.getItem("pt-whatsnew") === WHATS_NEW; } catch { return true; } }
 function markWhatsNewSeen() { try { localStorage.setItem("pt-whatsnew", WHATS_NEW); } catch {} }
 function showWhatsNew() {
@@ -4183,7 +4190,7 @@ let scanner = null;
 async function openScanner(how) {
   try {
     scanner ||= new (await import("./scanner.js")).Scanner({
-      toast, awake: () => keepAwake(),
+      toast, awake: (on) => { keepAwake(); if (!mic.running) soundAs(on ? "ambient" : "playback"); }, // (the shutter's sound: none on an iPhone set to silent, and other apps' music plays on)
       device: /iPhone|Android.*Mobile/.test(navigator.userAgent) ? "phone" : NATIVE || /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? "iPad" : "camera",
       onSave: async (bytes, name) => { backToMusic(); return addFiles([new File([bytes], name)]); },
     });

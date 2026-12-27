@@ -1,10 +1,10 @@
 # ScoreAtlas
 
-Sheet music on the iPad that turns its own pages by listening to you play.
+Sheet music on the iPad and iPhone that turns its own pages by listening to you play.
 
-**ScoreAtlas** for iPad: [App Store](https://apps.apple.com/us/app/scoreatlas/id6844851225). Website: https://atlas619.com. Also runs in Safari: https://atlas619.github.io/ScoreAtlas/
+**ScoreAtlas** for iPad and iPhone: [App Store](https://apps.apple.com/us/app/scoreatlas/id6844851225). Website: https://atlas619.com. Also runs in Safari: https://atlas619.github.io/ScoreAtlas/
 
-## What it does (version 1.1)
+## What it does (version 1.2)
 
 - Open a PDF (scans work) and read it one page at a time. The app reopens your last PDF next time.
 - Turn pages with a Bluetooth page-turn pedal, by tapping (right side forward, left side back), or by swiping.
@@ -57,7 +57,7 @@ Sheet music on the iPad that turns its own pages by listening to you play.
   (shown once after an update; again from Settings → About or Help).
 - A microphone check that shows which notes the app hears.
 
-Your music, recordings and markings stay on your iPad; a PDF you ask ScoreAtlas to read (and read again when its reader
+Your music, recordings and markings stay on your iPad or iPhone; a PDF you ask ScoreAtlas to read (and read again when its reader
 improves) is deleted from its reader as soon as it has been read.
 
 ## What's next
