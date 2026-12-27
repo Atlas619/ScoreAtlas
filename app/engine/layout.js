@@ -8,6 +8,40 @@
 
 const DARK = 200; // a pixel counts as ink below this brightness (thin lines are often gray once scanned)
 
+// A photographed page is lit from one side, with the shadow of a hand or the phone, and lies on a desk: the paper's brightness
+// (the 80% brightest of each block, smoothed) is evened out, and a dark desk goes white with it. A scan's paper is even: null then.
+export function evenLight(gray, w, h, { uneven = 1.2, white = 0 } = {}) { // (white: even paper darker than this is made white too)
+  const B = Math.max(16, Math.round(w / 40)), bw = Math.ceil(w / B), bh = Math.ceil(h / B), paper = new Float32Array(bw * bh);
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+    const hist = new Uint32Array(256); let n = 0;
+    for (let y = j * B; y < Math.min(h, (j + 1) * B); y += 2) for (let x = i * B; x < Math.min(w, (i + 1) * B); x += 2) { hist[gray[y * w + x]]++; n++; }
+    let v = 255; for (let acc = 0; v > 0 && acc < 0.2 * n; v--) acc += hist[v];
+    paper[j * bw + i] = Math.max(1, v);
+  }
+  // (a block full of ink is darker than its neighbors: the median of 3 x 3, then an average)
+  const near = (p, i, j) => { const l = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) l.push(p[Math.min(bh - 1, Math.max(0, j + b)) * bw + Math.min(bw - 1, Math.max(0, i + a))]); return l; };
+  const med = paper.map((_, k) => near(paper, k % bw, (k / bw) | 0).sort((a, b) => a - b)[4]), P = med.map((_, k) => near(med, k % bw, (k / bw) | 0).reduce((a, b) => a + b) / 9);
+  const inner = []; for (let j = Math.floor(bh * 0.15); j < bh * 0.85; j++) for (let i = Math.floor(bw * 0.15); i < bw * 0.85; i++) inner.push(P[j * bw + i]);
+  inner.sort((a, b) => a - b); const dark = inner[Math.floor(0.05 * inner.length)]; if (dark >= white && inner[Math.floor(0.95 * inner.length)] < uneven * dark) return null;
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) { const fy = Math.max(0, Math.min(bh - 1.001, (y + 0.5) / B - 0.5)), j = fy | 0, v = fy - j; for (let x = 0; x < w; x++) { const fx = Math.max(0, Math.min(bw - 1.001, (x + 0.5) / B - 0.5)), i = fx | 0, u = fx - i, k = j * bw + i; out[y * w + x] = Math.min(255, (gray[y * w + x] * 245) / ((1 - v) * ((1 - u) * P[k] + u * P[k + 1]) + v * ((1 - u) * P[k + bw] + u * P[k + bw + 1]))); } }
+  return out;
+}
+
+// A page as the measures are looked for on it: gray or yellow paper made white (it would count as ink: DARK), faint ink black.
+// A clean page comes back as it is.
+export function whitePaper(gray, w, h) {
+  const darkest = (g, part, below = 256) => { // how dark the darkest `part` of what is darker than `below` is
+    const n = new Uint32Array(256); for (const v of g) n[v]++;
+    const all = n.subarray(0, below).reduce((a, b) => a + b, 0); let v = 0; for (let sum = n[0]; v < 255 && sum < part * all; sum += n[++v]); return v;
+  };
+  const even = evenLight(gray, w, h, { white: 225 }); if (!even && darkest(gray, 0.002) < 40) return gray;
+  const g = even || evenLight(gray, w, h, { white: 256 }), ink = Math.min(150, darkest(g, 0.25, 220)); // (of the print alone: a page may hold little of it)
+  // paper is at 245 now, a grainy one's middle value below it: 5 times that far down lies its darkest grain, which must not become ink
+  const more = Math.max(1, Math.min(245 / (245 - ink), (245 - DARK) / (5 * Math.max(1, 245 - darkest(g, 0.5)))));
+  return g.map((v) => Math.max(0, Math.min(255, 245 - (245 - v) * more)));
+}
+
 // Long horizontal lines: peaks of ink per row (a thin line falling between two pixel rows leaves each of them
 // half gray; noteheads or beams touching a line make it wider, not taller). Returns [{ y, ink }].
 function staffLines(gray, w, h) {
@@ -244,12 +278,14 @@ function bySystemLine(gray, w, list, wanted) {
   const groups = cleanGroups(joinedStaves(gray, w, list));
   // stray single "staves" (five even lines of text or a ledger pattern) never join anything: drop them when that
   // brings the count right
-  if (groups.length > wanted) {
-    const kept = groups.filter((g) => g.length > 1 || g[0].strong === false);
-    const multi = groups.filter((g) => g.length > 1);
-    if (multi.length === wanted && kept.length === wanted) return multi; // only weak, doubtful single staves dropped
-  }
-  return groups.length === wanted && groups.some((g) => g.length > 1) ? groups : null;
+  const multi = groups.filter((g) => g.length > 1);
+  if (multi.length === wanted) return multi;
+  if (multi.length && groups.length === wanted) return groups;
+  // some lines of music joined with each other too (pencil, a dark edge): shared out evenly, when each share is joined. Groups
+  // all of one size are lines as they are (two pianos, say), whatever the file says
+  const all = multi.flat(), per = all.length / wanted, shares = Array.from({ length: wanted }, (_, s) => all.slice(s * per, s * per + per));
+  const uneven = (multi.length === 1 && wanted > 2) || multi.some((g) => g.length !== multi[0].length);
+  return uneven && per > 1 && Number.isInteger(per) && shares.every((x) => multi.some((g) => g.includes(x[0]) && g.includes(x[per - 1]))) ? shares : null;
 }
 // Systems of a page have the same number of staves: a group with more than most have holds weak extra "staves"
 // (pencil writing or fingering between the staves, crossed by the system's line), which are dropped
@@ -289,6 +325,18 @@ function joinedStaves(gray, w, list) {
   return groups;
 }
 
+// Real staves are several line-spaces apart: a weaker "staff" squeezed against a stronger one is dropped, and five short
+// even lines (a big title, say). From strongest first to top to bottom.
+function realStaves(gray, w, found) {
+  const all = [];
+  for (const st of found) {
+    if (all.some((k) => st.top < k.bottom + 3 * k.space && st.bottom > k.top - 3 * k.space)) continue;
+    const e = extent(gray, w, st);
+    if (e.right - e.left >= 0.12 * w) all.push(st);
+  }
+  return all.sort((a, b) => a.top - b.top);
+}
+
 function measuresFlat(gray, w, h, counts) {
   const all = staves(staffLines(gray, w, h)); // strongest first
   const systemsWanted = counts.length;
@@ -296,7 +344,7 @@ function measuresFlat(gray, w, h, counts) {
   // Which staves make up each system? First by what ties them together on the page: a system's staves are joined
   // by a vertical line at their left end (the system's first barline or bracket). That works however far apart its
   // staves are (lyrics between choir staves can leave gaps as big as the gaps between systems).
-  let systems = bySystemLine(gray, w, all.slice().sort((a, b) => a.top - b.top), systemsWanted);
+  let systems = bySystemLine(gray, w, all.slice().sort((a, b) => a.top - b.top), systemsWanted) || bySystemLine(gray, w, realStaves(gray, w, all), systemsWanted);
   if (!systems) {
     // the page's own lines of music, clearly joined and all of one size, but fewer than the file says (a reading
     // that broke the lines elsewhere: the Henle's page 30 came as 8 "lines" for 4, and each staff got boxes of its
@@ -370,16 +418,7 @@ export function systemCounts(score) {
 // When only the number of measures on the page is known (pages given by bar numbers, from the pianist's edition):
 // find the systems from the staves' spacing, then keep the strongest barlines until the count is right.
 function byCountFlat(gray, w, h, total) {
-  // real staves are several line-spaces apart: drop a weaker "staff" squeezed against a stronger one
-  const found = staves(staffLines(gray, w, h));
-  const all = [];
-  for (const st of found) {
-    if (all.some((k) => st.top < k.bottom + 3 * k.space && st.bottom > k.top - 3 * k.space)) continue;
-    const e = extent(gray, w, st);
-    if (!(e.right - e.left >= 0.12 * w)) continue; // five short even lines (a big title, say) aren't a staff
-    all.push(st);
-  }
-  all.sort((a, b) => a.top - b.top);
+  const all = realStaves(gray, w, staves(staffLines(gray, w, h)));
   if (!all.length || total <= 0) return null;
   // Systems: first by the line joining a system's staves at their left end, when that gives systems of one size
   // (single weak "staves" dropped); else by spacing
@@ -458,18 +497,24 @@ function byCountFlat(gray, w, h, total) {
 // page is first straightened: in narrow vertical strips, how far the lines have moved up or down from the strip
 // next to it is measured (the rows of ink of the two strips matched up, region by region down the page), the shifts
 // are added up from the middle of the page outwards, and every column is moved back by its shift. Returns null when
-// the page is straight already.
-export function straighten(gray, w, h) {
+// the page is straight already. steep (the scanner: pages may bend strongly): only thin lines count, and
+// the search goes on from the slope of the strip before.
+function lineThickness(gray, w, h) { // the commonest height of what is dark, down the columns: the staff lines' (at least 2, at most 8 pixels)
+  const runs = new Uint32Array(9); for (let x = 5; x < w; x += 7) for (let y = 0, n = 0; y < h; y++) { if (gray[y * w + x] < 200) n++; else { if (n && n < 9) runs[n]++; n = 0; } }
+  return Math.max(2, runs.indexOf(Math.max(...runs)));
+}
+export function straighten(gray, w, h, steep = false) {
   const SW = Math.max(24, Math.round(w / 24)); // strip width
   const strips = Math.floor(w / SW);
   if (strips < 4) return null;
-  const prof = [];
+  const prof = [], thick = steep ? lineThickness(gray, w, h) : 0;
   for (let k = 0; k < strips; k++) {
     const p = new Float32Array(h);
     for (let y = 0; y < h; y++) {
       let ink = 0;
       const o = y * w + k * SW;
-      for (let x = 0; x < SW; x++) ink += 255 - gray[o + x];
+      if (!steep) for (let x = 0; x < SW; x++) ink += 255 - gray[o + x];
+      else if (y >= thick && y + thick < h) for (let x = 0; x < SW; x++) ink += Math.max(0, Math.min(gray[o + x - thick * w], gray[o + x + thick * w]) - gray[o + x]); // (slanted beams would mislead it)
       p[y] = ink / (255 * SW);
     }
     prof.push(p);
@@ -479,14 +524,14 @@ export function straighten(gray, w, h) {
   for (let yc = TH; yc + TH < h; yc += STEP) tiles.push(yc);
   if (!tiles.length) return null;
   // shift[k][t]: how far the lines in strip k+1 sit below those in strip k, around tile t (null: no lines there)
-  const shiftBetween = (a, b, yc) => {
+  const shiftBetween = (a, b, yc, from = 0) => {
     let energy = 0, mean = 0;
     for (let y = yc - TH; y <= yc + TH; y++) mean += a[y];
     mean /= 2 * TH + 1;
     for (let y = yc - TH; y <= yc + TH; y++) energy += (a[y] - mean) ** 2;
-    if (energy / (2 * TH + 1) < 0.004) return null; // no staff lines around here
+    if (energy / (2 * TH + 1) < (steep ? 0.0004 : 0.004)) return null; // no staff lines around here
     const score = [];
-    for (let s = -MAXS; s <= MAXS; s++) {
+    for (let s = from - MAXS; s <= from + MAXS; s++) {
       let c = 0;
       for (let y = yc - TH; y <= yc + TH; y++) { const yb = y + s; if (yb >= 0 && yb < h) c += a[y] * b[yb]; }
       score.push(c);
@@ -499,11 +544,12 @@ export function straighten(gray, w, h) {
     if (c <= 0 || sorted[1] > 0.995 * c) return null; // no clear best
     const curve = l - 2 * c + r;
     const frac = curve < 0 ? Math.max(-0.5, Math.min(0.5, (l - r) / (2 * curve))) : 0;
-    return bi - MAXS + frac;
+    return from + bi - MAXS + frac;
   };
-  const pair = [];
-  for (let k = 0; k + 1 < strips; k++) {
-    const row = tiles.map((yc) => shiftBetween(prof[k], prof[k + 1], yc));
+  const pair = [], mid = Math.floor(strips / 2), order = Array.from({ length: strips - 1 }, (_, k) => (k < strips - mid - 1 ? mid + k : strips - 2 - k)); // (from the middle outwards)
+  for (const k of order) {
+    const before = steep ? pair[k >= mid ? k - 1 : k + 1] : null;
+    const row = tiles.map((yc, t) => shiftBetween(prof[k], prof[k + 1], yc, before ? Math.round(before[t]) : 0));
     // fill tiles without lines from the nearest tiles above and below that have them
     for (let t = 0; t < row.length; t++) if (row[t] === null) {
       let u = t - 1, d = t + 1;
@@ -513,10 +559,9 @@ export function straighten(gray, w, h) {
       row[t] = up === null && dn === null ? 0 : up === null ? dn : dn === null ? up : up + ((dn - up) * (t - u)) / (d - u);
     }
     // a lone odd shift is noise: median of three down the strip
-    pair.push(row.map((v, t) => [row[Math.max(0, t - 1)], v, row[Math.min(row.length - 1, t + 1)]].sort((a, b) => a - b)[1]));
+    pair[k] = row.map((v, t) => [row[Math.max(0, t - 1)], v, row[Math.min(row.length - 1, t + 1)]].sort((a, b) => a - b)[1]);
   }
   // add the shifts up from the middle strip outwards: D[k][t] = where strip k's lines sit relative to the middle
-  const mid = Math.floor(strips / 2);
   const D = Array.from({ length: strips }, () => new Float32Array(tiles.length));
   for (let k = mid + 1; k < strips; k++) for (let t = 0; t < tiles.length; t++) D[k][t] = D[k - 1][t] + pair[k - 1][t];
   for (let k = mid - 1; k >= 0; k--) for (let t = 0; t < tiles.length; t++) D[k][t] = D[k + 1][t] - pair[k][t];
@@ -570,15 +615,7 @@ export function findMeasuresByCount(gray, w, h, total) {
 export function systemsOnPage(gray, w, h) {
   const s = straighten(gray, w, h);
   const g = s ? s.gray : gray;
-  const found = staves(staffLines(g, w, h));
-  const all = [];
-  for (const st of found) {
-    if (all.some((k) => st.top < k.bottom + 3 * k.space && st.bottom > k.top - 3 * k.space)) continue;
-    const e = extent(g, w, st);
-    if (!(e.right - e.left >= 0.12 * w)) continue;
-    all.push(st);
-  }
-  all.sort((a, b) => a.top - b.top);
+  const all = realStaves(g, w, staves(staffLines(g, w, h)));
   if (!all.length) return [];
   let groups = cleanGroups(joinedStaves(g, w, all));
   if (groups.some((x) => x.length > 1)) groups = groups.filter((x) => x.length > 1 || x[0].strong);

@@ -630,6 +630,7 @@ export class Follower {
 
   afterPause() {
     this.lastGood = null; // (copyCont) a stop ends the stretch of playing
+    this.heard = null; // (evidence) what was played before the pause says nothing about the next place
     if (this.belief) this.belief.restart(false);
     this.lastRestart = this.clock || 0;
     this.steady = 0; // a stop ends a run-through
@@ -1261,6 +1262,13 @@ export class Follower {
     this.noteStep(upTo);
   }
 
+  // What the last notes heard say about the place it is at (see voters.js); null without any in the last vouchFresh seconds
+  evidence() {
+    const since = this.noteBelief && this.heard ? (this.clock || 0) - this.heard.clock : Infinity;
+    if (since > this.cfg.notes.vouchFresh * FRAME_RATE) return null;
+    return this.noteBelief.evidence(Math.max(this.lesson.startOf[this.position], this.position - this.heard.lag - since));
+  }
+
   // Act on the note belief (see notes in FOLLOW_SETTINGS)
   // Bars a and b (measure indices) are near copies: at least `notes.nearCopy` of their written pitches in common (counted
   // with repeats, shared / all), and the same for the bars before; at least 3 bars apart; b's neighbors count too.
@@ -1484,6 +1492,7 @@ export class Follower {
   noteStep(upTo) {
     const B = this.noteBelief, N = this.cfg.notes, F = this.frames, se = this.searcher;
     const lag = this.lastTime !== undefined ? Math.max(0, Math.round((this.lastTime - upTo) * FRAME_RATE)) : Math.round(N.lag * FRAME_RATE);
+    this.heard = { clock: this.clock || 0, lag };
     const est = B.best(), frame = B.estimateFrame(lag), cEst = B.cost[est.coarse];
     if (N.flipFresh > 0 && this.flipAudio !== undefined && upTo < this.flipAudio + N.flipFresh && this.pageAt[frame] !== this.page) { this.nVote = null; return; }
     if (N.vouch > 0) { const hc = se.coarseIndex(Math.max(this.lesson.startOf[this.position], this.position - lag)); this.noteHere = { clock: this.clock || 0, mass: B.massNear(hc), cost: B.cost[hc] }; }

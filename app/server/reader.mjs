@@ -31,7 +31,7 @@ export const CONFIG = {
   audiveris: env("AUDIVERIS", "/opt/audiveris/bin/Audiveris"),
   tesseract: env("TESSERACT", "tesseract"),
   clean: env("CLEAN", "1") === "1", // straighten and clean the pages before Audiveris reads them (clean.mjs)
-  dailyNumbers: +env("DAILY_NUMBERS", 40), // bar-number readings per iPad a day
+  dailyNumbers: +env("DAILY_NUMBERS", 80), // bar-number readings per iPad a day (100 pictures each, two a line)
   workers: +env("WORKERS", 2),
   maxMB: +env("MAX_MB", 40),
   maxPages: +env("MAX_PAGES", 60),
@@ -41,11 +41,11 @@ export const CONFIG = {
   queueMax: +env("QUEUE_MAX", 40),
   timeoutMin: +env("JOB_TIMEOUT_MIN", 45), // cleaned pages are read at 300 dpi: a 31-page concerto took 10.5 min on 4 cores
   keepMin: +env("KEEP_MIN", 60),
-  origins: env("ORIGINS", "https://atlas619.com,https://www.atlas619.com,https://godisgood-code.github.io,capacitor://localhost,http://localhost:8765").split(",").map((s) => s.trim()),
+  origins: env("ORIGINS", "https://atlas619.com,https://www.atlas619.com,https://atlas619.github.io,capacitor://localhost,http://localhost:8765").split(",").map((s) => s.trim()),
   trustProxy: env("TRUST_PROXY", "1") === "1",
 };
-const VERSION = "16"; // raise when the reader changes for most pieces: every app then reads its older pieces again
-const PATCHES = 32; // audiveris-patches/ applied (/v1/health shows both, so a deploy can be checked from outside)
+const VERSION = "17"; // raise when the reader changes for most pieces: every app then reads its older pieces again
+const PATCHES = 33; // audiveris-patches/ applied (/v1/health shows both, so a deploy can be checked from outside)
 
 const jobs = new Map(); // id -> job
 const queue = []; // ids waiting
@@ -214,8 +214,9 @@ function startAudiveris(j, file) {
           await fs.rename(f, path.join(j.dir, name));
           j.files.push(name);
         }
-        // pages Audiveris broke down on while the others were read (not blank pages: those aren't music)
-        if (j.done && j.pages) j.skipped = Array.from({ length: j.pages }, (_, i) => i + 1).filter((p) => !j.done.includes(p) && j.signs.some((x) => x.page === p && /Error in performing/.test(x.text)));
+        // pages Audiveris broke down on while the others were read, and those between others on which it found no music (a
+        // title page or an empty last page isn't worth a word)
+        if (j.done && j.pages) j.skipped = Array.from({ length: j.pages }, (_, i) => i + 1).filter((p) => !j.done.includes(p) && j.signs.some((x) => x.page === p && (/Error in performing/.test(x.text) || (/flagged as invalid/.test(x.text) && p > Math.min(...j.done) && p < Math.max(...j.done)))));
         j.state = "done";
       } else {
         j.state = "failed";
@@ -268,6 +269,7 @@ async function handleRead(req, res, url) {
     req.on("error", reject);
   }).catch(() => { tooBig = tooBig || false; });
   const fail = async (code, msg) => { await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); json(res, code, { error: msg }); };
+  if (!req.complete && !tooBig) return fail(400, "The PDF didn't arrive whole. Try again."); // (the line was cut)
   if (tooBig) return fail(413, `That PDF is over ${CONFIG.maxMB} MB.`);
   const head = Buffer.alloc(5);
   const fh = await fs.open(file, "r");
@@ -307,12 +309,12 @@ async function handleNumbers(req, res) {
   try { crops = JSON.parse(Buffer.concat(chunks).toString("utf8")).crops; } catch { crops = null; }
   if (!Array.isArray(crops) || !crops.length || crops.length > 400) return json(res, 400, { error: "Send { crops: [...] } with 1 to 400 pictures." });
   const device = String(req.headers["x-scoreatlas-device"] || "").slice(0, 64);
-  const who = device ? `dev:${hash(device)}` : `ip:${hash(clientIp(req))}`;
+  const who = [`ip:${hash(clientIp(req))}`, ...(device ? [`dev:${hash(device)}`] : [])]; // (both: the iPad's own name is only what it says)
   const d = day();
   for (const k of [...numberCounts.keys()]) if (!k.startsWith(d)) numberCounts.delete(k);
-  const n = numberCounts.get(`${d}|${who}`) || 0;
-  if (n >= CONFIG.dailyNumbers * (who.startsWith("ip:") ? CONFIG.ipFactor : 1)) return json(res, 429, { error: "Too many bar-number readings today. Try again tomorrow." });
-  numberCounts.set(`${d}|${who}`, n + 1);
+  const n = who.map((w) => numberCounts.get(`${d}|${w}`) || 0);
+  if (n.some((c, i) => c >= CONFIG.dailyNumbers * (who[i].startsWith("ip:") ? CONFIG.ipFactor : 1))) return json(res, 429, { error: "Too many bar-number readings today. Try again tomorrow." });
+  who.forEach((w, i) => numberCounts.set(`${d}|${w}`, n[i] + 1));
   const dir = path.join(CONFIG.data, "numbers", randomUUID());
   await fs.mkdir(dir, { recursive: true });
   const texts = new Array(crops.length).fill("");
@@ -339,11 +341,12 @@ async function handleNumbers(req, res) {
 }
 
 export async function handle(req, res) {
-  cors(req, res);
-  if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
-  const url = new URL(req.url, "http://x");
-  const parts = url.pathname.split("/").filter(Boolean);
   try {
+    cors(req, res);
+    if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+    let url;
+    try { url = new URL(req.url, "http://x"); } catch { return json(res, 400, { error: "Not an address." }); } // ("//" ended the server, and every reading with it)
+    const parts = url.pathname.split("/").filter(Boolean);
     if (req.method === "GET" && url.pathname === "/v1/health") {
       return json(res, 200, { ok: true, version: VERSION, patches: PATCHES, queued: queue.length, reading: running });
     }
@@ -361,7 +364,7 @@ export async function handle(req, res) {
         const p = path.join(j.dir, name);
         const st = await fs.stat(p);
         res.writeHead(200, { "Content-Type": "application/vnd.recordare.musicxml", "Content-Length": st.size, "Cache-Control": "no-store" });
-        return createReadStream(p).pipe(res);
+        return createReadStream(p).on("error", () => res.destroy()).pipe(res); // (thrown away meanwhile)
       }
     }
     json(res, 404, { error: "Not found." });

@@ -122,6 +122,21 @@ export class NoteBelief {
     return m;
   }
 
+  // What speaks for the pianist having been at this lesson frame when the last notes were played: the belief near it (and
+  // near the same bars another time through a repeat), and how much worse the notes fit at the best place 8 seconds or more
+  // away than there (0: there is none); null in a section taught by playing, which has no written notes
+  evidence(frame) {
+    const { b, cost, M, s, L } = this, c = s.coarseIndex(frame), bar = L.measure[frame];
+    if (!(bar >= 0)) return null;
+    let mass = 0, near = Infinity, far = Infinity;
+    for (let k = 0; k < M; k++) {
+      const e = s.endFrame[k], m = L.measure[e];
+      if (s.first[k] === s.first[c] && (Math.abs(k - c) <= this.cfg.radius || Math.abs(m - bar) <= 1)) { mass += b[k]; near = Math.min(near, cost[k]); }
+      else if (Math.abs(e - frame) > 400) far = Math.min(far, cost[k]);
+    }
+    return { mass, margin: far < Infinity ? far - near : 0 };
+  }
+
   // The lesson frame the pianist is most likely at now: the best place moved on by `lagFrames` (default: the frames
   // played since the notes it describes), not past its section's end
   estimateFrame(lagFrames = this.sinceUpTo) {

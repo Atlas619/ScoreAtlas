@@ -10,7 +10,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import zlib from "node:zlib";
-import { straighten } from "./layout.js";
+import { evenLight, straighten } from "./layout.js";
 
 const run = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuffer: 1 << 26 }, (e, out, err) => (e ? rej(new Error(`${cmd}: ${err || e.message}`)) : res(out))));
 
@@ -166,6 +166,8 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
 }
 
 export function cleanPage(img, { straight = true, contrast = true, bw = false, pencil = true } = {}) {
+  const even = evenLight(img.gray, img.w, img.h);
+  if (even) img = { ...img, gray: sharper(even, img.w, img.h) };
   let gray = img.gray;
   let curved = 0;
   if (straight) {
@@ -189,7 +191,15 @@ export function cleanPage(img, { straight = true, contrast = true, bw = false, p
   if (contrast) gray = levels(gray === img.gray ? Uint8Array.from(gray) : gray, img.w);
   if (pencil && contrast) removePencil(gray, img.w, img.h);
   if (bw) gray = binarize(gray === img.gray ? Uint8Array.from(gray) : gray);
-  return { w: img.w, h: img.h, gray, curved, dpi: img.dpi };
+  return { w: img.w, h: img.h, gray, curved, even: !!even, dpi: img.dpi };
+}
+
+// A phone's picture is a little soft, and its staff lines turn gray: what differs from the surroundings (a blur of about 2
+// pixels, two box averages of 5) is made to differ more
+export function sharper(gray, w, h, amount = 1.5) {
+  const box = (src, step, n, m, next) => { const out = new Float32Array(w * h); for (let l = 0; l < m; l++) { const o = l * next; let s = 0; const at = (k) => src[o + Math.max(0, Math.min(n - 1, k)) * step]; for (let k = -2; k <= 2; k++) s += at(k); for (let k = 0; k < n; k++) { out[o + k * step] = s / 5; s += at(k + 3) - at(k - 2); } } return out; };
+  let b = gray; for (let i = 0; i < 2; i++) b = box(box(b, 1, w, h, w), w, h, w, 1);
+  return Uint8Array.from(gray, (v, i) => Math.max(0, Math.min(255, v + amount * (v - b[i]))));
 }
 
 // The staff spacing of a page in pixels: the most common sum of a black run and the white run below it, down the
@@ -251,12 +261,20 @@ function writePdf(pages) {
   return Buffer.concat(parts);
 }
 
+// Pages cropped in another app still hold what was cut away: only what the app shows is read (a frame a point smaller is rounding)
+async function cropped(file) {
+  const out = await run("pdfinfo", ["-box", "-f", "1", "-l", "9999", file]).catch(() => ""), of = (name) => [...String(out).matchAll(new RegExp(`${name}: +([-\\d. ]+)`, "g"))].map((m) => m[1].trim().split(/ +/).map(Number));
+  const media = of("MediaBox"), crop = of("CropBox");
+  return crop.some((c, i) => c.some((v, k) => Math.abs(v - (media[i] || c)[k]) > 1)) ? ["-cropbox"] : [];
+}
+
 // IN.pdf -> OUT.pdf, cleaned; returns { pages, curved: [pixels of curve per page] }
 export async function cleanPdf(inFile, outFile, opts = {}) {
   const dir = await fs.mkdtemp(path.join(opts.tmp || os.tmpdir(), "clean-"));
   try {
     const dpi = opts.dpi || 300;
-    await run(opts.pdftoppm || "pdftoppm", ["-r", String(dpi), "-gray", inFile, path.join(dir, "p")]);
+    const crop = await cropped(inFile);
+    await run(opts.pdftoppm || "pdftoppm", ["-r", String(dpi), ...crop, "-gray", inFile, path.join(dir, "p")]);
     const files = (await fs.readdir(dir)).filter((f) => f.endsWith(".pgm")).sort();
     const pages = [], curved = [];
     const scaled = [];
@@ -267,7 +285,7 @@ export async function cleanPdf(inFile, outFile, opts = {}) {
       const k = opts.rescale === false ? 1 : pageScale(staffSpacing(img.gray, img.w, img.h), img.w, img.h);
       if (k !== 1) {
         const r = Math.round(dpi * k);
-        await run(opts.pdftoppm || "pdftoppm", ["-r", String(r), "-gray", "-f", String(i + 1), "-l", String(i + 1), inFile, path.join(dir, "s")]);
+        await run(opts.pdftoppm || "pdftoppm", ["-r", String(r), ...crop, "-gray", "-f", String(i + 1), "-l", String(i + 1), inFile, path.join(dir, "s")]);
         const sf = (await fs.readdir(dir)).find((x) => x.startsWith("s") && x.endsWith(".pgm"));
         img = { ...readPgm(await fs.readFile(path.join(dir, sf))), dpi: r };
         await fs.rm(path.join(dir, sf));

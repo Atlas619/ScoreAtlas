@@ -49,17 +49,20 @@ export class PracticeLog {
   // Every live frame: position = the follower's lesson frame when it's sure of the pianist, else -1; moves = its
   // count of jumps (a jump starts a new run)
   record(frame, position, moves, flag = 0) {
-    if (this.n >= 60 * 60 * RATE) return; // an hour is plenty
+    if (this.n >= 3 * 60 * 60 * RATE) return; // shortcut: later playing isn't counted (3 hours: 60 MB, 7 minutes of looking back in the background)
     if (this.n === this.size) this.grow(this.size * 2);
     const i = this.n++;
     this.time[i] = frame.time;
     this.chroma.set(frame.chroma, i * 12);
     this.onset.set(frame.onset, i * 12);
     this.sound[i] = frame.sounding ? 1 : 0;
-    this.pos[i] = position >= 0 && this.lesson.played[position] >= 0 ? position : -1;
+    this.placeAt(i, position);
     this.moves[i] = moves;
     this.flag[i] = flag ? 1 : 0;
   }
+
+  // a frame's place (one that jumped is known only later: HeldPlaces in voters.js)
+  placeAt(i, position) { this.pos[i] = position >= 0 && this.lesson.played[position] >= 0 ? position : -1; }
 
   frameAt(i) {
     return { chroma: this.chroma.subarray(i * 12, i * 12 + 12), onset: this.onset.subarray(i * 12, i * 12 + 12), sounding: this.sound[i] === 1 };

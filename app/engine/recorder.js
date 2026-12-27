@@ -16,7 +16,7 @@ export class Recorder {
     this.full = false;
     this.keep = Infinity; // samples kept in memory (tester builds: older ones, once saved elsewhere, are let go)
     this.dropped = 0; // samples let go from the start (whole blocks)
-    this.released = 0; // samples saved elsewhere (the tester tape): only these may be let go
+    this.released = 0; // samples saved elsewhere (the tester tape): only these may be let go (Infinity: any older than the window)
   }
 
   get duration() { return this.length / this.rate; }
@@ -66,6 +66,7 @@ export class Recorder {
       if (this.curN === this.cur.length) { this.blocks.push(this.cur); this.cur = new Int16Array(this.rate); this.curN = 0; }
     }
     this.length += n;
+    this.trim();
   }
 
   // the sound so far as a list of Int16Arrays (the last one partly filled)
