@@ -1,119 +1,28 @@
 {
  "jobs": [
   {
-   "name": "units",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh --units"
-  },
-  {
-   "name": "tester",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh tester.cjs"
-  },
-  {
-   "name": "notes-follow",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh notes-follow.cjs"
-  },
-  {
-   "name": "learn-takes",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh learn-takes.cjs"
-  },
-  {
-   "name": "tempo-learn",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh tempo-learn.cjs partner.cjs"
-  },
-  {
-   "name": "score-follow",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh score-follow.cjs phasec.cjs open-race.cjs"
-  },
-  {
-   "name": "tempo-tries",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh tempo-tries.cjs trouble.cjs endings.cjs native-sim.cjs"
-  },
-  {
-   "name": "partner-auto",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh partner-auto.cjs site-links.cjs run-tests.cjs mark-edit.cjs"
-  },
-  {
-   "name": "teach-follow",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh teach-follow.cjs pause.cjs mic-stall.cjs pages-locked.cjs"
-  },
-  {
-   "name": "im-here",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh im-here.cjs scanner.cjs test17.cjs barnumbers-app.cjs"
-  },
-  {
-   "name": "loop-turn",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh loop-turn.cjs far-jump.cjs update-reread.cjs test16.cjs"
-  },
-  {
-   "name": "long-text",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh long-text.cjs motion.cjs narrow.cjs extras.cjs mark-transform.cjs"
-  },
-  {
-   "name": "mark-hold",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh mark-hold.cjs sideways.cjs site-demo.cjs a11y.cjs mark-dock.cjs"
-  },
-  {
-   "name": "clefs",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh clefs.cjs quiet.cjs learnbars.cjs pager.cjs meters.cjs"
-  },
-  {
-   "name": "update",
-   "tag": "app",
-   "need": "app claude/next 90ef26a454ea6742dbb56e1263771a0cf4960cfc",
-   "cmd": "bash jobs/app.sh update.cjs site-play.cjs sheets.cjs reader-app.cjs"
-  },
-  {
-   "name": "wk1",
+   "name": "pause",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 90ef26a454ea6742dbb56e1263771a0cf4960cfc pause scanner mark-dock"
+   "cmd": "bash jobs/webkit.sh tests e1ebd546b484c5965d0f4518d3c7f4e18f909ced pause"
   },
   {
-   "name": "wk2",
+   "name": "ctl",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests 90ef26a454ea6742dbb56e1263771a0cf4960cfc a11y long-text narrow trouble native-sim update"
+   "cmd": "bash jobs/webkit.sh tests origin/main trouble native-sim"
   },
   {
-   "name": "wk3",
+   "name": "scr-new",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh brk 90ef26a454ea6742dbb56e1263771a0cf4960cfc \"monkey 3 120\" screens"
+   "cmd": "bash jobs/webkit.sh brk e1ebd546b484c5965d0f4518d3c7f4e18f909ced screens"
   },
   {
-   "name": "native",
+   "name": "scr-old",
    "tag": "app",
    "need": "mac",
-   "on": "macos-26",
-   "cmd": "bash jobs/mac.sh native 90ef26a454ea6742dbb56e1263771a0cf4960cfc"
+   "cmd": "bash jobs/webkit.sh brk origin/main screens"
   }
  ]
 }
