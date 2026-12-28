@@ -908,6 +908,7 @@ body.growing .panel.library[hidden] { opacity: 1; transform: none; } /* (it stay
   .session-time { padding: 0 6px 0 2px; }
   body.live .btn.follow, body.paused .btn.pause { min-width: 44px; width: 44px; padding: 0; }
   body.live .btn.follow .lbl, body.paused .btn.pause .lbl { display: none; }
+  .player:has(#micAgain:not([hidden])) :is(.session-time, .btn.pause) { display: none; } /* (Listen again needs their room, or Stop is pushed off the screen) */
   /* the menus span the screen, so their buttons don't hold them */
   .capsule { background: var(--pop); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .view-wrap { position: static; }

@@ -407,7 +407,7 @@ async function show(n, opts = {}) {
   if (turned || wide !== (low && !byHand) || (wide && zoom.res !== 2)) { wide = low && !byHand; Object.assign(zoom, { z: 1, x: 0, y: 0, res: wide ? 2 : 1 }); state.layout = layoutKey(); }
   view.half = !!opts.half && !two && !wide && state.page < state.count;
   updateCounter();
-  const token = ++showToken;
+  const token = ++showToken, told = $("statusText").textContent;
   const first = two ? spreadStart(state.page) : state.page;
   const pages = two ? [first, first + 1].filter((p) => p <= state.count) : view.half ? [state.page, state.page + 1] : [state.page];
   let canvases, ink = FULL;
@@ -470,7 +470,8 @@ async function show(n, opts = {}) {
   if (wide && newPage && !calm()) sheet.animate({ translate: [`0 ${opts.end ? -70 : 70}px`, "0 0"], opacity: [0, 1] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
   fitStage();
   drawOverlay();
-  setStatus(null);
+  if (paused) drawMarker(); // (no sound comes that would move the highlight along)
+  if ($("statusText").textContent === told) setStatus(null); // (not what was said while the page was being drawn: "Couldn’t open ..." was gone at once)
   // Keep the pages around ready so a turn is instant
   const around = two ? [first - 2, first - 1, first + 2, first + 3] : [state.page - 1, state.page + 1, state.page + 2];
   near = around.filter((p) => p >= 1 && p <= state.count);
@@ -1010,6 +1011,7 @@ async function resumeFollow() {
   paused = false;
   lastFrameWall = 0;
   const ready = startMic(); // must begin inside the tap
+  stopNoteCheck(); // it would slow the listening down
   if (noteListener) noteListener.resume();
   if (tape) tape.event(lastFrameTime, "resume");
   updateButtons();
@@ -1507,7 +1509,7 @@ function drawMarker() {
 
 // Half-page turns while following: once the pianist is in the bottom half of the page, show the next page's top half
 function halfTurnCheck(box) {
-  if (!view.halfTurns || view.half || wide || isTwoUp() || mode !== "follow" || state.page >= state.count || pagesHeld()) return;
+  if (!view.halfTurns || view.half || wide || isTwoUp() || mode !== "follow" || paused || state.page >= state.count || pagesHeld()) return;
   if (state.page >= loopEndPage()) return; // looping a passage that ends on this page: no peek at the next one
   const canvas = shown.length && shown[0].page === state.page ? shown[0].canvas : null;
   const split = canvas ? splitOf(state.page, canvas) : 0.5;
@@ -2882,7 +2884,7 @@ function addScore(bytes, name, options = {}) {
   }
   const { pdf, key } = state, title = fileName.textContent;
   held.set(pdf, (held.get(pdf) || 0) + 1);
-  setStatus("Reading the sheet music…"); // (also while another piece's is still being made)
+  if (!options.quiet || $("status").dataset.kind !== "error") setStatus("Reading the sheet music…"); // (also while another piece's is still being made)
   const run = adding.then(() => makeScore(bytes, name, options, { pdf, key, title })).finally(() => {
     if (held.get(pdf) > 1) held.set(pdf, held.get(pdf) - 1);
     else { held.delete(pdf); if (state.pdf !== pdf) pdf.destroy(); }
@@ -2893,23 +2895,24 @@ function addScore(bytes, name, options = {}) {
 const sameBytes = (a, b) => a === b || !!(a && b && a.length === b.length && a.every((x, i) => x === b[i])); // (a piece opened again has a copy)
 async function makeScore(bytes, name, options, { pdf, key, title }) {
   const open = () => state.key === key, count = pdf.numPages;
+  const say = (text) => { if (open() && $("status").dataset.kind !== "error") setStatus(text); }; // (something that went wrong meanwhile stays to be read)
   const kept = async () => (open() && state.lesson) || (await loadLesson(key).catch(() => null));
   // (not while playing, nor while the last session is looked back on: what it learns belongs to the sheet music it was played with)
   const busy = () => mode !== "idle" || (options.keepLearned && learningTakes);
   const step = async (text) => {
-    if (open()) setStatus(text);
+    say(text);
     await breathe();
-    if (busy() && open()) setStatus(null);
+    if (busy()) say(null);
     while (busy()) await new Promise((done) => setTimeout(done, 500));
   };
   const before0 = sectionsOf(await kept()).find((x) => x.fromScore) || null;
   if (options.remake) {
     const more = options.remake(before0);
-    if (!more) { if (open()) setStatus(null); return true; }
+    if (!more) { say(null); return true; }
     [bytes, name, options] = [before0.scoreFile, before0.name, { quiet: true, ...more, readByApp: before0.readByApp, from: before0 }];
   }
   const over = (lesson) => (options.from && (sectionsOf(lesson).find((x) => x.fromScore) || {}).taughtAt !== options.from.taughtAt) || (options.still && !options.still());
-  if (over(await kept())) { if (open()) setStatus(null); return false; }
+  if (over(await kept())) { say(null); return false; }
   scoreBtn.disabled = applyBtn.disabled = true;
   try {
     await step("Reading the sheet music…");
@@ -3050,7 +3053,7 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
     await step("Learning how the music sounds…"); // (nobody plays now)
     const takes = own && own.key === key ? own : await loadLesson(`${key}|own`).then((o) => o && { tag: o.scoreTag, takes: o.takes || [] }, () => null);
     const there = open() || (await loadMeta(key).catch(() => null)), old = await kept();
-    if (!there || over(old)) { if (open()) setStatus(null); return false; } // (the piece was removed meanwhile, or see options.from)
+    if (!there || over(old)) { say(null); return false; } // (the piece was removed meanwhile, or see options.from)
     const lesson = { version: 2, sections: [section, ...sectionsOf(old).filter((s) => !s.fromScore && (keepLearned || !s.learned))] };
     if (open()) state.lesson = lesson;
     const saved = saveLesson(key, lesson);
@@ -3066,7 +3069,8 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
     // (a new reading of the same music with the same bars, 1.1: the pace still belongs to it)
     if (sameFile || (options.keepTempo && before0)) retagTempo(key, before0.taughtAt, section.taughtAt);
     else forgetLesson(`${key}|tempo`).catch(() => {});
-    if (open()) { setStatus(null); updateLessonInfo(); }
+    say(null);
+    if (open()) updateLessonInfo();
     updateButtons();
     if (!options.quiet && open()) lightBars();
     let note = "";
@@ -3838,13 +3842,14 @@ $("helpTour").addEventListener("click", showTour);
 /* ---------- What's new (1.1: brings back the What's new removed in 0.5.4.2, at the owner's request) ---------- */
 // Shown once, by itself, the first time the app opens after an update; any time from Settings → About and Help. A
 // brand-new pianist gets the welcome tour instead (everything is new to them; What's new is there when they want it).
-const WHATS_NEW = "1.2";
+const WHATS_NEW = "1.3";
 function whatsNewSeen() { try { return localStorage.getItem("pt-whatsnew") === WHATS_NEW; } catch { return true; } }
 function markWhatsNewSeen() { try { localStorage.setItem("pt-whatsnew", WHATS_NEW); } catch {} }
 function showWhatsNew() {
   closePanels();
   $("tour").hidden = true;
   $("wnReread").checked = settings.reread !== false;
+  try { $("wnReread").closest("label").hidden = ["1.2", WHATS_NEW].includes(localStorage.getItem("pt-whatsnew")); } catch {} // (the reader is 1.2's: only who hasn't been told yet)
   $("wnBody").scrollTop = 0;
   $("whatsNew").hidden = false;
   $("wnDone").focus();
