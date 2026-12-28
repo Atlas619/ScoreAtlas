@@ -1,0 +1,3 @@
+#!/bin/bash
+# (its own app beside it: a copied folder runs its own copy)
+exec "$(dirname "$(readlink -f "$0")")/../app/bin/Audiveris" "$@"

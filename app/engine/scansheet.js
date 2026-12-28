@@ -34,8 +34,8 @@ function sheet(p, base) {
 }
 
 // corners and bow: realEdges() in scanpage.js; lines: [[{ x, y }, ...], ...] spots of the photo (parts of its width and height) at the same height of the page.
-// { shape: width / height, at(u, v): where a spot of the page is in the photo, in pixels, off: how far the edges and lines are from where they
-// should be (parts of the page's height, half of them are closer), fit: to go on from }
+// { shape: width / height, at(u, v): where a spot of the page is in the photo, in pixels, off: how much of what the photo shows (edges, lines
+// and ends a third each; an edge that wasn't found counts in full) isn't where it should be, 0 to 1, fit: to go on from }
 export function rolled(corners, bow, w, h, { lines = [], ends = [], from = null, degree = 5, far = 0.8, trust = [1, 1, 1, 1], pin = false } = {}) {
   const big = Math.max(w, h), F = far * big, C = corners.map((q) => ({ x: ((q.x - 0.5) * w) / F, y: ((q.y - 0.5) * h) / F })); let base, p;
   if (from) ({ base, p } = from); else {
@@ -47,14 +47,15 @@ export function rolled(corners, bow, w, h, { lines = [], ends = [], from = null,
   const E = []; for (let s = 0; s < 4; s++) { const a = C[s], b = C[(s + 1) % 4], L = Math.hypot(b.x - a.x, b.y - a.y), nx = (b.y - a.y) / L, ny = -(b.x - a.x) / L; for (let k = 0; k <= 24; k++) { const t = 0.01 + (0.98 * k) / 24, o = bow[s] ? (bow[s](t) * big) / F : 0; E.push([a.x + t * (b.x - a.x) + o * nx, a.y + t * (b.y - a.y) + o * ny, s]); } }
   const Q = lines.map((l) => l.map((q) => [((q.x - 0.5) * w) / F, ((q.y - 0.5) * h) / F]));
   const V = ends.map((l) => l.map((q) => [((q.x - 0.5) * w) / F, ((q.y - 0.5) * h) / F]));
+  const pins = pin ? 8 : 0;
   const miss = (p) => {
-    const S = sheet(p, base), r = []; for (const [u, v, s] of E) { const [x, y] = S.spot(u, v); r.push(trust[s] * (s === 0 ? y : s === 1 ? x - p[6] : s === 2 ? y - 1 : x)); }
-    if (pin) C.forEach((q, i) => { const [x, y] = S.spot(q.x, q.y); r.push(PIN * (x - (i % 3 ? p[6] : 0)), PIN * (y - (i > 1 ? 1 : 0))); });
+    const S = sheet(p, base), r = []; if (pin) C.forEach((q, i) => { const [x, y] = S.spot(q.x, q.y); r.push(PIN * (x - (i % 3 ? p[6] : 0)), PIN * (y - (i > 1 ? 1 : 0))); }); // (first: they count in full)
+    for (const [u, v, s] of E) { const [x, y] = S.spot(u, v); r.push(trust[s] * (s === 0 ? y : s === 1 ? x - p[6] : s === 2 ? y - 1 : x)); }
     for (const l of Q) { const y = l.map(([u, v]) => S.spot(u, v)[1]), m = y.slice().sort((a, b) => a - b)[y.length >> 1]; for (const v of y) r.push(v - m); }
     for (const l of V) { const x = l.map(([u, v]) => S.spot(u, v)[0]), near = (a) => x.reduce((s, b) => s + 1 / (1 + ((a - b) / 0.004) ** 2), 0), m = x.reduce((a, b) => (near(b) > near(a) ? b : a)), g = x.reduce((s, b) => { const k = 1 / (1 + ((m - b) / 0.004) ** 2); return [s[0] + k * b, s[1] + k]; }, [0, 0]); for (const v of x) r.push(ENDS * (v - g[0] / g[1])); } return r;
   };
-  const soft = (r, c) => r.map((v) => 1 / (1 + (v / c) ** 2)), N = p.length, hold = p.map((_, k) => (k < 7 ? 0 : k === 7 ? 0.004 : 0.0008)); // (hold: a roll no stronger than what is seen asks for)
-  const cost = (r, p, c) => r.reduce((s, v) => s + c * c * Math.log(1 + (v / c) ** 2), 0) + p.reduce((s, v, k) => s + (hold[k] * v) ** 2 * E.length, 0);
+  const soft = (r, c) => r.map((v, j) => (j < pins ? 1 : 1 / (1 + (v / c) ** 2))), N = p.length, hold = p.map((_, k) => (k < 7 ? 0 : k === 7 ? 0.004 : 0.0008)); // (hold: a roll no stronger than what is seen asks for)
+  const cost = (r, p, c) => r.reduce((s, v, j) => s + (j < pins ? v * v : c * c * Math.log(1 + (v / c) ** 2)), 0) + p.reduce((s, v, k) => s + (hold[k] * v) ** 2 * E.length, 0);
   let r = miss(p), damp = 1e-3; const M = (k) => (k < 12 ? 0.02 : k < 24 ? 0.008 : 0.004);
   for (let k = 0; k < 40; k++) {
     const c = M(from ? k + 12 : k), W = soft(r, c), J = p.map((v, i) => { const q = p.slice(), e = 1e-5; q[i] += e; return miss(q).map((x, j) => (x - r[j]) / e); }), now = cost(r, p, c); let better = false;
@@ -63,8 +64,8 @@ export function rolled(corners, bow, w, h, { lines = [], ends = [], from = null,
     for (let tries = 0; tries < 6 && !better; tries++) { const D = G.map((l, i) => l.map((v, j) => (i === j ? v * (1 + damp) + 1e-12 : v))), step = solve(D), q = p.map((v, i) => v + step[i]), n = miss(q); const v = cost(n, q, c); if (v < now) { better = true; const small = now - v < 1e-5 * now; p = q; r = n; damp = Math.max(1e-7, damp / 5); if (small && c === M(99)) k = 99; } else damp *= 8; }
     if (!better) { if (c === M(99)) break; damp = 1e-3; k = Math.max(k, k < 12 ? 11 : 23); }
   }
-  const S = sheet(p, base), off = r.map(Math.abs).sort((a, b) => a - b);
-  return { shape: p[6], off: off[off.length >> 1], fit: { base, p }, at: (u, v) => { const [x, y] = S.seen(u * p[6], v); return [x * F + w / 2 - 0.5, y * F + h / 2 - 0.5]; } };
+  const S = sheet(p, base), strange = (v) => v * v / (v * v + 0.003 ** 2), mean = (l) => (l.length ? l.reduce((t, v) => t + strange(v), 0) / l.length : 1), n = pins + E.length, m = n + Q.reduce((s, l) => s + l.length, 0);
+  return { shape: p[6], off: (E.reduce((t, e, j) => t + (trust[e[2]] === 1 ? strange(r[pins + j]) : 1), 0) / E.length + mean(r.slice(n, m)) + mean(r.slice(m).map((v) => v / ENDS))) / 3, fit: { base, p }, at: (u, v) => { const [x, y] = S.seen(u * p[6], v); return [x * F + w / 2 - 0.5, y * F + h / 2 - 0.5]; } };
 }
 function solve(M) { const n = M.length; for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; [M[i], M[p]] = [M[p], M[i]]; for (let r = 0; r < n; r++) if (r !== i && M[i][i]) { const f = M[r][i] / M[i][i]; for (let k = i; k <= n; k++) M[r][k] -= f * M[i][k]; } } return M.map((r, i) => (r[i] ? r[n] / r[i] : 0)); }
 
@@ -72,23 +73,28 @@ function solve(M) { const n = M.length; for (let i = 0; i < n; i++) { let p = i;
 // for the edges again. look(at, W, H): the page made flat, small and gray, on white paper; keep: sides that are no edges (a book's fold); set: the corners
 // were set by hand, the page is what lies between them.
 // null: nothing that a sheet could be
+// shortcut: a sheet that curls at its top or bottom instead of its sides comes out up to 4% too wide; a second start for it made ordinary bent pages worse
 export function howItLies(rgba, w, h, { corners, bow }, { keep = [], set = false } = {}, look, W = 1100) {
+  const plain = proportion(corners, w, h), fair = (s) => s.shape > plain / 1.6 && s.shape < plain * 1.6;
   // far: how far off the upper and lower edge may be (0: the corners hold and no edge is looked for); trust: how much each edge counts at first
   const from = (far, trust) => {
     let e = { corners, bow }, s = rolled(corners, bow, w, h, { trust });
     for (let k = 0; k < 3; k++) {
+      if (!fair(s)) return null;
       const { at, fit } = s, H = Math.round(W / s.shape), gray = look(at, W, H), back = (x, y) => { const [a, b] = at(x / W, y / H); return { x: (a + 0.5) / w, y: (b + 0.5) / h }; };
       const seen = straighten(gray, W, H, true), lines = ((seen && seen.lines) || []).map((l) => l.map((q) => back(q.x, q.y))), st = staffEnds(gray, W, H), ends = st.length > 3 ? [st.map((q) => back(q.left, q.y)), st.map((q) => back(q.right, q.y))] : [];
       if (k && far) {
-        const free = (x, y, u, v) => { const [a, b] = at(x / W, y / H), [c, d] = at(u / W, v / H); return Math.max(0, Math.hypot(a - c, b - d) / Math.max(w, h) - 0.002); }, top = st[0], low = st[st.length - 1], M = W / 2; // (an edge is never within the music)
-        const room = top ? [free(M, 0, M, top.y - 3 * top.space), Math.min(...st.map((q) => free(W, q.y, q.right, q.y))), free(M, H, M, low.y + 3 * low.space), Math.min(...st.map((q) => free(0, q.y, q.left, q.y)))] : undefined;
+        const free = (x, y, u, v, inside) => { const [a, b] = at(x / W, y / H), [c, d] = at(u / W, v / H); return (Math.hypot(a - c, b - d) * (inside ? 1 : -1)) / Math.max(w, h) - 0.002; }, top = st[0], low = st[st.length - 1], M = W / 2; // (an edge is never within the music)
+        const room = top ? [free(M, 0, M, top.y - 3 * top.space, top.y > 3 * top.space), Math.min(...st.map((q) => free(W, q.y, q.right, q.y, true))), free(M, H, M, low.y + 3 * low.space, low.y + 3 * low.space < H), Math.min(...st.map((q) => free(0, q.y, q.left, q.y, true)))] : undefined;
         e = edgesNear(rgba, w, h, at, keep, k === 1 ? [far, 0.015, far, 0.015] : undefined, room); trust = e.found.map((v) => (v ? 1 : 0.1)); // (an edge that isn't seen stays about where it was)
       }
       s = rolled(e.corners, e.bow, w, h, { lines, ends, from: fit, trust, pin: !far });
     }
     return s;
   };
-  let s = from(0.05, [1, 1, 1, 1]); if (set && [[0, 0], [1, 0], [1, 1], [0, 1]].some(([u, v], i) => { const [x, y] = s.at(u, v); return Math.hypot(x + 0.5 - corners[i].x * w, y + 0.5 - corners[i].y * h) > 0.015 * Math.max(w, h); })) s = from(0, [0.1, 0.1, 0.1, 0.1]); // (only a part of the paper is wanted)
-  if (s.off > 0.0012 && !set) { const t = from(0.1, [0.1, 1, 0.1, 1]); if (t.off < s.off) s = t; } // (corners that were found on a slant fit no sheet)
-  const plain = proportion(corners, w, h); return s.off < 0.01 && s.shape > plain / 1.6 && s.shape < plain * 1.6 ? s : null;
+  const moved = (s) => Math.max(...[[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v], i) => { const [x, y] = s.at(u, v); return Math.hypot(x + 0.5 - corners[i].x * w, y + 0.5 - corners[i].y * h) / Math.max(w, h); }));
+  let s = from(0.05, [1, 1, 1, 1]);
+  if (set) { if (!s || moved(s) > 0.006) s = from(0, [0.1, 0.1, 0.1, 0.1]); if (s && moved(s) > 0.006) s = null; } // (only a part of the paper is wanted)
+  else if (!s || s.off > 0.35) { const t = from(0.1, [0.1, 1, 0.1, 1]); if (t && (!s || t.off < s.off)) s = t; } // (corners that were found on a slant fit no sheet)
+  return s && fair(s) ? s : null;
 }
