@@ -15,6 +15,10 @@ for i, f in enumerate(sorted(glob.glob(d + '/p*.png'))):
     to = (np.float32([[x0, y0], [x0 + w * s, y0], [x0 + w * s, y0 + h * s], [x0, y0 + h * s]]) + rng.uniform(-P['angle'], P['angle'], (4, 2)).astype(np.float32) * [w * s, h * s]).astype(np.float32)
     mid = np.float32([W / 2, H / 2]); to = (to - (to.max(0) + to.min(0)) / 2); to = to * min(1, .97 * W / np.ptp(to[:, 0]), .97 * H / np.ptp(to[:, 1])) + mid # (the whole page is in the picture: cut off is another fault, seen from the corners)
     Y, X = np.mgrid[0:h, 0:w].astype(np.float32); im = cv2.remap(im, X, Y + P['bend'] * np.sin(np.pi * X / w) ** 2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    if os.environ.get('CAMERA'): # the angle as a camera sees a flat page held at a slant (the corners moved by themselves are a view that no flat page gives: docs/scanner.md)
+        f = rng.uniform(.72, .85) * H; t = P['angle'] / .13 * np.radians(40); p = rng.uniform(0, 2 * np.pi); r = np.radians(rng.uniform(-3, 3)); q = np.float32([[-w, -h], [w, -h], [w, h], [-w, h]]) * s / 2 @ np.float32([[np.cos(r), np.sin(r)], [-np.sin(r), np.cos(r)]])
+        along = q @ [np.cos(p), np.sin(p)]; side = q @ [-np.sin(p), np.cos(p)]; k = f / (f + along * np.sin(t)); along = along * np.cos(t) * k; side = side * k; to = np.stack([along * np.cos(p) - side * np.sin(p), along * np.sin(p) + side * np.cos(p)], 1).astype(np.float32)
+        to = to - (to.max(0) + to.min(0)) / 2; to = (to * min(1, .97 * W / np.ptp(to[:, 0]), .97 * H / np.ptp(to[:, 1])) + mid).astype(np.float32) # (shifted to the middle: a few pixels of crop, as phones do)
     M = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), to); page = cv2.warpPerspective(im, M, (W, H), flags=cv2.INTER_AREA); mask = cv2.warpPerspective(np.ones((h, w), np.float32), M, (W, H)); im = page * mask + 70 * (1 - mask)
     # light: always a little from one side; the shadow: a hand or a head over a part of the page, with a soft edge
     g = ((xx / W - .5) * np.cos(turn) + (yy / H - .5) * np.sin(turn)) / .7 + .5; light = 1 - .1 * np.clip(g, 0, 1); cx, cy, a = rng.uniform(.1, .9) * W, rng.uniform(.3, 1) * H, rng.uniform(.25, .5)
