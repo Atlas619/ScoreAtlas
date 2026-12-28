@@ -36,7 +36,7 @@ function sheet(p, base) {
 // corners and bow: realEdges() in scanpage.js; lines: [[{ x, y }, ...], ...] spots of the photo (parts of its width and height) at the same height of the page.
 // { shape: width / height, at(u, v): where a spot of the page is in the photo, in pixels, off: how much of what the photo shows (edges, lines
 // and ends a third each; an edge that wasn't found counts in full) isn't where it should be, 0 to 1, fit: to go on from }
-export function rolled(corners, bow, w, h, { lines = [], ends = [], from = null, degree = 5, far = 0.8, trust = [1, 1, 1, 1], pin = false } = {}) {
+export function rolled(corners, bow, w, h, { lines = [], ends = [], from = null, degree = 5, far = 0.8, trust = [1, 1, 1, 1], pin = false, stiff = false } = {}) {
   const big = Math.max(w, h), F = far * big, C = corners.map((q) => ({ x: ((q.x - 0.5) * w) / F, y: ((q.y - 0.5) * h) / F })); let base, p;
   if (from) ({ base, p } = from); else {
     // as if it were flat
@@ -54,7 +54,7 @@ export function rolled(corners, bow, w, h, { lines = [], ends = [], from = null,
     for (const l of Q) { const y = l.map(([u, v]) => S.spot(u, v)[1]), m = y.slice().sort((a, b) => a - b)[y.length >> 1]; for (const v of y) r.push(v - m); }
     for (const l of V) { const x = l.map(([u, v]) => S.spot(u, v)[0]), near = (a) => x.reduce((s, b) => s + 1 / (1 + ((a - b) / 0.004) ** 2), 0), m = x.reduce((a, b) => (near(b) > near(a) ? b : a)), g = x.reduce((s, b) => { const k = 1 / (1 + ((m - b) / 0.004) ** 2); return [s[0] + k * b, s[1] + k]; }, [0, 0]); for (const v of x) r.push(ENDS * (v - g[0] / g[1])); } return r;
   };
-  const soft = (r, c) => r.map((v, j) => (j < pins ? 1 : 1 / (1 + (v / c) ** 2))), N = p.length, hold = p.map((_, k) => (k < 7 ? 0 : k === 7 ? 0.004 : 0.0008)); // (hold: a roll no stronger than what is seen asks for)
+  const soft = (r, c) => r.map((v, j) => (j < pins ? 1 : 1 / (1 + (v / c) ** 2))), N = p.length, hold = p.map((_, k) => (k < 7 ? 0 : stiff ? 1 : k === 7 ? 0.004 : 0.0008)); // (hold: a roll no stronger than what is seen asks for; stiff: none)
   const cost = (r, p, c) => r.reduce((s, v, j) => s + (j < pins ? v * v : c * c * Math.log(1 + (v / c) ** 2)), 0) + p.reduce((s, v, k) => s + (hold[k] * v) ** 2 * E.length, 0);
   let r = miss(p), damp = 1e-3; const M = (k) => (k < 12 ? 0.02 : k < 24 ? 0.008 : 0.004);
   for (let k = 0; k < 40; k++) {
@@ -72,13 +72,14 @@ function solve(M) { const n = M.length; for (let i = 0; i < n; i++) { let p = i;
 // How a page lies in a photo: the edges (realEdges) say it roughly; the staff lines on the page made flat with that say it better, and where to look
 // for the edges again. look(at, W, H): the page made flat, small and gray, on white paper; keep: sides that are no edges (a book's fold); set: the corners
 // were set by hand, the page is what lies between them.
-// null: nothing that a sheet could be
+// null: a flat page, its corners say it all, or nothing that a sheet could be
 // shortcut: a sheet that curls at its top or bottom instead of its sides comes out up to 4% too wide; a second start for it made ordinary bent pages worse
 export function howItLies(rgba, w, h, { corners, bow }, { keep = [], set = false } = {}, look, W = 1100) {
   const plain = proportion(corners, w, h), fair = (s) => s.shape > plain / 1.6 && s.shape < plain * 1.6;
+  const moved = (s) => Math.max(...[[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v], i) => { const [x, y] = s.at(u, v); return Math.hypot(x + 0.5 - corners[i].x * w, y + 0.5 - corners[i].y * h) / Math.max(w, h); }));
   // far: how far off the upper and lower edge may be (0: the corners hold and no edge is looked for); trust: how much each edge counts at first
   const from = (far, trust) => {
-    let e = { corners, bow }, s = rolled(corners, bow, w, h, { trust });
+    let e = { corners, bow }, s = rolled(corners, bow, w, h, { trust }), flat;
     for (let k = 0; k < 3; k++) {
       if (!fair(s)) return null;
       const { at, fit } = s, H = Math.round(W / s.shape), gray = look(at, W, H), back = (x, y) => { const [a, b] = at(x / W, y / H); return { x: (a + 0.5) / w, y: (b + 0.5) / h }; };
@@ -88,13 +89,18 @@ export function howItLies(rgba, w, h, { corners, bow }, { keep = [], set = false
         const room = top ? [free(M, 0, M, top.y - 3 * top.space, top.y > 3 * top.space), Math.min(...st.map((q) => free(W, q.y, q.right, q.y, true))), free(M, H, M, low.y + 3 * low.space, low.y + 3 * low.space < H), Math.min(...st.map((q) => free(0, q.y, q.left, q.y, true)))] : undefined;
         e = edgesNear(rgba, w, h, at, keep, k === 1 ? [far, 0.015, far, 0.015] : undefined, room); trust = e.found.map((v) => (v ? 1 : 0.1)); // (an edge that isn't seen stays about where it was)
       }
-      s = rolled(e.corners, e.bow, w, h, { lines, ends, from: fit, trust, pin: !far });
+      s = rolled(e.corners, e.bow, w, h, { lines, ends, from: fit, trust, pin: !far }); if (k === 2) flat = rolled(e.corners, e.bow, w, h, { lines, ends, trust, pin: !far, stiff: true });
     }
-    return s;
+    if (process.env.SAY) console.log('  ', far, 'rolled', s.off.toFixed(3), 'flat', flat.off.toFixed(3), 'moved', moved(s).toFixed(4), moved(flat).toFixed(4));
+    return { ...s, flat: fair(flat) && flat.off < 1.2 * s.off };
   };
-  const moved = (s) => Math.max(...[[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v], i) => { const [x, y] = s.at(u, v); return Math.hypot(x + 0.5 - corners[i].x * w, y + 0.5 - corners[i].y * h) / Math.max(w, h); }));
-  let s = from(0.05, [1, 1, 1, 1]);
-  if (set) { if (!s || moved(s) > 0.006) s = from(0, [0.1, 0.1, 0.1, 0.1]); if (s && moved(s) > 0.006) s = null; } // (only a part of the paper is wanted)
+  let s = from(0.05, [1, 1, 1, 1]); if (s && s.flat && !bow.some(Boolean)) return null; // (straight edges, and a flat page explains the lines as well: then the edges alone say it best, the music is often printed a little askew)
+  if (set) {
+    const m = s ? moved(s) : 1;
+    if (m > 0.006) { // (only a part of the paper is wanted, or the corners are a little off: a sheet through them only if the lines agree with it; 0.33 is a perfect one, no edge counts)
+      const t = from(0, [0.1, 0.1, 0.1, 0.1]); if (t && moved(t) <= 0.006 && t.off < 0.4) s = t; else if (m > 0.015 || s.off > 0.35) s = null;
+    }
+  }
   else if (!s || s.off > 0.35) { const t = from(0.1, [0.1, 1, 0.1, 1]); if (t && (!s || t.off < s.off)) s = t; } // (corners that were found on a slant fit no sheet)
   return s && fair(s) ? s : null;
 }
