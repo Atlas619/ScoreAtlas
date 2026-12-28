@@ -9,6 +9,9 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **"Couldn't open ..." was wiped as soon as it appeared (2026-12-28, web part 102, for 1.3):** the test "a PDF without pages is refused" failed now and then on a busy computer, also with the live version. Cause, seen in a log of the
+  status line: `show()` cleared the line when a page had been drawn, whatever it said by then. The page number shows before the page is drawn, so on a slow device a PDF picked in that moment failed first, and the page behind it wiped the message
+  0.2 s later. `show()` now clears only what the line said when the drawing began, and sheet music being prepared no longer writes its progress over an error. Eight of the test at once beside six busy loops: 2 of 22 failed before, 0 of 120 after. Two new checks in `tests/trouble.cjs` force the order; both fail with the old app.
 - **The scanner makes bent sheets flat (2026-12-27, web part 101, for ScoreAtlasDev first):** the page is looked for as a sheet rolled along one direction that agrees with its edges, its staff lines and the staves' ends (`engine/scansheet.js`; how and all numbers: `docs/scanner.md`).
   81 public iPhone photos laid over the pages as printed: bent pages 8.6 -> 2.3 thousandths of the width off (Apple's engine 10.7), photos from the side 9.0 -> 0.7% too wide (Apple's 7.0% too narrow), all 81 at least as good as Apple's. No gain: more turns, another focal length, staves of equal height.
 - **A timer and Pause while following (2026-12-27, web part 100, for ScoreAtlasDev first; design OK'd by the owner the same day):** the time counts the sound heard (the engine's clock), so it stands

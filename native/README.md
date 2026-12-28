@@ -124,7 +124,7 @@ builds stay the App Store app. Background sending of test sessions: the local pl
 `CFBundleVersion` (raise it for each upload) in `ios/App/App/Info.plist`. Don't change `project.pbxproj`: the
 owner's Xcode writes their Team into it, and our edits there would conflict with their copy when they pull.
 
-What's set up: iPad only, all orientations, iOS 15 or later; `Info.plist` has the microphone text, opens PDF,
+What's set up: iPad and iPhone, all orientations, iOS 15 or later; `Info.plist` has the microphone text, opens PDF,
 MusicXML (.mxl, .musicxml) and `.scoreatlas` files (copied in, not edited in place), and declares no non-exempt
 encryption (no export compliance question). The fonts are built into the web app (`vendor/fonts/`), so the app's only
 network requests are to ScoreAtlas's reader (api.atlas619.com), and only when the pianist asks it to read a PDF.

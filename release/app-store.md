@@ -1,7 +1,7 @@
-# ScoreAtlas: App Store listing (version 1.2, live since 2026-12-26)
+# ScoreAtlas: App Store listing (version 1.3, ready to upload; 1.2 is live since 2026-12-26)
 
 Everything App Store Connect asks for, written and checked against Apple's length limits (checked again on 2026-12-25 for
-version 1.2: subtitle 29/30, promotional text 152/170, description 3,996/4,000, keywords 94/100, What's New 2,981/4,000).
+version 1.2: subtitle 29/30, promotional text 152/170, description 3,996/4,000, keywords 94/100; none of them changes for 1.3).
 The screenshots are in `release/screenshots/` (see the end). Change anything you like.
 
 ## Basics
@@ -27,7 +27,7 @@ Play, and ScoreAtlas turns the page. It reads your sheet music, listens to your 
 
 ## Description (4,000 characters)
 
-For version 1.2 (3,996 characters; the description can only change together with a new version): the text of 1.1 with the iPhone and the scanner. That was the 1.0 text with the owner's commas,
+Unchanged for 1.3. For version 1.2 (3,996 characters; the description can only change together with a new version): the text of 1.1 with the iPhone and the scanner. That was the 1.0 text with the owner's commas,
 "you need it- a little ahead" fixed to "you need it, a little ahead", and the features added since 1.0 (Listen for notes,
 on by default, your tempo, learning from your playing, pieces read again when the reader improves, the scroll bar for long
 pieces); a few lines shortened to stay under the limit.
@@ -83,6 +83,27 @@ Made by a pianist, for pianists.
 sheet music,page turner,piano,score,pdf,practice,follow,metronome,music stand,setlist,annotate
 
 (94 characters.)
+
+## What's New (version 1.3, build 39)
+
+Everything since 1.2. The app's own What's New page (`index.html`, `WHATS_NEW` in `app.js`) says the same in short. 805 of 4,000 characters:
+
+```
+This update adds a timer and a Pause button while you play, and makes scans of curled pages come out flat.
+
+WHILE YOU PLAY
+• A timer shows how long you've played, to the second. Your practice history shows the same time.
+• Need a break? Tap Pause: the microphone turns off and the timer stops. Tap Resume to go on from the same bar, or play from somewhere else. It all stays one session in your history.
+• Leaving the app or locking the screen now pauses your session instead of ending it.
+
+SCAN YOUR MUSIC
+• Curled and bent pages come out flat.
+• Pages photographed from the side keep their true shape.
+
+FIXED
+• If a PDF couldn't be opened, the message could disappear before you had read it. It stays now.
+• If you tapped Stop while the microphone was still starting, it could stay on. It can't anymore.
+```
 
 ## What's New (version 1.2, build 38; upload planned for Friday 25 or Saturday 26 December 2026)
 
@@ -203,10 +224,12 @@ To try reading sheet music: in the Library, tap Add music and pick any PDF of pi
 ScoreAtlas's reader (api.atlas619.com, run by the developer with the open-source Audiveris) sends back its notes in a
 minute or two, and the piece is ready to follow. No account or sign-in is needed.
 Listen for notes (beta, on by default; Settings → Listen for notes) also recognizes the notes being played, on the iPad
-itself (a Core ML model bundled with the app); nothing is sent anywhere. After this update, pieces the reader read
-before are read again in the background with the improved reader (only PDFs the user already asked it to read; Settings
-→ Reading your music turns it off); a What's New page explains this the first time the app opens after the update.
-New in version 1.2: the app also runs on iPhone, and it can scan paper sheet music. In the Library, tap Scan and hold the camera
+itself (a Core ML model bundled with the app); nothing is sent anywhere. When the reader improves, pieces it read
+before are read again in the background (only PDFs the user already asked it to read; Settings → Reading your music
+turns it off).
+New in version 1.3: a timer and a Pause button while following. Tap Follow, then the round button beside the time: the microphone
+is off until you tap Resume. Leaving the app pauses too; it never listens in the background.
+The app also scans paper sheet music. In the Library, tap Scan and hold the camera
 over any printed page (sheet music or not): it finds the page, says what to change, and takes the picture by itself; or tap the
 round button. Then tap Done and save. The camera is used only there, and the pictures stay on the device unless the user taps
 Read the music.
