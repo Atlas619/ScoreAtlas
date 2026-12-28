@@ -91,7 +91,6 @@ export function howItLies(rgba, w, h, { corners, bow }, { keep = [], set = false
       }
       s = rolled(e.corners, e.bow, w, h, { lines, ends, from: fit, trust, pin: !far }); if (k === 2) flat = rolled(e.corners, e.bow, w, h, { lines, ends, trust, pin: !far, stiff: true });
     }
-    if (process.env.SAY) console.log('  ', far, 'rolled', s.off.toFixed(3), 'flat', flat.off.toFixed(3), 'moved', moved(s).toFixed(4), moved(flat).toFixed(4));
     return { ...s, flat: fair(flat) && flat.off < 1.2 * s.off };
   };
   let s = from(0.05, [1, 1, 1, 1]); if (s && s.flat && !bow.some(Boolean)) return null; // (straight edges, and a flat page explains the lines as well: then the edges alone say it best, the music is often printed a little askew)
