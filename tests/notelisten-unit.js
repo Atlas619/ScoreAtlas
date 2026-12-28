@@ -121,5 +121,19 @@ async function why(recognizer) {
   l.pause(); l.stop(); check("stopped while paused", l.stopped && !l.resumed);
 }
 
+{ // the iPad may refuse the recognizer while the app is left: what fails then is tried again after Resume, what fails while playing still stops it
+  let fail = false, slow = 0.02, listens = 0, starts = 0; const at = (s) => new Promise((r) => setTimeout(r, s * 1000)), go = async () => { await at(slow); if (fail) throw new Error("not in the background"); };
+  const p = { async start() { starts++; await go(); return {}; }, async reset() {}, async push() {}, async listen() { listens++; await go(); return { notes: [] }; } };
+  const l = new NoteListener({ needs: () => "normal", onNotes: () => {}, recognizer: transkun(p) });
+  fail = true; slow = 0.2; const started = l.start(); await at(0.05); l.pause(); await at(0.4); fail = false; slow = 0.02; l.resume(); await started;
+  check("failed to load while paused: loaded after Resume", !l.stopped && !!l.pace && starts === 2, `${starts} ${l.why}`);
+  let t = 0; const feed = setInterval(() => { l.push(new Float32Array(11025), 44100, t); t += 0.25; }, 250);
+  await at(1.5); fail = true; slow = 0.3; let n = listens; while (listens === n) await at(0.02);
+  l.pause(); await at(0.5); fail = false; slow = 0.02; n = listens; l.resume(); await at(1.5);
+  check("a listen that fails while paused: goes on after Resume", !l.stopped && listens > n, `${listens - n} ${l.why}`);
+  fail = true; await at(1.5); clearInterval(feed);
+  check("... one that fails while playing stops it, as before", l.stopped && /recognizer stopped/.test(l.why), l.why);
+}
+
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);

@@ -63,6 +63,8 @@ Everything written so far for the release, and what's left. The app will launch 
    37, submit. Releases after this one are numbered from the App Store's 1.1. Upload from Xcode as at 1.0 (if Distribute App does nothing, `xcodebuild -exportArchive` from
    Terminal), always with the paid team (not the Personal Team) selected.
 10. Done (live since 2026-12-26): **version 1.2, build 38**, for iPad and iPhone, with new pictures and the new icon. Same privacy answers as 1.1.
+11. **Version 1.3, build 39** (owner's yes, 2026-12-28): the timer, Pause and flat scans of curled pages. In App Store Connect: a new version 1.3, What's New and the reviewer notes from `app-store.md`, all pictures new
+   (the bar at the bottom shows the time and Pause); description, keywords, subtitle and privacy answers as in 1.2. On the web before the App Store this time.
 
 ## Done since the groundwork
 

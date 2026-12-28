@@ -142,16 +142,20 @@ export class NoteListener {
   async start() {
     try {
       if (this.test.fail) throw new Error("test: the recognizer won’t load");
-      await this.rec.load();
-      if (this.stopped) return;
       // a run over silence tells how fast this device is (load has already run the recognizer once)
-      let t0, pauses;
+      let t0, pauses, loaded = false;
       do {
         await this.resumed;
         if (this.stopped) return;
-        t0 = performance.now(); pauses = this.pauses;
-        await this.rec.hear(this.rec.incremental ? new Float32Array(0) : new Float32Array(this.rate * this.cfg.window));
-        await this.wait(this.test.slow);
+        pauses = this.pauses;
+        try {
+          if (!loaded) await this.rec.load();
+          loaded = true;
+          if (this.stopped) return;
+          t0 = performance.now();
+          await this.rec.hear(this.rec.incremental ? new Float32Array(0) : new Float32Array(this.rate * this.cfg.window));
+          await this.wait(this.test.slow);
+        } catch (err) { if (pauses === this.pauses) throw err; } // (what fails while the app is left is tried again)
       } while (pauses !== this.pauses);
       const took = Math.max(0.001, (performance.now() - t0) / 1000); // (0 would read as "speed unknown": seen with a test's instant recognizer)
       this.pace = this.test.anySpeed ? new NotePace(0.1, { ...PACE, slowRun: Infinity, backoff: 1, slowest: 0 }) : new NotePace(took, { ...PACE, ...(this.cfg.burstShare && { burstShare: this.cfg.burstShare, burst: this.cfg.burst }) });
@@ -211,9 +215,10 @@ export class NoteListener {
       got = await this.rec.hear(samples);
       await this.wait(this.test.slow);
     } catch (err) {
-      return this.stop(`The note recognizer stopped (${err.message || err}): following by sound.`);
+      if (pauses === this.pauses) return this.stop(`The note recognizer stopped (${err.message || err}): following by sound.`);
     } finally { this.running = false; }
     if (this.stopped) return;
+    if (!got) return this.schedule(); // (it failed while the app was left: the next listen, after resume())
     const took = (performance.now() - t0) / 1000;
     if (pauses === this.pauses) this.pace.ran(took);
     const upTo = end - this.cfg.trim, heard = [], all = []; // [time, pitch, time, pitch ...]

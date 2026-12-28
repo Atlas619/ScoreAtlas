@@ -470,6 +470,7 @@ async function show(n, opts = {}) {
   if (wide && newPage && !calm()) sheet.animate({ translate: [`0 ${opts.end ? -70 : 70}px`, "0 0"], opacity: [0, 1] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
   fitStage();
   drawOverlay();
+  if (paused) drawMarker(); // (no sound comes that would move the highlight along)
   if ($("statusText").textContent === told) setStatus(null); // (not what was said while the page was being drawn: "Couldn’t open ..." was gone at once)
   // Keep the pages around ready so a turn is instant
   const around = two ? [first - 2, first - 1, first + 2, first + 3] : [state.page - 1, state.page + 1, state.page + 2];
@@ -1010,6 +1011,7 @@ async function resumeFollow() {
   paused = false;
   lastFrameWall = 0;
   const ready = startMic(); // must begin inside the tap
+  stopNoteCheck(); // it would slow the listening down
   if (noteListener) noteListener.resume();
   if (tape) tape.event(lastFrameTime, "resume");
   updateButtons();
@@ -1507,7 +1509,7 @@ function drawMarker() {
 
 // Half-page turns while following: once the pianist is in the bottom half of the page, show the next page's top half
 function halfTurnCheck(box) {
-  if (!view.halfTurns || view.half || wide || isTwoUp() || mode !== "follow" || state.page >= state.count || pagesHeld()) return;
+  if (!view.halfTurns || view.half || wide || isTwoUp() || mode !== "follow" || paused || state.page >= state.count || pagesHeld()) return;
   if (state.page >= loopEndPage()) return; // looping a passage that ends on this page: no peek at the next one
   const canvas = shown.length && shown[0].page === state.page ? shown[0].canvas : null;
   const split = canvas ? splitOf(state.page, canvas) : 0.5;

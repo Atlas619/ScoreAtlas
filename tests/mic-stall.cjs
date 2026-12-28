@@ -38,6 +38,12 @@ const WAV = path.join(__dirname, 'output/scores/warmups_play.wav');
   check('no sound for a few seconds: the follower notices', !!(lost && lost.shown));
   check('... the mode bar says so', /Not hearing the microphone/.test(await page.$eval('#modeText', (e) => e.textContent)));
   check('... with a Listen again button', await page.$eval('#micAgain', (b) => !b.hidden && b.getBoundingClientRect().width > 0));
+  for (const width of [320, 375, 393]) { // (on a phone Stop was pushed off the screen by Listen again, 2026-12-28)
+    await page.setViewportSize({ width, height: 700 }); await page.waitForTimeout(600);
+    const out = await page.evaluate(() => [...document.querySelectorAll('#player button')].filter((e) => e.checkVisibility()).filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).map((e) => e.id));
+    check(`... and every button on a screen ${width} wide`, !out.length && await page.isVisible('#followBtn') && await page.isVisible('#micAgain'), out.join());
+  }
+  await page.setViewportSize({ width: 1032, height: 1376 }); await page.waitForTimeout(600);
   // locked for performing, only the warning shows, and it can be tapped
   await page.evaluate(() => document.querySelector('#lockBtn').click());
   await page.waitForTimeout(1500);

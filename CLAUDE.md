@@ -102,14 +102,15 @@ MuseScore 3 and made to look scanned: `ab/mu6`), in practice with
 restarts, with and without page flips, and in run-throughs; the owner's memos and tester sessions (Henle Schumann concerto, Encourage One Another,
 Prince of Peace). Tools, keys and readings in `scoreatlas-lab`, recordings on Drive.
 
-## Where things stand (2026-12-27; keep this current)
+## Where things stand (2026-12-28; keep this current)
 
-- **App Store: 1.2** (build 38, iPad and iPhone), live since 2026-12-26. Nothing newer waits for an upload. The next one: a new number (`release/README.md`), and all pictures if the look changes (`tools/make_screenshots.cjs`).
-- **Web app: cache v99**, the same app as 1.2, everything on `main` (2026-12-27): silence isn't music, the scanner's shutter (`docs/scanner.md`), the website for iPad and iPhone. The look's rules: `docs/code.md`. Tested fixes may go live without asking (owner, 2026-12-24); new features and changes need a yes.
-- **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22): publish there whatever goes live or is worth trying, and tell the owner each time what changed. It has update 24 = web part 99.
+- **App Store: 1.2** (build 38, iPad and iPhone), live since 2026-12-26. **1.3 (build 39) is ready; the owner uploads it** (go-ahead 2026-12-28). After it: a new number (`release/README.md`), and all pictures if the look changes (`tools/make_screenshots.cjs`).
+- **Web app: cache v102**, the same app as 1.3, everything on `main` (2026-12-28): the timer, Pause, flat scans (`docs/scanner.md`). The look's rules: `docs/code.md`. Tested fixes may go live without asking (owner, 2026-12-24); new features and changes need a yes.
+- **ScoreAtlasDev updates itself** (web part; `tools/dev_release.mjs`, branch `dev-build`; owner's yes 2026-12-22): publish there whatever goes live or is worth trying, and tell the owner each time what changed. Update 27 = web part 102 = 1.3 (26 = 101 is what the owner tried before).
 - **Reader: version 17, patches 33** (2026-12-24, owner's yes).
 - **App icon: decided**: two joined notes carry a globe (`icons/logo*.svg`).
 - **The last long session (2026-12-24, 72 min):** right bar 91.9%, wrong 2.1%, right page 97.8%; a listen takes 0.19 s, the iPad kept its pace to the end.
+- **Scanner, later, not before the owner says so:** good scans in bad conditions (dim light, shadows, steep angles, curled pages, busy backgrounds); finding the page and taking the picture faster.
 - **To check on the next tester session:** bars learned (right, and none learned wrongly); second endings and D.S. on Prince of Peace; bars 435-439 of the Schumann taken for 14-16 for 3 s (twice on 2026-12-24).
 
 ### Following roadmap (rebuilt 2026-12-24 after the eighth diagnostic and "sure first")

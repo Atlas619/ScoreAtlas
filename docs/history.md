@@ -9,6 +9,10 @@ see the correction under the following roadmap.
 
 ## Releases and experiments
 
+- **What the review of 1.3 found in the timer, Pause and the scanner (2026-12-28, web part 102), all fixed before release:** (a) the iPad may refuse the note recognizer while the app is left; a listen that failed then ended listening for notes for the rest of
+  the session. Now it is tried again after Resume (`notelisten.js`; one that fails while playing still ends it). (b) Resume didn't stop a running Check my notes, as Follow does. (c) A page turned while paused kept the highlight at its old place on the screen.
+  (d) On phones up to 393 wide, Stop was pushed off the screen by Listen again when the microphone was lost: the time and Pause make room then. (e) An edge of the paper whose curve couldn't be worked out counted as seen; now as not seen.
+  Checks: `tests/notelisten-unit.js`, `tests/pause.cjs`, `tests/mic-stall.cjs`. Known limit: if iPadOS closes the app during a pause, the session stays in the history, but its report and what would have been learned from it are lost. Old and new scanner on 114 public photos: the same sizes, shapes and corners.
 - **"Couldn't open ..." was wiped as soon as it appeared (2026-12-28, web part 102, for 1.3):** the test "a PDF without pages is refused" failed now and then on a busy computer, also with the live version. Cause, seen in a log of the
   status line: `show()` cleared the line when a page had been drawn, whatever it said by then. The page number shows before the page is drawn, so on a slow device a PDF picked in that moment failed first, and the page behind it wiped the message
   0.2 s later. `show()` now clears only what the line said when the drawing began, and sheet music being prepared no longer writes its progress over an error. Eight of the test at once beside six busy loops: 2 of 22 failed before, 0 of 120 after. Two new checks in `tests/trouble.cjs` force the order; both fail with the old app.

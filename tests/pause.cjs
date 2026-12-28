@@ -46,6 +46,10 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${d 
     const kept = await history();
     check(`${device}: ... and what was played is in the history already, with that time`, kept.length === 1 && `0:${kept[0].seconds}` === later.time, kept.map((s) => s.seconds).join());
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${device}-paused.png` });
+    // looking ahead while paused: the highlight stays with its bar, not with its place on the screen
+    const mark = () => page.evaluate(() => { const m = document.querySelector('.measure-mark'), r = m.getBoundingClientRect(); return m.hidden ? null : [r.left, r.top, r.width].map(Math.round).join(); }), turnTo = async (id, n) => { await page.evaluate((i) => document.querySelector(i).click(), id); await page.waitForFunction((k) => window.pageTurner.page === k, n); await page.waitForTimeout(700); };
+    const there = await mark(); await turnTo('#nextBtn', 2); const ahead = await mark(); await turnTo('#prevBtn', 1); const back = await mark();
+    check(`${device}: a page turned while paused has no highlight on it, and it is back in its place afterwards`, !!there && ahead === null && back === there, `${there}; ${ahead}; ${back}`);
     // locked for performing, Resume stays in reach
     await page.evaluate(() => document.querySelector('#lockBtn').click()); await leave(true); await leave(false);
     await page.hover('#unlockBtn'); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up(); await page.waitForTimeout(500);
