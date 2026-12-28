@@ -218,7 +218,7 @@ daily limit, not stored with the file, and forgotten at the end of the day.)
 ScoreAtlas follows a pianist's playing through the microphone and turns the pages of the sheet music.
 The sample piece "Warm-ups" opens on first launch with its sheet music already added: tap Follow and play its scales
 on a piano (or play a recording of them near the device): the bar being played is highlighted and the pages turn by
-themselves. Without a piano: tap Piece, then Teach, play or hum along for a few seconds while tapping the right side
+themselves. Without a piano: tap the piece's name at the top, then Teach, play or hum along for a few seconds while tapping the right side
 of the page to turn, then tap Done. Tap Follow and play or hum the same thing again: the page turns by itself.
 To try reading sheet music: in the Library, tap Add music and pick any PDF of piano music, then tap Read the music.
 ScoreAtlas's reader (api.atlas619.com, run by the developer with the open-source Audiveris) sends back its notes in a
