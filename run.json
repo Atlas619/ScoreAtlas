@@ -1,28 +1,24 @@
 {
  "jobs": [
   {
-   "name": "pause",
+   "name": "native",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests e1ebd546b484c5965d0f4518d3c7f4e18f909ced pause"
+   "on": "macos-26",
+   "cmd": "bash jobs/mac.sh native e1ebd546b484c5965d0f4518d3c7f4e18f909ced"
   },
   {
-   "name": "ctl",
+   "name": "native15",
    "tag": "app",
    "need": "mac",
-   "cmd": "bash jobs/webkit.sh tests origin/main trouble native-sim"
+   "on": "macos-15",
+   "cmd": "bash jobs/mac.sh native e1ebd546b484c5965d0f4518d3c7f4e18f909ced"
   },
   {
-   "name": "scr-new",
+   "name": "screens",
    "tag": "app",
    "need": "mac",
    "cmd": "bash jobs/webkit.sh brk e1ebd546b484c5965d0f4518d3c7f4e18f909ced screens"
-  },
-  {
-   "name": "scr-old",
-   "tag": "app",
-   "need": "mac",
-   "cmd": "bash jobs/webkit.sh brk origin/main screens"
   }
  ]
 }
