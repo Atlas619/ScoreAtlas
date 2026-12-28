@@ -31,6 +31,7 @@ sees. Safari takes real photos since 18.4 (`ImageCapture.takePhoto`, which picks
 Paper bends but doesn't stretch: it is a plane rolled along one direction. `rolled` in `engine/scansheet.js` looks for the sheet (how it lies before the camera, its shape, which way and how it is rolled) that agrees best with what
 the photo shows: its four edges, the staff lines (each lies at one height of the page) and the staves' ends (below each other on nearly every page). An edge that isn't seen (white paper on a white table) stays about where it was and is never within the music; corners set by hand hold when they cut off a part of the paper. One look at the edges, then three turns: the page made flat with
 what is known so far, the staff lines and ends found on that, and the edges looked for again where they should be. What doesn't agree counts less and less, so the edges of the sheets below in a stack don't matter.
+Known limit: a sheet that curls at its top or bottom instead of its sides comes out up to 4% too wide (a second start for it was tried 2026-12-28 and made ordinary bent pages worse).
 What is left (a crease, a corner that curls) is taken out with the staff lines as before.
 
 **Compared with Apple's own scanning engine** (Vision's document finder, its perspective correction and document enhancer, on GitHub's Macs; whether the Notes app uses exactly these isn't known): 81 iPhone photos of 10 printed pages
