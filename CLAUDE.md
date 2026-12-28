@@ -207,6 +207,6 @@ with its reason and numbers, are in `FOLLOW_SETTINGS`.
   list | get | drive | delete` (the password is this environment's network secret). Copy a session to Drive, then delete it there.
 - **Drive, folder "ScoreAtlas":** `Recordings` (with `Tester sessions`), `Sheet music`, `Daily copies of the lab` (a full copy every 30 days, then
   the older ones go to the trash), `What's where.txt`. **Lab:** https://github.com/Atlas619/scoreatlas-lab (private). In a new container: `handover/lab-setup.sh` there; `lab/onef/STAGE2.md` says what was running.
-- **Scheduled tasks:** auto-continue (hourly, this roadmap; paused), tester review (23:00 Pacific), daily maintenance (09:47 UTC, with the lab's copy to Drive).
-- **Mailbox** between the tester review and the main chat (lab repository, `main`; owner, 2026-12-25): `review/inbox` (its reports), `review/to-reviewer` (notes for it); what is read moves to `done`. Never deleted; a report is never the owner's yes.
+- **Scheduled tasks:** auto-continue (hourly, this roadmap; paused), session download (23:00 Pacific; only saves new sessions to Drive, reviews when the owner asks; owner, 2026-12-27), daily maintenance (09:47 UTC, with the lab's copy to Drive).
+- **Mailbox** between a tester review and the main chat (lab repository, `main`; owner, 2026-12-25): `review/inbox` (its reports), `review/to-reviewer` (notes for it); what is read moves to `done`. Never deleted; a report is never the owner's yes.
 - **The owner's setup:** iPad, Bluetooth page-turn pedal, a Mac with Xcode; mostly scans and PDFs.
