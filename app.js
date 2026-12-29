@@ -2448,7 +2448,7 @@ window.scoreAtlasDev = (st) => {
   $("devStatus").textContent = [
     st.running ? `This copy runs ${name(st.running)}.` : `This copy runs what Xcode built in (web app ${st.builtIn}).`,
     st.checking ? "Looking for updates…" : st.problem ? `Couldn’t look for updates: ${st.problem}.` : st.next ? `${name(st.next)} is ready; the next start uses it.`.replace("u", "U")
-      : st.failed ? `Update ${st.failed} didn’t start here, so it isn’t used. Tell Claude.` : "It is the newest.",
+      : st.failed ? `Update ${st.failed} didn’t start here, so it isn’t used. Please report it.` : "It is the newest.",
   ].join(" ");
   $("devNotes").replaceChildren(...((st.next || st.running || { notes: [] }).notes).map((n) => { const li = document.createElement("li"); li.textContent = n; return li; }));
   $("devUse").hidden = !st.next;

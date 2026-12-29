@@ -87,7 +87,6 @@ The app was first called Page Turner. Some names still say so (`pageTurner`, the
 | `server/` | the reading server, and how to set it up ([server/README.md](../server/README.md)) |
 | `site/` | the website, https://atlas619.com. `site/ear/` holds copies of the app's listening code |
 | `native/` | the iPad and iPhone app ([native/README.md](../native/README.md)) |
-| `mac/` | an optional helper that runs Audiveris on a Mac ([mac/README.md](../mac/README.md)) |
 | `tests/`, `tools/` | the tests ([testing.md](testing.md)); scripts that make icons, pictures, sample files and test material |
 | `samples/`, `icons/`, `vendor/` | the sample piece, the icons, third-party libraries with their licenses |
 

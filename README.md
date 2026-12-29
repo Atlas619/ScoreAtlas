@@ -64,7 +64,6 @@ The browser tests use Playwright, and some need recordings that are made by a sc
 | `native/` | the iPad and iPhone app |
 | `server/` | the server that reads PDFs |
 | `site/` | the website, atlas619.com |
-| `mac/` | an optional helper that reads PDFs on a Mac |
 | `docs/`, `tests/`, `tools/` | documentation, tests, scripts |
 
 The web app's files are at the top level because GitHub Pages serves them from there.

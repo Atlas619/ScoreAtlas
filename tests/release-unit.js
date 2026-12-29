@@ -55,9 +55,9 @@ check("the server starts Caddy again when its settings change (server/compose.ya
 // recordings and sheet music only where our own samples and test pieces are (and the website's Étude: Edward Neeman for Musopen, public domain; and the sound of its keys, made by tools/site_play/make.sh)
 const own = /^(samples|tests\/fixtures|native\/ios\/App\/App\/public\/samples)\//;
 const tracked = String(git("ls-files", "--cached", "--others", "--exclude-standard") || "").split("\n");
-check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && !["site/img/etude.m4a", "site/img/keys.mp3"].includes(f) && f !== "mac/ScoreAtlas-Reader.zip"));
+check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && !["site/img/etude.m4a", "site/img/keys.mp3"].includes(f)));
 // (only code and what a visitor needs: notes, plans and work files are kept elsewhere. Something new that belongs here: add it)
-const top = /^(audio|engine|icons|mac|native|samples|server|site|tests|tools|vendor)\/|^docs\/(code|scanner|testing)\.md$|^(README\.md|LICENSE|package\.json|manifest\.webmanifest|\.gitignore|\.gitattributes|\.nojekyll|\.github\/.+)$|^[a-z]+\.(js|html|css)$/;
+const top = /^(audio|engine|icons|native|samples|server|site|tests|tools|vendor)\/|^docs\/(code|scanner|testing)\.md$|^(README\.md|LICENSE|package\.json|manifest\.webmanifest|\.gitignore|\.gitattributes|\.nojekyll|\.github\/.+)$|^[a-z]+\.(js|html|css)$/;
 check("nothing in the repository that doesn't belong here", tracked.filter((f) => f && fs.existsSync(at(f)) && (!top.test(f) || /(^|\/)(\.claude|CLAUDE\.md|notes?\.(md|txt))/i.test(f))));
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exitCode = fails ? 1 : 0;
