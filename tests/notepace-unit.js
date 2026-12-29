@@ -1,4 +1,4 @@
-// Following by notes (1.2): the listening pace. node tests/notepace-unit.js
+// Following by notes: the listening pace. node tests/notepace-unit.js
 import { NotePace, PACE } from "../engine/notepace.js";
 
 let fails = 0;
@@ -52,7 +52,7 @@ const close = (a, b) => a !== null && Math.abs(a - b) < 1e-9;
   for (let i = 0; i < 3; i++) p.ran(0.4);
   check("... and bursts again when listens are quick again", p.interval("burst") < 0.3, p.interval("burst"));
 }
-{ // tester session 2 (2026-12-18): the first listen heard no sound (quick), then every listen took 0.45 s
+{ // the first listen heard no sound (quick), then every listen took 0.45 s
   const p = new NotePace(0.02);
   for (let i = 0; i < 40; i++) p.ran(0.45 + 0.03 * Math.sin(i));
   const i = p.interval("normal");

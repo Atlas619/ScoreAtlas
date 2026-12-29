@@ -22,8 +22,8 @@ export class Reader {
     try { this.jobs = JSON.parse(localStorage.getItem(LIST) || "[]"); } catch {}
     // an upload the app was closed during never reached the server
     for (const j of this.jobs) if (j.state === "sending") Object.assign(j, { state: "failed", error: "Sending the PDF was interrupted. Try again." });
-    // one reading per piece (versions before 0.6.0.2 could start several): keep the newest, and tell the server to drop
-    // the others so they don't hold up the queue
+    // one reading per piece (early versions could start several): keep the newest, and tell the server to drop the
+    // others so they don't hold up the queue
     const keep = new Map();
     for (const j of this.jobs) {
       const k = keep.get(j.key);
@@ -52,8 +52,8 @@ export class Reader {
   }
 
   // other: { name, pages } when the PDF sent is a cleaner copy of the piece, not the PDF the pianist reads from
-  // again: true for a piece read again by itself with a newer reader (1.1): its status is quieter, and a reading that
-  // fails leaves the old sheet music as it is
+  // again: true for a piece read again by itself with a newer reader: its status is quieter, and a reading that fails
+  // leaves the old sheet music as it is
   async start(key, name, pdfBytes, other = null, again = false) {
     const old = this.of(key);
     if (old && old.state !== "failed") return old; // already sending or being read: a second tap does nothing
@@ -116,7 +116,7 @@ export class Reader {
             if (!f.ok) throw new Error(String(f.status));
             files.push({ name, bytes: new Uint8Array(await f.arrayBuffer()) });
           }
-          // which reader read it (kept with the sheet music: pieces are read again when the reader improves, 1.1)
+          // which reader read it (kept with the sheet music: pieces are read again when the reader improves)
           const h = await this.health();
           j.version = h ? h.version : null;
           // off the list and off the server only once it's saved here (the app may be closed any moment)

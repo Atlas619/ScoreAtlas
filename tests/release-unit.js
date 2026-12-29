@@ -48,7 +48,7 @@ if (live) {
 
 const css = read("site/site.css"), oldPages = fs.readdirSync(at("site")).filter((f) => f.endsWith(".html") && (!read(`site/${f}`).includes(css) || /rel="stylesheet"/.test(read(`site/${f}`))));
 check("every page of the website carries today's site.css (python3 tools/make_site_pages.py)", oldPages.join(", "));
-// (2026-12-24: "ask for every page" was in Caddyfile for hours, but Caddy hadn't been started again and visitors got old pages)
+// (Caddy reads its settings only when it starts: without this, visitors would go on getting them as they were)
 const caddy = createHash("sha256").update(read("server/Caddyfile")).digest("hex").slice(0, 10);
 check("the server starts Caddy again when its settings change (server/compose.yaml, CADDYFILE)", read("server/compose.yaml").includes(`CADDYFILE: "${caddy}"`) ? "" : `write CADDYFILE: "${caddy}"`);
 
@@ -56,6 +56,8 @@ check("the server starts Caddy again when its settings change (server/compose.ya
 const own = /^(samples|tests\/fixtures|native\/ios\/App\/App\/public\/samples)\//;
 const tracked = String(git("ls-files", "--cached", "--others", "--exclude-standard") || "").split("\n");
 check("no recordings, sheet music or archives outside our own samples", tracked.filter((f) => /\.(wav|m4a|mp3|flac|aac|caf|pdf|mxl|musicxml|midi?|scoreatlas|tgz|tar|gz|zip|7z)$/i.test(f) && !own.test(f) && !["site/img/etude.m4a", "site/img/keys.mp3"].includes(f) && f !== "mac/ScoreAtlas-Reader.zip"));
-check("CLAUDE.md stays short (history goes to docs/history.md)", fs.statSync(at("CLAUDE.md")).size > 24000 ? `${fs.statSync(at("CLAUDE.md")).size} bytes` : "");
+// (only code and what a visitor needs: notes, plans and work files are kept elsewhere. Something new that belongs here: add it)
+const top = /^(audio|engine|icons|mac|native|samples|server|site|tests|tools|vendor)\/|^docs\/(code|scanner|testing)\.md$|^(README\.md|LICENSE|package\.json|manifest\.webmanifest|\.gitignore|\.gitattributes|\.nojekyll|\.github\/.+)$|^[a-z]+\.(js|html|css)$/;
+check("nothing in the repository that doesn't belong here", tracked.filter((f) => f && fs.existsSync(at(f)) && (!top.test(f) || /(^|\/)(\.claude|CLAUDE\.md|notes?\.(md|txt))/i.test(f))));
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exitCode = fails ? 1 : 0;

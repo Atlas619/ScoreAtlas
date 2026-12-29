@@ -84,7 +84,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.click('#readBtn');
   await page.check('#readAlways');
   await page.click('#readYes');
-  // tapping again and again (the owner's iPad queued the same piece many times): still one reading
+  // tapping again and again (an impatient pianist): still one reading
   for (let i = 0; i < 6; i++) await page.evaluate(() => document.getElementById('readBtn').click());
   await page.waitForFunction(() => /Reading|Waiting/.test(document.querySelector('#readLabel').textContent), null, { timeout: 15000 }).catch(() => {});
   for (let i = 0; i < 4; i++) await page.evaluate(() => document.getElementById('readBtn').click());

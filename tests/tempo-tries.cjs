@@ -1,4 +1,4 @@
-// Trying other tempos (1.2.5, engine/tempo.js tryTempos in tempoworker.js) in the real browser: the Warm-ups sample
+// Trying other tempos (engine/tempo.js tryTempos in tempoworker.js) in the real browser: the Warm-ups sample
 // played 3x faster than its sheet music is made (node tools/synth_wav.mjs samples/warm-ups.musicxml
 // tests/output/scores/warmups_3x.wav 100 3), too fast for the session to teach a tempo by itself. After the session the
 // app follows it again in the background at other tempos, finds about 3x and makes the sheet music again at it; Follow

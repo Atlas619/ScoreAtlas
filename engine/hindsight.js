@@ -1,13 +1,13 @@
-// Learn from my playing (since 1.1): after a session with sheet music, the app looks back over the whole session with
-// hindsight and keeps the stretches it is sure of as "takes" of the pianist's own playing, labeled bar by bar. While
-// following, the takes are a second opinion on the sheet music's places (see opinions in search.js): real playing
-// fits real playing far better than synthesized sheet music does. Takes never become places of their own, so a wrong
-// take can only shift how a place fits, never send the follower somewhere the sheet music doesn't have.
+// Learn from my playing: after a session with sheet music, the app looks back over the whole session with hindsight
+// and keeps the stretches it is sure of as "takes" of the pianist's own playing, labeled bar by bar. While following,
+// the takes are a second opinion on the sheet music's places (see opinions in search.js): real playing fits real
+// playing far better than synthesized sheet music does. Takes never become places of their own, so a wrong take can
+// only shift how a place fits, never send the follower somewhere the sheet music doesn't have.
 //
 // Hindsight: several guesses kept alive over the whole session (as the follower's belief, engine/belief.js), every
 // 0.5 s of playing from a 2.5 s search of the sheet music alone, then a backward pass, so each moment is judged
-// knowing what came after it too (forward-backward). Measured on the owner's Schumann memos: the right place 69.7% of
-// the time against 65.5% following live; at confidence 0.9 about 4 in 5 places right.
+// knowing what came after it too (forward-backward). This finds the right place more often than following live; at
+// confidence 0.9 about 4 in 5 places are right.
 //
 // Memory: the forward pass keeps its belief only at the start of every block of updates; the backward pass redoes
 // each block's searches (twice the searches of a session, but a few MB instead of hundreds).

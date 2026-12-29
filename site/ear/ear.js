@@ -1,7 +1,7 @@
 // The website's ear: with "Use my own piano" the page follows Ode to Joy through the microphone. listen.js, engine/ and audio/ here are the app's own files
-// (tests/release-unit.js checks that): they turn the sound into the strength of the twelve note names, 50 times a second. Which note of the piece that
-// is, is worked out below, in the browser; nothing is recorded or sent. (The app's follower is made for long pieces: on this tune of 60 notes this small
-// one shows the right bar 90% of the time and the right page 96%, the app's 70% and 84%: 24 made-up takes it was not tuned on, docs/history.md.)
+// (tests/release-unit.js checks that): they turn the sound into the strength of the twelve note names, 50 times a second. Which note of the piece that is,
+// is worked out below, in the browser; nothing is recorded or sent. (The app's follower is made for long pieces: on this tune of 60 notes this small one
+// does better.)
 export { Microphone } from "./listen.js";
 
 const LEFT = "C3 E3 4|G2 B2 4|E2 C3 2,G2 B2 2|G2 C3 2,G2 B2 2|C3 E3 4|G2 B2 4|E2 C3 2,G2 B2 2|G2 B2 2,E2 C3 2|G2 B2 4|G2 B2 2,G2 C3 2|G2 B2 2,E2 G#2 2|A2 F#2 2,G2 B2 2|C3 E3 4|G2 B2 4|E2 C3 2,G2 B2 2|G2 B2 2,E2 C3 2".split("|").map((b) => b.split(",").map((c) => c.split(" ")));

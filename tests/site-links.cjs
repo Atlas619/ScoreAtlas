@@ -1,6 +1,6 @@
 // The website's links and buttons, by where a finger really lands: on every page, at four widths, the middle and the edges of everything
-// that can be tapped belong to it and not to something lying over it (2026-12-24: the app button's touch area lay over the whole
-// bar, and Practice, Privacy and Support all opened the App Store); every link leads somewhere that exists.
+// that can be tapped belong to it and not to something lying over it (as a button's enlarged touch area could); every link leads
+// somewhere that exists.
 const { chromium, webkit } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "../site"), TYPES = { html: "text/html", css: "text/css", js: "text/javascript", png: "image/png", webp: "image/webp", jpg: "image/jpeg", svg: "image/svg+xml", m4a: "audio/mp4", mp3: "audio/mpeg", txt: "text/plain" };
 const PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")), SIZES = [[390, 844], [820, 1180], [1180, 820], [1440, 900]];
@@ -37,7 +37,7 @@ let failed = 0; const check = (name, ok, info = "") => { console.log(`${ok ? "PA
     check(`${p}: everything can be tapped where it is`, !bad.length, [...new Set(bad)].slice(0, 6).join("; "));
     check(`${p}: no errors`, !errors.length, errors.slice(0, 3).join("; "));
   }
-  // the document pages look like the first page: its grays, its text sizes and colors, its edges (2026-12-24: "They need to match our main page")
+  // the document pages look like the first page: its grays, its text sizes and colors, its edges
   for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" }), of = (list) => page.evaluate((list) => list.map(([what, sel, ...props]) => {
       const el = document.querySelector(sel); return el && [what, ...props.map((p) => p === "left" ? Math.round(el.getBoundingClientRect().left) : getComputedStyle(el)[p])].join(" "); }), list);

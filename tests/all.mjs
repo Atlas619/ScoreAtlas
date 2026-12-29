@@ -15,7 +15,7 @@ const units = files.filter((f) => /-unit\.js$|^(reader|testbox)-server\.mjs$/.te
 const browser = args.includes("--units") ? [] : files.filter((f) => f.endsWith(".cjs") && !["serve.cjs", "speed.cjs"].includes(f));
 const NODE_PATH = execSync("npm root -g").toString().trim();
 const run = (f, port) => new Promise((done) => {
-  const t = Date.now(), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pt-test-")); let out = ""; // (its own temp folder, gone afterwards: 14 GB of browser profiles had piled up)
+  const t = Date.now(), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pt-test-")); let out = ""; // (its own temp folder, removed afterwards: browser profiles are big)
   const p = spawn("node", [path.join(dir, f)], { env: { ...process.env, TMPDIR: tmp, NODE_PATH, PORT: String(port), ...(f.endsWith(".cjs") && { ORIGINS: `http://localhost:${port},capacitor://localhost` }) }, cwd: path.join(dir, "..") });
   const kill = setTimeout(() => p.kill("SIGKILL"), 15 * 60e3);
   p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
@@ -33,5 +33,5 @@ for (const r of res.filter((r) => !r.ok)) {
   if (again.ok) { console.log(`\n${r.f}: failed beside others, passed alone\n${r.stopped ? `stood still after:\n${r.out.trimEnd().split("\n").slice(-8).join("\n")}` : wrong(r.out)}`); continue; }
   bad.push(r.f); console.log(`\n=== ${r.f} FAILED twice\n${wrong(again.out)}`);
 }
-console.log(`\n${res.length - bad.length} of ${res.length} passed in ${Math.round((Date.now() - t0) / 1000)} s${bad.length ? `. NOT ALL PASSED: ${bad.join(", ")}` : ", all of them"}`); // (the last line says it all: a failure was once reported as a pass)
+console.log(`\n${res.length - bad.length} of ${res.length} passed in ${Math.round((Date.now() - t0) / 1000)} s${bad.length ? `. NOT ALL PASSED: ${bad.join(", ")}` : ", all of them"}`); // (the last line says it all)
 process.exitCode = bad.length ? 1 : 0;

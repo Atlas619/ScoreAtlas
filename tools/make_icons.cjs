@@ -1,7 +1,7 @@
-// Every icon from one sign (two joined notes carry the world, its lines drawn like slurs; the shapes are made by atlas.py and
-// globe.py in the lab): icons/logo.svg by day, logo-night.svg for a dark Home Screen, logo-tinted.svg for a tinted one,
-// logo-tiny.svg with fewer, bolder lines up to 48 pixels, mark.svg without its tile. (The website's large one, site/img/sign.svg, comes
-// from the lab too: sign5.mjs, every line from the pole on its own, so that site/play.js can turn them.) Rendered by Chromium for smooth edges.
+// Every icon from one sign (two joined notes carry the world, its lines drawn like slurs): icons/logo.svg by day, logo-night.svg for a
+// dark Home Screen, logo-tinted.svg for a tinted one, logo-tiny.svg with fewer, bolder lines up to 48 pixels, mark.svg without its tile.
+// (In the website's large one, site/img/sign.svg, every line from the pole is on its own, so that site/play.js can turn them.) Rendered
+// by Chromium for smooth edges.
 //   NODE_PATH="$(npm root -g)" node tools/make_icons.cjs
 // --dev makes only ScoreAtlasDev's icon (AppIconDev.appiconset: the same drawing with a "DEV" band), which Xcode uses for
 // Run builds once their "Primary App Icon Set Name" is AppIconDev (see native/README.md); the App Store icon is untouched.

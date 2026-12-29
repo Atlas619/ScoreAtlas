@@ -1,4 +1,4 @@
-// Hearing a partner (engine/partnerwatch.js, 2026-12-19): the follower listening for every part tracks the partner's own
+// Hearing a partner (engine/partnerwatch.js): the follower listening for every part tracks the partner's own
 // passages (bars where the pianist's part rests) well, on or beside the page showing, while the notes vouch for it.
 //   node tests/partnerwatch-unit.js
 import { PartnerWatch, partnerRests, PARTNER_SETTINGS } from "../engine/partnerwatch.js";

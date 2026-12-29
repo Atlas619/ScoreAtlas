@@ -1,7 +1,7 @@
-// Staying on the copy next to where the pianist just was (copyCont, 2026-12-19, from the owner's tester sessions 5 and
-// 6): while the pianist plays on without stopping, a move to a bar more than a page away from the place the follower
-// last tracked well goes to the copy of that bar next to that place instead (the exposition's bar, not the
-// recapitulation's), when that place was at most copyCont seconds ago, with no pause, page flip or "I'm here" since.
+// Staying on the copy next to where the pianist just was (copyCont): while the pianist plays on without stopping, a
+// move to a bar more than a page away from the place the follower last tracked well goes to the copy of that bar next
+// to that place instead (the exposition's bar, not the recapitulation's), when that place was at most copyCont seconds
+// ago, with no pause, page flip or "I'm here" since.
 // node tests/copycont-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";

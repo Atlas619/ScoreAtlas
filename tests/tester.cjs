@@ -1,4 +1,4 @@
-// Test sessions (tester builds only): with the Warm-ups recording through the fake microphone and a local reading
+// Test sessions (test builds only): with the Warm-ups recording through the fake microphone and a local reading
 // server, a Follow session is kept after Stop and sent to the test box: sound in parts, the timeline, pictures of the
 // screen, the sheet music and the manifest. Without the tester flag there is no Testing group and nothing is sent;
 // offline at Stop it waits and is sent after a reload; with the wrong password it stays waiting with a message.
@@ -102,11 +102,11 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     errors.push(...a.errors);
     await a.ctx.close();
 
-    // 2. a tester build with the password: the session arrives whole
+    // 2. a test build with the password: the session arrives whole
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
     a = await open(dir);
     await a.page.evaluate(() => document.querySelector('#openSettings').click());
-    check('the Testing group shows in a tester build', !(await a.page.$eval('#testGroup', (g) => g.hidden)));
+    check('the Testing group shows in a test build', !(await a.page.$eval('#testGroup', (g) => g.hidden)));
     await a.page.keyboard.press('Escape');
     await session(a.page, 40);
     await a.page.waitForFunction(() => { const s = window.pageTurner.tester.status; return s && s.last && !s.waiting; }, null, { timeout: 30000 }).catch(() => {});
@@ -180,7 +180,7 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     errors.push(...a.errors);
     await a.ctx.close();
 
-    // 4b. the owner's case: leaving the app while following (Follow pauses), and Stop on coming back; the session is kept whole and sent
+    // 4b. leaving the app while following (Follow pauses), and Stop on coming back; the session is kept whole and sent
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
     a = await open(dir, { flushEvery: 10 });
     await a.page.click('#followBtn');
@@ -207,8 +207,8 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     errors.push(...a.errors);
     await a.ctx.close();
 
-    // 4c. a long session (2026-12-18: the owner's 45 minutes arrived as 30): a tester session records past the old
-    // 30-minute cap and keeps only the last part in memory, letting go of sound already saved; shrunk here to seconds
+    // 4c. a long session (longer than the usual recording limit): a test session records past the 30-minute cap and
+    // keeps only the last part in memory, letting go of sound already saved; shrunk here to seconds
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-tester-'));
     a = await open(dir, { flushEvery: 5, keepSound: 8 });
     await a.page.click('#followBtn');
@@ -290,7 +290,7 @@ const waiting = (page) => page.evaluate(() => (window.pageTurner.tester.status |
     const short = await a.page.$eval('#testStatus', (e) => e.textContent);
     check('a password under 12 characters is refused at once', /12 to 200/.test(short), short);
     // fixed in Settings: sent
-    // typed key by key, as on the iPad's keyboard (fill() skips the keys, which hid a bug: the pedal handler ate them)
+    // typed key by key, as on the iPad's keyboard (fill() skips the keys, which the pedal handler could take)
     await a.page.click('#testKey');
     await a.page.keyboard.press('ControlOrMeta+a');
     await a.page.keyboard.press('Backspace');

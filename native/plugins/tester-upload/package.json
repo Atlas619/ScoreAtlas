@@ -2,7 +2,7 @@
   "name": "scoreatlas-tester-upload",
   "version": "1.0.0",
   "private": true,
-  "description": "ScoreAtlasDev only: test sessions sent in the background by iOS, even with the app closed. See docs/superpowers/specs/2026-12-18-background-sending-design.md.",
+  "description": "ScoreAtlasDev only: test sessions sent in the background by iOS, even with the app closed.",
   "license": "MIT",
   "capacitor": {
     "ios": {

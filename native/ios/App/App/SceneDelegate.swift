@@ -39,7 +39,7 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
                 bridge?.webView?.evaluateJavaScript("window.scoreAtlasCamera && window.scoreAtlasCamera()", completionHandler: nil)
             }
             #if DEBUG
-            // ScoreAtlasDev (Xcode's Run button, app ID ending in ".dev") is the tester build: it may send its sessions to
+            // ScoreAtlasDev (Xcode's Run button, app ID ending in ".dev") is the test build: it may send its sessions to
             // the private test box (Settings → Testing). An archived build for the App Store is a Release build with the
             // store's app ID and never does; a Run build still under the store's ID doesn't either.
             if Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true {
@@ -97,7 +97,7 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
 // tools/dev_release.mjs puts a build on the repository's dev-build branch: dev.json (its number, sw.js's cache version, what
 // changed, every file's SHA-256) and the files, each named by its SHA-256. Only what differs is downloaded and every file is
 // checked; the build is used from the next start or when the page asks. A build that never got its page ready is not used
-// again until another one is there or the owner taps "Check for updates": the app then runs what Xcode built in. What Xcode
+// again until another one is there or somebody taps "Check for updates": the app then runs what Xcode built in. What Xcode
 // built in is also used once its cache version is higher. Not in the App Store app: this is only in Run builds.
 @MainActor final class DevUpdate {
     struct Build: Codable { let number: Int, cache: Int; let date: String; let notes: [String]; let files: [String: String] }
@@ -123,7 +123,7 @@ class ScoreAtlasViewController: CAPBridgeViewController, WKScriptMessageHandler 
 
     func started() { if let running { keep.set(running.number, forKey: "devStarted") } }
 
-    // Looks for a newer build and downloads it. asked: the owner tapped the button (also gives a build that didn't start another try)
+    // Looks for a newer build and downloads it. asked: the button was tapped (also gives a build that didn't start another try)
     func check(asked: Bool = false) {
         if asked { keep.removeObject(forKey: "devTried") }
         guard !busy, asked || Date().timeIntervalSince(lastCheck) > 600 else { return report() }

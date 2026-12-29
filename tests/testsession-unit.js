@@ -1,4 +1,4 @@
-// Test sessions (tester builds): the tape, the WAV and the parts.   node tests/testsession-unit.js
+// Test sessions (test builds): the tape, the WAV and the parts.   node tests/testsession-unit.js
 import { SessionTape, wavBytes, splitParts, joinInt16, closeWav, TEST_SETTINGS } from "../engine/testsession.js";
 import { Recorder } from "../engine/recorder.js";
 
@@ -39,7 +39,7 @@ check("pictures and events in the session", session.pictures.length === 2 && ses
 check("manifest lists every file with its size", manifest.files.length === files.length && manifest.files.every((f, i) => f.size === files[i].bytes.length));
 check("long sessions split", tape.package({ chunks: [new Int16Array(16000 * 600)] }).files.filter((f) => f.name.startsWith("sound")).length === Math.ceil((16000 * 600 * 2 + 44) / TEST_SETTINGS.part));
 
-// Saved as it goes (2026-12-18): flushes while playing, the rest at Stop, the same sound as in one piece
+// Saved as it goes: flushes while playing, the rest at Stop, the same sound as in one piece
 const rec = new Recorder();
 const tone = (n, t0) => Float32Array.from({ length: n }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 440 * (t0 + i)) / 48000));
 let fed = 0;

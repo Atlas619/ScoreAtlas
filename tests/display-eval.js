@@ -2,7 +2,7 @@
 //   node tests/display-eval.js tests/output/perf voicing ref no_pedal
 // For every note played: was its note name shown within 0.3 s, and how quickly?
 // For every moment something is shown: were those notes really played in the last half second?
-// Also runs the Test 2 display method for comparison.
+// Also runs an earlier display method for comparison.
 import fs from "node:fs";
 import path from "node:path";
 import { readWav, featuresOf } from "./engine-eval.js";
@@ -12,7 +12,7 @@ import { FFT } from "../engine/fft.js";
 const dir = process.argv[2] || "tests/output/perf";
 const names = process.argv.slice(3).filter((a) => !a.startsWith("--"));
 
-// Test 2's method: 8192-sample slices, 20 per second, normalized to the loudest note, smoothed
+// The earlier method: 8192-sample slices, 20 per second, normalized to the loudest note, smoothed
 function oldDisplay(file) {
   const { sampleRate, samples } = readWav(file);
   const n = 8192, hop = Math.round(sampleRate / 20), fft = new FFT(n), buf = new Float64Array(n), pow = new Float64Array(n / 2 + 1);
@@ -76,7 +76,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const name of names.length ? names : ["voicing", "ref", "no_pedal"]) {
     const file = path.join(dir, name + ".wav");
     const notes = JSON.parse(fs.readFileSync(path.join(dir, name + ".json"), "utf8")).notes;
-    for (const [label, shown] of [["Test 2", oldDisplay(file)], ["new", newDisplay(file)]]) {
+    for (const [label, shown] of [["earlier", oldDisplay(file)], ["new", newDisplay(file)]]) {
       const r = score(shown, notes);
       console.log(`${name.padEnd(9)} ${label.padEnd(7)} notes caught ${pct(r.caught)} (melody ${pct(r.melody)}, accompaniment ${pct(r.accompaniment)}), shown notes that were really played ${pct(r.correctShown)}, delay ${r.latencyMs.toFixed(0)} ms`);
     }

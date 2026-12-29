@@ -1,4 +1,4 @@
-// Notes from Transkun's interval scores (option 1: Transkun 2.0, MIT, Yujia Yan; its network runs on the iPad as
+// Notes from Transkun's interval scores (Transkun 2.0, MIT, Yujia Yan; its network runs on the iPad as
 // `transkun.onnx` and gives, for each of the 88 keys, a score for every interval [begin, end] of frames in a 6 s
 // clip; this is its decoder, the semi-Markov Viterbi of transkun/CRF/NeuralSemiCRFInterval.py, written out). The
 // Swift side (native/plugins/transkun) runs the same steps; this copy is the reference the tests check it against.

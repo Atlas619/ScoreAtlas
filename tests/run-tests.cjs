@@ -1,4 +1,4 @@
-// End-to-end checks for Page Turner in headless Chromium.
+// End-to-end checks for ScoreAtlas in headless Chromium.
 // Run from the repo root:  NODE_PATH="$(npm root -g)" node tests/run-tests.cjs
 // Needs Playwright with Chromium installed. Starts its own small local web server for the repo folder.
 const { chromium } = require('playwright');
@@ -85,7 +85,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('held pedal turns once', (await num()) === '2 / 4', await num());
 
   // Taps and swipes
-  // Typing in a box is never a pedal press (the library's search box, a type="search" box, once lost every key)
+  // Typing in a box is never a pedal press (the library's search box, a type="search" box, must keep its keys)
   await page.click('#libraryBtn');
   await page.waitForSelector('.lib-search', { state: 'visible', timeout: 5000 }).catch(() => {});
   const searchShown = await page.isVisible('.lib-search');

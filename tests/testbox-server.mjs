@@ -1,4 +1,4 @@
-// The test box on the reading server (server/testbox.mjs): sessions from tester builds behind a password.
+// The test box on the reading server (server/testbox.mjs): sessions from test builds behind a password.
 //   node tests/testbox-server.mjs
 import fs from "node:fs";
 import os from "node:os";

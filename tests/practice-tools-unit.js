@@ -1,6 +1,6 @@
-// Test 16 pieces without a browser: trouble spots, pairing files by name, one hand of the sheet music, markings moved
+// Practice tools without a browser: trouble spots, pairing files by name, one hand of the sheet music, markings moved
 // with their pages, the metronome's accents, and notes over time in the journal.
-//   node tests/test16-unit.js
+//   node tests/practice-tools-unit.js
 import { troubleSpots, troubleText } from "../engine/trouble.js";
 import { pairFiles, baseName } from "../importer.js";
 import { keepHand } from "../engine/score.js";
@@ -35,7 +35,7 @@ plan = pairFiles([f("Ballade (1).mxl")], ["Ballade"]);
 check("sheet music for a piece already in the library", plan.toLibrary.length === 1 && plan.toLibrary[0].name === "Ballade");
 plan = pairFiles([f("scan 0042.pdf"), f("Nocturne.mxl")]);
 check("one PDF and one sheet music file go together whatever their names", plan.pieces[0].score && plan.loose.length === 0);
-check("names are compared loosely", baseName("Encourage_One-Another.mvt2.mxl") === baseName("encourage one another.pdf"));
+check("names are compared loosely", baseName("Clair_de-Lune.mvt2.mxl") === baseName("clair de lune.pdf"));
 
 // ---------- one hand ----------
 const score = { measures: [{ notes: [

@@ -1,5 +1,5 @@
-// Making the sheet music with every part (playing with a partner, 2026-12-19) off the screen's thread: for a long
-// two-piano score it takes 10-20 seconds, which would freeze the app (or hold up Follow). The app sends
+// Making the sheet music with every part (playing with a partner) off the screen's thread: for a long two-piano
+// score it takes 10-20 seconds, which would freeze the app (or hold up Follow). The app sends
 // { score (every part, as followed), settings (SCORE_SETTINGS, with the piece's tempo) } and gets back
 // { ok, section } (or { ok: false, error }).
 import { scoreSection } from "./engine/scorelesson.js";

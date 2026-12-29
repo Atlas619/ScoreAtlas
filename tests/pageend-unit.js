@@ -1,5 +1,5 @@
 // Started in the last bars of the page shown and played on over the page turn, into music that is a copy of music on
-// the page they started from: the follower had gone back to that copy after a few right seconds (2026-12-22).
+// the page they started from: the follower must not go back to that copy after a few right seconds.
 // node tests/pageend-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";

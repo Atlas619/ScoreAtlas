@@ -1,16 +1,17 @@
-// App Store screenshots (iPad 13-inch: 2064 × 2752 portrait, 2752 × 2064 landscape) into release/screenshots/.
+// App Store screenshots (iPad 13-inch: 2064 × 2752 portrait, 2752 × 2064 landscape) into OUT
+// (tests/output/screenshots unless set).
 // The music: Chopin's "Revolutionary" Etude (Op. 10 No. 12; Mutopia Project edition by Roland Goretzki, public domain), read
 // by our reader and followed. HERO_DIR holds etude.pdf (from mutopiaproject.org, ChopinFF/O10/op-10-12-wfi), etude.mxl (the
 // reading) and play.wav (synthesized from the reading, see tools/synth_wav.mjs, played to a fake microphone).
-// And for the iPhone with Dynamic Island (1206 × 2622) into release/screenshots/iphone/: `phone`, which also needs (as `scanner` does) HERO_DIR/desk-0.jpg to desk-3.jpg, the
-// same pages photographed on a desk (made by the lab: scan/desk.py).
-//   HERO_DIR=... NODE_PATH="$(npm root -g)" node tools/make_screenshots.cjs [only-this-name]
+// And for the iPhone with Dynamic Island (1206 × 2622) into OUT/iphone/: `phone`, which also needs (as `scanner` does) HERO_DIR/desk-0.jpg to desk-3.jpg, the
+// same pages photographed on a desk.
+//   HERO_DIR=... [OUT=...] NODE_PATH="$(npm root -g)" node tools/make_screenshots.cjs [only-this-name]
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { serve } = require('../tests/serve.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'release/screenshots');
+const OUT = path.resolve(process.env.OUT || path.join(ROOT, 'tests/output/screenshots'));
 const DIR = process.env.HERO_DIR;
 const only = process.argv[2];
 fs.mkdirSync(OUT, { recursive: true });

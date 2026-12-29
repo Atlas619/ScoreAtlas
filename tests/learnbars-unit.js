@@ -43,7 +43,7 @@ ok(!barFixes(R, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { stop: 9 }))
   const junk = () => (i) => (i === 4 || i === 5 ? Array.from({ length: 9 }, (_, k) => ({ midi: 40 + Math.floor(rnd() * 45), start: (k * 4) / 9 })) : T.measures[i].notes);
   ok(!barFixes(R, learn([0, 1, 2, 3, 4].map((k) => play(1, 10, 100 * k, { notes: junk() })))).some((f) => f.measure === 4 || f.measure === 5), "different notes every time: not learned");
 }
-{ // the right hand practiced alone where the left hand has far more notes: the left hand stays (found by a review, 2026-12-22)
+{ // the right hand practiced alone where the left hand has far more notes: the left hand stays
   const M = { measures: T.measures.map((m, i) => (i === 4 || i === 5 ? { ...m, notes: [...m.notes.filter((n) => n.staff === 1), ...Array.from({ length: 8 }, (_, k) => ({ midi: 30 + ((i * 7 + k * 5) % 26), start: k / 2, length: 0.5, measure: i, part: 0, staff: 2 }))] } : m)) };
   const alone = [0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { lost: () => false, notes: (i) => M.measures[i].notes.filter((n) => n.staff === 1) }));
   ok(barFixes(M, learn(alone, M)).length === 0, "one hand practiced alone: the other hand's notes stay");
@@ -84,7 +84,7 @@ ok(!barFixes(R, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { stop: 9 }))
   const f = barFixes(R, after).map((x) => x.measure);
   ok(had && !f.includes(6) && f.includes(4), "a bar learned wrongly goes back to the reading once it is heard as written");
 }
-// ---- found by a fresh look at the change (2026-12-22)
+// ---- edge cases
 { // the pianist goes back two bars before the misread ones: still one time through
   const a = play(0, 3, 0), b = play(2, 11, 8), ev = addBarEvidence({}, R, [...a.spans, ...b.spans], [...a.notes, ...b.notes]);
   ok(ev[4].n === 1 && ev[5].n === 1, `backing up before the misread bars counts once (${ev[4].n}, ${ev[5].n})`);
@@ -124,7 +124,7 @@ ok(!barFixes(R, learn([0, 1, 2, 3].map((k) => play(1, 10, 100 * k, { stop: 9 }))
   ok(set(got.measures[16]) === set(T.measures[4]) && same[16] === 4 && same[17] === 5, "a written-out repeat misread the same way is put right too, and stays a copy");
   ok(got.measures[20].notes.length === 0, "... but an empty bar says nothing about another empty bar");
 }
-// ---- and by a second look (2026-12-22)
+// ---- more edge cases
 const J = (f) => f.map((x) => x.measure + 1).join();
 const two = (S, D) => ({ ...S, measures: [...S.measures, ...D.measures.map((m) => ({ ...m, notes: m.notes.map((n) => ({ ...n, measure: S.measures.length + n.measure })) }))] });
 { // lost in the misread bars the follower jumps to look-alike bars elsewhere, read well: the time through still counts, and only there

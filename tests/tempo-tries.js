@@ -1,4 +1,4 @@
-// Trying other tempos (engine/tempo.js tryTempos, 1.2.5): a session that taught no tempo is followed again at other
+// Trying other tempos (engine/tempo.js tryTempos): a session that taught no tempo is followed again at other
 // tempos, and the one whose replay measures most wins. Uses the Warm-ups played at 3 times the written tempo, which the
 // sheet music made at the written tempo can't follow well enough to measure:
 //   node tools/synth_wav.mjs samples/warm-ups.musicxml tests/output/scores/warmups_3x.wav 100 3
@@ -74,8 +74,8 @@ check("only the last maxSeconds are replayed", !short.best || short.best.windows
   check("frames flagged as speech are left out", f.best === null, JSON.stringify(f.tries));
 }
 
-// 8. the agreement rule (1.2.5.1): when no try passes the share guard (here made impossible), measures taken without
-// it still give the tempo when two or more agree; with the rule off, nothing
+// 8. the agreement rule: when no try passes the share guard (here made impossible), measures taken without it still
+// give the tempo when two or more agree; with the rule off, nothing
 {
   const strict = { ...TEMPO_SETTINGS, minShare: 2 };
   const a = tryTempos(L, makeSection, makeFollower, TEMPO_TRIES, strict);

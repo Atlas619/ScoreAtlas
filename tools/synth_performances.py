@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes synthetic piano performances for testing the page-turn follower.
 
-Usage: python3 tools/synth_performances.py OUT_DIR [--short | --practice | --sections] [NAMES...]
+Usage: python3 tools/synth_performances.py OUT_DIR [--short | --practice | --sections | --rondo] [NAMES...]
 Needs numpy, pretty_midi, and fluidsynth with the FluidR3 GM soundfont
 (apt-get install fluidsynth fluid-soundfont-gm; pip install pretty_midi).
 
@@ -163,7 +163,7 @@ def perform(name, out_dir, short, base=76, depth=0.05, phase=0.0, mel=88, acc=58
 
 
 def render(inst, out_dir, name, end_time, noise_db, tilt, gain_db, seed):
-    """Synthesize the notes with FluidSynth, then add microphone colour and room noise; writes NAME.wav."""
+    """Synthesize the notes with FluidSynth, then add microphone color and room noise; writes NAME.wav."""
     pm = pretty_midi.PrettyMIDI()
     pm.instruments.append(inst)
     mid = os.path.join(out_dir, name + ".mid")

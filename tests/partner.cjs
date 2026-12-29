@@ -1,4 +1,4 @@
-// Playing with a partner (2026-12-19): a two-piano score where the pianist plays the Solo part offers Automatic (the
+// Playing with a partner: a two-piano score where the pianist plays the Solo part offers Automatic (the
 // default), Alone and With a partner in the Practice menu; With a partner, Follow listens for both pianos from the start;
 // the choice is kept per piece, can change while following, and waits with one hand (tests/partner-auto.cjs: Automatic).
 //   NODE_PATH="$(npm root -g)" node tests/partner.cjs   (needs tests/output/scores/warmups_play.wav for the microphone)

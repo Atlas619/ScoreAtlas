@@ -1,6 +1,5 @@
 // NoteListener without a browser: a recognizer too slow for this device stops listening and says how long a listen
-// took and where the time went (the owner reads it in Settings and reports it), and transkun() passes the plugin's
-// step times and build on.
+// took and where the time went (Settings shows it), and transkun() passes the plugin's step times and build on.
 import { NoteListener, transkun } from "../notelisten.js";
 
 let failed = 0;
@@ -43,7 +42,7 @@ async function why(recognizer) {
   check("no steps: plain message", /one listen took 0\.9\d s\): following by sound\./.test(w || ""), w);
 }
 
-{ // every listen is reported (tester sessions log them): how long it took and the wait until the next one
+{ // every listen is reported (test sessions log them): how long it took and the wait until the next one
   const runs = [];
   const l = new NoteListener({ needs: () => "normal", onNotes: () => {}, recognizer: transkun(plugin(0.05, [0.01, 0.02, 0.02], "release")), onRun: (r) => runs.push(r) });
   await l.start();
@@ -55,7 +54,7 @@ async function why(recognizer) {
   await new Promise((r) => setTimeout(r, 3800));
   clearInterval(feed);
   const heard = runs.length;
-  // then no new sound (the system took the microphone away: a lesson, 2026-12-20): no listens over the same sound
+  // then no new sound (the system took the microphone away): no listens over the same sound
   await new Promise((r) => setTimeout(r, 3500));
   check("no new sound: no listen over the same sound again", runs.length <= heard + 1, `${heard} -> ${runs.length}`);
   l.stop();
@@ -65,13 +64,13 @@ async function why(recognizer) {
   check("times the page stuttered counted, then reset", r.behind === 1 && runs[1] && runs[1].behind === 0, JSON.stringify(runs.slice(0, 2)));
 }
 
-{ // the plugin says how many seconds a look hears (6 s since 2026-12-24); older builds don't: 16 s
+{ // the plugin says how many seconds a look hears (6 s); older builds don't: 16 s
   const now = transkun({ ...plugin(0.05), async start() { return { window: 5.99 }; } }), older = transkun(plugin(0.05));
   await now.load(); await older.load();
   check("the look's length from the plugin, 16 s without one", now.settings.window === 5.99 && older.settings.window === 16, `${now.settings.window}, ${older.settings.window}`);
 }
 
-{ // what each listen heard, for tester sessions: put together, exactly what the follower was given; the whole listen every 30 s
+{ // what each listen heard, for test sessions: put together, exactly what the follower was given; the whole listen every 30 s
   const played = Array.from({ length: 160 }, (_, i) => ({ t: i * 0.25 + 0.1, midi: 40 + (i % 30) })), runs = [], given = new Map();
   const l = new NoteListener({ needs: () => "normal", onNotes: (n) => { for (const x of n) given.set(`${x.t.toFixed(2)} ${x.midi}`, 1); }, onRun: (r) => runs.push(r),
     recognizer: { name: "test", rate: 22050, settings: { window: 6, trim: 0.15, keep: 10 }, incremental: false, async load() {}, async hear() { const from = l.time - 6; return played.filter((n) => n.t > from && n.t < l.time).map((n) => ({ t: n.t - from, midi: n.midi, amp: 1 })); } } });

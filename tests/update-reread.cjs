@@ -1,4 +1,4 @@
-// An update from the App Store's 1.0 to 1.1 (owner, 2026-12-15): a library made with the real 1.0 app (its code taken
+// An update from the App Store's 1.0 to a later one: a library made with the real 1.0 app (its code taken
 // from git, commit 2ff6fc9) is opened with this version in the same browser profile. Everything is kept (pieces, their
 // sheet music, markings, bookmarks, setlists, practice history, takes, tempo, settings); What's new shows once; pieces
 // the reader made are read again by themselves with today's reader (a stand-in Audiveris): a failed reading and a

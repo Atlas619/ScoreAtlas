@@ -1,4 +1,4 @@
-// Your tempo learned from your playing (1.2.3, engine/tempo.js) in the real browser: the Warm-ups sample played 1.6x
+// Your tempo learned from your playing (engine/tempo.js) in the real browser: the Warm-ups sample played 1.6x
 // faster than its sheet music is made (tools/synth_wav.mjs samples/warm-ups.musicxml tests/output/scores/warmups_fast.wav
 // 100 1.6) through the fake microphone. After a session the sheet music is made again at about 1.6x (what was learned
 // kept), the Piece panel says so, a reload keeps it, Hear the music plays at it too, a session at that tempo leaves it as

@@ -1,6 +1,6 @@
 ScoreAtlas fix for Audiveris 5.9.0: a segno printed over a start-repeat sign that stands inside its measure (at a line's
 start, after the clef and key) was recognized and linked to that middle barline, but the export only looked at the
-barline on the measure's left, so the D.S. had nowhere to go (Prince of Peace, 2026-12-21). Now both are looked at. Ten
+barline on the measure's left, so the D.S. had nowhere to go. Now both are looked at. Ten
 other books exported before and after: identical.
 
 diff --git a/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java b/app/src/main/java/org/audiveris/omr/score/PartwiseBuilder.java

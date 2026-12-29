@@ -1,5 +1,5 @@
-// Repeat twins (1.2.2, repeatTwins, off by default): a repeat's passes are the same written bars, so a lookup that
-// finds one pass also offers the others, and the usual rules pick (at the start: the earliest). node tests/twins-unit.js
+// Repeat twins (repeatTwins, off by default): a repeat's passes are the same written bars, so a lookup that finds one
+// pass also offers the others, and the usual rules pick (at the start: the earliest). node tests/twins-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";
 import { scoreSection } from "../engine/scorelesson.js";

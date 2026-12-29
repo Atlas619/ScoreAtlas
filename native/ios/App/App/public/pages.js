@@ -41,7 +41,7 @@ export async function pictureCopy(doc, { maxSide = 2400, quality = 0.88, onPage 
   }
   return withOwnId(out, PDFHexString);
 }
-// a PDF without an ID is known by its first 1024 bytes, which hold only the start of its first picture: two pieces that begin with the same page were one to the library
+// a PDF without an ID is known by its first 1024 bytes, which hold only the start of its first picture: two pieces that begin with the same page would be one to the library
 function withOwnId(out, PDFHexString) { const id = PDFHexString.of([...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("")); out.context.trailerInfo.ID = out.context.obj([id, id]); return out.save(); }
 
 // scanned pages ({ blob: a JPEG, w, h, rot }) as a PDF, Letter size or as long. Pages of nearly the same shape get exactly the same one, as in the book

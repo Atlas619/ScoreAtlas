@@ -1,7 +1,7 @@
-// Reading pieces again with today's reader (1.1, owner): pieces whose sheet music ScoreAtlas's reader made, with an
-// older reader, are sent again in the background, one at a time, and the new reading replaces the old one only when
-// it isn't clearly worse. This file holds the rules (no browser APIs, so the tests run them in Node); app.js does the
-// sending, keeping and replacing.
+// Reading pieces again with today's reader: pieces whose sheet music ScoreAtlas's reader made, with an older reader,
+// are sent again in the background, one at a time, and the new reading replaces the old one only when it isn't
+// clearly worse. This file holds the rules (no browser APIs, so the tests run them in Node); app.js does the sending,
+// keeping and replacing.
 import { suggestParts } from "./score.js";
 import { sectionsOf } from "./follower.js";
 

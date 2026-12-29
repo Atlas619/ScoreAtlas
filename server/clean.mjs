@@ -1,8 +1,8 @@
 // Cleaner pages for Audiveris: every page of a PDF is drawn at 300 dpi in shades of gray (pdftoppm), straightened
 // when the scan is curved (a bound book on a scanner or a phone photo: staff lines that bend across the page confuse
 // Audiveris), its paper made white and its ink black-ish (faint scans, gray paper), and the pages are put back into a
-// new PDF; pencil markings are taken out (removePencil: on the owner's Henle, following on a practice memo went from 47%
-// to 58% of moments on the right bars). The straightening is the app's own (layout.js, a copy of engine/layout.js kept in step by the tests).
+// new PDF; pencil markings are taken out (removePencil), which makes the reading of a marked-up scan much better. The
+// straightening is the app's own (layout.js, a copy of engine/layout.js kept in step by the tests).
 //
 //   node clean.mjs IN.pdf OUT.pdf      (or: import { cleanPdf } from "./clean.mjs")
 import { execFile } from "node:child_process";
@@ -50,9 +50,9 @@ function levels(gray, w) {
   const hist = new Uint32Array(256);
   for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
   const at = (q) => { let acc = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= q * gray.length) return v; } return 255; };
-  // The darkest 1% of a page is ink, but for a last page with a line or two: there it was the shadow of the binding, made so
-  // dark and grainy that Audiveris refused the page. So at most the darkest 30% of the print: what is darker than the paper
-  // 12 pixels above or below it (a shadow or a black edge isn't).
+  // The darkest 1% of a page is ink, but for a last page with a line or two: there it can be the shadow of the binding, made
+  // so dark and grainy that Audiveris refuses the page. So at most the darkest 30% of the print: what is darker than the
+  // paper 12 pixels above or below it (a shadow or a black edge isn't).
   let print = 0;
   for (let i = 12 * w; i < gray.length - 12 * w; i++) if (gray[i] < Math.max(gray[i - 12 * w], gray[i + 12 * w]) - 35) print++;
   const paper = at(0.5), ink = Math.min(at(Math.min(0.01, (0.3 * print) / gray.length)), paper - 40);
@@ -102,10 +102,10 @@ function darkest(gray, pix) {
 // Pencil markings (fingerings, words written in): on a cleaned page printed ink reaches near-black in its middle,
 // pencil never does (its darkest parts stay mid-gray). Every connected mark that never gets that dark is taken out.
 // A pencil line that crosses printed ink joins it and stays (only the parts away from the print go).
-// Print too thin to get near-black on a scan is kept (until version 13 it went too: triplet and sextuplet numbers, dots,
-// ledger lines, bar numbers, and the dashes of 8va lines, so that the notes under them were read an octave low): small
-// marks, up to 1.7 staff spaces, a tenth of whose ink is darker than most pencil (dim), and thin level lines, 70% of whose
-// ink lies in one narrow band. Handwriting is bigger and slanted, dust and paper noise are fainter.
+// Print too thin to get near-black on a scan is kept (triplet and sextuplet numbers, dots, ledger lines, bar numbers, and
+// the dashes of 8va lines, without which the notes under them are read an octave low): small marks, up to 1.7 staff
+// spaces, a tenth of whose ink is darker than most pencil (dim), and thin level lines, 70% of whose ink lies in one narrow
+// band. Handwriting is bigger and slanted, dust and paper noise are fainter.
 export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02, faint = 150, dim = 125, spacing = staffSpacing(gray, w, h) } = {}) {
   const small = 1.7 * spacing;
   const label = new Int32Array(w * h).fill(-1);
@@ -151,9 +151,9 @@ export function removePencil(gray, w, h, { mark = 230, core = 40, minCore = 0.02
     }
     if (!print) pale.push({ pix: Int32Array.from(pix), y: (y0 + y1) / 2, small: cw <= small && ch <= small });
   }
-  // Where the print itself is pale (a system in gray on a page of a scan in two inks: whole systems went), a mark is
-  // judged against the ink of the staves beside it (a little gray, as on most scans, changes nothing: only words, accents
-  // and pencil would come back)
+  // Where the print itself is pale (a system in gray on a page of a scan in two inks), a mark is judged against the ink
+  // of the staves beside it (a little gray, as on most scans, changes nothing: only words, accents and pencil would come
+  // back)
   for (const { pix, y, small: tiny } of pale) {
     const far = (s) => Math.max(0, s.y0 - y, y - s.y1), near = staves.reduce((a, s) => (!a || far(s) < far(a) ? s : a), null), ink = near ? near.ink : 0;
     let cores = 0, dims = 0;

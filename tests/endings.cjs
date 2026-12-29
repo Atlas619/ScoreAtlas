@@ -1,9 +1,9 @@
 // Ending brackets a reader saw where there are none (an 8va line or a tuplet bracket taken for a first/second ending,
-// with no repeat sign) don't make bars be skipped (1.2.3.1), for new sheet music and for sheet music added before.
+// with no repeat sign) don't make bars be skipped, for new sheet music and for sheet music added before.
 //   NODE_PATH="$(npm root -g)" node tests/endings.cjs        (about 30 seconds)
 // Opens tests/fixtures/aba_dc.pdf with its Audiveris reading changed so bars 5-6 carry a "1." bracket and bar 7 a "2."
 // bracket, and no repeat sign: the app plays all bars, as the clean reading does (32 with the D.C.). Then the piece is
-// made to look as if added before 1.2.3.1 (the old, shorter order and no endings mark): opening it again makes the
+// made to look as if added before the app knew this (the old, shorter order and no endings mark): opening it again makes the
 // sheet music again, once.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -56,7 +56,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('the reading has the brackets', marked === 3, `${marked} bars with an ending`);
   check('the app plays every bar', a && a.endings === 4 && a.length === want, a && `${a.length} of ${want}`);
 
-  // as if added before 1.2.3.1: the order of the old play order (bars 7, then 5-6 skipped) and no endings mark
+  // as if added before: the old play order (bars 7, then 5-6 skipped) and no endings mark
   const key = await page.evaluate(() => window.pageTurner.key);
   await page.evaluate((k) => new Promise((resolve, reject) => {
     const req = indexedDB.open('page-turner', 1);
@@ -82,7 +82,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   await page.waitForTimeout(1500);
   const c = await page.evaluate(() => window.pageTurner.played);
   check('... and only once', c && c.taughtAt === b.taughtAt);
-  // sheet music whose order didn't change is left as it is (only marked): made by 1.2.3.1 (play order version 1)
+  // sheet music whose order didn't change is left as it is (only marked): made with play order version 1
   await page.evaluate((k) => new Promise((resolve, reject) => {
     const req = indexedDB.open('page-turner', 1);
     req.onsuccess = () => {

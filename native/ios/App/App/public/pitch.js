@@ -95,8 +95,8 @@ export async function hearNotes(samples, rate, { onProgress = () => {}, stop = (
   return { notes: notes.sort((x, y) => x.t - y.t), soft: soft.sort((x, y) => x.t - y.t) };
 }
 
-// One short window of sound (following by notes, 1.2): `samples` at 22,050 a second (a fixed length, so the graphics
-// chip builds its programs once). Returns the notes heard, [{ t (seconds from the window's start), midi, dur, amp }].
+// One short window of sound (following by notes): `samples` at 22,050 a second (a fixed length, so the graphics chip
+// builds its programs once). Returns the notes heard, [{ t (seconds from the window's start), midi, dur, amp }].
 let windowLength = null; // a padded length that works on the graphics chip
 export async function hearWindow(samples) {
   let { bp, toMidi, backend } = await loadModel();

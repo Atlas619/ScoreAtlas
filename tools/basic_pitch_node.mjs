@@ -1,11 +1,11 @@
-// Runs the app's note-recognition model (vendor/basic-pitch with vendor-free TensorFlow.js from npm) in Node, for tests.
+// Runs the app's note-recognition model (vendor/basic-pitch with TensorFlow.js from npm) in Node, for tests.
 //   (once) cd SOMEWHERE && npm install @tensorflow/tfjs@3.21.0   then   NODE_PATH=SOMEWHERE/node_modules
 //   node tools/basic_pitch_node.mjs RECORDING.wav [seconds] [--raw]   writes RECORDING.bp.json:
 //     [[start, midi, duration, amplitude]] (thresholds as in pitch.js) and RECORDING.bpsoft.json (the notes heard less
 //     strictly); --raw also keeps the model's own output
 //     (RECORDING.bpraw.json) so other thresholds can be tried quickly:
 //   node tools/basic_pitch_node.mjs RECORDING.wav --from-raw --onset 0.5 --frame 0.3   (no TensorFlow needed)
-//   node tools/basic_pitch_node.mjs RECORDING.wav --windows 4 --every 1   live-like (following by notes, 1.2): only the
+//   node tools/basic_pitch_node.mjs RECORDING.wav --windows 4 --every 1   live-like (following by notes): only the
 //     last 4 s of sound heard alone, every 1 s; writes RECORDING.win4e1.json: [{ t, ms, notes: [[start, midi, dur,
 //     amp]] }] per window (t: the window's end; ms: how long the model took), for trying edge trims afterwards
 import fs from "node:fs";

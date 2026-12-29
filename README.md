@@ -1,81 +1,85 @@
+<img src="icons/logo.svg" alt="" width="96">
+
 # ScoreAtlas
 
-Sheet music on the iPad and iPhone that turns its own pages by listening to you play.
+Sheet music for iPad and iPhone that listens to the piano and turns its own pages.
 
-**ScoreAtlas** for iPad and iPhone: [App Store](https://apps.apple.com/us/app/scoreatlas/id6844851225). Website: https://atlas619.com. Also runs in Safari: https://atlas619.github.io/ScoreAtlas/
+[App Store](https://apps.apple.com/us/app/scoreatlas/id6844851225) · [Website](https://atlas619.com) · [Use it in a browser](https://atlas619.github.io/ScoreAtlas/)
 
-## What it does (version 1.3)
+![Two pages of Chopin's Étude Op. 10 No. 12 side by side, with the bar being played highlighted](site/img/day.webp)
 
-- Open a PDF (scans work) and read it one page at a time. The app reopens your last PDF next time.
-- Turn pages with a Bluetooth page-turn pedal, by tapping (right side forward, left side back), or by swiping.
-- **Teach:** play a piece, or any section of it, turning pages yourself. The app remembers how it sounds and where
-  you turned. Teach more sections whenever you like; they add up, and re-teaching a section replaces it.
-- **Follow:** play it again and the app turns the pages for you. Start anywhere: it finds where you are and keeps
-  up when you stop, repeat a few bars, go back or skip ahead (it keeps several guesses about where you are and settles
-  on the one your playing keeps confirming). Talking doesn't move the page; press and hold a bar to
-  say where you are; next time it picks up where you stopped. A timer shows how long you have played, and **Pause** (also
-  leaving the app) turns the microphone off until you go on with the same session. In a run-through it expects you to keep going.
-  **Listen for notes (beta, on unless you turn it off):** with sheet music it also hears the notes you play and finds the bars they belong to
-  (Transkun on the iPad's AI chip in the iPad app, Basic Pitch in Safari), listening more often when it has lost you.
-- **Learn from my playing:** after each session the app looks back over the whole session, knowing what came after
-  each moment, and keeps the passages it is sure of; while following, your own playing of those bars counts beside the
-  sheet music, so following gets better where you practice. It also measures how fast you really play a piece and makes
-  its sheet music again at your tempo (when a session doesn't show it clearly, it tries a few tempos over that session in
-  the background). Notes the reader got wrong are corrected when your playing shows it every
-  time (three run-throughs on two days or more).
-- **Read the music for me:** add a PDF and ScoreAtlas's reader (Audiveris on the ScoreAtlas server, `server/`) turns it
-  into sheet music in a minute or two (longer for long pieces), so the app can follow without teaching. The PDF is deleted from the server once
-  read. A scan it can't read? It says why, with a troubleshooting guide, and the notes can be read from a cleaner copy
-  while your own pages stay on screen. When the reader improves, pieces it read are read again by themselves, in the
-  background (your page starts, parts and markings kept; the old reading kept if the new one is worse; Settings →
-  Reading your music turns it off). Curved pages from bound books are straightened and pencil marks taken out first;
-  Audiveris runs with twenty-five fixes of ours (`server/audiveris-patches/`); bars read too long are fitted to the time
-  signature and misread first and second endings are ignored; and the bar numbers printed on your pages are read to
-  match another edition's bars to them.
-- **Sheet music:** or add the piece's MusicXML file (for example from Audiveris, which reads scanned PDFs) and the app
-  follows the piece without teaching, repeats and D.C./D.S. included, highlighting the measure you're playing.
-  Sheet music from elsewhere (MuseScore, say) works with your own PDF: type the first bar of each page. For a piece
-  with orchestra or other players, tick only the part you play.
-- **Practice report:** after following with sheet music, see the bars you practiced most, where you hesitated, and
-  your tempo bar by bar. **Loop** a passage and the app counts the repetitions and shows the tempo of each. **Listen back** to a session
-  with the highlight and pages following along. **Check my notes** listens to a session for missed and wrong notes
-  and marks those bars on the music. A **practice journal** shows your practice across days, and a **metronome** with
-  a tempo ladder speeds a loop up as you get it clean.
-- **Library and setlists:** every PDF you open is kept; play a setlist and the pedal goes from piece to piece. Long
-  pieces have a scroll bar under the music with a picture of each page.
-- **Practice menu:** loop a passage, work through your **trouble spots** (the bars you stumble on, looped with the
-  metronome, faster each clean time), practice **hands separately**, **hear the music** from any page at any speed, and
-  a **metronome** with any time signature, subdivisions and tap tempo.
-- **Apple Pencil:** pens in any color and size, highlighters, text notes, stamps (dynamics, accents, fermata, breath
-  and pedal marks), fingering numbers, eraser, undo.
-- **Edit pages:** take out blank pages, reorder, turn sideways scans, add pages from another PDF.
-- **Add music:** a PDF and its sheet music together, several pieces at once; share a setlist with its music.
-- **Display:** two pages side by side when the iPad is sideways, half-page turns, a lock for performing, trimmed
-  margins and dark pages. Tap the page number to go to a page, a bar or a bookmark.
-- **Backup and sharing:** everything in one backup file; send your teacher the PDF with your markings or a recording.
-- **Offline:** works without Wi-Fi once loaded; add it to the Home Screen for an app icon.
-- Settings (page-turn timing, highlight, tap to turn, light or dark), a Help guide, a welcome tour and a What's New page
-  (shown once after an update; again from Settings → About or Help).
-- A microphone check that shows which notes the app hears.
+ScoreAtlas opens a PDF of piano music, finds the notes on the page, and follows along while you play. You can start anywhere, stop, repeat a few bars or skip ahead, and it finds you again. The page turns about a beat before you need it. The app is free and has no ads or accounts.
 
-Your music, recordings and markings stay on your iPad or iPhone; a PDF you ask ScoreAtlas to read (and read again when its reader
-improves) is deleted from its reader as soon as it has been read.
+## Features
 
-## What's next
+- **Follow.** Highlights the bar you are playing and turns the pages. You can also turn them with a Bluetooth pedal, a tap or a swipe.
+- **Read the music for me.** Sends a PDF to the ScoreAtlas server, which reads the notes and deletes the file afterwards. MusicXML files from other programs work too, and a piece can also be taught by playing it through once.
+- **Scan.** Photographs printed pages, straightens them, and warns you when a photo is too blurry to be read.
+- **Practice.** Loops, trouble spots, hands separately, a metronome that speeds up as you improve, recordings, and a history of what you practiced.
+- **Mark.** Pens, highlighters, fingerings, stamps and text, with Apple Pencil or a finger.
+- **Library.** Setlists, bookmarks, page editing, two pages side by side, dark pages, and a backup of everything in one file. It works offline.
 
-Following keeps getting better with every release; later, an accompaniment that follows you.
+<img src="site/img/history.webp" alt="The practice history: minutes a day, bars that got faster, and bars that are still difficult" width="420">
 
-## Running it on a computer
+## How it works
 
-Serve the folder with any static web server, for example `python3 -m http.server`, then open http://localhost:8000.
-See `docs/testing.md` for the tests.
+The microphone's sound becomes 50 small snapshots a second of which note names are sounding. The app makes the same kind of snapshots from the sheet music and lines the two up as you play. It also keeps checking the whole piece for a better match, which is how it notices a jump. A note recognizer helps to tell similar passages apart. When it isn't sure, it leaves the page alone.
 
-PDF rendering uses [PDF.js](https://mozilla.github.io/pdf.js/) (Apache-2.0), included in `vendor/pdfjs/`. Notes are
-heard with Spotify's [Basic Pitch](https://github.com/spotify/basic-pitch-ts) (Apache-2.0) and
-[TensorFlow.js](https://github.com/tensorflow/tfjs) (Apache-2.0), in `vendor/basic-pitch/` and `vendor/tfjs/`.
-MusicXML files are unzipped with [fflate](https://github.com/101arrowz/fflate) (MIT). Pages are edited with
-[pdf-lib](https://github.com/Hopding/pdf-lib) (MIT), in `vendor/pdf-lib/`.
+Listening happens on the device, and the sound never leaves it. Only reading a PDF needs the server.
 
-Privacy policy: https://atlas619.com/privacy.html. Support: https://atlas619.com/support.html. App Store listing and
-release checklist: `release/`. The reading server: `server/` (Audiveris, AGPL-3.0, used as a separate program with our
-fixes in `server/audiveris-patches/`; see https://atlas619.com/open-source.html).
+[docs/code.md](docs/code.md) explains this in more detail, with a list of the source files. [docs/scanner.md](docs/scanner.md) describes the scanner.
+
+## Running it
+
+The web app is plain JavaScript modules, with no build step. Serve the folder with any web server:
+
+```bash
+git clone https://github.com/Atlas619/ScoreAtlas.git
+cd ScoreAtlas
+python3 -m http.server 8765
+```
+
+Then open http://localhost:8765. The library starts with a sample piece. Keep this port: the reading server only answers pages from there, atlas619.com and the web app.
+
+- **iPad and iPhone app:** [native/README.md](native/README.md)
+- **Reading server:** [server/README.md](server/README.md)
+
+## Tests
+
+The tests need Node 22 or later. The unit tests run without a browser; the one for the reading server also needs `poppler-utils` and `tesseract`:
+
+```bash
+node tests/all.mjs --units
+```
+
+The browser tests use Playwright, and some need recordings that are made by a script. [docs/testing.md](docs/testing.md) explains both.
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `/` (top level) | the web app: `index.html`, `app.js` and its modules |
+| `engine/` | listening, following, reading MusicXML, scanning; no browser code |
+| `audio/`, `icons/`, `samples/`, `vendor/` | the microphone's audio thread, icons, the sample piece, third-party libraries |
+| `native/` | the iPad and iPhone app |
+| `server/` | the server that reads PDFs |
+| `site/` | the website, atlas619.com |
+| `mac/` | an optional helper that reads PDFs on a Mac |
+| `docs/`, `tests/`, `tools/` | documentation, tests, scripts |
+
+The web app's files are at the top level because GitHub Pages serves them from there.
+
+## Credits
+
+ScoreAtlas is made by Ethan. Questions and problems: see the [support page](https://atlas619.com/support.html).
+
+It builds on the work of others:
+
+- [Audiveris](https://github.com/Audiveris/audiveris) (AGPL-3.0) reads the sheet music on the server, with [our changes](server/audiveris-patches)
+- [Transkun](https://github.com/Yujia-Yan/Transkun) (MIT) and [Basic Pitch](https://github.com/spotify/basic-pitch-ts) (Apache-2.0) recognize notes, Basic Pitch with [TensorFlow.js](https://github.com/tensorflow/tfjs) (Apache-2.0)
+- [PDF.js](https://mozilla.github.io/pdf.js/) (Apache-2.0) shows PDFs, and [pdf-lib](https://github.com/Hopding/pdf-lib) (MIT) edits them
+- [fflate](https://github.com/101arrowz/fflate) (MIT) unpacks compressed files
+- [Capacitor](https://capacitorjs.com) (MIT) wraps the web app for iPad and iPhone
+- The music in the pictures is Chopin's Étude Op. 10 No. 12, in Roland Goretzki's edition for the [Mutopia Project](https://www.mutopiaproject.org) (public domain)
+
+The full list, with all license texts, is on the [open source page](https://atlas619.com/open-source.html). [Privacy policy](https://atlas619.com/privacy.html).

@@ -1,6 +1,6 @@
 // Pinch to zoom and kept takes in a real browser (about a minute).
 //   python3 tools/synth_performances.py tests/output/perf faster   (the performance the fake microphone plays)
-//   NODE_PATH="$(npm root -g)" node tests/test17.cjs
+//   NODE_PATH="$(npm root -g)" node tests/zoom-takes.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');

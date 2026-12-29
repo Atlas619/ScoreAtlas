@@ -1,5 +1,5 @@
 # Builds a 4-page sample score (piano warm-ups) as MusicXML, then renders each page to SVG with Verovio.
-# Usage: python3 tools/make_sample.py OUT_DIR, then node tools/make_sample_pdf.js OUT_DIR
+# Usage: python3 tools/make_sample.py OUT_DIR, then node tools/make_sample_pdf.cjs OUT_DIR
 import sys, json
 from music21 import stream, note, chord, meter, key, clef, layout, scale, pitch, interval, metadata, duration
 

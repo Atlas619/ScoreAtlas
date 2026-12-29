@@ -29,7 +29,7 @@ ok(at(4).length === 32 && at(4).slice(0, 4).join() === "67,69,67,69" && at(5).le
 ok(S.measures[4].notes.length === 3 && made.measures[3].notes.length === 4 && applyTrills(S, []) === S && applyTrills(S, null) === S, "the reading itself is left alone");
 ok(applyTrills({ measures: S.measures.map((m) => ({ ...m, notes: [] })) }, fixes).measures.every((m) => !m.notes.length), "a note that is gone (a bar learned otherwise) gets no trill");
 
-// what the review of 2026-12-23 found
+// edge cases
 const swap = (o) => ({ measures: S.measures.map((m, i) => (o[i] ? { ...m, notes: o[i] } : m)) }), bars = (F) => F.map((f) => f.measure).join();
 const far = swap({ 8: S.measures[10].notes, 9: S.measures[11].notes, 4: [note(67, 0, 2, 4), note(48, 0, 1, 4, 2)], 6: [note(67, 0, 4, 6), note(48, 0, 1, 6, 2)] });
 ok(bars(trillFixes(far, learn(T.map((t) => play(t, [trill(t + 8, 0.9)])), far))) === "4", "the bar being played, not a longer note two bars on");

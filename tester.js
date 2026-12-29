@@ -1,4 +1,4 @@
-// Test sessions (tester builds only: the iPad app built from Xcode turns this on; the App Store app and the website
+// Test sessions (test builds only: the iPad app built from Xcode turns this on; the App Store app and the website
 // never do). Each Follow session's package (engine/testsession.js) waits on the iPad until it is sent to the test box
 // on the reading server (server/testbox.mjs), one session and one file at a time, only while the app is idle.
 import { loadLesson, saveLesson, forgetLesson } from "./store.js";
@@ -103,7 +103,7 @@ export class Tester {
     });
   }
 
-  // A finished session in one piece (tests; sessions kept before 2026-12-18 were kept this way)
+  // A finished session in one piece (tests; early versions kept sessions this way)
   async keep(pkg) {
     await this.save(pkg.id, pkg.files, { open: false });
     await this.finish(pkg.id, pkg.manifest);
@@ -132,7 +132,7 @@ export class Tester {
   }
 
   async bytesOf(id, h, name) {
-    if (Array.isArray(h.files)) { const f = h.files.find((x) => x.name === name); return f ? f.bytes : null; } // kept before 2026-12-18
+    if (Array.isArray(h.files)) { const f = h.files.find((x) => x.name === name); return f ? f.bytes : null; } // kept by an early version
     return loadLesson(`tester|${id}|${name}`);
   }
 

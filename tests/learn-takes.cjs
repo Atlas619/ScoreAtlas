@@ -1,4 +1,4 @@
-// Learn from my playing (1.1, engine/hindsight.js) in the real browser, with the Warm-ups sample and its recording
+// Learn from my playing (engine/hindsight.js) in the real browser, with the Warm-ups sample and its recording
 // through the fake microphone: a session followed and stopped is looked back on and takes are kept; after a reload the
 // piece says what was learned and Follow listens with the takes (pages still turn on time); Forget what it learned
 // clears them; with the setting off nothing is learned.

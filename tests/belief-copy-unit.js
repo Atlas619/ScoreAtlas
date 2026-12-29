@@ -3,7 +3,7 @@
 // beliefNearFirst seconds, a bar's written copy or near copy (the written notes mostly the same, as a reading often gets
 // a passage's return a little differently) on that page is taken first (beliefNear). While following, copies get no
 // special treatment.
-// node tests/snear-unit.js
+// node tests/belief-copy-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";
 import { scoreSection } from "../engine/scorelesson.js";
@@ -73,7 +73,7 @@ check("... on a page not yet tracked well, that place holds it: no move",
 
 // Following in bar 5: the belief says bar 13, a copy of bar 5: the usual rules decide (the rule is for the first move only)
 check("following in bar 5: with copyStay off, the move to bar 13 is made as before", barOf(update(make({ copyStay: 0, copyMemory: 0 }), { status: "following", at: mid(4), to: mid(12) })) === 12);
-check("... with copyStay (shipped 2026-12-19), page 1 tracked well: it stays on bar 5, the copy on the page showing", update(make(), { status: "following", at: mid(4), to: mid(12) }) === null);
+check("... with copyStay (the default), page 1 tracked well: it stays on bar 5, the copy on the page showing", update(make(), { status: "following", at: mid(4), to: mid(12) }) === null);
 
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

@@ -1,6 +1,6 @@
-// Near copies for following by notes (1.2.6; 0.7 of the pitches since 1.2.6.1): a passage's return that the reading got a
-// little differently (rhythm misread, notes missed) still counts as a copy of the bar the follower is in, so the notes
-// don't jump between them.
+// Near copies for following by notes (0.7 of the pitches the same): a passage's return that the reading got a little
+// differently (rhythm misread, notes missed) still counts as a copy of the bar the follower is in, so the notes don't
+// jump between them.
 // node tests/nearcopy-unit.js
 import fs from "node:fs";
 import { readScore, sameBars } from "../engine/score.js";
@@ -33,11 +33,11 @@ const lesson = { version: 2, sections: [sec] };
 const on = new Follower(lesson, { page: 3, settings: FOLLOW_SETTINGS });
 const off = new Follower(lesson, { page: 3, settings: { ...FOLLOW_SETTINGS, notes: { ...FOLLOW_SETTINGS.notes, nearCopy: 0 } } });
 const at08 = new Follower(lesson, { page: 3, settings: { ...FOLLOW_SETTINGS, notes: { ...FOLLOW_SETTINGS.notes, nearCopy: 0.8, nearOrder: 0, copyBridge: 0, copyExtend: 0 } } });
-check("shipped default: near copies at 0.7 (1.2.6.1)", FOLLOW_SETTINGS.notes.nearCopy === 0.7, `${FOLLOW_SETTINGS.notes.nearCopy}`);
+check("default: near copies at 0.7", FOLLOW_SETTINGS.notes.nearCopy === 0.7, `${FOLLOW_SETTINGS.notes.nearCopy}`);
 check("the return's bars are near copies of A's", [1, 2, 3, 4, 6, 7].every((k) => on.nearCopy(16 + k, k)), [1, 2, 3, 4, 6, 7].filter((k) => !on.nearCopy(16 + k, k)).join(","));
 check("also the bar with a note missed", on.nearCopy(21, 5));
 check("and the bar with three of twelve notes missed", on.nearCopy(18, 2));
-check("which 1.2.6's 0.8 didn't count", !at08.nearCopy(18, 2));
+check("which a limit of 0.8 wouldn't count", !at08.nearCopy(18, 2));
 check("either way round", on.nearCopy(3, 19));
 check("not A and B", ![1, 2, 3, 4, 5, 6, 7].some((k) => on.nearCopy(8 + k, k)));
 check("not bars next to each other", !on.nearCopy(4, 5) && !on.nearCopy(4, 6));

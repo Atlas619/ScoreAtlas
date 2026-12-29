@@ -1,7 +1,7 @@
-// Files opened while another is still opening (1.2.6.2): two PDFs added back to back, and a library piece opened while
-// a new PDF is still loading. Every library entry must keep its own name, pages and page-1 picture; before 1.2.6.2 the
-// first file could be kept under the second one's entry (its name and bytes over the other piece) and its picture was
-// often missing. About half a minute.
+// Files opened while another is still opening: two PDFs added back to back, and a library piece opened while a new PDF is
+// still loading. Every library entry must keep its own name, pages and page-1 picture. Without the guard the first file
+// could be kept under the second one's entry (its name and bytes over the other piece), often without its picture.
+// About half a minute.
 //   NODE_PATH="$(npm root -g)" node tests/open-race.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');

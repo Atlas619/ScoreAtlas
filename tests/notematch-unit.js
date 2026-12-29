@@ -1,4 +1,4 @@
-// Following by notes (1.2): written notes in score sections, the note matcher. node tests/notematch-unit.js
+// Following by notes: written notes in score sections, the note matcher. node tests/notematch-unit.js
 import fs from "node:fs";
 import { readScore, playOrder, timeline } from "../engine/score.js";
 import { scoreSection } from "../engine/scorelesson.js";

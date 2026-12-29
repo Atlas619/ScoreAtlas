@@ -1,5 +1,5 @@
-// What went wrong when the app was attacked on purpose (2026-12-24), so that it can't come back: broken files, a storage
-// that is cut off or never answers, music shared by somebody else, two windows, low windows. About 40 seconds.
+// What could go wrong when the app is attacked on purpose: broken files, a storage that is cut off or never answers,
+// music shared by somebody else, two windows, low windows. About 40 seconds.
 //   NODE_PATH="$(npm root -g)" node tests/trouble.cjs
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -55,7 +55,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       check('names in other alphabets: the sheet music goes to its own PDF', (await says(p, /1 with sheet music/)) && await p.evaluate(async () => { const s = await import('./store.js'), l = Object.fromEntries((await s.listMeta()).map((m) => [m.name, m.key])); return !!(await s.loadLesson(l['夜曲'])) && !(await s.loadLesson(l['月光'])); }));
       check('no errors', !p.errors.length, p.errors.join('; '));
     },
-    // "Couldn’t open ..." stays to be read: until 2026-12-28 it was gone at once when the page behind it was drawn after it, or sheet music was being prepared
+    // "Couldn’t open ..." stays to be read, also when the page behind it is drawn after it, or sheet music is being prepared
     async told() {
       const up = (p) => p.evaluate(() => /Couldn’t open none\.pdf/.test(document.querySelector('#statusText').textContent) && !document.querySelector('#status').hidden), none = [file('none.pdf', pdf('x', 0))];
       // the first page's drawing is held back from the moment its number shows until the message is up
@@ -72,7 +72,7 @@ const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', bu
       const after = await q.evaluate(() => SAID.slice(SAID.findIndex((x) => /Couldn’t open/.test(x)) + 1));
       check('... and while sheet music is being prepared', (await q.evaluate(() => SAID.some((x) => /Couldn’t open/.test(x)))) && (!after.length || after[0] === '' ), after.slice(0, 2).join(' | '));
     },
-    // sheet music that takes a while to prepare, and another piece opened (or the pianist playing) meanwhile: until 2026-12-24 it replaced the other piece's own
+    // sheet music that takes a while to prepare, and another piece opened (or the pianist playing) meanwhile: it must not replace the other piece's own
     async switched() {
       const p = await open(), music = (pages, step) => Buffer.from(`<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${Array.from({ length: pages * 4 }, (_, i) => `<measure number="${i + 1}">${i && i % 4 === 0 ? '<print new-page="yes"/>' : ''}${i ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>'}${[0, 1, 2, 3].map((k) => `<note><pitch><step>${step}</step><octave>${3 + ((i + k) % 3)}</octave></pitch><duration>1</duration><type>quarter</type></note>`).join('')}</measure>`).join('')}</part></score-partwise>`);
       const kept = () => p.evaluate(async () => { const s = await import('./store.js'), out = {}; for (const m of await s.listMeta()) { const l = await s.loadLesson(m.key); out[m.name.replace('.pdf', '')] = (l ? l.sections : []).map((x) => x.measures).join(); } return out; });

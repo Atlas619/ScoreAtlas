@@ -1,4 +1,4 @@
-// Staying on the copy of a passage on the page showing (2026-12-19, from the owner's lesson sessions):
+// Staying on the copy of a passage on the page showing:
 // - copyStay: a move made from the sound (lookups, the belief, the periodic check) to another page goes to the copy of
 //   that bar on the page showing, once the follower has tracked well on this page for copyStay seconds;
 // - copyMemory: right after a wrong move took the follower off a page it was sure of, that page still counts for this
@@ -16,7 +16,7 @@ let fails = 0;
 const check = (name, ok, detail = "") => { if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`); };
 
 const S = FOLLOW_SETTINGS;
-check("shipped defaults (2026-12-19): copyStay 5, copyMemory 30, notes.copyBridge 6, notes.minSound 0.2",
+check("defaults: copyStay 5, copyMemory 30, notes.copyBridge 6, notes.minSound 0.2",
   S.copyStay === 5 && S.copyMemory === 30 && S.notes.copyBridge === 6 && S.notes.minSound === 0.2,
   JSON.stringify([S.copyStay, S.copyMemory, S.notes.copyBridge, S.notes.minSound]));
 // the checks below set each switch themselves

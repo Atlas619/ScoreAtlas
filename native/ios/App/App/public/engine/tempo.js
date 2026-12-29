@@ -1,18 +1,14 @@
-// The pianist's tempo, learned from their playing (1.2.3).
+// The pianist's tempo, learned from their playing.
 //
 // Sheet music without a tempo marking is made at 90 quarter notes a minute, and a marking is often far from how a
-// piece is played (the owner plays Encourage One Another about 2.2x and the Schumann about 1.5x the reference). The
-// follower copes with a different tempo (it may move up to 3 frames of the reference per frame heard), but a
-// reference made at the pianist's own tempo matches better: on the owner's memos, following by sound with the
-// reference at 2x for Encourage One Another went from 45-67% right to 72-82% (all five memos better), and at 1.5x
-// for the Schumann from 59.5% to 65.8%.
+// piece is played. The follower copes with a different tempo (it may move up to 3 frames of the reference per frame
+// heard), but a reference made at the pianist's own tempo matches much better.
 //
 // playedPace measures, after a session, how fast the pianist moved through the reference where the follower was sure
 // of the place (4-second stretches with no unsure moment, moving on, no restart); nextScale turns the last sessions'
 // measures into the scale the sheet music is made at, changed only when it settles more than 25% away. When the
 // reference is much slower than the playing, the follower creeps along at about its own pace and catches up with
-// small jumps forward: those count (on the owner's Encourage One Another at 90, stretches without jumps read 1.1x,
-// with the catch-up jumps 2.1-2.4x, as the answer key says).
+// small jumps forward: those count (without them, a piece played at twice the reference would measure as 1.1x).
 
 export const TEMPO_SETTINGS = {
   sample: 0.5, // seconds between the places looked at
@@ -20,8 +16,7 @@ export const TEMPO_SETTINGS = {
   step: 2, // seconds between windows
   minWindows: 5, // fewer than this: no measure for the session (about 12 s of following)
   // the share of the session the windows cover (windows x step over its length): under this the follower was mostly
-  // lost or unsure, and what it was sure of may be the wrong place (public set: a Beethoven sonata followed 39% right
-  // at the default tempo read 0.35x for 2.3x, covering 20%; every reading covering 25% or more was within about 20%)
+  // lost or unsure, and what it was sure of may be the wrong place (measures covering 25% or more are within about 20%)
   minShare: 0.25,
   jump: 4, // seconds of the reference the follower may move on between two looks (a catch-up jump); more: a restart
   trim: 0.2, // the share of windows left out at each end
@@ -86,21 +81,20 @@ export function nextScale(current, history, cfg = TEMPO_SETTINGS) {
   return away < cfg.change ? current : Math.round(m * 100) / 100;
 }
 
-// Trying other tempos (1.2.5). A session can teach no tempo at all: with the sheet music made far too slow or too
-// fast (no tempo printed, or a tempo word only), the follower is rarely sure for 4 seconds running, and playedPace has
+// Trying other tempos. A session can teach no tempo at all: with the sheet music made far too slow or too fast (no
+// tempo printed, or a tempo word only), the follower is rarely sure for 4 seconds running, and playedPace has
 // nothing to measure. The session is then followed again, after it, with the sheet music made at other tempos; the
 // tempo whose replay gives the most measured stretches wins, and the pianist's pace is that replay's pace times its
-// scale. Public set (pieces whose first session taught no tempo, 7 pieces): practice right 34.3% -> 56.3%, 5 pieces
-// better, none worse (Beethoven 8-1 9 -> 79, Chopin Sonata 2/4 14 -> 68, Liszt S145/2 29 -> 57); a piece that learns a
-// tempo from its first session is never tried. Runs off the screen's thread (tempoworker.js) in the app.
+// scale. A piece that learns a tempo from its first session is never tried. Runs off the screen's thread
+// (tempoworker.js) in the app.
 export const TEMPO_TRIES = {
   scales: [0.5, 0.7, 1.4, 2, 2.8], // ties go to the first
   maxSeconds: 600, // the session's last minutes replayed (each try replays them once)
   frameRate: 50,
-  // When no try covers enough of the session (the owner's long Schumann memos: practice with many restarts), the
-  // measures taken without that guard (the session itself and each try) still count when two or more of them agree:
-  // within `tol` of each other, each from at least `minWindows` windows; the agreeing group with the most windows wins
-  // (its window-weighted mean). null: off.
+  // When no try covers enough of the session (long practice with many restarts), the measures taken without that guard
+  // (the session itself and each try) still count when two or more of them agree: within `tol` of each other, each
+  // from at least `minWindows` windows; the agreeing group with the most windows wins (its window-weighted mean).
+  // null: off.
   agree: { minWindows: 5, tol: 0.15 },
 };
 

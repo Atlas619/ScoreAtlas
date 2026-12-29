@@ -12,7 +12,7 @@ const SHOTS = process.argv.includes('--shots');
 const OUT = path.join(__dirname, 'output/long-text');
 fs.mkdirSync(OUT, { recursive: true });
 
-const LONG = 'Schumann Klavierkonzert a-moll Op. 54 — I. Allegro affettuoso (Henle Urtext, Ausgabe für zwei Klaviere) cleaner copy';
+const LONG = 'Beethoven Klavierkonzert Nr. 5 Es-Dur Op. 73 — I. Allegro (Urtext, Ausgabe für zwei Klaviere und Orchester) cleaner copy';
 const NOSPACE = 'Rachmaninoff_Piano_Concerto_No2_in_C_minor_Op18_I_Moderato_scan_final_FINAL_v3';
 const SETLIST = 'Spring recital at the conservatory — second half, concerto and encores (with orchestra reduction)';
 
@@ -128,7 +128,7 @@ const ROOTS = ['.rail', '#player', '#library', '#card', '#report', '#settingsPan
   await page.evaluate(async ({ LONG, NOSPACE, SETLIST }) => {
     const store = await import('/store.js');
     const metas = await store.listMeta();
-    const long = metas.find((m) => m.name.startsWith('Schumann')), nos = metas.find((m) => m.name.startsWith('Rach'));
+    const long = metas.find((m) => m.name.startsWith('Beethoven')), nos = metas.find((m) => m.name.startsWith('Rach'));
     localStorage.setItem('pt-reader-url', 'http://127.0.0.1:9');
     localStorage.setItem('pt-reading', JSON.stringify([
       { key: long.key, name: LONG + '.pdf', id: 'x1', state: 'reading', page: 12, pages: 31, position: 0, started: Date.now(), misses: 0, other: { name: LONG + '.pdf', pages: 31 } },
@@ -145,7 +145,7 @@ const ROOTS = ['.rail', '#player', '#library', '#card', '#report', '#settingsPan
   const screens = {
     'Top bar': async () => { await esc(); },
     'Library': async () => { await esc(); await page.click('#libraryBtn'); await page.click('.lib-tab[data-tab="pieces"]'); await page.waitForSelector('.lib-piece'); },
-    'Library, confirming a removal': async () => { await page.click('.lib-piece[data-piece^="Schumann"] .lib-more'); await page.click('.lib-piece[data-piece^="Schumann"] .lib-menu button:has-text("Remove")'); await page.waitForTimeout(100); },
+    'Library, confirming a removal': async () => { await page.click('.lib-piece[data-piece^="Beethoven"] .lib-more'); await page.click('.lib-piece[data-piece^="Beethoven"] .lib-menu button:has-text("Remove")'); await page.waitForTimeout(100); },
     'Library, setlists': async () => { await page.click('.lib-tab[data-tab="setlists"]'); await page.waitForTimeout(150); },
     'Library, editing a setlist': async () => { const b = await page.$('#library .lib-list li button'); if (b) await b.click(); await page.waitForTimeout(150); },
     'Setlist playing (chip)': async () => {
@@ -161,7 +161,7 @@ const ROOTS = ['.rail', '#player', '#library', '#card', '#report', '#settingsPan
     'Read the music card': async () => { await esc(); await page.evaluate((n) => { document.getElementById('readAskTitle').textContent = `Read the music in “${n}”?`; document.getElementById('readAsk').hidden = false; }, LONG); },
     'Match the bars card': async () => {
       await page.evaluate(() => { document.getElementById('readAsk').hidden = true; });
-      await page.evaluate(() => { const c = document.getElementById('barsAsk'); if (c) c.hidden = false; const t = c && c.querySelector('h2, h3, .title'); if (t) t.textContent = 'Match the bars of “Schumann Klavierkonzert a-moll Op. 54 — I. Allegro affettuoso (Henle Urtext)” to your pages'; });
+      await page.evaluate(() => { const c = document.getElementById('barsAsk'); if (c) c.hidden = false; const t = c && c.querySelector('h2, h3, .title'); if (t) t.textContent = 'Match the bars of “Beethoven Klavierkonzert Nr. 5 Es-Dur Op. 73 — I. Allegro (Urtext-Ausgabe)” to your pages'; });
     },
     'Go to menu': async () => { await page.evaluate(() => { const c = document.getElementById('barsAsk'); if (c) c.hidden = true; }); await esc(); await page.click('#pageNum'); await page.waitForTimeout(200); },
     'Practice menu': async () => { await esc(); await page.click('#practiceBtn'); },

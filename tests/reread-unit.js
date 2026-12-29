@@ -1,4 +1,4 @@
-// Reading pieces again with today's reader (1.1): which pieces, the daily budget, and never a worse reading.
+// Reading pieces again with today's reader: which pieces, the daily budget, and never a worse reading.
 // node tests/reread-unit.js
 import { rereadReason, isCleaner, readingSize, clearlyWorse, mapParts, choiceOfParts, sameBars, withinBudget, spend, due, REREAD } from "../engine/reread.js";
 

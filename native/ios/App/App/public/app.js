@@ -1,7 +1,7 @@
-// ScoreAtlas (the app; the project is called page-turner): shows a PDF one page at a time and turns pages from a Bluetooth pedal, taps or swipes.
-// Teach: play the piece, or any section of it, turning pages yourself; sections add up. Sheet music: add the
-// piece's MusicXML (from Audiveris) and the app learns it without teaching. Follow: play from anywhere and the app
-// turns the pages by listening, keeping up with practice, and highlights the measure being played.
+// ScoreAtlas (the app): shows a PDF one page at a time and turns pages from a Bluetooth pedal, taps or swipes.
+// Teach: play the piece, or any section of it, turning pages yourself; sections add up. Sheet music: add the piece's
+// MusicXML (from Audiveris) and the app learns it without teaching. Follow: play from anywhere and the app turns the
+// pages by listening, keeping up with practice, and highlights the measure being played.
 import { Microphone } from "./listen.js";
 import { NOTE_NAMES, BLACK_KEYS, FRAME_RATE } from "./engine/features.js";
 import { Hearing } from "./engine/hearing.js";
@@ -49,7 +49,7 @@ const reader = new Reader({
   onReady: async (job, files, kept) => {
     // a PDF with several movements comes back as one file per movement: the first is added, the rest kept for later
     const first = files[0];
-    if (job.again) return rereadReady(job, files, kept); // read again by itself with a newer reader (1.1)
+    if (job.again) return rereadReady(job, files, kept); // read again by itself with a newer reader
     await saveLesson(`${job.key}|read`, { name: first.name, bytes: first.bytes, more: files.length - 1, other: job.other || null, skipped: job.skipped || [], version: job.version || null });
     kept();
     if (state.key === job.key) await applyRead(job.key);
@@ -139,8 +139,8 @@ let setlist = null; // { list: { id, name, items }, index, key: the piece there 
 const settings = { turnShift: 0, highlight: true, tapTurns: true, awake: true, theme: "auto", learn: true, notes: true, reread: true, testSend: true };
 let storedSettings = {};
 try { storedSettings = JSON.parse(localStorage.getItem("pt-settings") || "{}") || {}; Object.assign(settings, storedSettings); } catch {}
-// Listen for notes is on by default since 1.1 (beta). Settings are saved whole, so a stored "notes: false" may only mean
-// the pianist changed something else while it was off by default: it counts only once they have flipped the switch
+// Listen for notes is on by default since 1.1. Settings are saved whole, so a stored "notes: false" may only mean the
+// pianist changed something else while it was off by default: it counts only once they have flipped the switch
 // themselves (notesSet). Automated tests keep the old default (sound only, unless they turn it on) unless they ask for
 // the new one (pt-test-notes-default).
 {
@@ -229,7 +229,7 @@ async function openPdf(data, name) {
     loadLesson(`${key}|bookmarks`).then((b) => { if (state.key === key) { bookmarks = (b && b.list) || []; pager?.update(); } }, () => {});
   }
   // false when another file was opened while this one loaded: the callers keep this file in the library, add its sheet
-  // music and so on under state.key, which then belongs to the other file (1.2.6.2)
+  // music and so on under state.key, which then belongs to the other file
   return state.key === key;
 }
 
@@ -471,7 +471,7 @@ async function show(n, opts = {}) {
   fitStage();
   drawOverlay();
   if (paused) drawMarker(); // (no sound comes that would move the highlight along)
-  if ($("statusText").textContent === told) setStatus(null); // (not what was said while the page was being drawn: "Couldn’t open ..." was gone at once)
+  if ($("statusText").textContent === told) setStatus(null); // (not what was said while the page was being drawn: "Couldn’t open ..." would be gone at once)
   // Keep the pages around ready so a turn is instant
   const around = two ? [first - 2, first - 1, first + 2, first + 3] : [state.page - 1, state.page + 1, state.page + 2];
   near = around.filter((p) => p >= 1 && p <= state.count);
@@ -551,10 +551,10 @@ const mic = new Microphone(onFrame);
 let micStarting = null;
 
 // The microphone taken away. iPadOS can stop it while ScoreAtlas stays on screen (a recording app in Slide Over or Split
-// View, a call, Siri): no "went into the background" event comes, the sound simply stops (a lesson, 2026-12-20: Follow
-// ran on for 42 minutes hearing nothing). While teaching or following, no sound for `stall` seconds: the audio is asked
-// to resume; after `relisten` seconds the microphone is started again (the clock goes on, as after a pause; tried again
-// every `retry` seconds) and the mode bar says so, with a Listen again button (the iPad may want a tap for it).
+// View, a call, Siri): no "went into the background" event comes, the sound simply stops. While teaching or following,
+// no sound for `stall` seconds: the audio is asked to resume; after `relisten` seconds the microphone is started again
+// (the clock goes on, as after a pause; tried again every `retry` seconds) and the mode bar says so, with a Listen again
+// button (the iPad may want a tap for it).
 const MIC_WATCH = { stall: 2.5, relisten: 5, retry: 15 };
 let micLost = null, relistening = null, micTestRefuse = false;
 mic.onTrouble = (what) => { if (tape && mode === "follow") tape.event(lastFrameTime, what ? "mic-trouble" : "mic-ok", { what: what || "back" }); };
@@ -713,14 +713,13 @@ async function setHands(hand) {
 }
 for (const b of $("handsChoice").querySelectorAll("button")) b.addEventListener("click", () => setHands(b.dataset.hand));
 
-// Playing with a partner (2026-12-19, the owner's lesson: the teacher played the second piano while Follow listened for
-// the solo part only): Follow can listen for every part of the sheet music, the pianist's and the other piano's or the
-// accompaniment's. Offered when parts the pianist doesn't play hold a good share of the notes. Three choices per piece
-// (localStorage pt-partner; owner, same day: "switches automatically ... the toggle is just a safety"): Automatic (the
-// default), Alone, With a partner. While following such a piece a second follower listens for every part beside the
-// pianist's own (`partnerF`, `aloneF`; `follower` is the one in charge). Automatic starts alone and lets the partner's
-// follower lead once a partner is heard (engine/partnerwatch.js: the partner's own passages followed, where the
-// pianist's part rests); choosing Alone or With a partner, even while following, puts that one in charge at once.
+// Playing with a partner: Follow can listen for every part of the sheet music, the pianist's and the other piano's or
+// the accompaniment's. Offered when parts the pianist doesn't play hold a good share of the notes. Three choices per
+// piece (localStorage pt-partner): Automatic (the default), Alone, With a partner. While following such a piece a
+// second follower listens for every part beside the pianist's own (`partnerF`, `aloneF`; `follower` is the one in
+// charge). Automatic starts alone and lets the partner's follower lead once a partner is heard (engine/partnerwatch.js:
+// the partner's own passages followed, where the pianist's part rests); choosing Alone or With a partner, even while
+// following, puts that one in charge at once.
 // Nothing is learned from a session a partner's follower led (takes, tempo, corrected notes): the partner's sound is in it.
 const partnerCache = new Map(); // key -> { sec, lesson } with every part
 const partnerBuilds = new Map(); // key -> Promise of the lesson (made in partnerworker.js, off the screen's thread)
@@ -729,10 +728,9 @@ let aloneF = null, partnerF = null, partnerWatch = null, followSession = 0, note
 // engine/voters.js)
 let voters = [], vote = new Vote(), steady = new Steady(), heldPlaces = new HeldPlaces(), voteMade = null, jumps = 0, lastLead = null, lastMoves = 0, frameWork = 0, slow = false;
 function followers() { return [aloneF, ...voters, partnerF].filter(Boolean); }
-// Marking while following (owner, 2026-12-19: "when the user is using the mark feature while following is on, the
-// page doesn't jump to random places"): the app turns no page by itself while Mark is on (turns, jumps, rest turns,
-// half-page peeks, loop pages); the pianist's own turns still work. On Done, following goes on from the page showing,
-// as if the pianist had turned to it (markDone).
+// Marking while following: the app turns no page by itself while Mark is on (turns, jumps, rest turns, half-page
+// peeks, loop pages); the pianist's own turns still work. On Done, following goes on from the page showing, as if the
+// pianist had turned to it (markDone).
 function pagesHeld() { return mode === "follow" && marks.markMode; }
 let heldTurns = 0;
 function holdTurn(page, how) {
@@ -747,7 +745,7 @@ function partnerOf(sec) {
   return other >= 100 && other >= 0.1 * total;
 }
 function partnerMap() { try { return JSON.parse(localStorage.getItem("pt-partner") || "{}") || {}; } catch { return {}; } }
-// "auto", "alone" or "partner" ("true" from the two-choice menu of the same day: With a partner)
+// "auto", "alone" or "partner" ("true", from an earlier two-choice menu: With a partner)
 function partnerChoice(key = state.key) {
   const v = key ? partnerMap()[key] : undefined;
   return v === true || v === "partner" ? "partner" : v === "alone" ? "alone" : "auto";
@@ -887,7 +885,7 @@ for (const b of $("partnerChoice").querySelectorAll("button")) b.addEventListene
 async function startFollow() {
   if (!state.lesson || mode !== "idle") return;
   closePanels();
-  // (a section taught before 2026-12-24 on a piano out of tune holds what was heard at A440: the same is listened for)
+  // (a section taught with an older version on a piano out of tune holds what was heard at A440: the same is listened for)
   mic.tune = sectionsOf(state.lesson).every((s) => s.fromScore || s.learned || s.tuned);
   const ready = startMic();
   stopNoteCheck(); // it would slow the listening down
@@ -909,8 +907,8 @@ async function startFollow() {
   const session = ++followSession;
   const followOn = (F) => (page, why) => {
       // Looping a passage that ends on this page: the music reaching the page's end means the pianist is about to go
-      // back to the loop's first bar, not on to the next page (owner, 0.6.0.2). Hold the turn; if they do play on past
-      // the loop, loopCatchUp turns as soon as it hears them there.
+      // back to the loop's first bar, not on to the next page. Hold the turn; if they do play on past the loop,
+      // loopCatchUp turns as soon as it hears them there.
       if (why !== "jump" && page > loopEndPage() && !pagesHeld()) { F().page = state.page; return; }
       // a follower not in charge turns no pages: it stays on the page showing (one that votes keeps the page it would show)
       if (F() !== follower) { if (partnerLeads() || F() === partnerF) F().page = state.page; return; }
@@ -982,9 +980,8 @@ async function startFollow() {
   }
 }
 
-// Calibrate to my piano was tried in 0.8 and removed before 1.0 (owner: it would mislead the app on another piano or in
-// another room). Leftovers from a device that tried it are cleared; pieces whose sheet music was made with it (voiceTag)
-// are made again with the standard sound when opened (relayout).
+// An early version could calibrate the sound to one piano. Leftovers from a device that tried it are cleared; pieces
+// whose sheet music was made with it (voiceTag) are made again with the standard sound when opened (relayout).
 try { localStorage.removeItem("pt-calibration"); localStorage.removeItem("pt-calibrate-test"); } catch {}
 
 // Pause: the microphone is off, so the engine's clock stands still, and with it the time, the recording and the
@@ -1128,28 +1125,28 @@ window.pageTurner = {
   get hearing() { return hear ? { played: hearPlayed(), speed: hear.speed, seconds: hear.starts[hear.starts.length - 1] - hear.starts[hear.k0] } : null; },
   get loop() { return loop ? { ...loop } : null; },
   get zoom() { return { ...zoom }; },
-  // the sheet music's bar lengths as followed (bars read too long fitted to the meter, 1.2.1), for tests
-  // the tempo the sheet music is made at (1: as printed; engine/tempo.js, 1.2.3), for tests
+  // the sheet music's bar lengths as followed (bars read too long fitted to the meter), for tests
+  // the tempo the sheet music is made at (1: as printed; engine/tempo.js), for tests
   get tempo() { const sec = scoreSectionOf(); return sec ? { scale: sec.tempoScale || 1, taughtAt: sec.taughtAt || 0 } : null; },
   get clefHeard() { return sessionNotes ? sessionNotes.notes : []; },
   get clefs() { const sec = scoreSectionOf(); return { fixes: (sec && sec.options && sec.options.clefs) || [], bars: (sec && sec.options && sec.options.bars) || [], trills: (sec && sec.options && sec.options.trills) || [], last: lastClefs, key: state.key, heard: sessionNotes ? sessionNotes.notes.length : 0 }; },
-  // the played order's length and the play order's version it was made with (1.2.3.1: 1, 1.2.4: 2), for tests
+  // the played order's length and the play order's version it was made with (see reorder), for tests
   get played() { const sec = scoreSectionOf(); return sec && sec.order ? { length: sec.order.length, endings: sec.endings || 0, taughtAt: sec.taughtAt || 0 } : null; },
   get meters() { const sec = scoreSectionOf(); return sec ? { fitted: !!sec.meters, taughtAt: sec.taughtAt || 0, quarters: (sec.barInfo || []).map((b) => b.quarters) } : null; },
   get scoreVoiceTag() { const sec = scoreSectionOf(); return sec ? sec.voiceTag || 0 : null; },
   get followBar() { const p = follower ? playedNow() : -1; return p >= 0 ? follower.lesson.order[p] : null; },
   get lastPlace() { return lastPlace ? { ...lastPlace } : null; },
-  get tempoTries() { return tempoTried ? { ...tempoTried } : null; }, // the last tempo tries (1.2.5)
+  get tempoTries() { return tempoTried ? { ...tempoTried } : null; }, // the last tempo tries
   get tempoTrying() { return !!tempoTry; },
   get learned() { return sectionsOf(state.lesson).filter((s) => s.learned).map((s) => s.bars); },
   get replaying() { return replay ? { title: replay.R.title || "Last session", duration: replay.R.duration } : null; },
-  // pieces read again with today's reader (1.1), for tests: look now, what happened, and the open piece's reading
+  // pieces read again with today's reader, for tests: look now, what happened, and the open piece's reading
   rereadNow: () => rereadTick(),
   get reread() { return rereadState(); },
   get rereadAllowed() { return rereadAllowed(); },
   get reading() { const sec = scoreSectionOf(); return sec ? { readByApp: !!sec.readByApp, readerVersion: sec.readerVersion ?? null, source: sec.source ?? null, measures: sec.measures, taughtAt: sec.taughtAt || 0, parts: sec.options && sec.options.parts } : null; },
   get whatsNew() { return { open: !$("whatsNew").hidden, seen: whatsNewSeen() }; },
-  get tester() { return { on: testerOn, status: tester ? { ...tester.status } : null, taping: !!tape }; }, // test sessions (tester builds)
+  get tester() { return { on: testerOn, status: tester ? { ...tester.status } : null, taping: !!tape }; }, // test sessions (test builds only)
   sendTests: () => (tester ? tester.send() : 0),
 };
 
@@ -1486,7 +1483,7 @@ function drawMarker() {
   if (f && f.order) { // smoothed, in the order the measures are played
     const shown = smoother.update(sure ? f.played[follower.position] : -1, moves !== movesSeen);
     m = shown >= 0 ? f.order[shown] : -1;
-  } else if (sure) m = f.measure[follower.position]; // sheet music added in Test 7
+  } else if (sure) m = f.measure[follower.position]; // older sheet music without the played order
   if (!jumpHeld()) movesSeen = moves; // (once it counts, the highlight goes there at once)
   markerBar = m;
   const box = m >= 0 && f.layout ? f.layout[m] : null;
@@ -1495,7 +1492,7 @@ function drawMarker() {
   if (at) keepInView(box);
   if (!at || !settings.highlight) { marker.hidden = true; markGlide = null; return; }
   // (it glides to the next bar; anywhere else, after a jump, a repeat or a turn, it goes there at once instead of
-  // sliding across the page: 2026-12-19, a picture of a tester session caught it mid-slide between two lines)
+  // sliding across the page)
   const glide = !marker.hidden && markGlide && markGlide.page === box.page && Math.abs(markGlide.m - m) <= 1;
   if (!glide) marker.style.transition = "none";
   placeOnPage(marker, box, at.canvas);
@@ -1533,7 +1530,7 @@ function halfTurnByTime() {
 
 /* ---------- Practice: loop a passage, and the report after a session ---------- */
 const scoreSectionOf = () => sectionsOf(state.lesson).find((s) => s.fromScore) || null;
-// bar numbers and lengths of the sheet music's measures (kept with the sheet music since Test 9; read again before)
+// bar numbers and lengths of the sheet music's measures (kept with the sheet music; read again for older sheet music)
 function barInfoOf(sec) {
   if (!sec.barInfo && sec.scoreFile) {
     try { sec.barInfo = fitMeters(readScore(sec.scoreFile)).score.measures.map((m) => ({ number: m.number, quarters: m.quarters, tempo: m.tempo })); } catch {}
@@ -1822,8 +1819,8 @@ function remakeTurn(work) {
 }
 let lastClefs = null; // for tests: { key, stretches, heard }
 
-// Learn from my playing (engine/hindsight.js, since 1.1): after a session with sheet music, the app looks back over the
-// whole session and keeps the stretches it is sure of as takes of the pianist's own playing; Follow then uses them as a
+// Learn from my playing (engine/hindsight.js): after a session with sheet music, the app looks back over the whole
+// session and keeps the stretches it is sure of as takes of the pianist's own playing; Follow then uses them as a
 // second opinion on the sheet music's places. Not with one hand only (half the music); speech and metronome clicks are
 // left out. It runs in small steps while the app is idle, and waits while following.
 let own = null; // { key, tag (the sheet music's taughtAt), takes }
@@ -1877,7 +1874,7 @@ async function learnFrom(log, sec, key) {
   }
 }
 
-// Your tempo (engine/tempo.js, 1.2.3): sheet music is made at its printed tempo (90 quarter notes a minute when none is
+// Your tempo (engine/tempo.js): sheet music is made at its printed tempo (90 quarter notes a minute when none is
 // printed), often far from how the piece is played. After each session the app measures how fast the pianist moved
 // through the sheet music where it was sure of the place; when the last sessions settle more than 25% away from the
 // tempo the sheet music is made at, it is made again at the pianist's tempo, keeping what was learned (takes, notes
@@ -1914,8 +1911,8 @@ async function remakeAtTempo(sec, key, next) {
     if ((await addScore(now.scoreFile, now.name, { ...now.options, tempoScale: next, quiet: true, keepLearned: true, readByApp: now.readByApp, from: now, still: () => gen === ownGen })) && state.key === key) toast("Following at your tempo now: the sheet music was made again at the pace you play it.", 4500);
   });
 }
-// Trying other tempos (engine/tempo.js tryTempos, 1.2.5): a session that taught no tempo, on sheet music whose tempo
-// was never learned (made far too slow or too fast, nothing to measure), is followed again in the background
+// Trying other tempos (engine/tempo.js tryTempos): a session that taught no tempo, on sheet music whose tempo was
+// never learned (made far too slow or too fast, nothing to measure), is followed again in the background
 // (tempoworker.js) with the sheet music made at other tempos; the tempo found becomes the first of the history. Only
 // after a session with 40 seconds of music or more, at most 3 times for the same sheet music; Follow stops it (it is
 // tried again after the next session).
@@ -2285,12 +2282,12 @@ let sessionStart = { turns: 0, page: 1 };
 let lastRecording = null; // { samples, rate, startTime, duration, log, sec, turns, firstPage }
 let replay = null; // { ctx, buf, src, playing, offset, t0, raf }
 
-// Listen for notes (1.2, beta setting): while following sheet music, the notes played are heard (notelisten.js) and
-// handed to the follower, at a pace that speeds up when it has lost the pianist and slows when the iPad can't keep up
+// Listen for notes: while following sheet music, the notes played are heard (notelisten.js) and handed to the
+// follower, at a pace that speeds up when it has lost the pianist and slows when the iPad can't keep up
 let noteListener = null, notesState = null, lastFrameWall = 0; // notesState: the listener's last status, for Settings
-// A device too slow to listen for notes is remembered for two weeks, per recognizer (App Store 1.1, where Listen for
-// notes is on by default): measuring it again at every Follow would hold up the page for a few seconds each time on a
-// computer without a fast graphics chip. Turning Listen for notes off and on in Settings tries again.
+// A device too slow to listen for notes is remembered for two weeks, per recognizer: measuring it again at every
+// Follow would hold up the page for a few seconds each time on a computer without a fast graphics chip. Turning
+// Listen for notes off and on in Settings tries again.
 const NOTES_SLOW = "pt-notes-slow", NOTES_SLOW_DAYS = 14;
 function notesSlowFor(name) {
   try {
@@ -2308,7 +2305,7 @@ function startNoteListening() {
   let test = {};
   try { test = { fail: !!localStorage.getItem("pt-test-notes-fail"), slow: +localStorage.getItem("pt-test-notes-slow") || 0, anySpeed: !!localStorage.getItem("pt-test-notes-any-speed") }; } catch {}
   const session = followSession;
-  // in the iPad app, Transkun on the Neural Engine (option 1); elsewhere, or if it won't load, Basic Pitch
+  // in the iPad app, Transkun on the Neural Engine; elsewhere, or if it won't load, Basic Pitch
   const plugin = transkunPlugin();
   const slowT = plugin ? notesSlowFor("Transkun") : null, slowB = notesSlowFor("Basic Pitch");
   if ((!plugin || slowT) && slowB) {
@@ -2317,7 +2314,7 @@ function startNoteListening() {
     return;
   }
   let triedTranskun = !!plugin && !slowT;
-  // why Transkun isn't the one listening in the iPad app (Settings says so: the owner reports it)
+  // why Transkun isn't the one listening in the iPad app (shown in Settings)
   let noTranskun = NATIVE && !plugin ? "this build of the app has no Transkun" : slowT ? `Transkun was too slow on this device last time (one listen took ${slowT.took.toFixed(2)} s)` : null;
   const onStatus = (st) => {
     // too slow at the first listen: remembered, so the next Follows don't measure it again
@@ -2338,11 +2335,11 @@ function startNoteListening() {
     needs: () => (follower && session === followSession ? follower.needsNotes() : "normal"),
     onNotes: (notes, upTo) => { if (session === followSession && mode === "follow") { for (const F of followers()) F.hearNotes(notes, upTo); if (sessionNotes) sessionNotes.add(notes, upTo); } },
     onStatus,
-    // tester sessions log every listen (how long it took, the wait until the next one, the notes), so a review sees the pace
+    // test sessions log every listen (how long it took, the wait until the next one, the notes), so its pace can be checked
     onRun: (r) => {
       if (!tape || session !== followSession) return;
       tape.event(lastFrameTime, "listen", { rec: recognizer.name, ...r });
-      // many notes in near silence (seen on the iPad 2026-12-24, cause open): the very sound the recognizer got, once a session
+      // many notes in near silence: the very sound the recognizer got, once a session, to find the cause
       if (!(r.all && r.all.length > 40) || tape.attached.some((a) => a.name === "listened.wav")) return;
       const x = noteListener.recent(noteListener.cfg.window);
       if (x.every((v) => Math.abs(v) < 0.001)) tape.attach("listened.wav", wavBytes(Int16Array.from(x, (v) => Math.round(v * 32768)), noteListener.rate));
@@ -2357,7 +2354,7 @@ function startNoteListening() {
 function stopNoteListening() {
   if (noteListener) noteListener.stop();
   noteListener = null;
-  // Settings then tells how the last session went (the numbers the owner reports from the iPad)
+  // Settings then tells how the last session went
   if (notesState && notesState.listening) { notesState = { ...notesState, listening: false, last: true }; showNotesStatus(); }
 }
 function showNotesStatus() {
@@ -2390,7 +2387,7 @@ function startRecording() {
   mic.onSamples = (block, rate, time) => { if (recorder) recorder.push(block, rate, time); if (noteListener) noteListener.push(block, rate, time); };
   sessionStart = { turns: turnLog.length, page: state.page };
   startTape();
-  // a tester session records longer: the sound saved each minute is let go, so memory holds only the last 30 minutes
+  // a test session records longer: the sound saved each minute is let go, so memory holds only the last 30 minutes
   if (tape) recorder.extend(TEST_SETTINGS.maxSound, TEST_SETTINGS.keepSound);
   else { recorder.extend(3 * 3600, soundKept); recorder.released = Infinity; }
 }
@@ -2407,7 +2404,7 @@ function keepRecording() {
   recorder = null;
 }
 
-/* ---------- Test sessions (tester builds only) ----------
+/* ---------- Test sessions (test builds only) ----------
    ScoreAtlasDev (the iPad app built with Xcode's Run button, app ID ending in .dev) turns this on when it starts; the
    App Store app and the website never do, so none of this runs there. Each Follow of 20 s or more is recorded on a SessionTape
    (engine/testsession.js): what the app showed every 0.1 s, page turns and why, I'm here, pictures of the screen; after
@@ -2869,11 +2866,11 @@ async function pageImage(n, pdf = state.pdf, long = 0) { // long: its longer sid
 // (the others are left out of what the app listens for); pageStarts = the first bar of each page from page 2, for
 // sheet music whose pages don't match the PDF (the measures are then found on the PDF by counting barlines).
 // It takes a while for a long piece, and the app can be used meanwhile. So it belongs to the piece it was begun for, also
-// when another one is opened (until 2026-12-24 it then replaced that one's sheet music); it waits while the pianist plays;
-// and one is made at a time. True once it is in place, false when not, null when it couldn't be kept (and that was said).
-// options.key: the piece it is for, when the caller waited for something before; options.from: the section the options were
-// taken from, when the app makes it again by itself (nothing happens once that one was changed, replaced or removed);
-// options.remake: gives the options at its turn, from the section that is in place then (null: nothing to do)
+// when another one is opened; it waits while the pianist plays; and one is made at a time. True once it is in place, false
+// when not, null when it couldn't be kept (and that was said). options.key: the piece it is for, when the caller waited for
+// something before; options.from: the section the options were taken from, when the app makes it again by itself (nothing
+// happens once that one was changed, replaced or removed); options.remake: gives the options at its turn, from the section
+// that is in place then (null: nothing to do)
 const held = new Map(); // PDFs still needed here: how many times
 let adding = Promise.resolve();
 function addScore(bytes, name, options = {}) {
@@ -2933,7 +2930,7 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
     if (options.clefs && options.clefs.length) score = applyClefs(score, options.clefs); // clefs the reader missed (engine/clefs.js)
     if (options.bars && options.bars.length) score = applyBars(score, options.bars); // bars read badly, as they are played (engine/learnbars.js)
     if (options.fixes && options.fixes.length) score = applyCorrections(score, options.fixes);
-    // bars the reader made too long (a missed triplet mark, an extra voice) squeezed back to the meter (1.2.1)
+    // bars the reader made too long (a missed triplet mark, an extra voice) squeezed back to the meter
     score = fitMeters(score).score;
     if (options.trills && options.trills.length) score = applyTrills(score, options.trills); // trills the reader left out (engine/learntrills.js)
     const firstPage = Math.max(1, Math.min(count, Math.round(options.firstPage || 1)));
@@ -2977,15 +2974,15 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
       }
       if (count === keptStaves) return Array.from({ length: count }, (_, k) => k);
       // a four-staff line with the pianist's two-staff part on top: another edition's two-piano score, or this PDF read
-      // with a few stray misread parts besides (1.0 test: the Henle reading's extra "parts" meant no rest was ever found)
+      // with a few stray misread parts besides (otherwise no rest would ever be found)
       if (count === 4 && keptStaves === 2 && (byBars || keptOnTop)) return [0, 1];
       return null;
     };
     const rests = new Uint8Array(score.measures.length);
     const markRests = (img, list) => { // list: [measure index, box]
       if (!list.length) return;
-      // the first bar of a line also holds the clef and key signature: staffInkInBoxes skips them (1.0 test: those bars
-      // never counted as rests)
+      // the first bar of a line also holds the clef and key signature: staffInkInBoxes skips them (otherwise those bars
+      // never count as rests)
       const starts = list.map(([, b]) => !list.some(([, o]) => o !== b && o.x1 <= b.x0 + 0.01 && o.y0 < b.y1 && o.y1 > b.y0));
       const ink = staffInkInBoxes(img.gray, img.w, img.h, list.map((x, k) => ({ ...x[1], start: starts[k] })));
       list.forEach(([mi], k) => {
@@ -3034,12 +3031,12 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
       scoreFile: bytes, options: { parts: options.parts || null, pageStarts: byBars ? options.pageStarts : [], firstPage, printedCounts: options.printedCounts || null, fixes: options.fixes || null, clefs: options.clefs || null, bars: options.bars || null, trills: options.trills || null, tempoScale: tempoScale !== 1 ? tempoScale : undefined },
       barAnchors: anchors,
       readByApp: !!(options.readByApp || (options.readByApp === undefined && sameFile && before0.readByApp)),
-      // which reader made it, and from what (1.1: pieces are read again when the reader improves; a cleaner copy is only
-      // read again when the app has kept it)
+      // which reader made it, and from what (pieces are read again when the reader improves; a cleaner copy is only read
+      // again when the app has kept it)
       readerVersion: options.readerVersion !== undefined ? options.readerVersion : sameFile ? before0.readerVersion : undefined,
       source: options.source !== undefined ? options.source : sameFile ? before0.source : undefined,
       layoutVersion: LAYOUT_VERSION,
-      meters: METERS, // bar lengths fitted to the meter (1.2.1)
+      meters: METERS, // bar lengths fitted to the meter
       endings: PLAY_ORDER, // the play order's version (see reorder)
       partList: full.parts.map((p) => ({ name: p.name, staves: p.staves, notes: p.notes, bars: p.bars, along: p.along })),
       // bar numbers as printed on the pianist's pages (they differ from another edition's)
@@ -3065,8 +3062,8 @@ async function makeScore(bytes, name, options, { pdf, key, title }) {
       takes.tag = section.taughtAt;
       saveLesson(`${key}|own`, { scoreTag: section.taughtAt, takes: takes.takes }).catch(() => {});
     } else if (!keepLearned) forgetLesson(`${key}|own`).catch(() => {});
-    // the pace measured in earlier sessions belongs to this file's tempo markings: kept with it, forgotten with another
-    // (a new reading of the same music with the same bars, 1.1: the pace still belongs to it)
+    // the pace measured in earlier sessions belongs to this file's tempo markings: kept with it, forgotten with
+    // another (a new reading of the same music with the same bars: the pace still belongs to it)
     if (sameFile || (options.keepTempo && before0)) retagTempo(key, before0.taughtAt, section.taughtAt);
     else forgetLesson(`${key}|tempo`).catch(() => {});
     say(null);
@@ -3211,7 +3208,7 @@ const library = new LibraryUI($("library"), {
 });
 
 // A small picture of page 1, for the library (of the given document: the one open when the piece was kept)
-const THUMB = 422; // pixels across: the library's covers on a sharp screen (160 until 2026-12-23; 420 until 12-24, with a scan's black edges)
+const THUMB = 422; // pixels across: the library's covers on a sharp screen (older ones are smaller, or have a scan's black edges)
 async function thumbnailOf(pdf = state.pdf) {
   try {
     const page = await pdf.getPage(1);
@@ -3239,8 +3236,8 @@ async function thumbnailOf(pdf = state.pdf) {
 async function rememberPiece(name, bytes) {
   const key = state.key, pages = state.count;
   if (!key) return;
-  // drawn at once from this document: a file opened meanwhile replaces (and closes) state.pdf, and the picture was
-  // then missing or, worse, the other file's page 1 (1.2.6.2)
+  // drawn at once from this document: a file opened meanwhile replaces (and closes) state.pdf, and the picture
+  // would be missing or, worse, the other file's page 1
   const pic = thumbnailOf(state.pdf);
   const old = await loadMeta(key);
   const meta = {
@@ -3261,7 +3258,7 @@ async function openFromLibrary(key) {
     if (meta) {
       if (state.pdf === pdf) fileName.textContent = meta.name;
       meta.opened = Date.now();
-      if ((!meta.thumb || meta.wide !== THUMB) && state.pdf === pdf) { // missed when it was added (1.2.6.2), or a small one
+      if ((!meta.thumb || meta.wide !== THUMB) && state.pdf === pdf) { // missed when it was added, or a small one
         const pic = await thumbnailOf(pdf);
         if (pic) { meta.thumb = pic; meta.wide = THUMB; }
       }
@@ -3839,7 +3836,7 @@ $("tourNext").addEventListener("click", endTour);
 $("tourAgain").addEventListener("click", showTour);
 $("helpTour").addEventListener("click", showTour);
 
-/* ---------- What's new (1.1: brings back the What's new removed in 0.5.4.2, at the owner's request) ---------- */
+/* ---------- What's new ---------- */
 // Shown once, by itself, the first time the app opens after an update; any time from Settings → About and Help. A
 // brand-new pianist gets the welcome tour instead (everything is new to them; What's new is there when they want it).
 const WHATS_NEW = "1.3";
@@ -4137,7 +4134,7 @@ async function startHear(fromPlayed = null) {
   try {
     const order = Array.from(sec.order);
     const score = keepHand(scoreOf(sec), hands);
-    // at the pianist's tempo when it was learned from their playing (1.2.3), like the sheet music followed
+    // at the pianist's tempo when it was learned from their playing, like the sheet music followed
     const { starts, notes } = timeline(score, order, 90, sec.tempoScale > 0 ? sec.tempoScale : 1);
     let k0 = fromPlayed;
     if (k0 === null) {
@@ -4389,8 +4386,8 @@ $("editPagesBtn").addEventListener("click", async () => {
 });
 
 /* ---------- Adding music: PDFs, their sheet music and shared setlists, several at once ---------- */
-// One batch at a time: a file opened while another was still opening used to be kept in the library under the other
-// file's name (1.2.6.2), so two quick adds now wait their turn.
+// One batch at a time: a file opened while another is still opening could be kept in the library under the other
+// file's name, so two quick adds wait their turn.
 let addChain = Promise.resolve();
 function addFiles(files) {
   const run = addChain.then(() => addFilesNow(files));
@@ -4475,8 +4472,8 @@ window.scoreAtlasOpen = async (url, name) => {
     return false;
   }
 };
-// The scanner. An iPad app built before 2026-12-24 may not use the camera, and iPadOS would close it when it tries: there
-// it stays hidden until the app itself says that it may (SceneDelegate.swift)
+// The scanner. An iPad app older than 1.2 may not use the camera, and iPadOS would close it when it tries: there it stays
+// hidden until the app itself says that it may (SceneDelegate.swift)
 window.scoreAtlasCamera = () => { document.querySelector(".lib-scan").hidden = document.querySelector(".pe-scan").hidden = false; document.querySelector(".pe-file").accept += ",image/*"; };
 if (!NATIVE) window.scoreAtlasCamera();
 if (NATIVE) native({ ready: true });
@@ -4698,7 +4695,7 @@ async function readCleanerCopy(file) {
   const name = (await loadMeta(key) || {}).name || state.name.replace(/\.pdf$/i, "");
   const old = reader.of(key);
   if (old && (old.state === "failed" || old.again)) reader.forget(key);
-  // kept on this iPad (1.1): when the reader improves, the cleaner copy is what gets read again
+  // kept on this iPad: when the reader improves, the cleaner copy is what gets read again
   saveLesson(`${key}|clean`, { name: file.name, pages, bytes: bytes.slice() }).catch(() => {});
   await offerReading([{ key, name, bytes, other: { name: file.name, pages } }]);
   // meanwhile, read the bar numbers printed on the pianist's own pages, for matching the bars to them later
@@ -4709,7 +4706,7 @@ async function readCleanerCopy(file) {
 // reading is going (sending, waiting in line, page 3 of 8, almost ready) with a bar filling up
 function updateReading() {
   const r0 = state.key ? reader.of(state.key) : null;
-  const r = r0 && r0.again ? null : r0; // a piece read again by itself (1.1): its sheet music stays usable meanwhile
+  const r = r0 && r0.again ? null : r0; // a piece read again by itself: its sheet music stays usable meanwhile
   const btn = $("readBtn"), busy = !!(r && r.state !== "failed"), failed = !!(r && r.state === "failed");
   const placing = applying.has(state.key); // read, and being put in place
   btn.hidden = !state.pdf || (!r && (placing || !!scoreSectionOf()));
@@ -4826,7 +4823,7 @@ $("matchOpen").addEventListener("click", async () => {
 });
 $("readStop").addEventListener("click", () => { if (state.key) reader.forget(state.key); });
 
-/* ---------- Pieces read again with today's reader (1.1, owner) ---------- */
+/* ---------- Pieces read again with today's reader ---------- */
 // Pieces whose sheet music the reader made with an older reader are read again, by themselves, in the background: one
 // at a time, only when online, only when the reading server has nothing else to do, within a daily budget (engine/
 // reread.js), and only once the pianist has seen What's new (which says so) with the setting on. Only PDFs the pianist
@@ -5713,8 +5710,12 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // (tests skip this unless they ask for it, so they start from an empty library)
 // How the bar boxes are found on the pages. Raise it when that improves: a piece whose boxes were found by an older
 // version gets them found again (with its sheet music and options) the next time it's opened.
-// 2 (0.6.0.3): hole punches and stamps in the margin, tilted scans, staves grouped by the line joining them.
-const LAYOUT_VERSION = 5; // 3 (0.6.2): curved scans straightened, systems by their joining line, rest bars, printed bar numbers; 4 (0.8.0.3): rests found in a reading of the pianist's own two-piano PDF and in the first bar of a line, a reading with too many lines boxed by the picture; 5 (1.2): gray paper, a stray "staff" no longer splits every line
+// 2: hole punches and stamps in the margin, tilted scans, staves grouped by the line joining them
+// 3: curved scans straightened, systems by their joining line, rest bars, printed bar numbers
+// 4: rests found in a reading of a two-piano PDF and in the first bar of a line, a reading with too many lines boxed by
+//    the picture
+// 5: gray paper, a stray "staff" no longer splits every line
+const LAYOUT_VERSION = 5;
 // (bar numbers typed for another edition: the numbers printed on the pages are read before any step makes the piece again: where each line starts)
 async function printedFirst(key) {
   const sec = scoreSectionOf();
@@ -5722,7 +5723,7 @@ async function printedFirst(key) {
 }
 async function relayout(key) {
   const sec = scoreSectionOf();
-  const recal = !!(sec && sec.scoreFile && sec.voiceTag); // made with a calibration (tried in 0.8): the standard sound again
+  const recal = !!(sec && sec.scoreFile && sec.voiceTag); // made with a calibration (see above): the standard sound again
   if (!sec || !sec.scoreFile || ((sec.layoutVersion || 1) >= LAYOUT_VERSION && !recal) || mode !== "idle" || state.key !== key) return;
   if (sec.name === "warm-ups.musicxml" && !recal) return; // the sample is fixed by fixSample (and its layout was always right)
   try {
@@ -5730,9 +5731,9 @@ async function relayout(key) {
   } catch { /* stays as it was */ }
 }
 
-// Sheet music added before 1.2.1 kept the bars the reader made too long: made again with them fitted to the meter
-// (when that changes any bar), keeping what was learned from the pianist's playing. Version 2 (2026-12-23): the notes of
-// those bars placed by where they are printed, and key signatures put right (engine/keys.js)
+// Sheet music from an older version kept the bars the reader made too long: made again with them fitted to the meter
+// (when that changes any bar), keeping what was learned from the pianist's playing. Version 2: the notes of those bars
+// placed by where they are printed, and key signatures put right (engine/keys.js)
 const METERS = 2;
 async function refitMeters(key) {
   const sec = scoreSectionOf();
@@ -5747,15 +5748,16 @@ async function refitMeters(key) {
   } catch { /* stays as it was */ }
 }
 
-// Sheet music added before 1.2.3.1 may skip passages: a reader can take an 8va line or a tuplet bracket for a first or
-// second ending, and the play order used to skip bars for it (engine/score.js now ignores endings without a repeat
-// sign). When the order comes out differently now, the sheet music is made again; what was learned from the pianist's
-// playing is labeled with the old order's bars, so it starts afresh (the tempo learned is kept)
-// (1.2.3.1, version 1). Version 2 (1.2.4): a D.S. whose segno wasn't read is no longer taken back to bar 1, and "To
-// Coda" goes to the bar after the D.S. when the coda sign wasn't read (engine/score.js playOrder). Version 3 (1.2.5.2):
-// endings count only when a first ending ends at a repeat sign and the next bracket follows it with a higher number, so
-// a stray bracket next to a real repeat sign no longer skips bars. Version 4 (2026-12-21): a second ending read as
-// another "1." still counts, and a D.S. whose segno wasn't read goes to the only start-repeat sign.
+// Sheet music added by an older version may skip or repeat passages: when the order comes out differently now, the
+// sheet music is made again; what was learned from the pianist's playing is labeled with the old order's bars, so it
+// starts afresh (the tempo learned is kept). What each version changed (engine/score.js playOrder):
+// 1: endings without a repeat sign are ignored (a reader can take an 8va line or a tuplet bracket for an ending)
+// 2: a D.S. whose segno wasn't read is no longer taken back to bar 1, and "To Coda" goes to the bar after the D.S.
+//    when the coda sign wasn't read
+// 3: endings count only when a first ending ends at a repeat sign and the next bracket follows it with a higher number,
+//    so a stray bracket next to a real repeat sign no longer skips bars
+// 4: a second ending read as another "1." still counts, and a D.S. whose segno wasn't read goes to the only
+//    start-repeat sign
 const PLAY_ORDER = 4;
 async function reorder(key) {
   const sec = scoreSectionOf();
@@ -5776,8 +5778,8 @@ async function resound(key) {
   catch { /* stays as it was */ }
 }
 
-// Following by notes (1.2) needs the written notes in played order with their frames (section.written): sheet music
-// added before 1.2 is made again, keeping what was learned from the pianist's playing
+// Following by notes needs the written notes in played order with their frames (section.written): sheet music added
+// before 1.2 is made again, keeping what was learned from the pianist's playing
 async function writtenNotes(key) {
   const sec = scoreSectionOf();
   if (!settings.notes || !sec || !sec.scoreFile || sec.written || mode !== "idle" || state.key !== key) return;
@@ -5785,8 +5787,8 @@ async function writtenNotes(key) {
   catch { /* follows by sound */ }
 }
 
-// The sample added by 0.5.3–0.5.4.1 came with sheet music that left out its line breaks, so its bar boxes were
-// wrong: when it's opened, add the corrected sheet music again (keeping its options)
+// The sample added by early versions came with sheet music that left out its line breaks, so its bar boxes
+// were wrong: when it's opened, add the corrected sheet music again (keeping its options)
 async function fixSample() {
   const sec = scoreSectionOf();
   if (!sec || sec.name !== "warm-ups.musicxml" || !sec.scoreFile || mode !== "idle") return;

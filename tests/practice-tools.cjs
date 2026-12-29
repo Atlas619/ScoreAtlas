@@ -1,7 +1,7 @@
-// Test 16 in a real browser (about a minute): adding a PDF with its sheet music in one go, the Practice menu (hands,
+// Practice tools in a real browser (about a minute): adding a PDF with its sheet music in one go, the Practice menu (hands,
 // hear the music, trouble spots from a practice history, the metronome), the journal's notes over time, editing pages
 // (markings move along, sheet music is matched again) and sharing a setlist with its music.
-//   NODE_PATH="$(npm root -g)" node tests/test16.cjs
+//   NODE_PATH="$(npm root -g)" node tests/practice-tools.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');

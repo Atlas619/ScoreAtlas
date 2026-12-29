@@ -75,7 +75,7 @@ async function decode(blob, side = 4096) {
     const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, c.width, c.height); return { rgba: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
   } finally { c.width = c.height = 0; URL.revokeObjectURL(url); } // (an iPad needs the memory back at once)
 }
-// the shutter's sound (owner, 2026-12-25), made here: two clicks of a few damped tones and a little noise, the second one lower and softer
+// the shutter's sound, made here: two clicks of a few damped tones and a little noise, the second one lower and softer
 export function shutterSound(rate) {
   const x = new Float32Array(Math.round(0.14 * rate)); let seed = 3; const noise = () => 2 * ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) - 1;
   for (const [at, loud, k] of [[0.002, 0.5, 1], [0.068, 0.34, 0.82]]) for (let i = Math.round(at * rate); i < x.length; i++) {

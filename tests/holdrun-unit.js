@@ -1,7 +1,7 @@
-// Holding in a run-through (1.2.6.3): while the pianist plays on steadily and the sound tracks the place well, the notes
-// don't move the follower to another page (a reading a little wrong where the pianist is lets a look-alike elsewhere fit
-// the notes better). On the same page (catching up), outside a run-through, or when the sound isn't tracking well, the
-// notes still move it.
+// Holding in a run-through: while the pianist plays on steadily and the sound tracks the place well, the notes don't
+// move the follower to another page (a reading a little wrong where the pianist is lets a look-alike elsewhere fit the
+// notes better). On the same page (catching up), outside a run-through, or when the sound isn't tracking well, the notes
+// still move it.
 // node tests/holdrun-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";
@@ -20,7 +20,7 @@ const score = { ...src, measures, pages: 2 };
 const sec = scoreSection(score, { sampleRate: 22050, leadBeats: 1 });
 const lesson = { version: 2, sections: [sec] };
 const make = (notes = {}) => new Follower(lesson, { page: 2, settings: { ...FOLLOW_SETTINGS, notes: { ...FOLLOW_SETTINGS.notes, ...notes } } });
-check("shipped default: hold in a run-through (1.2.6.3)", FOLLOW_SETTINGS.notes.holdInRun === true, `${FOLLOW_SETTINGS.notes.holdInRun}`);
+check("default: hold in a run-through", FOLLOW_SETTINGS.notes.holdInRun === true, `${FOLLOW_SETTINGS.notes.holdInRun}`);
 
 // A note look that puts the whole belief on bar 4 (page 1), or another bar, while the follower is in bar 12 (page 2)
 const look = (fol, { run, tracking, to = 3 }) => {

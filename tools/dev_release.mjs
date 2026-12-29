@@ -1,7 +1,7 @@
 // dev_release.mjs "what changed" ["what else"]: puts this checkout's web app on the repository's dev-build branch, where ScoreAtlasDev (the
-// owner's test app, native/ios/App/App/SceneDelegate.swift) finds it and brings itself up to date. The App Store app, the web app and the
-// website don't look there. The notes are what the owner reads in Settings → Testing: plain words, the most important first. Needs a clean
-// checkout with `cd native && npm run build` done. --dry says what would go out.   node tools/dev_release.mjs "Badly read bars …"
+// test app, native/ios/App/App/SceneDelegate.swift) finds it and brings itself up to date. The App Store app, the web app and the website
+// don't look there. The notes are shown in Settings → Testing: plain words, the most important first. Needs a clean checkout with
+// `cd native && npm run build` done. --dry says what would go out.   node tools/dev_release.mjs "Badly read bars …"
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +10,7 @@ const root = path.join(path.dirname(new URL(import.meta.url).pathname), ".."), p
 const dry = process.argv.includes("--dry"), notes = process.argv.slice(2).filter((a) => a !== "--dry");
 const git = (args, opts = {}) => String(execFileSync("git", args, { cwd: root, maxBuffer: 1 << 28, ...opts })).trim();
 const no = (why) => { console.error(why); process.exit(1); };
-if (!notes.length) no("Say what changed: the owner reads it in the app.");
+if (!notes.length) no("Say what changed: it is shown in the app.");
 if (git(["status", "--porcelain"])) no("Commit first: what goes out has to be in git.");
 execFileSync("node", ["tests/release-unit.js"], { cwd: root, stdio: ["ignore", "ignore", "inherit"] });
 

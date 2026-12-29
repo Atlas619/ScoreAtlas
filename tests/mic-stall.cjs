@@ -1,5 +1,5 @@
 // The microphone taken away while following (iPadOS can do it while the app stays on screen: a recording app in Slide
-// Over, a call, Siri; a lesson, 2026-12-20). The sound is cut off: the mode bar says so with Listen again, the iPad
+// Over, a call, Siri). The sound is cut off: the mode bar says so with Listen again, the iPad
 // refusing to start the microphone without a tap keeps it there, a tap brings the sound back with the clock going on;
 // cut off again, it comes back by itself.
 //   NODE_PATH="$(npm root -g)" node tests/mic-stall.cjs   (needs tests/output/scores/warmups_play.wav)
@@ -38,7 +38,7 @@ const WAV = path.join(__dirname, 'output/scores/warmups_play.wav');
   check('no sound for a few seconds: the follower notices', !!(lost && lost.shown));
   check('... the mode bar says so', /Not hearing the microphone/.test(await page.$eval('#modeText', (e) => e.textContent)));
   check('... with a Listen again button', await page.$eval('#micAgain', (b) => !b.hidden && b.getBoundingClientRect().width > 0));
-  for (const width of [320, 375, 393]) { // (on a phone Stop was pushed off the screen by Listen again, 2026-12-28)
+  for (const width of [320, 375, 393]) { // (on a phone Listen again must not push Stop off the screen)
     await page.setViewportSize({ width, height: 700 }); await page.waitForTimeout(600);
     const out = await page.evaluate(() => [...document.querySelectorAll('#player button')].filter((e) => e.checkVisibility()).filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).map((e) => e.id));
     check(`... and every button on a screen ${width} wide`, !out.length && await page.isVisible('#followBtn') && await page.isVisible('#micAgain'), out.join());

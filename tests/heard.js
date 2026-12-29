@@ -1,5 +1,5 @@
-// HEARD=1: the synthetic suites with following by notes (1.2), as the app would hear them live: the performance's
-// Basic Pitch notes (<name>.bp.json, see tools/basic_pitch_node.mjs) handed to the follower every 0.25 s, HEARD_LAT
+// HEARD=1: the synthetic suites with following by notes, as the app would hear them live: the performance's Basic
+// Pitch notes (<name>.bp.json, see tools/basic_pitch_node.mjs) handed to the follower every 0.25 s, HEARD_LAT
 // seconds late (default 1). Without HEARD nothing changes.
 import fs from "node:fs";
 

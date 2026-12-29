@@ -1,5 +1,5 @@
-# Transkun 2.0's network for the iPad app's note listening (option 1; see
-# docs/superpowers/specs/2026-12-11-transkun-on-ipad-design.md). Transkun is MIT-licensed (Yujia Yan).
+# Transkun 2.0's network for the iPad app's note listening (native/plugins/transkun).
+# Transkun is MIT-licensed (Yujia Yan).
 #
 #   python3 -m venv venv && venv/bin/pip install transkun coremltools soundfile soxr
 #   venv/bin/python3 tools/transkun_export.py OUTDIR
@@ -25,8 +25,8 @@ model.load_state_dict(ck.get("best_state_dict", ck.get("state_dict")), strict=Fa
 model.eval()
 model.backbone.useGradientCheckpoint = False
 FS, HOP, WIN = model.fs, model.hopSize, model.windowSize
-# Transkun learned on clips of 16 s (691 frames). The newest notes come out the same from the last T frames alone (200 moments
-# of the owner's playing, 2026-12-23), if T is 691 - 8k (the network works in steps of 8 frames) and the network is told
+# Transkun learned on clips of 16 s (691 frames). The newest notes come out the same from the last T frames alone (checked at 200 moments
+# of real playing), if T is 691 - 8k (the network works in steps of 8 frames) and the network is told
 # that these are the clip's last frames (pe_forward); without either it misses up to half the notes.
 FULL, T, MELS, NWIN = 691, 259, 229, 6
 N = (T - 1) * HOP

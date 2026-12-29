@@ -36,13 +36,13 @@ check("two repeats in a row", order([{ marks: fwd }, { end: back() }, { marks: f
 check("endings without a repeat sign are ignored", order([{}, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, { marks: ending("2", "start") }, {}, {}]), [1, 2, 3, 4, 5]);
 check("a second ending that never stops skips nothing", order([{}, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}, { marks: ending("2", "start") }, {}, {}, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}]), [1, 2, 3, 4, 5, 6, 7, 8]);
 check("first ending without a second bracket", order([{ marks: fwd }, {}, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, {}]), [1, 2, 3, 1, 2, 4]);
-// a stray bracket just before real endings (Schumann's Arabeske read with a "2." over the bar before the "1.") is ignored,
-// the real endings still work (1.2.5.2)
+// a stray bracket just before real endings (as when a piece is read with a "2." over the bar before the "1.") is ignored,
+// the real endings still work
 check("a stray bracket before real endings is ignored", order([{ marks: fwd }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, { marks: ending("2", "start"), end: ending("2", "stop", "right") }, {}, {}]), [1, 2, 3, 1, 2, 4, 5, 6]);
-// two first-ending brackets in a row around a repeat sign (Count on Me's reading) aren't a first and second ending: the
-// repeat is played and nothing is skipped (1.2.5.2; the first bracket there is never closed)
+// two first-ending brackets in a row around a repeat sign aren't a first and second ending: the repeat is played and
+// nothing is skipped (the first bracket there is never closed)
 check("two first-ending brackets in a row skip nothing", order([{}, { marks: ending("1", "start") }, { end: back() }, { marks: ending("1", "start"), end: ending("1", "stop", "right") }, {}, {}]), [1, 2, 3, 1, 2, 3, 4, 5, 6]);
-// Prince of Peace as read (2026-12-21): the "2." read as another "1.", the segno not read; printed 1-4, 2-3 5, 2, 6-7
+// A reading with both endings and a segno misread: the "2." read as another "1.", the segno not read; printed 1-4, 2-3 5, 2, 6-7
 check("a second ending read as another 1.", order([{ marks: fwd }, {}, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, { marks: ending("1", "start") }, {}, {}]), [1, 2, 3, 1, 2, 4, 5, 6]);
 {
   const read = (extra = {}) => order([{}, { marks: fwd }, { raw: sound('tocoda="c"') }, { marks: ending("1", "start"), end: ending("1", "stop", "right") + back() }, { marks: ending("1", "start") }, { raw: sound('dalsegno="s"') }, { ...extra }, {}]);
@@ -137,7 +137,7 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   check("music starting on page 5, its own pages", shiftPages(one, 5).measures.map((m) => m.page), [5, 5, 6, 6]);
   check("... and the last page", [withPageStarts(one, [3], 5).pages, shiftPages(one, 5).pages], [6, 6]);
 }
-// Bars read too long squeezed back to the meter (1.2.1)
+// Bars read too long squeezed back to the meter
 {
   const ts = (b, t) => `<attributes><time><beats>${b}</beats><beat-type>${t}</beat-type></time></attributes>`;
   const dbl = `<barline location="right"><bar-style>light-light</bar-style></barline>`;
@@ -237,7 +237,6 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   check("... a line really in another key for once stays", bars([[key(2), sharp], [key(-3), note("B", -1)], [key(2), sharp]])[1], "70");
   check("... staves that disagree: the one with the key of the line before is right", bars([[key(3), sharp], [key(0, 1) + key(3, 2), read0], [key(0), read0]])[1], "66 68");
   check("... staves that disagree where the key changes: part of the new key was read", bars([[key(-5), note("G", -1)], [key(2, 1) + key(-5, 2), note("D")], [key(4), sharp]])[1], "63");
-  // (found by the review, 2026-12-23)
   const page = `<print new-page="yes"/>`, low = (x) => x.replace(/<\/note>/g, "<staff>2</staff></note>"), two = key(3, 1) + key(3, 2);
   check("... a hand whose key was missed at the top of a page doesn't keep the page before's", midis(score([[key(2, 1) + key(2, 2), sharp], [page + key(2, 1), sharp + low(note("F"))], [line + key(2, 1) + key(2, 2), sharp]])[1]), "66 66");
   check("... a change to fewer sharps that only one hand shows", bars([[two, sharp], [key(1, 1), note("C") + sharp], [key(1, 1) + key(1, 2), sharp]])[1], "60 66");
@@ -256,7 +255,7 @@ check("no clear piano: keep everything", suggestParts([{ name: "Flute", staves: 
   check("... other software's files are left alone", readScore(xml([{ marks: key(2) }, { marks: line + key(0), notes: "F4" }, { marks: line + key(2) }])).measures[1].notes[0].midi, 65);
 }
 
-// Damaged files (random damage, 2026-12-24): read or refused in plain words, never an endless loop, never the iPad's whole memory
+// Damaged files (random damage): read or refused in plain words, never an endless loop, never the iPad's whole memory
 {
   const enc = (t) => new TextEncoder().encode(t), said = (f) => { try { f(); return "read"; } catch (e) { return e.message; } };
   const one = (notes) => enc(`<score-partwise><part-list><score-part id="P1"/></part-list><part id="P1"><measure number="1">${notes}</measure></part></score-partwise>`);

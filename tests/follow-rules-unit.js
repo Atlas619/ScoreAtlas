@@ -1,5 +1,5 @@
-// Two following rules (1.2.2): a search that starts at a restart begins at a bar's start (barStartCost), and the notes
-// heard vouch for where the follower is (notes.vouch). node tests/follow-rules-unit.js
+// Two following rules: a search that starts at a restart begins at a bar's start (barStartCost), and the notes heard
+// vouch for where the follower is (notes.vouch). node tests/follow-rules-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";
 import { scoreSection } from "../engine/scorelesson.js";
@@ -20,7 +20,7 @@ const query = (f0, seconds = 2.5) => Array.from({ length: Math.round(seconds * F
 
 // barStartCost
 {
-  // (the piece-start bonus, on since 1.2.4, also changes fromStart searches: kept out of these checks)
+  // (the piece-start bonus, on by default, also changes fromStart searches: kept out of these checks)
   const off = new Searcher(flat, { ...base, barStartCost: 0, pieceStartBonus: 0 });
   const on = new Searcher(flat, { ...base, barStartCost: 0.15, pieceStartBonus: 0 });
   check("bar starts are known", !!on.barStart && on.barStart.some((x) => x) && on.barStart.some((x) => !x));
@@ -43,7 +43,7 @@ const query = (f0, seconds = 2.5) => Array.from({ length: Math.round(seconds * F
   check("on: mid-bar query still finds its bar (or a copy)", fits(f, endm), `${f.candidates[0].frame} vs ${endm}`);
 }
 
-// pieceStartBonus (1.2.4): after a restart, matches whose path begins at the piece's first bar cost (1 - bonus) as much
+// pieceStartBonus: after a restart, matches whose path begins at the piece's first bar cost (1 - bonus) as much
 {
   const off = new Searcher(flat, { ...base, barStartCost: 0, pieceStartBonus: 0 });
   const on = new Searcher(flat, { ...base, barStartCost: 0, pieceStartBonus: 0.3 });
@@ -71,13 +71,13 @@ const query = (f0, seconds = 2.5) => Array.from({ length: Math.round(seconds * F
   check("not when the look is old", vouch({ noteHere: { clock: 17 * S, mass: 0.8, cost: 0.2 } }) === false);
   check("not when the belief is split", vouch({ noteHere: { clock: 19 * S, mass: 0.3, cost: 0.2 } }) === false);
   check("not when the notes fit badly", vouch({ noteHere: { clock: 19 * S, mass: 0.8, cost: 0.7 } }) === false);
-  // the shipped default (App Store 1.1): a look with a third of the belief here vouches, a quarter doesn't
+  // the default: a look with a third of the belief here vouches, a quarter doesn't
   const shipped = (mass) => Follower.prototype.notesVouch.call({ cfg: { notes: FOLLOW_SETTINGS.notes }, lastRestart: 0, clock: 20 * S, noteHere: { clock: 19 * S, mass, cost: 0.2 } });
   check("shipped: a third of the belief vouches", shipped(0.35) === true);
   check("shipped: a quarter doesn't", shipped(0.25) === false);
   check("not from notes heard before a restart", vouch({ lastRestart: 18 * S }) === false);
   check("again 2.5 s after a restart", vouch({ lastRestart: 16 * S }) === true);
-  check("shipped default: on at 0.3 (App Store 1.1)", FOLLOW_SETTINGS.notes.vouch === 0.3, `${FOLLOW_SETTINGS.notes.vouch}`);
+  check("default: on at 0.3", FOLLOW_SETTINGS.notes.vouch === 0.3, `${FOLLOW_SETTINGS.notes.vouch}`);
 }
 
 console.log(fails ? `${fails} FAILED` : "all passed");

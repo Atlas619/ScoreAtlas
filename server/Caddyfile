@@ -4,7 +4,7 @@
 {$DOMAIN} {
 	root * /srv/site
 	encode zstd gzip
-	# (pictures and sound are kept on the visitor's device for a day; pages are asked for every time, or an old look stays: the owner, 2026-12-24)
+	# (pictures and sound are kept on the visitor's device for a day; pages are asked for every time, or an old look stays)
 	@files path *.webp *.png *.jpg *.svg *.m4a *.mp3
 	@pages not path *.webp *.png *.jpg *.svg *.m4a *.mp3
 	header @files Cache-Control "public, max-age=86400, stale-while-revalidate=604800"

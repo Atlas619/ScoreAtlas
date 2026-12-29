@@ -1,6 +1,6 @@
-// ScoreAtlasDev next to the App Store app (2026-12-17): Run builds (Debug) are ScoreAtlasDev, Archive builds (Release)
-// stay exactly the App Store app. Checks the files in the repository; the two Debug-only settings the owner sets in
-// Xcode (app ID .dev, icon AppIconDev) live only in their Mac's copy of the project file (see native/README.md).
+// ScoreAtlasDev next to the App Store app: Run builds (Debug) are ScoreAtlasDev, Archive builds (Release) stay exactly
+// the App Store app. Checks the files in the repository; the two Debug-only settings made in Xcode (app ID .dev, icon
+// AppIconDev) live only in the Mac's own copy of the project file (see native/README.md).
 //   node tests/devapp-unit.js
 import fs from "node:fs";
 import path from "node:path";

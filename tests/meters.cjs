@@ -1,8 +1,8 @@
-// Bars the reader made too long are fitted to the meter (1.2.1), for new sheet music and for sheet music added before.
+// Bars the reader made too long are fitted to the meter, for new sheet music and for sheet music added before.
 //   NODE_PATH="$(npm root -g)" node tests/meters.cjs        (about 30 seconds)
 // Opens tests/fixtures/aba_dc.pdf with its Audiveris reading changed so bar 3 lasts too long (its durations 1.5 times
-// as long, as when a triplet mark is missed): the app follows it as 4. Then the piece is made to look as if added before 1.2.1 (no fitted mark):
-// opening it again makes the sheet music again.
+// as long, as when a triplet mark is missed): the app follows it as 4. Then the piece is made to look as if added before
+// the app did this (no fitted mark): opening it again makes the sheet music again.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -46,7 +46,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
   check('the reading has bar 3 too long', raw[2] > 5 && raw[2] < 10 && raw[1] === 4, raw.slice(0, 5).join(', '));
   check('the app follows it as 4', a && a.fitted && a.quarters[2] === 4 && a.quarters.every((q) => q === 4 || q < 4), a && a.quarters.slice(0, 5).join(', '));
 
-  // as if added before 1.2.1: the section without its fitted mark; a clef was learned from playing
+  // as if added before: the section without its fitted mark; a clef was learned from playing
   const key = await page.evaluate(() => window.pageTurner.key);
   await page.evaluate((k) => new Promise((resolve, reject) => {
     const req = indexedDB.open('page-turner', 1);

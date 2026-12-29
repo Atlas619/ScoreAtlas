@@ -31,10 +31,10 @@ export async function shareFile(bytes, name, type) {
 const TYPED = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array };
 const SETTINGS_KEYS = ["pt-settings", "pt-view", "pt-welcomed", "pt-partner"];
 
-// Everything as a zip: scoreatlas.json (the structure) and bin/<n> (the binary parts: PDFs, the learned sound).
-// only: { keys, setlist } for sharing a setlist: just those pieces (their PDFs, sheet music and markings, not practice
+// Everything as a zip: scoreatlas.json (the structure) and bin/<n> (the binary parts: PDFs, the learned sound). only:
+// { keys, setlist } for sharing a setlist: just those pieces (their PDFs, sheet music and markings, not practice
 // history) and that one setlist, without settings. The same file opens with Library → Add or Settings → Restore.
-// One piece in memory at a time: a big library took four times its size, too much for an iPad (2026-12-24).
+// One piece in memory at a time: otherwise a big library takes four times its size, too much for an iPad.
 export async function makeBackup(only = null) {
   const parts = [];
   let bins = 0;
@@ -53,7 +53,7 @@ export async function makeBackup(only = null) {
   const data = { app: "ScoreAtlas", version: 1, made: new Date().toISOString(), stores: {}, settings: {} };
   const keys = only ? new Set(only.keys) : null;
   const wanted = (store, k) => {
-    if (/^(tester|scan)\b/.test(String(k))) return false; // test sessions waiting to be sent (tester builds), and a scan not saved yet: not part of a backup
+    if (/^(tester|scan)\b/.test(String(k))) return false; // test sessions waiting to be sent (test builds), and a scan not saved yet: not part of a backup
     if (!keys) return true;
     k = String(k);
     if (store === "files") return k.startsWith("piece|") || k.startsWith("meta|") ? keys.has(k.slice(k.indexOf("|") + 1)) : false;
@@ -88,7 +88,7 @@ function bothMarks(mine, theirs) {
 
 // Puts a backup back (what's on the iPad is kept; pieces in both are replaced by the backup's). Music shared by somebody
 // else replaces nothing: a piece the pianist has already keeps its sheet music and gets the sender's markings added to
-// its own (their own were lost before 2026-12-24), and it changes no settings.
+// its own, and it changes no settings.
 export async function restoreBackup(bytes) {
   const part = (name) => unzipSync(bytes, { filter: (f) => f.name === name })[name];
   let json, data;

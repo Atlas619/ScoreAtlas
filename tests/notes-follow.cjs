@@ -1,8 +1,8 @@
-// Listen for notes (1.2, beta) in the real browser, with the Warm-ups sample and its recording through the fake
+// Listen for notes in the real browser, with the Warm-ups sample and its recording through the fake
 // microphone: with the setting on, Follow listens for notes (the recognizer runs, notes reach the follower, Settings
 // says how often) and page 2 still turns on time with no stray pages; when the recognizer can't load, or the device is
 // too slow, following carries on by sound and Settings says why.
-//   NODE_PATH="$(npm root -g)" node tests/notes-follow.cjs   (needs tests/output/scores/warmups_play.wav)
+//   NODE_PATH="$(npm root -g)" node tests/notes-follow.cjs   (needs tests/output/scores/warmups_play.wav, .json and .bp.json)
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { serve } = require('./serve.cjs');
@@ -111,7 +111,7 @@ async function statusText(page) {
   t = turnOk(r.turns);
   check('too slow: follows by sound, page 2 on time', !r.notes.listening && t.ok, `${t.text} ${JSON.stringify(r.notes.state)}`);
   check('too slow: Settings says so', /too slow to listen for notes/.test(await statusText(a.page)));
-  // remembered on this device, so the next Follow doesn't hold up the page measuring it again (App Store 1.1)
+  // remembered on this device, so the next Follow doesn't hold up the page measuring it again
   const slowKept = await a.page.evaluate(() => JSON.parse(localStorage.getItem('pt-notes-slow') || '{}'));
   check('too slow: remembered on this device', slowKept['Basic Pitch'] && slowKept['Basic Pitch'].took > 0.7, JSON.stringify(slowKept));
   await a.page.keyboard.press('Escape');
@@ -133,13 +133,13 @@ async function statusText(page) {
 
   // 4. the iPad app with Transkun (a stand-in plugin): the sound reaches it at 44.1 kHz, its notes reach the follower
   a = await open({}, standIn(false));
-  await a.page.evaluate(() => window.scoreAtlasTester(true)); // a tester build: the session's tape logs every listen
+  await a.page.evaluate(() => window.scoreAtlasTester(true)); // a test build: the session's tape logs every listen
   await a.page.click('#followBtn');
   await a.page.waitForFunction(() => window.pageTurner.mode === 'follow');
   await a.page.waitForFunction((t) => window.pageTurner.audioTime > t, page2 - 2, { timeout: 200000 });
   const listens = await a.page.evaluate(() => (window.pageTurner.tapeEvents() || []).filter((e) => e.kind === 'listen'));
   const L0 = listens[listens.length - 1] || {};
-  check('tester session: every listen logged (time, wait, pace)', listens.length >= 3 && L0.rec === 'Transkun' && L0.took >= 0 && L0.wait > 0 && L0.wait < 3 && L0.slow >= 1, `${listens.length} listens, last ${JSON.stringify(L0)}`);
+  check('test session: every listen logged (time, wait, pace)', listens.length >= 3 && L0.rec === 'Transkun' && L0.took >= 0 && L0.wait > 0 && L0.wait < 3 && L0.slow >= 1, `${listens.length} listens, last ${JSON.stringify(L0)}`);
   await a.page.click('#followBtn');
   await a.page.waitForFunction(() => window.pageTurner.mode === 'idle');
   await a.ctx.close();

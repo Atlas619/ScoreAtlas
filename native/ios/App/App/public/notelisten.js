@@ -1,20 +1,19 @@
-// Following by notes (1.2): listens for the notes being played while following. Keeps the last seconds of sound (at
+// Following by notes: listens for the notes being played while following. Keeps the last seconds of sound (at
 // the recognizer's rate, on the listening engine's clock) and, at the pace engine/notepace.js sets (faster when the
 // follower asks for a burst), runs the note recognizer over the newest `window` seconds. Notes in the last `trim`
 // seconds of a window aren't trusted yet (the recognizer needs a little sound after a note); each run hands on the
 // notes that are new since the last one. onNotes(notes, upTo): the notes of the last 10 s and the time up to which
 // notes have been heard. If the recognizer can't load or can't keep up, it stops (onStatus says why) and following
 // carries on by sound.
-// Two recognizers: Basic Pitch in the page (pitch.js, 4 s windows) everywhere, and Transkun (option 1) in the iPad
-// app, through the app's own plugin (native/plugins/transkun: Core ML on the Neural Engine, 6 s windows, 16 s in builds before 2026-12-24). Transkun's
-// notes are right up to 0.1 s before a window's end (old memo, clips against the whole recording: 99%), so its trim
-// is shorter.
+// Two recognizers: Basic Pitch in the page (pitch.js, 4 s windows) everywhere, and Transkun in the iPad app, through the
+// app's own plugin (native/plugins/transkun: Core ML on the Neural Engine, 6 s windows, 16 s in older builds). Transkun's
+// notes are right up to 0.1 s before a window's end, so its trim is shorter.
 import { NotePace, PACE } from "./engine/notepace.js";
 import { SETTINGS } from "./engine/features.js";
 
 export const LISTEN = { window: 4, trim: 0.25, keep: 10 };
-// (burstShare: the owner's iPad needs 0.4 s for a listen, so one every 0.55 s after a restart or while unsure instead of
-// every 1.55 s: 22 real scans without page flips right bars +1.9, wrong -1.5, the owner's sessions 86.8 -> 87.4, 2026-12-23)
+// (burstShare: an iPad needs about 0.4 s for a listen, so one every 0.55 s after a restart or while unsure instead of
+// every 1.55 s: more right bars, fewer wrong ones)
 export const LISTEN_TRANSKUN = { window: 16, trim: 0.15, keep: 10, burstShare: 0.75, burst: 3 };
 
 // A recognizer: { name, rate, settings, incremental, load(), hear(samples) → [{ t, midi, dur, amp }] (t from the
@@ -91,7 +90,7 @@ export class NoteListener {
     this.onStatus = onStatus;
     this.tuning = tuning;
     this.speed = 1; // the sound is played to the recognizer this much faster, so that a flat piano sounds in tune
-    this.onRun = onRun; // after each listen: { took, wait, mode, slow, notes, behind, to, heard, all } (tester sessions log them)
+    this.onRun = onRun; // after each listen: { took, wait, mode, slow, notes, behind, to, heard, all } (test sessions log them)
     this.behind = 0; // times something else fell behind since the last listen
     this.test = test; // { fail: true } the recognizer won't load; { slow: s } each run takes s seconds longer; { anySpeed:
     // true } listen however slow the device is (tests in a browser without a graphics chip)
@@ -157,7 +156,7 @@ export class NoteListener {
           await this.wait(this.test.slow);
         } catch (err) { if (pauses === this.pauses) throw err; } // (what fails while the app is left is tried again)
       } while (pauses !== this.pauses);
-      const took = Math.max(0.001, (performance.now() - t0) / 1000); // (0 would read as "speed unknown": seen with a test's instant recognizer)
+      const took = Math.max(0.001, (performance.now() - t0) / 1000); // (0 would read as "speed unknown", as with a test's instant recognizer)
       this.pace = this.test.anySpeed ? new NotePace(0.1, { ...PACE, slowRun: Infinity, backoff: 1, slowest: 0 }) : new NotePace(took, { ...PACE, ...(this.cfg.burstShare && { burstShare: this.cfg.burstShare, burst: this.cfg.burst }) });
       this.took = took;
     } catch (err) {
@@ -222,7 +221,7 @@ export class NoteListener {
     const took = (performance.now() - t0) / 1000;
     if (pauses === this.pauses) this.pace.ran(took);
     const upTo = end - this.cfg.trim, heard = [], all = []; // [time, pitch, time, pitch ...]
-    const silent = (n) => { // no sound where the note starts: on iPad and iPhone the network's 16-bit arithmetic invents notes in silence (2026-12-25)
+    const silent = (n) => { // no sound where the note starts: on iPad and iPhone the network's 16-bit arithmetic invents notes in silence
       const from = upToSample - Math.round((W - n.t) * this.rate), x = this.between(from, Math.min(from + Math.round(0.15 * this.rate), this.filled));
       return x.reduce((a, v) => a + v * v, 0) < x.length * 10 ** (SETTINGS.minLevel / 10);
     };

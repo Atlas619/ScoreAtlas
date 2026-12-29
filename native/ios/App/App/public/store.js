@@ -22,7 +22,7 @@ function database() {
 }
 
 // The iPad can cut the connection while the app is in the background ("Connection to Indexed Database server lost"): from
-// then on nothing was saved until the app was started again (2026-12-24). So: connect again and do it once more.
+// then on nothing would be saved until the app is started again. So: connect again and do it once more.
 async function connected(work) {
   try { return await work(await database()); }
   catch (err) {
@@ -100,7 +100,7 @@ export const putEntries = (all) => connected((db) => new Promise((resolve, rejec
 
 // A scan that isn't saved yet (scanner.js): "scan" lists its pages, "scan|..." holds their photos and pictures, written once each
 const bytesOf = async (blob) => ({ type: blob.type, bytes: await blob.arrayBuffer() }), blobOf = (x) => new Blob([x.bytes], { type: x.type }); // (Safari has lost blobs kept as they are)
-let scanTurn = Promise.resolve(); // one after the other: a draft still being written when the scan was saved came back as "not saved yet"
+let scanTurn = Promise.resolve(); // one after the other: a draft still being written when the scan is saved would come back as "not saved yet"
 const inTurn = (work) => (scanTurn = scanTurn.then(work, work));
 export const saveScan = (scan) => inTurn(() => writeScan(scan));
 async function writeScan({ name, items, fresh }) {

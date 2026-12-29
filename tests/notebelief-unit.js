@@ -1,4 +1,4 @@
-// Following by notes (1.2): the note belief on the A A B A piece (D.C. al Fine), with notes taken from its own
+// Following by notes: the note belief on the A A B A piece (D.C. al Fine), with notes taken from its own
 // written notes as if played at the written pace and heard 1 s late. node tests/notebelief-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";

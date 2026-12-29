@@ -1,8 +1,8 @@
 // Following a real recording from sheet music, with ground truth worked out offline.
 //   node tests/real-eval.js SCORE.mxl RECORDING.wav [--parts 12,13] [--end SECONDS] [--quiet]
 // The recording must begin with a run-through from the start of the piece (up to --end seconds; the default is the
-// whole recording). Convert a Voice Memo first: ffmpeg -i memo.m4a -ac 1 -ar 22050 rec.wav
-// The owner's sheet music and recordings stay out of the repository: keep them outside it (or in tests/output/).
+// whole recording). Convert other formats first: ffmpeg -i recording.m4a -ac 1 -ar 22050 rec.wav
+// Private sheet music and recordings stay out of the repository: keep them outside it (or in tests/output/).
 //
 // 1) Truth: the run-through is aligned with the score reference offline (full dynamic time warping, which sees the
 //    whole recording at once), giving the moment each bar starts.

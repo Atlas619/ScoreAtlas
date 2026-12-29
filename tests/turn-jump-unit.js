@@ -1,8 +1,9 @@
-// A page turn the follower jumps into (1.2.4.1). A sheet-music turn comes a little early: from its lead window (a beat
-// or so before the new page's first bar). When a jump (a lookup after a restart) landed inside that window, the turn
-// used to be skipped: the follower then tracked the new page's bars while the old page stayed on screen (19 s once on
-// the owner's Schumann). Now that turn stays due, but it waits for the new page's first bar itself, so a jump to the
-// wrong place doesn't turn the page on its own say-so. node tests/turn-jump-unit.js
+// A page turn the follower jumps into. A sheet-music turn comes a little early: from its lead window (a beat or so
+// before the new page's first bar). When a jump (a lookup after a restart) landed inside that window, the turn used to
+// be skipped: the follower then tracked the new page's bars while the old page stayed on screen. Now that turn stays
+// due, but it waits for the new page's first bar itself, so a jump to the wrong place doesn't turn the page on its own
+// say-so.
+// node tests/turn-jump-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";
 import { scoreSection } from "../engine/scorelesson.js";

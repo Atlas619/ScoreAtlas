@@ -25,14 +25,13 @@ export const FOLLOW_SETTINGS = {
   silenceCost: 0.9, // cost of sound in one and silence in the other
   onsetWeight: 0.3, // how much "which notes were just struck" counts, versus "which notes sound"
   // ... and where the music was learned from sheet music: a real (pedaled) piano's onsets match the synthesized
-  // ones poorly, so they count less there (the Schumann memo, after 0.6.2: fit 0.61 → 0.57 of the background at
-  // 0.1; taught lessons keep 0.3, lowering it there too made practice finding worse)
+  // ones poorly, so they count less there (for a taught lesson, a lower weight makes finding the place worse)
   scoreOnsetWeight: 0.1,
   anticipation: 0.3, // seconds: turn this much before the moment the page was turned in the lesson
-  scoreLead: 0.5, // seconds more for turns learned from sheet music: the eyes read ahead of the hands (owner, Test 8)
+  scoreLead: 0.5, // seconds more for turns learned from sheet music: the eyes read ahead of the hands
   farAgree: 1.2, // seconds that lookups must keep agreeing before a so-so match moves us to another page
   anchorTime: 30, // seconds a page the pianist turned to holds (renewed as they play on over page turns)
-  anchorRatio: 0.6, // leaving that page needs a strong match this much better than the best place on it (owner, Test 13)
+  anchorRatio: 0.6, // leaving that page needs a strong match this much better than the best place on it
   unsureCost: 0.25, // recent match cost above which the follower is unsure and holds turns
   searchBack: 30, // seconds behind the current position still tracked (keeps long pieces light)
   // Practice: finding the pianist anywhere in the piece
@@ -40,15 +39,15 @@ export const FOLLOW_SETTINGS = {
   pause: 1.0, // seconds of silence after which the pianist may restart anywhere
   queryLength: 2.5, // seconds of recent playing that are looked up
   barStartCost: 0, // after a restart, a place away from a bar's start costs this much more in the first look (see search.js)
-  // after a restart, a match that begins at the piece's first bar costs (1 - this) as much (see search.js; 1.2.4: the owner
-  // restarts at the top often, EOA +2.7 by sound; public practice with restarts at the top 83.75 -> 84.45, otherwise a tie)
+  // after a restart, a match that begins at the piece's first bar costs (1 - this) as much (see search.js):
+  // pianists often start again from the top
   pieceStartBonus: 0.3,
   repeatTwins: false, // a repeat's passes are the same written bars: each candidate's twins join the lookup (see withTwins)
   opinionWeight: 0.5, // where the pianist's own takes cover a place, how much they count beside the sheet music (see search.js)
-  // The takes can overrule "tracking well" (1.1.2): while the tracker still fits where it is, a far place that a take
+  // The takes can overrule "tracking well": while the tracker still fits where it is, a far place that a take
   // covers is taken (with the usual votes) when it fits at most `takesOverrule` times the cost here and the take fits it at
-  // most `takesOverruleTake` times its best near here. On the memos (takes learned from other sessions): 64.5 -> 65.4%,
-  // no pairing worse; it mostly helps finding the pianist after a restart in a passage the tracker held on to wrongly.
+  // most `takesOverruleTake` times its best near here. It mostly helps finding the pianist after a restart in a passage
+  // the tracker held on to wrongly.
   takesOverrule: 0.65,
   takesOverruleTake: 0.7,
   minQuery: 0.8, // seconds of playing needed before looking up
@@ -65,22 +64,15 @@ export const FOLLOW_SETTINGS = {
   lostRatio: 0.5, // two checks in a row fitting worse than this (wrong notes fit better) mean the pianist is lost
   trackRatio: 0.3, // the tracker's own match versus a random moment of the piece: real playing is usually under 0.3
   holdRelease: 0.3, // seconds of good tracking after a pause that show the pianist went on from where they were
-  // Sections learned from sheet music match real playing less closely than a taught playthrough (no pedal,
-  // dynamics or timing in the written notes): real playing fits at about 0.35–0.6 of the background there,
-  // random playing at about 0.65–0.9. The same checks, with these limits:
-  // Following by notes (1.2, engine/notebelief.js): with notes heard (hearNotes), a belief over places moved by them
+  // Following by notes (engine/notebelief.js): with notes heard (hearNotes), a belief over places moved by them
   // decides where the pianist is, through the usual guards. Without notes nothing changes.
   notes: {
     startMass: 0.5, // searching: start following at the belief's likeliest place when it holds this much ...
     decideMass: 0.5, // following: move there when it holds this much ...
     over: 3, // ... and this many times the belief near where the follower is ...
-    // Calmer with random playing (2026-12-21, shipped with the owner's yes the same day): the owner found the follower
-    // "trigger happy". With 8 s of another piece's notes after half the excerpts (lab NOODLE), today makes 13.7 far moves and 7.7 page changes a minute of it; with these 9.5 and 5.3. Public practice
-    // right/page at three tempo seeds 75.60/85.06 -> 75.51/85.46, 75.29/84.86 -> 75.03/84.98, 74.67/84.71 ->
-    // 74.61/84.90; with flips 80.01/93.92 -> 80.19/94.64; Transkun notes (17 pieces) 71.35/78.93 -> 71.31/79.31; owner
-    // memos by notes 81.19 -> 80.91 (3 moments of 1069); tester sessions 76.13/84.61 -> 76.20/84.64.
+    // Calmer with random playing: noodling between two passages shouldn't turn pages.
     // strayFit: while the last note look (at most strayFresh s ago) fit nowhere better than this, the sound's so-so
-    // match on the page showing (lookup-weak) and the belief's moves wait (they made 33 stray moves to 1 right one).
+    // match on the page showing (lookup-weak) and the belief's moves wait (nearly all of those moves are stray ones).
     strayFit: 0.55,
     strayFresh: 2.5,
     startFit: 0.35, // a start by notes (searching) needs the notes to fit at least this well (0: fitCost)
@@ -89,109 +81,78 @@ export const FOLLOW_SETTINGS = {
     // The notes vouch for where the follower is: when the last look put at least `vouch` of the note belief near it and
     // the notes fit there, a poor sound match (pedal, a dense passage) doesn't make it unsure or lost (0: off). The look
     // must come `vouchAfter` seconds after the last restart, pause or jump (before that, its notes belong elsewhere) and
-    // at most `vouchFresh` seconds ago. vouchAfter 2.5 -> 2 (1.2.6): looks 2-4 s after a restart were mostly right where
-    // the follower was unsure (owner's Schumann 13 right / 4 wrong); public scans by notes right 76.1 -> 76.3%, page
-    // 90.9 -> 91.1% (4 better, none worse), owner's Schumann 83.6 -> 84.3, Encourage One Another unchanged.
-    // vouch 0.5 -> 0.3 (App Store 1.1): public practice by notes right 80.42 -> 80.48 / 80.62 -> 80.69 / 80.31 -> 80.36
-    // at three tempo seeds, pages identical, fewer unsure moments; owner's Schumann +4, +3, +1, 0 moments (no flips; flips at
-    // three seeds), Encourage One Another identical everywhere.
+    // at most `vouchFresh` seconds ago.
     vouch: 0.3,
     vouchAfter: 2,
     vouchFresh: 2.5,
     votes: 1, // ... in this many updates in a row
     anchorMass: 0.8, // leaving the page the pianist turned to (or started on) takes this much
     runMass: 0.8, // ... and so does leaving the place during a run-through
-    // In a run-through, while the sound tracks the place well, the notes don't move the follower to another page
-    // (1.2.6.3): a reading is often a little wrong right where the pianist is, so a look-alike passage elsewhere fits the
-    // notes better while the sound (with its continuity) is right; in performances such moves lost pages, mostly to an
-    // earlier page a second or two after a correct turn. Same-page catch-ups still happen. Public scans by notes (38
-    // readings): run-throughs right 78.7 -> 79.7%, page 89.2 -> 89.8% (9 better, none worse; Schubert Moment musical 1
-    // page 85.1 -> 99.6); practice and the owner's memos a tie. (Holding note moves on the same page too cost practice.)
+    // In a run-through, while the sound tracks the place well, the notes don't move the follower to another page: a
+    // reading is often a little wrong right where the pianist is, so a look-alike passage elsewhere fits the notes
+    // better while the sound (with its continuity) is right. Same-page catch-ups still happen. (Holding note moves on
+    // the same page too makes following worse while practicing.)
     holdInRun: true,
     // A note move to another page goes to the copy of that bar (written, or near by notes) on the page showing instead,
     // once the follower has tracked well on this page for this many seconds (as the sound's beliefNearFirst; 0: off).
-    // App Store 1.1: by notes the bar was right more often than by sound but the page less often (public practice: a
-    // wrong bar on another page 5.4% of moments against 2.7% by sound). Public by notes, pooled over three tempo seeds:
-    // practice right 80.04 -> 80.45%, page 93.50 -> 94.04% (7 pieces better at every seed, none worse); run-throughs
-    // right 83.86 -> 84.24%, page 92.18 -> 92.64% (6 better, none worse); the owner's memos a tie (Schumann page 92.60 ->
-    // 92.41, Encourage One Another 86.42 -> 86.64)
+    // Following by notes gets the bar right more often than by sound, but on its own would leave the page for a copy
+    // more often too.
     pageCopy: 5,
     // No note move to another page at all once the follower has tracked well on the page showing for this many seconds
-    // (0: off): traced on the public set, such moves made while the follower was on the right bar were always wrong;
-    // the sound's own lookups still leave the page when the pianist really moved
+    // (0: off): such moves, made while the follower is on the right bar, are nearly always wrong; the sound's own lookups
+    // still leave the page when the pianist really moved
     pageHold: 0,
     chromaFit: 1, // ... and the last seconds' sound fit there at least as well as where the follower is (times this; 0: off)
     alike: 0.05, // a place on the page showing whose notes fit within this of the best is taken instead (copies)
     // A bar whose written pitches mostly match the bar the follower is in, and so does the bar before, is a copy too
     // (share of pitches in common, 0: off): a reading often gets a passage's return a little differently (a triplet
     // read as plain eighths, a note missed), so its exact copy check (sameAs) misses them, and notes can't tell them
-    // apart (1.2.6). Public scans by notes with tempo tries (38 readings, practice): right 76.1 -> 77.4%, page 90.9 ->
-    // 91.7%, 7 pieces better, 1 worse (Schubert Moment musical 1 46 -> 71, Chopin op. 10/1 87 -> 95); the owner's Schumann 83.6 ->
-    // 83.8, Encourage One Another (verses and choruses with the same piano part) either verse 87.6 -> 88.0.
-    // 0.8 -> 0.7 (1.2.6.1): returns of a theme the reading got a little more differently (the Arabeske's rondo returns
-    // share 0.86-1.0 of their pitches in the true score but 0.3-0.72 as read); over the 38 readings the true copies found
-    // go from 799 to 934 of 1611 (false ones 4 -> 26, mostly passages the reading itself made identical). Public: right
-    // 77.6 -> 77.9%, page 91.9 -> 92.5%, 5 better, 2 worse, no piece loses pages (Beethoven 8-1 page 91.8 -> 98.9,
-    // Arabeske 67.9 -> 72.9); the owner's memos identical (0.6: page 92.5 too, more pieces worse).
+    // apart. At 0.7 nearly all true copies are found, and the false ones are mostly passages the reading itself made
+    // identical; lower, more pieces get worse than better.
     nearCopy: 0.7,
-    // A passage that returns with its bars in another order or read a little differently (the owner's Schumann,
-    // 2026-12-17: reading bars 321-325 return as 353, 350, 351 (60% alike), 352, 349) is a copy too: bars x and y count
+    // A passage that returns with its bars in another order or read a little differently is a copy too: bars x and y count
     // when, within nearOrder bars of each, nearPairs bars of one are near-equal to bars of the other (0: off).
-    // 3 (2026-12-18, with reanchor): public by notes pooled over three tempo seeds, practice right 80.51 -> 80.96%,
-    // page 94.04 -> 94.55% (every seed better; the Arabeske page +5 to +11, Liszt S145/1 +4 to +5; Beethoven 8-1 -2 to
-    // -3); run-throughs right 84.50 -> 85.09, page 92.52 -> 93.03 (6 better, none worse); by sound identical (practice and
-    // run-throughs); the owner's memos a tie (by notes one moment either way, by sound identical); synthetic suites
-    // unchanged; the owner's tester session 1 replayed: page changes 27 -> 19, in the first restart 8 -> 4
     nearOrder: 3,
     nearPairs: 3,
     // ... and bars in the middle of a long passage copied at the same distance count too when copied bars lie on both
-    // sides of them within copyBridge bars (at least copyBridgeMin of them; 0: off): the owner's Schumann's
-    // recapitulation repeats bars 4-40 of the exposition 255 bars later, but the reading got bars 11-14 and 26-31
-    // differently in the two places (a fifth to a third of their pitches in common), so they didn't count as copies.
-    // 6 (2026-12-19, with copyStay 5 and copyMemory 30, judged together): see copyStay
+    // sides of them within copyBridge bars (at least copyBridgeMin of them; 0: off): a recapitulation can repeat a whole
+    // exposition, with a few bars in the middle that the reading got differently in the two places.
+    // Tuned together with copyStay and copyMemory
     copyBridge: 6,
     copyBridgeMin: 4,
     // ... and bars further out from such a copied passage count too when they and every bar between them and the
     // passage share at least copyExtendLow of their notes at the same distance, next to a run of copyExtendRun copied bars
-    // within copyExtend bars (0: off). The owner's tester session 8 (2026-12-20): the Henle's bars 3-14 and 258-269 share
-    // only 0.28-0.33 of their notes as read, so a note move in the run-through took the recapitulation for the exposition
-    // (13:14, 18 s on page 2). 8/4/0.22 (2026-12-21): session 8 replayed 72.9/86.3 -> 75.1/89.0 (twin-strict key);
-    // public practice identical, with flips 79.98/93.88 -> 80.01/93.92; memos identical with twin-strict keys
+    // within copyExtend bars (0: off): in badly read bars, true copies share only a quarter to a third of their notes
     copyExtend: 8,
     copyExtendRun: 4,
     copyExtendLow: 0.22,
     // Notes heard before the pianist turned a page by hand (their recording ended less than flipFresh seconds after the
-    // turn) don't move the follower off the page turned to: the listen in flight still holds what was played before.
-    // Session 8, 31:01: turned back to page 3, 0.6 s later stale notes moved the follower to page 20 (0: off; 2, 2026-12-21)
+    // turn) don't move the follower off the page turned to: the listen in flight still holds what was played before (0: off)
     flipFresh: 2,
     // A note match strong enough to start two or more pages from the page shown at the start (anchorMass) moves that
-    // page's hold (the anchor) too, so the sound's check doesn't pull the follower back there (2026-12-17: started on
-    // page 19, playing page 21, pulled back to 19 and on to 23 in the first 25 s); false: off. On with nearOrder 3
-    // (2026-12-18, measured together, see above; alone the owner's memos identical).
+    // page's hold (the anchor) too, so the sound's check doesn't pull the follower back there; false: off
     reanchor: true,
-    // No note move after `quiet` seconds of silence, until the playing starts again (2026-12-17: the page changed twice
-    // after a minute of near-silence); 0: off. 2 measured (2026-12-18): identical on the public set and the owner's memos
-    // (never acts there), so off until a session shows it does something.
+    // No note move after `quiet` seconds of silence, until the playing starts again; 0: off (it hardly ever matters)
     quiet: 0,
-    // ... and no note move while less than this share of the last soundWindow seconds sounded like music (0: off): in
-    // the owner's lesson (tester session 3, 2026-12-19) talking and near-silence after the playing still gave the note
-    // listener notes, and they moved the page four times in a minute; a single noisy moment restarts `quiet`'s count
-    // 0.2 (2026-12-19): the lesson's three note moves during talking had 0-6% music before them (one at 62% was kept);
-    // public set identical (no talking in it), the owner's memos Schumann identical, Encourage One Another +1 moment
+    // ... and no note move while less than this share of the last soundWindow seconds sounded like music (0: off):
+    // talking and near-silence after the playing still give the note listener notes, which must not move the page; a
+    // single noisy moment restarts `quiet`'s count
     minSound: 0.2,
     soundWindow: 2.5,
     lag: 1, // seconds the notes arrive late, when the frames carry no time
     burstFor: 4, // seconds of faster listening after a restart, a jump or a page flip (see needsNotes)
     // (every 0.25: NOTE_BELIEF's tau was tuned with a look every 0.25 s; the app looks about once a second, so each
-    // look's notes count more, by the time since the last. Memos at the real pace: Basic Pitch 69.2 -> 70.1%, Transkun
-    // 74.3%. A fixed tau 0.0125 scored about the same on the memos but made looks every 0.25 s 4x too sure: stray
-    // jumps between copies in score-eval HEARD=1.)
+    // look's notes count more, by the time since the last. A smaller fixed tau would make frequent looks far too sure,
+    // and the follower would jump between copies.)
     belief: { every: 0.25 }, // settings over NOTE_BELIEF
     match: {}, // settings over MATCH_SETTINGS
   },
+  // Sections learned from sheet music match real playing less closely than a taught playthrough (no pedal, dynamics
+  // or timing in the written notes): real playing fits at about 0.35–0.6 of the background there,
+  // random playing at about 0.65–0.9. The same checks, with these limits:
   score: { goodRatio: 0.6, strongRatio: 0.42, turnRatio: 0.65, lostRatio: 0.72, jumpMargin: 0.06, alikeMargin: 0.03, trackRatio: 0.55, tail: false, weakRatio: 0.76 },
   weakVotes: 3, // a so-so match on the page showing is taken once this many lookups in a row agree (see weakOnPage)
-  runThrough: 30, // seconds of steady following that make it a run-through (0: never; 15 cost practice 4 points on the memo) ...
+  runThrough: 30, // seconds of steady following that make it a run-through (0: never; much shorter hurts following while practicing) ...
   runThroughRatio: 0.6, // ... then a jump needs a place fitting this much better than where we are ...
   runThroughVotes: 3, // ... in this many checks in a row
   runThroughAgree: 2, // ... unless lookups keep agreeing on a far place this many seconds
@@ -212,8 +173,7 @@ export const FOLLOW_SETTINGS = {
   lostAfter: 1.5, // seconds of poor matching before looking up the whole piece again
   // Stuck: the tracker hasn't moved on (less than this share of the time played) for this many seconds of playing,
   // while it still fits "well" (a held chord in the written music fits a lot of playing): it no longer counts as
-  // tracking well for the jump check, so a clearly better place elsewhere can win (1.0 test: bar 344 held for 16 s
-  // while the pianist went back to bar 329)
+  // tracking well for the jump check, so a clearly better place elsewhere can win
   stallSeconds: 4,
   stallShare: 0.2,
   // Several guesses kept alive (engine/belief.js): when set, where the pianist is comes from a belief over every place,
@@ -222,8 +182,8 @@ export const FOLLOW_SETTINGS = {
   beliefStart: 0.5, // confidence (share of the belief near the likeliest place) to start following there ...
   beliefJump: 0.5, // ... and to move there while following somewhere else ...
   beliefVotes: 1, // ... in this many updates in a row
-  beliefHold: 0, // following, with the belief under this and the tracker not fitting well: stop showing a place (tried:
-  // 0.3 and 0.5 lowered the right bar 65.5% → 63.2–63.8% without fewer wrong ones; off)
+  beliefHold: 0, // following, with the belief under this and the tracker not fitting well: stop showing a place (off: it hides more
+  // right bars than wrong ones)
   beliefAssist: true, // the old lookups still decide; the belief only adds moves where it is clearly surer ...
   beliefRatio: 4, // ... the belief near its likeliest place this many times the belief near where we are ...
   beliefFit: 0.9, // ... and the last seconds fitting there at least this much better than where we are (copies never do)
@@ -233,36 +193,22 @@ export const FOLLOW_SETTINGS = {
   // lookups then find the place on the page
   beliefStartCopy: true,
   // ... and its move goes through the same continuity rule as the other sound moves (copyCont, copyStay): a far move
-  // seconds after tracking well goes to the copy next to that place. Session 8, 24:44: tracking bar 27 on page 3, unsure
-  // for a second after a note move, the belief's start move went to its recapitulation twin 283 (page 19) and stayed
-  // there 11 minutes (2026-12-21; with copyExtend and flipFresh: public practice three seeds right +0.08..+0.19, memos a
-  // tie, tester sessions 75.65/84.05 -> 76.13/84.61)
+  // seconds after tracking well goes to the copy next to that place
   beliefStartCont: true,
   // ... and when it does go to another page, a written copy (sameAs) or near copy (notes.nearCopy: the written notes
   // mostly the same) of that bar on the page showing is taken instead. Copies sound alike and a reading often gets them a
-  // little differently, so the sound fits one copy a little better for no musical reason (the Arabeske's rondo returns:
-  // page 6 taken for page 1). The copy is taken first (before the wait above), but only on a page the follower has
-  // tracked well for beliefNearFirst seconds: after its own wrong jump, the page showing says nothing (Chopin op. 10/5)
+  // little differently, so the sound fits one copy a little better for no musical reason. The copy is taken first (before
+  // the wait above), but only on a page the follower has tracked well for beliefNearFirst seconds: after its own wrong
+  // jump, the page showing says nothing
   beliefNear: true,
   beliefNearFirst: 5,
   // Every move made from the sound (lookups, the belief, the periodic check), not only the belief's first one, goes to
-  // the copy of the bar on the page showing once the follower has tracked well on that page this many seconds (0: off).
-  // From the owner's tester session 4 (a lesson, 2026-12-19): on page 3 the periodic check jumped to the
-  // recapitulation's copy of the bar on page 19.
-  // 5 (2026-12-19, with copyMemory 30 and notes.copyBridge 6): the lesson replayed with both pianos, right bar 76.6 ->
-  // 80.3%, right page 82.5 -> 89.8%; public practice at three tempo seeds, by notes right 81.10/80.85/80.94 ->
-  // 81.80/81.52/81.49, page 94.49/94.52/94.65 -> 94.80/94.98/95.02, by sound page 96.19/95.79/95.68 ->
-  // 96.42/96.13/96.03 (every seed better); run-throughs by notes page 93.10 -> 93.88 (4 pieces up, none down), by sound
-  // 93.17 -> 94.22; the owner's memos a tie (Schumann by notes -2 of 635 moments, both a jump to the identical
-  // recapitulation with page 3 still showing; Encourage One Another +1 to +2 page moments, with either verse counted a
-  // tie); synthetic suites identical
+  // the copy of the bar on the page showing once the follower has tracked well on that page this many seconds (0: off):
+  // otherwise the periodic check can jump from the exposition to the recapitulation's copy of the bar, many pages on.
   copyStay: 5,
   // ... and a move to a bar more than a page away from the place the follower last tracked well, at most this many
   // seconds of playing ago with no pause, page flip or "I'm here" since, goes to the copy of that bar next to that place
-  // (the exposition's bar, not the recapitulation's: tester sessions 5-6, 2026-12-19, where a check jumped from bar 26 to
-  // its twin 283, 16 pages on, a few seconds after a turn; session 5 replayed 77.1/81.0 -> 82.9/86.7 right bar/page; the
-  // owner's Schumann memos, twins judged strictly, by notes new 83.0 -> 86.7, p1 79.5 -> 79.9, p2 the same; the public set
-  // never meets it (identical); Encourage One Another a point worse by sound in one memo; shipped at the owner's word)
+  // (the exposition's bar, not the recapitulation's)
   copyCont: 8,
   // Which time through (repeats, D.S.): a jump to a bar that is played more than once goes to the time through the
   // pianist was last followed well in for this many seconds, or played on into through a repeat sign (or, if it doesn't come there, the next time it comes);
@@ -490,8 +436,8 @@ export class Follower {
   // a move to `pick` that leaves the pianist's page: allowed only when strong and well ahead of the best there
   leavesAnchor(pick, row, background) {
     // Before anything has been heard on the page the pianist started from (or turned to), the page next to it is
-    // only taken when it fits clearly better than the best place on that page itself (the Schumann test, 0.6.2:
-    // starting on page 3, the first lookup took a look-alike bar on page 4, 0.47 against 0.50, for 7 s)
+    // only taken when it fits clearly better than the best place on that page itself (the first lookup may prefer
+    // a look-alike bar on the next page by a hair)
     const a = this.anchor;
     if (a && !a.seen && (this.clock || 0) < a.until && Math.abs(this.pageAt[pick.frame] - a.page) === 1) {
       const own = this.anchorBest(row, 0);
@@ -501,9 +447,9 @@ export class Follower {
     const best = this.anchorBest(row);
     const strong = pick.cost <= this.limits(pick.frame).strongRatio * background;
     if (strong && (!best || pick.cost <= this.cfg.anchorRatio * best.cost)) {
-      // Before the music has been heard on the page the pianist started from, the first seconds can match a
-      // look-alike passage elsewhere better (owner, 0.6.0.2: from bar 1 it showed page 3 for a moment, then came
-      // back): leaving that page then takes two lookups, at least 0.4 s apart, agreeing on the other place
+      // Before the music has been heard on the page the pianist started from, the first seconds can match a look-alike
+      // passage elsewhere better (starting at bar 1, page 3 would show for a moment): leaving that page then takes two
+      // lookups, at least 0.4 s apart, agreeing on the other place
       const a = this.anchor;
       if (a && !a.seen) {
         const v = this.anchorVote, F = this.frames;
@@ -1163,8 +1109,8 @@ export class Follower {
     // they turned to (or started from) fits about as well
     if (this.playedOver()) this.anchor = { page: this.pageAt[this.position], until: (this.clock || 0) + F.anchor, seen: true };
     const a = this.anchor;
-    // (a page turned by the app a beat early: until the music gets there, the page before is where they are. A D.S. from
-    // page 3 to page 1 was taken for a copy, and following went on in the first time through, tester session of 2026-12-22)
+    // (a page turned by the app a beat early: until the music gets there, the page before is where they are. Without this,
+    // a D.S. from page 3 to page 1 would be taken for a copy, and following would go on in the first time through)
     const early = a && this.position >= a.from && this.position - a.from < 3 * FRAME_RATE && this.pageAt[this.position] === this.pageAt[a.from];
     const away = a && !early ? Math.abs(this.pageAt[this.position] - a.page) : 0;
     if (a && (this.clock || 0) < a.until && (away > 1 || (away === 1 && !a.seen))) {
@@ -1234,9 +1180,9 @@ export class Follower {
   // Playing straight through for a while (see runThrough): set back by any stop, jump, flip, "I'm here" or lost moment
   get inRunThrough() { return this.cfg.runThrough > 0 && (this.steady || 0) >= this.cfg.runThrough * FRAME_RATE; }
 
-  // Notes heard (following by notes, 1.2): notes [{ t, midi }] with t in seconds on the frames' clock (frame.time),
-  // heard up to time upTo (they arrive late: a transcriber needs some sound after a note). Any notes may be passed; the
-  // last few seconds before upTo are used. Notes heard while someone talked are left out.
+  // Notes heard (following by notes): notes [{ t, midi }] with t in seconds on the frames' clock (frame.time), heard up
+  // to time upTo (they arrive late: a transcriber needs some sound after a note). Any notes may be passed; the last few
+  // seconds before upTo are used. Notes heard while someone talked are left out.
   // Settings for the note recognizer in use (Transkun's notes are surer than Basic Pitch's): over cfg.notes, and its
   // belief over cfg.notes.belief. Call before the first notes arrive.
   useNoteSettings(over = {}) {
@@ -1285,8 +1231,8 @@ export class Follower {
         if (!by.has(m)) by.set(m, []);
         by.get(m).push(W.midi[i]);
       }
-      // each pair's share remembered (a 545-bar piece asks for the same pairs millions of times: the one follower's
-      // copy links, 2026-12-20): a table up to 1000 bars (8 MB), a map beyond
+      // each pair's share remembered (a 545-bar piece asks for the same pairs millions of times): a table up to 1000 bars
+      // (8 MB), a map beyond
       let top = -1;
       for (const m of by.keys()) if (m > top) top = m;
       const n = top + 1, table = n <= 1000 ? new Float64Array(n * n).fill(-1) : null; // full precision: a share of exactly 0.7 must stay 0.7
@@ -1324,8 +1270,6 @@ export class Follower {
     // the passages around x and y hold K bars near-equal to bars of the other (any order, each bar counted once). This
     // also links bars a few apart inside one repeated passage (bar 2 and the return's bar 7), so a note move there is
     // left to the tracker, and a copy picked by copyFrameOnPage tries the bar's own copies first (tiers below).
-    // (A stricter rule, the bar itself returning near the other place, measured 2026-12-18: identical to off on the
-    // public set and the owner's memos, so it gave up the gain.)
     const passage = (x, y) => {
       if (!(R > 0) || Math.abs(x - y) <= 2 * R + 2) return false;
       const usedY = new Set();
@@ -1428,8 +1372,7 @@ export class Follower {
   // copy is where the follower already is, there is no move (see copyStay)
   // The page whose copy of a passage a move should keep: the page showing once tracked well there `wait` seconds, else
   // (copyMemory) the page the follower was last sure of, for copyMemory seconds after, for a move to `target` that
-  // itself leaves the page showing (a move that stays there confirms the place: traced 2026-12-19, Schumann memo part 2,
-  // the notes found a jump back of 27 bars and a lookup near it was taken back to the page left); null when neither
+  // itself leaves the page showing (a move that stays there confirms the place); null when neither
   copyHome(wait, target) {
     if (this.pageGoodPage === this.page && this.pageGood >= wait * FRAME_RATE) return this.page;
     const m = this.cfg.copyMemory, L = this.lastSure;

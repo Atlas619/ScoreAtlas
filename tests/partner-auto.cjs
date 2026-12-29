@@ -1,4 +1,4 @@
-// Playing with a partner, Automatic (2026-12-19): aba_dc as a two-piano score whose Solo part rests in bars 13-16 while
+// Playing with a partner, Automatic: aba_dc as a two-piano score whose Solo part rests in bars 13-16 while
 // Piano II (the same music an octave lower) plays on. Played as a duet through the fake microphone, Automatic hears the
 // partner and the follower listening for every part takes over; the solo part alone never does. The test lets the
 // watch hear by sound (pt-test-partner-sound): in the app it also needs the notes to vouch (Listen for notes).

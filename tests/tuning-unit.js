@@ -1,6 +1,6 @@
 // A piano that isn't at A440 (engine/features.js, learnTuning): the same music, played on a piano some cents off, has to
-// give the same note names (not quite the same figures: the lowest notes are narrower than a step of the analysis; what
-// counts is the following: docs/history.md); a piano in tune must not be touched at all.
+// give the same note names (not quite the same figures: the lowest notes are narrower than a step of the analysis);
+// a piano in tune must not be touched at all.
 //   node tests/tuning-unit.js
 import { synthesize } from "../engine/synth.js";
 import { FeatureExtractor } from "../engine/features.js";

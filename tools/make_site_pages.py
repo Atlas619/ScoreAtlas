@@ -5,11 +5,11 @@ import os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.join(ROOT, "site")
-EMAIL = "heart.of.Eitanium@gmail.com"  # published at the owner's request
+EMAIL = "heart.of.Eitanium@gmail.com"  # the public contact address
 UPDATED = "December 24, 2026"  # the day the privacy policy or the terms last changed
 
 # every page carries its style sheet with it: it shows after one trip to the server, and a browser can't put a new page together
-# with an old style sheet it had kept (2026-12-24: that was the "old color scheme and odd spacing" the owner saw)
+# with an old style sheet it had kept (old colors and odd spacing until it was loaded again)
 CSS = open(os.path.join(HERE, "site.css")).read()
 
 def rows(body):
@@ -58,7 +58,7 @@ def site_page(name, title, desc, body):
 """
 
 def app_page(name, title):
-    """The web app's address for this page leads to the website's (until 2026-12-24 a copy in an older look)"""
+    """The web app's address for this page leads to the website's"""
     return f'''<!doctype html>
 <html lang="en">
 <meta charset="utf-8">

@@ -1,5 +1,5 @@
 // The strict auto-correct rules (engine/autocorrect.js) on made-up data.
-//   node tests/run2-unit.js
+//   node tests/autocorrect-unit.js
 import { addEvidence, corrections, applyCorrections } from "../engine/autocorrect.js";
 const results = [];
 const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  (" + extra + ")" : ""}`);

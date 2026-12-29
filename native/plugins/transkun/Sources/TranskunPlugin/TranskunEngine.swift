@@ -7,7 +7,7 @@ import Accelerate
 // on the CPU, the network on Core ML (Neural Engine when it can), the interval scores in 32-bit and the decoder
 // (semi-Markov Viterbi) on the CPU.
 // The heavy loops go through Accelerate (vDSP, BLAS): plain Swift loops over arrays run many times slower in a build
-// made from Xcode's Run button (no optimization), which made the first build on the owner's iPad "too slow".
+// made from Xcode's Run button (no optimization), which is too slow for following.
 final class TranskunEngine {
     static let fs = 44100, hop = 1024, win = 4096, frames = 259, mels = 229, windows = 6, bins = 2049
     static let keys = 88, dim = 256, lowest = 21, clip = (frames - 1) * hop

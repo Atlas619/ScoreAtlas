@@ -27,7 +27,7 @@ for (const rate of [48000, 44100]) {
   check("stops at its limit", rec.length === 16000 && rec.full, String(rec.length));
 }
 {
-  // tester builds (2026-12-18): record past the 30-minute cap, keep only the last part in memory once saved elsewhere
+  // test builds: record past the 30-minute cap, keep only the last part in memory once saved elsewhere
   const rec = new Recorder({ rate: 1000, maxSeconds: 10 });
   const feed = (sec) => { for (let k = 0; k < sec; k++) { const b = new Float32Array(1000); b.fill(((rec.length / 1000) % 7) / 10); rec.push(b, 1000, 5 + rec.length / 1000); } };
   rec.extend(40, 10);
@@ -48,7 +48,7 @@ for (const rate of [48000, 44100]) {
   check("stops at the extended limit", rec.full && rec.length === 40000, String(rec.length));
 }
 {
-  // a long session (2026-12-24): the last part is kept, not the first
+  // a long session: the last part is kept, not the first
   const rec = new Recorder({ rate: 1000 });
   rec.extend(100, 10); rec.released = Infinity;
   for (let k = 0; k < 40; k++) rec.push(new Float32Array(1000).fill(k / 100), 1000, 5 + k);

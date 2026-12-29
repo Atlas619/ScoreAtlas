@@ -1,6 +1,6 @@
-// End-to-end: the everyday essentials (Test 11): library, setlists, Pencil markings, two pages / half-page turns,
+// End-to-end: the everyday essentials: library, setlists, Pencil markings, two pages / half-page turns,
 // the performance lock, and working offline. About half a minute.
-//   NODE_PATH="$(npm root -g)" node tests/phasec.cjs
+//   NODE_PATH="$(npm root -g)" node tests/essentials.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -12,7 +12,7 @@ const ORIGIN = `http://localhost:${process.env.PORT || 8765}`;
 
 (async () => {
   const server = await serve(ROOT);
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-phasec-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-essentials-'));
   const ctx = await chromium.launchPersistentContext(profile, { reducedMotion: 'reduce', viewport: { width: 820, height: 1180 } });
   await ctx.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await ctx.route('https://fonts.gstatic.com/**', (r) => r.abort());

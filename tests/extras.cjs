@@ -1,5 +1,5 @@
-// End-to-end: Test 14's features: go to a page / bar / bookmark, trimmed margins and dark pages, the metronome, the
-// practice journal, a PDF with markings, and backup and restore. About half a minute.
+// End-to-end: go to a page / bar / bookmark, trimmed margins and dark pages, the metronome, the practice journal, a PDF
+// with markings, and backup and restore. About half a minute.
 //   NODE_PATH="$(npm root -g)" node tests/extras.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');

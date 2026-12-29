@@ -1,8 +1,8 @@
 // How fast the app feels on a slower iPad: the same steps with Chromium's CPU slowed down (4x and 6x by default) as a
-// stand-in, since there's no old iPad here. Times the first launch (the sample with its sheet music), a page turn,
-// adding sheet music, Follow (long main-thread tasks, whether the listening keeps up) and Hear the music.
+// stand-in. Times the first launch (the sample with its sheet music), a page turn, adding sheet music, Follow (long
+// main-thread tasks, whether the listening keeps up) and Hear the music.
 //   NODE_PATH="$(npm root -g)" node tests/speed.cjs [rates, e.g. 1,4,6]
-// NOTES=1 follows with Listen for notes on (the default since App Store 1.1; tests otherwise keep it off), here Basic
+// NOTES=1 follows with Listen for notes on (the app's default; tests otherwise keep it off), here Basic
 // Pitch in the browser, and reports how often it listened and how long one listen took.
 // Needs tests/output/scores/warmups_play.wav (python3 tools/make_test_scores.py tests/output/scores).
 const { chromium } = require('playwright');

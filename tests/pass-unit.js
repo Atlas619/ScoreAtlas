@@ -1,5 +1,5 @@
 // Which time through (engine/follower.js passStay): a jump to a bar that is played more than once goes to the time
-// through the pianist is on, so the right ending or coda comes next. Prince of Peace, 2026-12-21: after a pause in the
+// through the pianist is on, so the right ending or coda comes next. Without it, after a pause in the
 // second time through the follower came back in the first, and the second ending's page never turned.
 //   node tests/pass-unit.js
 import { Follower, FOLLOW_SETTINGS } from "../engine/follower.js";

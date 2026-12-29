@@ -1,4 +1,4 @@
-// Where the bars are on a page: also on gray paper, on a photo lit from one side, and with writing that looks like a staff (2026-12-25)
+// Where the bars are on a page: also on gray paper, on a photo lit from one side, and with writing that looks like a staff
 //   node tests/layout-unit.js
 import { findMeasures, whitePaper } from "../engine/layout.js";
 let fails = 0; const check = (name, ok, info = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${info ? `  (${info})` : ""}`); if (!ok) fails++; };

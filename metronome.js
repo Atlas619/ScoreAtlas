@@ -1,6 +1,5 @@
 // A metronome: a visible beat, and a click if wanted. While the app listens, the click is higher and swells softly: the
-// microphone hears it too, and a normal one is taken for notes (8 pieces, loud clicks: right bar 88.9%, so 83.5%; the
-// high one changes nothing). Any time signature (beats in a bar over the note value
+// microphone hears it too, and a normal one is taken for notes. Any time signature (beats in a bar over the note value
 // that gets the beat), and the beat split in 2, 3 or 4 with softer clicks. Used on its own, and for the tempo ladder:
 // practice a loop slower, and the tempo steps up after each clean repetition.
 

@@ -1,5 +1,5 @@
-// The test box: sessions sent by the owner's tester builds of the iPad app (built from Xcode; the App Store app never
-// sends any), kept until Claude has fetched them. See docs/superpowers/specs/2026-12-16-tester-sessions-design.md.
+// The test box: sessions sent by test builds of the iPad app (built from Xcode; the App Store app never
+// sends any), kept until they are fetched with tools/tester_fetch.mjs.
 //
 //   PUT    /v1/test/sessions/:id/files/:name   body: the file (at most 12 MB)
 //   POST   /v1/test/sessions/:id/done          body: the manifest (JSON) → the session is listed
@@ -35,7 +35,7 @@ function send(res, code, obj) {
 async function allowed(req) {
   const auth = String(req.headers.authorization || "").trim();
   const bearer = auth.match(/^Bearer\s+(.+)$/i);
-  // the app sends the header, Claude's tool Authorization: Bearer (a secret saved without "Bearer" arrives bare)
+  // the app sends the header, tools/tester_fetch.mjs Authorization: Bearer (a secret saved without "Bearer" arrives bare)
   const key = String(req.headers["x-scoreatlas-test"] || (bearer ? bearer[1] : auth)).trim();
   if (!key) return { code: 401, error: "The test password is missing." };
   if (key.length < TEST_LIMITS.minKey || key.length > 200) return { code: 400, error: `The test password must be ${TEST_LIMITS.minKey} to 200 characters.` };

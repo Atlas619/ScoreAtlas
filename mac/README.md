@@ -17,7 +17,7 @@ side in the **ScoreAtlas** folder in iCloud Drive, ready for the iPad.
 
 1. Drag one or more PDFs onto **ScoreAtlas Reader** (or double-click it and choose them).
 2. Wait for the notice "Ready in the ScoreAtlas folder" (Audiveris takes a minute or a few per piece).
-3. On the iPad: ScoreAtlas → tap the piece's name (Library) → **Add music** → **Browse** → **iCloud Drive** →
+3. On the iPad: ScoreAtlas → **Library** (the books at the top left) → **Add music** → **Browse** → **iCloud Drive** →
    **ScoreAtlas** → tap **Select**, pick the PDF and its `.mxl`, then **Open**. ScoreAtlas pairs them by name.
 
 If Audiveris can't read a scan, try a cleaner scan, or use **Teach** in ScoreAtlas instead. What Audiveris printed is

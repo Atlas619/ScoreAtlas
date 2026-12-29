@@ -1,7 +1,7 @@
-// Note moves and the page showing (App Store 1.1): with Listen for notes, a note move to another page goes to the copy
-// of that bar on the page showing (notes.pageCopy: once the follower has tracked well on this page for a while), and no
-// note move goes to another page at all once the follower has tracked well on the page showing for longer
-// (notes.pageHold). The sound's own lookups still leave the page when the pianist really moved.
+// Note moves and the page showing: with Listen for notes, a note move to another page goes to the copy of that bar on
+// the page showing (notes.pageCopy: once the follower has tracked well on this page for a while), and no note move goes
+// to another page at all once the follower has tracked well on the page showing for longer (notes.pageHold). The
+// sound's own lookups still leave the page when the pianist really moved.
 // node tests/notepage-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";
@@ -20,7 +20,7 @@ const score = { ...src, measures, pages: 2 };
 const sec = scoreSection(score, { sampleRate: 22050, leadBeats: 1 });
 const lesson = { version: 2, sections: [sec] };
 const shipped = FOLLOW_SETTINGS.notes;
-check("shipped default: notes.pageCopy 5, pageHold off (1.1)", shipped.pageCopy === 5 && !(shipped.pageHold > 0), `${shipped.pageCopy} ${shipped.pageHold}`);
+check("default: notes.pageCopy 5, pageHold off", shipped.pageCopy === 5 && !(shipped.pageHold > 0), `${shipped.pageCopy} ${shipped.pageHold}`);
 const make = (notes = {}) => new Follower(lesson, { page: 2, settings: { ...FOLLOW_SETTINGS, notes: { ...shipped, ...notes } } });
 check("bars 9-16 are written copies of bars 1-8", sec.sameAs && sec.sameAs[11] === 3, JSON.stringify(sec.sameAs));
 
@@ -47,7 +47,7 @@ check("pageHold: settled on this page (10 s), no note move to another page", loo
 check("... not settled yet (3 s): the note move happens", look(make(H), { from: 14, to: 1, good: 3 }) === 1);
 check("... on the same page (bar 15 -> 10) it happens", look(make(H), { from: 14, to: 9, good: 10 }) === 9);
 check("pageHold off: it happens", look(make({ pageHold: 0, pageCopy: 0, nearOrder: 0 }), { from: 14, to: 1, good: 10 }) === 1);
-check("passage rule on (shipped, 2026-12-18): the move inside the repeated passage is left to the tracker", look(make({ pageHold: 0, pageCopy: 0 }), { from: 14, to: 1, good: 10 }) === null);
+check("passage rule on (the default): the move inside the repeated passage is left to the tracker", look(make({ pageHold: 0, pageCopy: 0 }), { from: 14, to: 1, good: 10 }) === null);
 // pageCopy, after a restart (searching): the notes say bar 4 (page 1); its copy on the page showing is bar 12
 const C = { pageHold: 0, pageCopy: 5 };
 check("pageCopy: settled, the copy on the page showing is taken (bar 12, not bar 4)", look(make(C), { status: "searching", to: 3, good: 6 }) === 11);

@@ -1,6 +1,5 @@
-// Marking while following (2026-12-19, the owner: "when the user is using the mark feature while following is on, the
-// page doesn't jump to random places"): while Mark is on, the app turns no page by itself; the pedal still does; on
-// Done, following goes on from the page showing and turns pages again.
+// Marking while following: while Mark is on, the app turns no page by itself; the pedal still does; on Done, following
+// goes on from the page showing and turns pages again.
 //   NODE_PATH="$(npm root -g)" node tests/mark-hold.cjs   (needs tests/output/perf/faster.wav and .json)
 const { chromium } = require('playwright');
 const fs = require('fs');

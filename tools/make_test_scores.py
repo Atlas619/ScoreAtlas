@@ -7,7 +7,8 @@ Needs music21, verovio, pretty_midi, fluidsynth (see synth_performances.py), and
 Writes:
   aba_repeat.musicxml/.pdf  the A A B A test piece written as ||: A :|| B A on 3 pages (A, B, A)
   aba_dc.musicxml/.pdf      the same written as ||: A (Fine) :|| B (D.C. al Fine) on 2 pages
-  warmups.musicxml          the sample score (samples/warm-ups.pdf) as one file with its 4 pages
+  aba_rondo.musicxml/.pdf   A B A C A B A written out on 7 pages
+  warmups_pages/            the pages of the sample score (samples/warm-ups.pdf)
   warmups_play.wav/.json    a performance of the sample score, with the times its pages start
 The A A B A performances themselves come from synth_performances.py (faster, slower, ...).
 """

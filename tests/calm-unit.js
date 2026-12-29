@@ -1,6 +1,6 @@
-// Calmer following with random playing (owner, 2026-12-21: "the app is a bit trigger happy"): notes.strayFit (sound
-// moves wait while the notes just heard fit nowhere in the piece), startFit (a start by notes needs a better fit) and
-// pageFit (a note move to another page needs a better fit).
+// Calmer following with random playing: notes.strayFit (sound moves wait while the notes just heard fit nowhere in
+// the piece), startFit (a start by notes needs a better fit) and pageFit (a note move to another page needs a better
+// fit).
 // node tests/calm-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";

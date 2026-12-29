@@ -1,9 +1,9 @@
-// Following by notes (1.2): how often the notes are listened for (one run of Basic Pitch over the last seconds of sound).
-// Not on a fixed schedule: about once a second while following steadily, faster bursts for a few seconds when fresh
-// notes help most (after a restart, a page flip, while searching or unsure: the follower's needsNotes()), never more
-// than the device can afford (a share of its time, from how long runs take on it), backing off when runs slow down
+// Following by notes: how often the notes are listened for (one run of Basic Pitch over the last seconds of sound). Not
+// on a fixed schedule: about once a second while following steadily, faster bursts for a few seconds when fresh notes
+// help most (after a restart, a page flip, while searching or unsure: the follower's needsNotes()), never more than the
+// device can afford (a share of its time, from how long runs take on it), backing off when runs slow down
 // (the iPad busy or warm), and stopping (following by sound alone) when it can't keep up at all.
-// The numbers are cautious defaults until the owner's iPad speed test sets them.
+// The numbers are cautious defaults.
 
 export const PACE = {
   normal: 1, // runs a second while following steadily
@@ -15,8 +15,7 @@ export const PACE = {
   slowRun: 2, // a run taking longer than this many seconds: stop listening for notes until Follow starts again
   backoff: 1.5, // a run this many times slower than the usual (a sudden slowdown: the iPad busy or warm): wait this many
   // times longer between runs; each run that isn't such a jump goes back toward the usual pace by the same factor.
-  // (A device steadily this slow is already paced by share; until 2026-12-18 the waits stayed long whenever runs were
-  // slower than the first one, a listen over no sound for Transkun: one listen every 10 s for a whole session.)
+  // (A device steadily this slow is already paced by share.)
   quick: 0.1, // a listen shorter than this never counts as a slowdown (it costs next to nothing, however it jitters)
   smooth: 0.3, // weight of the newest run in the running average of run times
 };

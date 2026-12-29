@@ -1,6 +1,6 @@
 // The reading service (server/reader.mjs) with a stand-in Audiveris (or the real one: AUDIVERIS=path and REAL=1).
 //   node tests/reader-server.mjs
-//   REAL=1 AUDIVERIS=/opt/omr/audiveris/app/build/install/app/bin/Audiveris TESSDATA_PREFIX=... node tests/reader-server.mjs
+//   REAL=1 AUDIVERIS=/path/to/Audiveris TESSDATA_PREFIX=... node tests/reader-server.mjs
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -31,7 +31,7 @@ const until = async (id, ms) => {
 
 const h = await (await fetch(`${B}/v1/health`)).json();
 check("health", h.ok === true);
-{ // an address that isn't one ended the server, and with it every reading under way (2026-12-24)
+{ // an address that isn't one must not end the server, and with it every reading under way
   const net = await import("node:net"), first = (text) => new Promise((done) => { const c = net.connect(new URL(B).port, "localhost", () => c.write(text)); let o = ""; c.on("data", (d) => { o += d; c.end(); }); c.on("error", () => {}); c.on("close", () => done(o.split("\r\n")[0])); });
   const said = await first("GET // HTTP/1.1\r\nHost: x\r\n\r\n");
   check("an address that isn't one is refused, the server goes on", / 400 /.test(said) && (await (await fetch(`${B}/v1/health`)).json()).ok === true, said);

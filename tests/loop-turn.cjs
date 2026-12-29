@@ -1,5 +1,5 @@
 // Looping a passage that ends at the bottom of a page: the page must not turn at the loop's end (the pianist goes back
-// to the loop's start), but if they do play on past the loop, it turns once they're heard on the next page (0.6.0.2).
+// to the loop's start), but if they do play on past the loop, it turns once they're heard on the next page.
 // The Warm-ups sample's recording plays straight through, so with bars 15-16 (the end of page 1) looped:
 // without a loop page 2 comes about 1.3 s before its first bar; with the loop it must wait until page 2 is heard.
 //   NODE_PATH="$(npm root -g)" node tests/loop-turn.cjs   (needs tests/output/scores/warmups_play.wav)

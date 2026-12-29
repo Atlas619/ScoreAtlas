@@ -38,7 +38,7 @@ const once = (list, lead, showing) => new Vote([showing]).step(list, lead, showi
   const O = new Vote([1]); O.step([B], B, 1, 0);
   check("one follower: half a second", O.step([B], B, 1, 0.5).page === 7);
 }
-{ // sure first (owner, 2026-12-24): a jump counts once four of the five have been there for half a second
+{ // a jump counts once four of the five have been there for half a second
   const go = (F, bar, moved = 1) => { F.position = bar * 4 + 1; F.page = F.lesson.pageAt[F.position]; F.moves = (F.moves || 0) + moved; F.unsure = false; };
   const run = (V, list, s, from, to) => { for (let t = from; t < to - 1e-9; t += 0.02) { const r = V.step(list, s.lead, s.page, t); s.lead = r.lead; s.page = r.page; } return s; };
   const five = () => [1, 1, 1, 1, 1].map((b) => at(b)), start = (list) => { const V = new Vote([1]), s = { lead: list[0], page: 1 }; run(V, list, s, 0, 1); return [V, s]; };

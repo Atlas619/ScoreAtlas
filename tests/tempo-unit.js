@@ -1,4 +1,4 @@
-// The pianist's tempo learned from playing (engine/tempo.js, 1.2.3): their pace against the reference from where the
+// The pianist's tempo learned from playing (engine/tempo.js): their pace against the reference from where the
 // follower was sure of the place, the scale the sheet music is made at, and the timeline/section at that scale.
 //   node tests/tempo-unit.js
 import { playedPace, nextScale, agreeingPace, TEMPO_SETTINGS, TEMPO_TRIES } from "../engine/tempo.js";
@@ -77,7 +77,7 @@ check("a section at scale 2 is half as long (after the lead-in)", Math.abs((s2.l
 check("the section says its scale", s2.tempoScale === 2 && !s1.tempoScale);
 check("its written notes are timed at that scale", s2.written && s1.written && Math.abs(s2.written.t[5] - s1.written.t[5] / 2) < 1e-6);
 
-// the agreement rule (1.2.5.1): measures taken without the share guard count when two or more agree
+// the agreement rule: measures taken without the share guard count when two or more agree
 {
   const A = TEMPO_TRIES.agree;
   let g = agreeingPace([{ windows: 45, ratio: 1.39 }, { windows: 56, ratio: 1.56 }, { windows: 52, ratio: 1.57 }], A);

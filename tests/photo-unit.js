@@ -1,4 +1,4 @@
-// A photographed page is made even and sharp before it is read (server/clean.mjs, 2026-12-24); a scan is left exactly as it is.
+// A photographed page is made even and sharp before it is read (server/clean.mjs); a scan is left exactly as it is.
 //   node tests/photo-unit.js
 import { evenLight } from "../engine/layout.js";
 import { sharper, cleanPage } from "../server/clean.mjs";

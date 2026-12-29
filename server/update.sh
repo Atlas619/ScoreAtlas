@@ -2,7 +2,7 @@
 # Takes what's new on GitHub. Run every 15 minutes by cron (set up by setup.sh); safe to run by hand.
 set -euo pipefail
 cd /opt/scoreatlas
-git remote set-url origin https://github.com/Atlas619/ScoreAtlas.git   # (the owner's GitHub name since 2026-12-24; a freed old name can be taken by a stranger)
+git remote set-url origin https://github.com/Atlas619/ScoreAtlas.git   # (always the current address: a forwarded old account name could be taken by somebody else)
 before=$(git rev-parse HEAD)
 git fetch -q origin main
 git reset -q --hard origin/main   # the server never has its own changes; server/.env isn't in git and stays

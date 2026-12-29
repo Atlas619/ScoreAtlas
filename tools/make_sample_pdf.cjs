@@ -1,6 +1,6 @@
 // Lays out the Verovio SVG pages as a Letter-size PDF (the sample score),
 // plus JPEG snapshots of each page for a "scanned" test PDF.
-// Usage: node tools/make_sample_pdf.js OUT_DIR (after make_sample.py). Writes OUT_DIR/../sample.pdf
+// Usage: node tools/make_sample_pdf.cjs OUT_DIR (after make_sample.py). Writes OUT_DIR/../sample.pdf
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');

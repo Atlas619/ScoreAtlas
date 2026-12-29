@@ -29,7 +29,7 @@ export const NOTECHECK_SETTINGS = {
   softWindow: 0.08, // a softly played note (heard less strictly) must be this close to its time
   skipHeard: 0.05, // the cost of a heard chord that isn't written (overtones, echoes: common, so cheap)
   runUnsure: 0.4, // a stretch of playing with more than this share of its notes not found is left out: the bar times
-  runMin: 8, // are off there (the follower was on another copy of the music), not the playing (owner's Test 15 run)
+  runMin: 8, // are off there (the follower was on another copy of the music), not the playing
 };
 
 // Line up the written chords with the chords heard, in order (dynamic programming, like the follower's own

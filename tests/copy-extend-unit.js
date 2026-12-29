@@ -1,8 +1,7 @@
-// Three fixes from the owner's tester session 8 (2026-12-20, 56 min on the Henle Schumann; shipped 2026-12-21):
-// copyExtend (a passage's return read a little differently further out still counts as a copy), beliefStartCont (the
-// belief's start move keeps to the copy next to where the pianist was just tracked well) and flipFresh (notes heard
-// before a hand turn don't move the follower off the page turned to).
-// node tests/session8-unit.js
+// Three following rules: copyExtend (a passage's return read a little differently further out still counts as a
+// copy), beliefStartCont (the belief's start move keeps to the copy next to where the pianist was just tracked well)
+// and flipFresh (notes heard before a hand turn don't move the follower off the page turned to).
+// node tests/copy-extend-unit.js
 import fs from "node:fs";
 import { readScore } from "../engine/score.js";
 import { scoreSection } from "../engine/scorelesson.js";
