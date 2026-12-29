@@ -1,6 +1,4 @@
 #!/bin/bash
-# grid.sh: the piece followed as today's app does (1) and with what comes next, claude/next (2), learned bars on, tempo seeds b, p, m, with (f) and without (n) page flips -> out/{f,n}{1,2}-SEED.tmp
-# (f0-b, without learned bars, only finds the tempo)
 O=$PWD/out; cd lab/ab; export OWNDIR=../nadd2/pubown5 LBMOD=../nadd2/lb3/engine/learnbars.js CLEFPUB=1 NOTEMPO=1 TTRY=1 TAGREE=1
 g() { L=$1; shift; env RAWLOG=$O/$L.raw "$@" node follow.one.mjs omr/${READING:-mu6r13} --tags $TAG --mode practice --selftempo --notes notes/midin --lat 0.6 > $O/$L.tmp 2> $O/$L.err || { cat $O/$L.err; return 1; }; }
 g f0-b BARPUB=0 || exit 1

@@ -12,7 +12,7 @@ export const LIVE = {
   only: 0.2, // the same where the video itself is the photo (older Safari): what the photo check lets through
   still: 0.012, // how far a corner may move in a third of a second, in parts of the picture
   hold: 0.65, // seconds all is good before the picture is taken
-  same: 0.68, // how alike two looks at a page are when it is the same page (50 pages and 4 of exercises in the lab, seen differently and in other light: the same one 0.74 and up, two of them 0.60 at most)
+  same: 0.68, // how alike two looks at a page are when it is the same page (seen differently and in other light, the same one gives 0.74 and up, two different ones 0.60 at most)
   blank: 0.004, // how much ink a page has at least
   least: 0.9, // seconds a tip stays up
   patient: 10, // seconds a page is there without a picture: then the tip adds that the button works too

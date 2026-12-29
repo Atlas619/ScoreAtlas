@@ -1,12 +1,4 @@
-// Clefs put right from the pianist's playing (roadmap item 2, 2026-12-21). A reader often misses a small clef printed in the
-// middle of a line (or takes a line's first clef for the other one): every note of that hand is then read 12 staff steps
-// (about 20 semitones) too high or too low until the next clef, and following loses the place there. The notes heard while
-// that bar is played say it plainly: they fit the staff read in the other clef and not as it is written.
-//
-// The reading is split into half-bars of each staff. For each time through a bar, the share of the half-bar's written
-// pitches that were heard is kept as read, and as if read in treble (+12 steps) or bass (-12 steps). The clef of each
-// half-bar is then the likeliest path along the line (a clef holds until the next one), and a stretch is only put right
-// with enough evidence. No answer key, nothing leaves the device.
+
 
 const DIA = [0, 2, 4, 5, 7, 9, 11];
 const SHARPS = [3, 0, 4, 1, 5, 2, 6]; // F C G D A E B

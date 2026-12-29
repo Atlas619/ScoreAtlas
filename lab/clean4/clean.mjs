@@ -1,10 +1,4 @@
-// Cleaner pages for Audiveris: every page of a PDF is drawn at 300 dpi in shades of gray (pdftoppm), straightened
-// when the scan is curved (a bound book on a scanner or a phone photo: staff lines that bend across the page confuse
-// Audiveris), its paper made white and its ink black-ish (faint scans, gray paper), and the pages are put back into a
-// new PDF; pencil markings are taken out (removePencil: on the owner's Henle, following on a practice memo went from 47%
-// to 58% of moments on the right bars). The straightening is the app's own (layout.js, a copy of engine/layout.js kept in step by the tests).
-//
-//   node clean.mjs IN.pdf OUT.pdf      (or: import { cleanPdf } from "./clean.mjs")
+
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";

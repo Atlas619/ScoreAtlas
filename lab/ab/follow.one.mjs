@@ -16,7 +16,7 @@ const scoreSection = (sc, st) => { const sec = (() => { const set = { ...SCORE_S
 const { Follower, FOLLOW_SETTINGS } = await import(ENG + "/follower.js");
 // FS='{"checkEvery":0.25,"score":{"goodRatio":0.65}}': settings over FOLLOW_SETTINGS (objects merged one level deep)
 const FS = process.env.FS ? JSON.parse(process.env.FS) : null;
-// VOTE="0.98,1.02" (lab, 2026-12-23): more followers at these tempos beside the first, and the place most of them name is shown (engine/voters.js); VCOUPLE=1: the others are told every page shown; VFIRST=1: no two agree -> back to the first
+
 const TRK = [], EVI = process.env.EV ? (await import("./evid.mjs")).evid : null; // (EV=1: what speaks for each follower's place, ab/evid.mjs)
 const VOTE = process.env.VOTE ? process.env.VOTE.split(/[,_]/).map(Number) : null, VM = VOTE ? await import(process.env.ENGINE + "/voters.js") : null; let VL = null;
 // how the voters differ besides their tempo (written down by prov.mjs: process.env.VWIN, process.env.VOFF): VWIN=2_3_2_3 the seconds of notes each lines up, VOFF=.25_.5 how much older the notes are that each goes by, VBAG=4 each leaves out another 4th of the notes
@@ -212,8 +212,7 @@ function excerpts(tag, tr, dur) {
     return out;
   }
   const K = SHORT ? Math.max(6, Math.min(16, Math.round(dur / 15))) : Math.max(3, Math.min(8, Math.round(dur / 35)));
-  // --tops P: each excerpt after the first goes back to the piece's first downbeat with probability P (the owner's EOA
-  // practice: 45% of restarts went to the very top); a separate random stream, so the other excerpts stay the same
+  
   const ti = args.indexOf("--tops"), TOPS = ti >= 0 ? Number(args[ti + 1]) : 0, RT = rng(tag + "|tops");
   const ri = args.indexOf("--reps"), REPS = ri >= 0 ? Number(args[ri + 1]) : 0, RP = rng(tag + "|reps");
   for (let k = 0; k < K; k++) {
@@ -222,8 +221,7 @@ function excerpts(tag, tr, dur) {
     if (!cands.length) break;
     let t0 = cands[Math.floor(R() * cands.length)];
     if (TOPS > 0 && k > 0 && RT() < TOPS) t0 = tr.db[0];
-    // --reps P: practicing a passage again: with probability P the excerpt starts where an earlier one started (the
-    // owner's memos: 28% (Schumann) to 53% (EOA) of restarts land within 2 bars of an earlier restart); separate stream
+    
     if (REPS > 0 && k > 0 && RP() < REPS) { const e = out[Math.floor(RP() * out.length)]; if (e.t0 + len <= tr.db[tr.db.length - 1]) t0 = e.t0; }
     out.push({ t0, t1: t0 + len });
   }
@@ -299,14 +297,14 @@ function run(tag) {
     // the notes heard, on the stream's clock
     const sn = [];
     if (perfNotes) for (const sg of segs) for (const [t, midi, vel] of perfNotes) if (t >= sg.off && t < sg.off + (sg.b - sg.a)) sn.push({ t: sg.a + t - sg.off, midi, vel });
-    // NOODLE (lab, 2026-12-21: "playing random stuff makes the follower go to random places"): another piece's notes heard
+    
     for (const nd of noodles) if (nd.notes) for (const [t, midi, vel] of nd.notes) if (t >= nd.off && t < nd.off + (nd.b - nd.a)) sn.push({ t: nd.a + t - nd.off, midi, vel });
     const NZ = { moves: 0, far: 0, pageChanges: 0, ticks: 0, lastPage: null, inN: false, why: {} };
     if (noodles.length) { const mv = fol.moveTo.bind(fol); fol.moveTo = (j, why) => { const t = fol.lastTime ?? 0, nd = noodles.find((x) => t >= x.a && t < x.b + 1); if (nd) { NZ.moves++; const m0 = fol.lesson.measure[fol.position], m1 = fol.lesson.measure[j]; if (m0 >= 0 && m1 >= 0 && Math.abs(m1 - m0) > 4) { NZ.far++; const w = String(why).replace(/-(cont|copy)$/, ""); NZ.why[w] = (NZ.why[w] || 0) + 1; } } return mv(j, why); }; }
-    // OHOLD=1 (lab, 2026-12-23, best case): a far move that leaves the right bar for a wrong one never happens
+    
     if (process.env.OHOLD && segs.length > 1) { const mv3 = fol.moveTo.bind(fol); fol.moveTo = (j, why) => { const t = fol.lastTime ?? 0, sg = segs.find((x) => t >= x.a && t < x.b), tru = sg ? tr.at(t - sg.a + sg.off) : -1, m0 = fol.lesson.measure[fol.position], m1 = fol.lesson.measure[j], fr = m0 >= 0 ? S.toTruth(m0) : -1, to = m1 >= 0 ? S.toTruth(m1) : -1; if (fol.status === "following" && tru >= 0 && fr >= 0 && Math.abs(fr - tru) <= 1 && !(to >= 0 && Math.abs(to - tru) <= 1)) return; return mv3(j, why); }; }
     const nh0 = (f) => (f.noteHere ? +f.noteHere.cost.toFixed(3) : null);
-    // MVLOG (lab, 2026-12-21): every move with what the follower knew when it made it, and whether it was right
+    
     const NR = []; if (process.env.MVLOG && segs.length > 1) { const hn = fol.hearNotes.bind(fol); fol.hearNotes = (q, upTo) => { const r = hn(q, upTo); if (fol.noteEst) NR.push([+upTo.toFixed(2), +fol.noteEst.cost.toFixed(3), +fol.noteEst.mass.toFixed(3)]); fol.heardQ = q.map((x) => [+x.t.toFixed(2), x.midi]); if (process.env.MVQ && fol.noteHere) { const T = fol.lesson.measure, x = NR.at(-1); if (x) x.push(+fol.noteHere.cost.toFixed(3), +fol.noteHere.mass.toFixed(3), S.toTruth(T[fol.noteEst.frame]) + 1, S.toTruth(T[fol.position]) + 1); } if (NR.length > (process.env.MVQ ? 14 : 6)) NR.shift(); return r; }; }
     if (process.env.MVLOG && segs.length > 1) { const mv2 = fol.moveTo.bind(fol); fol.moveTo = (j, why) => { try { const t = fol.lastTime ?? 0, nd = noodles.find((x) => t >= x.a && t < x.b + 1), sg = segs.find((x) => t >= x.a && t < x.b), tru = sg ? tr.at(t - sg.a + sg.off) : -1, m0 = fol.lesson.measure[fol.position], m1 = fol.lesson.measure[j], to = m1 >= 0 ? S.toTruth(m1) : -1;
       let sr = null; const ls = fol.lastSearch; if (ls && ls.row) { let mn = Infinity; for (const c of ls.row) if (c < mn) mn = c; sr = +(mn / ls.background).toFixed(3); }
@@ -325,7 +323,7 @@ function run(tag) {
         const q = [];
         for (let j = lo; j < sn.length && sn[j].t <= upTo; j++) q.push(sn[j]);
         fol.hearNotes(q, upTo); if (V) V.forEach((F, i) => i && vhear(F, i, q, upTo));
-        nextNote = now + ((V ? lead : fol).needsNotes() === "burst" ? +(process.env.NB || 0.5) : +(process.env.NN || 1)); // (NB, NN: seconds between listens in a burst and else; the owner's iPad on 2026-12-22: 1.55 both)
+        nextNote = now + ((V ? lead : fol).needsNotes() === "burst" ? +(process.env.NB || 0.5) : +(process.env.NN || 1)); 
       }
       if (rec) rec.push({ t: now, pos: fol.status === "following" && !fol.unsure ? fol.position : -1 }); // every frame, as the app logs
       // TRACK=1 (with VOTE and RAWLOG): every 0.1 s, each follower's own bar (true count), state (2 sure) and page, with the truth -> RAWLOG.trk, for trying vote rules afterwards (ab/voterule.py)
@@ -345,12 +343,12 @@ function run(tag) {
       else if (ONEON) { const sh = CUR.shown; shownPage = sh ? sh.page : (flips.length ? flips[0].page : 1); if (sh && sh.sure && sh.coarse >= 0) { let f0 = fol.searcher.endFrame[sh.coarse]; if (process.env.XTRA && CUR.tU !== undefined) f0 = Math.min(fol.lesson.endOf[f0] - 1, f0 + Math.max(0, Math.round((now - CUR.tU) * 50 * (CUR.tempo || 1)))); const m = fol.lesson.measure[f0]; got = m >= 0 ? S.toTruth(m) : -1; } }
       else if (fol.status === "following" && !fol.unsure) { const m = fol.lesson.measure[fol.position]; got = m >= 0 ? S.toTruth(m) : -1; }
       if (V) { const b = vote.held || Math.abs(lead.page - vpage) > 1 ? -1 : VM.sureBar(lead); got = b >= 0 ? S.toTruth(b) : -1; }
-      // the page shown (lab, 2026-12-13): right when it is the true bar's page or the next bar's (a turn a little early)
+      
       if (process.env.HYBB) { const cPage = shownPage, cGot = got; shownPage = fol.page; if (fol.status === "following" && !fol.unsure) { const mm = fol.lesson.measure[fol.position]; got = mm >= 0 ? S.toTruth(mm) : -1; } else got = cPage === fol.page ? cGot : -1; } // HYBB (lab): today's page always; C's bar on it while today is unsure
       if (process.env.HYB && fol.status === "following" && !fol.unsure) { shownPage = fol.page; const mm = fol.lesson.measure[fol.position]; got = mm >= 0 ? S.toTruth(mm) : -1; } // HYB (lab): today's display while it is sure
       const tp = S.pageOfTruth(truth), tq = S.pageOfTruth(truth + 1);
       let kk = null;
-      if (process.env.OWNKEY && perfNotes) { // the owner's keyer (owner/tools/keyer.mjs) at this moment: notes of the last 2 s vs 1-3 bar runs of the reading
+      if (process.env.OWNKEY && perfNotes) { 
         if (!S.barSets) S.barSets = S.score.measures.map((m) => new Set(m.notes.map((n) => n.midi)));
         const H = new Set(); for (const x of sn) { if (x.t >= now - 2 && x.t < now && (x.vel ?? 99) >= 15) H.add(x.midi); }
         if (H.size >= 3) { const B = S.barSets, runs = []; let best = 0;
@@ -360,7 +358,7 @@ function run(tag) {
       js.push({ since: now - seg.a, ok: got >= 0 && Math.abs(got - truth) <= 1, none: got < 0, seg: segs.indexOf(seg), got, pg: shownPage === tp || shownPage === tq, kk });
       // RAWLOG: what was shown, unjudged: [piece, stretch, s since its start, s in the recording, bar shown (the true score's count, -1 none), page shown]; again.py judges it a second way
       if (process.env.RAWLOG && segs.length > 1) RAW.push(JSON.stringify([tag, segs.indexOf(seg), +(now - seg.a).toFixed(2), +(now - seg.a + seg.off).toFixed(3), got, shownPage]));
-      // FRESHLOG (lab, 2026-12-21, roadmap 1): how well ONLY the notes since the restart say the place, at the app's lag and with none
+      
       let fresh = null;
       if (process.env.FRESHLOG && segs.length > 1 && now - seg.a < 8 && fol.lesson.written) {
         if (!fol.__fm) { fol.__fm = new FreshMatcher(fol.lesson.written); fol.__fmBar = Int32Array.from(fol.__fm.events.frame, (fr) => { const m = fol.lesson.measure[fr]; return m >= 0 ? S.toTruth(m) : -1; }); }
@@ -370,7 +368,7 @@ function run(tag) {
           let c2 = Infinity, pgOk = false; for (let j = 0; j < row.length; j++) { const b = fol.__fmBar[j]; if (Math.abs(b - b0) > 2 && row[j] < c2) c2 = row[j]; }
           let cp = Infinity, bp = -1; for (let j = 0; j < row.length; j++) { const b = fol.__fmBar[j]; if (b >= 0 && S.pageOfTruth(b) === shownPage && row[j] < cp) { cp = row[j]; bp = b; } }
           fresh[k] = [q.length, b0, +c0.toFixed(3), +ct.toFixed(3), +c2.toFixed(3), tb, bp, +cp.toFixed(3)]; } }
-      // MOMLOG (lab, 2026-12-21): every judged moment of a practice run, with whether the bar shown is a note-for-note copy of the true bar
+      
       if (process.env.MOMLOG && segs.length > 1) { if (!S.tkeys) { const TS = readScore(fs.readFileSync(path.join(ASAP, p.xml_score))); S.tkeys = TS.measures.map((m) => m.notes.map((n) => n.midi).sort((a, b) => a - b).join(",")); } const K = S.tkeys;
         fs.appendFileSync(process.env.MOMLOG, JSON.stringify({ tag, since: +(now - seg.a).toFixed(2), seg: segs.indexOf(seg), ok: got >= 0 && Math.abs(got - truth) <= 1, none: got < 0, got, truth, pg: shownPage === tp || shownPage === tq, cp: got >= 0 && got !== truth && K[got] !== undefined && K[got] !== "" && K[got] === K[truth], fx: S.fixed ? S.fixed.has(truth) || undefined : undefined, st: fol.status, un: !!fol.unsure, fe: process.env.FEATLOG && fol.status === "following" ? { ...FEATF(fol), eb: fol.noteEst ? S.toTruth(fol.lesson.measure[fol.noteEst.frame]) : -1, jd: +((fol.noteEst ? Math.abs(fol.noteEst.frame - fol.position) : 0) / 50).toFixed(2), F: fol.frames.jump / 50, rt: fol.inRunThrough ? 1 : 0 } : undefined, fresh: fresh || undefined, prev: segs.indexOf(seg) > 0 ? tr.at(segs[segs.indexOf(seg) - 1].b - segs[segs.indexOf(seg) - 1].a + segs[segs.indexOf(seg) - 1].off - 0.3) : -1, why: fol.lastMove ? fol.lastMove.why : null, mvAgo: fol.lastMove ? +(((fol.clock || 0) - fol.lastMove.clock) / 50).toFixed(2) : null, ug: (fol.status === "following" && fol.position >= 0) ? (() => { const m = fol.lesson.measure[fol.position]; return m >= 0 ? S.toTruth(m) : -1; })() : -1 }) + "\n"); }
       if (process.env.PGDBG && ONEON) { const B = CUR.one, est = B.estimate(), pm = B.pageMass(); fs.appendFileSync(process.env.PGDBG, JSON.stringify({ tag, mode: segs.length > 1 ? "p" : "r", t: +now.toFixed(1), since: +(now - seg.a).toFixed(1), truth, tp, tq, shown: shownPage, today: fol.page, estPage: est ? B.page[est.coarse] : -1, conf: est ? +est.conf.toFixed(2) : 0, mTp: +(pm.get(tp) || 0).toFixed(2), mShown: +(pm.get(shownPage) || 0).toFixed(2), s2: CUR.two && est ? +(CUR.two.pageMass().get(B.page[est.coarse]) || 0).toFixed(2) : -1, pz: +(now - (CUR.pauseT ?? -1e9)).toFixed(1), got, todayGot: fol.status === "following" && !fol.unsure ? S.toTruth(fol.lesson.measure[fol.position]) : -1 }) + "\n"); }
@@ -379,8 +377,7 @@ function run(tag) {
     if (noodles.length) js.noodle = { n: noodles.length, seconds: noodles.reduce((x, nd) => x + nd.b - nd.a, 0), moves: NZ.moves, far: NZ.far, pageChanges: NZ.pageChanges, why: NZ.why };
     return js;
   };
-  // follower jumps per minute (lab, a self-measure the app could compute from a session's replay): consecutive sure
-  // half-seconds whose bar goes back more than 2 or ahead more than 4 (the same rule as owner/tools on the memos)
+  
   const jumpsPerMinute = (js) => { let prev = -1, j = 0; for (const x of js) { if (x.got >= 0) { if (prev >= 0 && (x.got < prev - 2 || x.got > prev + 4)) j++; prev = x.got; } } return +(j / ((js.length || 1) / 120)).toFixed(3); };
   const summ = (js) => {
     const n = js.length || 1;

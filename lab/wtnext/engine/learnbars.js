@@ -1,10 +1,4 @@
-// Bars the reader got badly wrong, learned from the pianist's playing (2026-12-22). Where a scan was read under half right the
-// follower is lost on a far-off place in about a quarter of the moments, against 3% where it was read well. The follower
-// is never sure of its place inside such a bar, so it is learned from outside: a bar heard as written is an anchor, and
-// what was played between two anchors a few bars apart, in about the time those bars take, belongs to the bars between
-// them. After a few times through, a bar whose written notes are rarely among those heard there takes the notes heard most
-// of the time instead. Only the follower's own copy of the music changes (both hands); nothing is drawn differently, and
-// Check my notes and Hear the music keep the reading.
+
 import { playOrder, sameBars } from "./score.js";
 
 export const BAR_SETTINGS = {

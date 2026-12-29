@@ -9,7 +9,7 @@
 //          (small pictures of the corner where a line of music starts, cut out by the app from the pianist's own pages,
 //          so it can tell the printed bar numbers; nothing is kept)
 //   GET    /v1/health                   → { ok, version, queued, reading }
-//   /v1/test/...                        the test box: sessions from the owner's tester builds, behind a password (testbox.mjs)
+//   /v1/test/...                        the test box: sessions from test builds of the app, behind a password (testbox.mjs)
 //
 // Privacy: files live only in DATA/jobs/<id>/, are deleted when the app has fetched them (DELETE) or KEEP_MIN after
 // the reading ends, and everything is cleared at start. No names, addresses or files are logged; the rate limits keep
@@ -39,7 +39,7 @@ export const CONFIG = {
   dailyPages: +env("DAILY_PAGES", 200),
   ipFactor: +env("IP_FACTOR", 4), // per internet address: several iPads may share one (a school's or church's Wi-Fi)
   queueMax: +env("QUEUE_MAX", 40),
-  timeoutMin: +env("JOB_TIMEOUT_MIN", 45), // cleaned pages are read at 300 dpi: a 31-page concerto took 10.5 min on 4 cores
+  timeoutMin: +env("JOB_TIMEOUT_MIN", 45), // cleaned pages are read at 300 dpi: a 31-page concerto takes about 10 minutes on 4 cores
   keepMin: +env("KEEP_MIN", 60),
   origins: env("ORIGINS", "https://atlas619.com,https://www.atlas619.com,https://atlas619.github.io,capacitor://localhost,http://localhost:8765").split(",").map((s) => s.trim()),
   trustProxy: env("TRUST_PROXY", "1") === "1",
@@ -143,8 +143,8 @@ function read(j) {
   j.state = "reading";
   j.page = 0;
   j.started = Date.now();
-  // Straightened, cleaner pages first (a curved scan of a bound book confuses Audiveris: on one concerto it read 15
-  // bars for 12 and garbled the parts, cleaned it read 12); if that fails for any reason, the PDF as it came
+  // Straightened, cleaner pages first (a curved scan of a bound book confuses Audiveris: too many bars, garbled
+  // parts); if that fails for any reason, the PDF as it came
   const input = path.join(j.dir, "in.pdf"), cleaned = path.join(j.dir, "clean.pdf");
   const prepared = CONFIG.clean
     ? cleanPdf(input, cleaned, { tmp: j.dir }).then(() => cleaned, (e) => { console.log("cleaning failed:", e && e.message); return input; })
@@ -158,9 +158,9 @@ function read(j) {
 function startAudiveris(j, file) {
   const outDir = path.join(j.dir, "out");
   // Audiveris starts a new movement at any line of music that sits to the right of the line above or below: on scans
-  // (crooked pages, strips pasted slightly askew) that split one piece into several "movements", and the app adds only
-  // the first one, so the rest of the piece wasn't followed (4 of 30 public scanned pieces). With the switch off a PDF is
-  // one piece: a PDF of several movements is followed across all of them.
+  // (crooked pages, strips pasted slightly askew) that splits one piece into several "movements", and the app adds only
+  // the first one, so the rest of the piece wouldn't be followed. With the switch off a PDF is one piece: a PDF of
+  // several movements is followed across all of them.
   const args = ["-batch", "-export", "-constant", "org.audiveris.omr.sheet.ProcessingSwitches.indentations=false", "-output", outDir, file];
   const child = spawn(CONFIG.audiveris, args, { cwd: j.dir, stdio: ["ignore", "pipe", "pipe"] });
   j.child = child;
@@ -345,7 +345,7 @@ export async function handle(req, res) {
     cors(req, res);
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
     let url;
-    try { url = new URL(req.url, "http://x"); } catch { return json(res, 400, { error: "Not an address." }); } // ("//" ended the server, and every reading with it)
+    try { url = new URL(req.url, "http://x"); } catch { return json(res, 400, { error: "Not an address." }); } // ("//" would otherwise end the server, and every reading with it)
     const parts = url.pathname.split("/").filter(Boolean);
     if (req.method === "GET" && url.pathname === "/v1/health") {
       return json(res, 200, { ok: true, version: VERSION, patches: PATCHES, queued: queue.length, reading: running });

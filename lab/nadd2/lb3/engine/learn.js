@@ -1,17 +1,4 @@
-// Learn from my playing: passages the pianist plays while following from sheet music become taught-like sections,
-// so the follower matches their own piano and touch instead of the synthesized sheet music (on the Schumann memo a
-// passage from another take fit at 0.35 of the background against 0.61 for the sheet music, and found the right place
-// 6 times out of 6 against 1).
-//
-// Learning the wrong thing would make following worse, so a passage is learned only when every guard agrees:
-//  - the place: the stretch, searched against the sheet music alone over the whole piece, lands where the follower put
-//    it, fits like real playing, and no other place (a look-alike copy: a recapitulation, a refrain) comes close;
-//  - the playing: a stretch played straight through (at least `minBars` bars and `minSeconds`), with no pause, no bar
-//    much slower than its neighbors, a steady tempo, and never the first or last bar of a run (where jumps and stops
-//    are); speech, the metronome and one-hand practice are left out by the app;
-//  - twice: a candidate is only kept as "pending" until a second take of the same bars (another run, or another day)
-//    matches it closely (mistakes rarely repeat note for note); only the bars both takes share are learned.
-// Page turns in learned sections still come from the sheet music's bars, never from where the pianist happened to be.
+
 import { FRAME_RATE } from "./features.js";
 import { makeLesson, flatten } from "./follower.js";
 import { Searcher } from "./search.js";

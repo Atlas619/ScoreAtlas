@@ -177,12 +177,7 @@ export function repairBars(score, counts) {
   return { score: { ...score, measures: out }, changed };
 }
 
-// The pictures the reading server gets of the corner above where a line of music starts, enlarged and with more
-// contrast (black and white broke thin digits on scans: 35% of the numbers read right against 71%): the corner as it is
-// and, when there is something that looks like digits, that alone, without the tips of clefs and signs that reach in
-// from below (they threw the digit reader off). Enlarged here and not by the browser: Safari and Chrome draw a little
-// differently, enough to lose most numbers in one of them (2026-12-24). img: { gray, w, h }, sys: { left, top, space }.
-// Returns [{ w, h, gray }], one or two.
+
 export function numberCorners(img, sys) {
   const sp = sys.space, x0 = Math.max(0, Math.round(sys.left - 4 * sp)), y0 = Math.max(0, Math.round(sys.top - 5 * sp));
   const w = Math.max(1, Math.min(img.w, Math.round(sys.left + 9 * sp)) - x0), h = Math.max(1, Math.round(sys.top - 0.3 * sp) - y0);

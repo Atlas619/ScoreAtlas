@@ -1,13 +1,4 @@
-// The one follower in shadow (tester builds only, 2026-12-20): runs beside a Follower on the same evidence and says
-// which page and bar it would show, without turning anything. A port of the lab's best version ("C", lab notes
-// onef/STAGE2.md): two OneBeliefs, a sharp one (far copies share evidence, copyHold 6) and a soft one (evidence
-// tempered: tauSound 0.3, tauNotes 0.15, passage-level far copies) whose estimate OneShow turns into a page; when the
-// sharp belief has under `agree` of its mass on that page, the page that both beliefs hold most (product of their
-// page masses) is shown instead, unless the sharp's top bar has a copy on the page showing (`agMin` bars or more apart)
-// or the pianist turned the page since the last pause. The bar shown is the sharp belief's likeliest place on the page,
-// carried on at its tempo between updates. While the follower is sure, both beliefs are nudged toward its bar (`hint`:
-// the follower's own lookups find the place again faster after a restart); while it is not sure, toward the page it
-// shows (`pageHint`: a copy of the passage on a far page waits). Nothing here changes what the follower does.
+
 import { OneBelief } from "./onebelief.js";
 import { OneShow } from "./oneshow.js";
 

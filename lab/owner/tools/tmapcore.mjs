@@ -1,9 +1,4 @@
-// The per-bar tempo map (lab), shared by tempomap.mjs (owner memos) and ab/follow.mjs --selfmap (public set).
-// sessions: [{ t: frame times, p: sure lesson frame or -1, meas: bar of each lesson frame, scale: the reference's scale }]
-// Windows as engine/tempo.js playedPace (4 s, samples 0.5 s apart, all sure, catch-up jumps up to 4 s of reference per
-// 0.5 s, back at most 0.3 s, at least 1 s moved), every 1 s, attributed to the bars they cover; per bar the median
-// (2+ windows), gaps filled from the nearest measured bars within 10, else the global median; smoothed by a running
-// median over +-smooth bars; clamped 0.5-3.
+
 export function tempoMap(sessions, nbars, smooth = 5, FR = 50) {
   const SAMPLE = 0.5, WIN = 4, STEP = 1;
   const per = new Map(), all = [];

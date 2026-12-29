@@ -1,6 +1,5 @@
-// Test sessions (tester builds only, see docs/superpowers/specs/2026-12-16-tester-sessions-design.md): what the app
-// showed while following, recorded so Claude can line it up with the playing. No browser APIs: the app fills it in,
-// tests run it in Node.
+// Test sessions (test builds only): what the app showed while following, recorded so it can be lined up with the playing
+// afterwards. No browser APIs: the app fills it in, tests run it in Node.
 //
 //   const tape = new SessionTape({ piece, version, ... });
 //   tape.sample(t, { page, pages, bar, status, pos, played, one }); // every 0.1 s (t: the audio clock, seconds)
@@ -9,9 +8,9 @@
 //   const files = tape.flush(recorder);                             // about once a minute while playing: what's new
 //   const { id, manifest, files } = tape.package(recorder);         // at Stop: the rest, and the whole manifest
 //
-// Since 2026-12-18 a tape is saved as it goes (a 30-minute session built in one piece at Stop was lost): each flush gives
-// the sound heard since the last one as new parts (sound.wav.001 starts with a WAV header whose sizes are left open;
-// tools/tester_fetch.mjs fills them in after joining), the pictures taken since, and session.json again.
+// A tape is saved as it goes, so a long session is never lost whole: each flush gives the sound heard since the last one
+// as new parts (sound.wav.001 starts with a WAV header whose sizes are left open; tools/tester_fetch.mjs fills them in
+// after joining), the pictures taken since, and session.json again.
 
 export const TEST_SETTINGS = {
   every: 0.1, // seconds between samples
@@ -19,7 +18,7 @@ export const TEST_SETTINGS = {
   part: 8e6, // bytes per uploaded file (the server takes 12 MB at most)
   maxPictures: 200,
   flushEvery: 60, // seconds of playing between saves while following
-  maxSound: 2 * 3600, // seconds of sound a tester session records
+  maxSound: 2 * 3600, // seconds of sound a test session records
   keepSound: 30 * 60, // seconds of it kept in memory (Listen back, Check my notes); older sound, once saved, is let go
 };
 

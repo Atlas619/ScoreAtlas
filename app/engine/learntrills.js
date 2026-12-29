@@ -1,8 +1,7 @@
-// Trills the reader left out, learned from the pianist's playing (2026-12-23). The reader finds next to none of the trill
-// signs in a scan, and in a cadenza a long note's trill can be all that tells a passage from the place its theme came from
-// (the owner's Schumann concerto). Where a long written note is again and again heard alternating quickly with the note a
-// half or whole step above it, the follower's own copy of the music gets the trill. Only that copy changes, as with the
-// bars learned (learnbars.js).
+// Trills the reader left out, learned from the pianist's playing. The reader finds next to none of the trill signs in a
+// scan, and in a cadenza a long note's trill can be all that tells a passage from the place its theme came from. Where a
+// long written note is again and again heard alternating quickly with the note a half or whole step above it, the
+// follower's own copy of the music gets the trill. Only that copy changes, as with the bars learned (learnbars.js).
 import { copiesIn } from "./learnbars.js";
 
 export const TRILL_SETTINGS = {

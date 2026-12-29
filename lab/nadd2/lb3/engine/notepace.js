@@ -1,9 +1,4 @@
-// Following by notes (1.2): how often the notes are listened for (one run of Basic Pitch over the last seconds of sound).
-// Not on a fixed schedule: about once a second while following steadily, faster bursts for a few seconds when fresh
-// notes help most (after a restart, a page flip, while searching or unsure: the follower's needsNotes()), never more
-// than the device can afford (a share of its time, from how long runs take on it), backing off when runs slow down
-// (the iPad busy or warm), and stopping (following by sound alone) when it can't keep up at all.
-// The numbers are cautious defaults until the owner's iPad speed test sets them.
+
 
 export const PACE = {
   normal: 1, // runs a second while following steadily

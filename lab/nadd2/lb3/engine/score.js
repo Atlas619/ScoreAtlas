@@ -195,7 +195,7 @@ function markWords(m, w) {
   const t = w.toLowerCase().replace(/\s+/g, " ");
   if (/\bd\.? ?c\.?\b|da capo/.test(t)) m.dacapo = true;
   if (/\bd\.? ?s\.?\b|dal segno/.test(t)) m.dalsegno = true;
-  // "D.S. al Coda" with the D lost to the reader (Count on Me's "' .S. lCod")
+  
   else if (/(^|[^a-z])\.? ?s\. ?a?l ?cod/.test(t)) m.dalsegno = true;
   if (/to coda|al coda/.test(t) && !/\bd\.? ?[cs]\.?\b|da capo|dal segno/.test(t)) m.tocoda = true;
   if (/^fine\b/.test(t.trim())) m.fine = true;
@@ -437,17 +437,7 @@ export function wordTempos(score, defaultTempo = 90) {
   return out;
 }
 
-// Only the notes of the parts the pianist plays (part indices; null or empty keeps every part)
-// Bars read too long, squeezed back to the meter of their stretch of music (stretches cut at double bars and time
-// signatures). A reader that misreads rhythm (a missed triplet mark, an extra voice) mostly makes a bar too long. The
-// meter of a stretch is the time signature in force (the one printed at its start, else the previous stretch's meter)
-// while at least rare of its bars have that length; otherwise the reader probably missed a time signature, and the
-// meter is the shortest length held by at least half as many bars as the most common one. On the owner's Henle
-// Schumann reading that gives 4, 6, 4, 2 as printed, also where the reader missed the change back to 4/4 (bar 185:
-// the following 268 bars were read as "6/4"). Bars over most times the meter (a cadenza written as one bar) are left
-// as they are. Following on the owner's memos: by sound 64.6 -> 67.0, with Basic Pitch's notes 70.1 -> 72.2 (all
-// four memos better), with Transkun's 74.3 -> 73.8. Returns the score (the same object when nothing changes), how
-// many bars were squeezed and the meter of each bar.
+
 export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
   const ms = score.measures, meter = new Array(ms.length).fill(0);
   const cuts = [0];

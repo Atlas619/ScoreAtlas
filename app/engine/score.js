@@ -200,7 +200,7 @@ function markWords(m, w) {
   const t = w.toLowerCase().replace(/\s+/g, " ");
   if (/\bd\.? ?c\.?\b|da capo/.test(t)) m.dacapo = true;
   if (/\bd\.? ?s\.?\b|dal segno/.test(t)) m.dalsegno = true;
-  // "D.S. al Coda" with the D lost to the reader (Count on Me's "' .S. lCod")
+  // "D.S. al Coda" with the D lost to the reader ("' .S. lCod")
   else if (/(^|[^a-z])\.? ?s\. ?a?l ?cod/.test(t)) m.dalsegno = true;
   if (/to coda|al coda/.test(t) && !/\bd\.? ?[cs]\.?\b|da capo|dal segno/.test(t)) m.tocoda = true;
   if (/^fine\b/.test(t.trim())) m.fine = true;
@@ -222,9 +222,9 @@ export function playOrder(score) {
   // Written endings always send the player back: a first ending ends with a repeat sign (or a D.C./D.S.) and the next
   // ending starts in the very next bar with a higher number. Brackets a reader took for endings where there are none
   // (an 8va line, a tuplet bracket, a slur) don't make that pattern and would make whole passages be skipped, so they
-  // are ignored (1.2.3.1: groups without any repeat sign; 1.2.5.2: also brackets that only touch a real repeat sign,
-  // e.g. a stray "1." bracket over the bar of a :| with more brackets around it). A first ending printed (or read)
-  // without a second bracket still counts when no other bracket touches it.
+  // are ignored (groups without any repeat sign, and brackets that only touch a real repeat sign, e.g. a stray "1."
+  // bracket over the bar of a :| with more brackets around it). A first ending printed (or read) without a second
+  // bracket still counts when no other bracket touches it.
   {
     const spans = [];
     for (let i = 0; i < n; i++) {
@@ -271,8 +271,8 @@ export function playOrder(score) {
   }
   let segnoAt = M.findIndex((m) => m.segno && !m.dalsegno);
   if (segnoAt < 0) {
-    // the segno wasn't read: it nearly always stands at the start of the repeated part (7 of the 8 OpenScore songs with
-    // a D.S. and one start-repeat sign), so with exactly one start-repeat sign before the D.S. it is taken to be there
+    // the segno wasn't read: it nearly always stands at the start of the repeated part, so with exactly one start-repeat
+    // sign before the D.S. it is taken to be there
     const ds = M.findIndex((m) => m.dalsegno), starts = [];
     for (let k = 0; k < ds; k++) if (M[k].forward) starts.push(k);
     if (starts.length === 1) segnoAt = starts[0];
@@ -313,7 +313,7 @@ export function playOrder(score) {
       if (to > i && to < n) { i = to; continue; }
     }
     // a D.S. whose segno wasn't read (and has no place to stand, see segnoAt) isn't taken (not to the start: that would turn back to page 1 while the pianist
-    // goes back to the segno; until 1.2.3.1 no reading had a segno at all, see audiveris-patches/13)
+    // goes back to the segno)
     if ((m.dacapo || (m.dalsegno && segnoAt >= 0)) && !jumped) {
       jumped = true;
       jumpedFrom = i;
@@ -458,14 +458,10 @@ function printedTimes(m, quarters, from) {
 // signatures). A reader that misreads rhythm (a missed triplet mark, an extra voice) mostly makes a bar too long. The
 // meter of a stretch is the time signature in force (the one printed at its start, else the previous stretch's meter)
 // while at least rare of its bars have that length; otherwise the reader probably missed a time signature, and the
-// meter is the shortest length held by at least half as many bars as the most common one. On the owner's Henle
-// Schumann reading that gives 4, 6, 4, 2 as printed, also where the reader missed the change back to 4/4 (bar 185:
-// the following 268 bars were read as "6/4"). Bars over most times the meter that are also wide (a cadenza written as one
-// bar, several bars read as one) are left as they are. Following on the owner's memos: by sound 64.6 -> 67.0, with Basic Pitch's notes 70.1 -> 72.2 (all
-// four memos better), with Transkun's 74.3 -> 73.8. Since 2026-12-23 the notes of such a bar are placed by where they are
-// printed, when the file says so (printedTimes): the owner's six sessions 85.0 -> 86.2, the public pieces without page
-// flips +0.8, with flips the same. Returns the score (the same object when nothing changes), how
-// many bars were squeezed and the meter of each bar.
+// meter is the shortest length held by at least half as many bars as the most common one. Bars over most times the
+// meter that are also wide (a cadenza written as one bar, several bars read as one) are left as they are. The notes of
+// a squeezed bar are placed by where they are printed, when the file says so (printedTimes). Returns the score (the
+// same object when nothing changes), how many bars were squeezed and the meter of each bar.
 export function fitMeters(score, { rare = 0.15, most = 2.5 } = {}) {
   const ms = score.measures, meter = new Array(ms.length).fill(0);
   const cuts = [0];

@@ -1,11 +1,4 @@
-// Following by notes (1.2): a probability for every coarse place of the follower's search, moved by the notes heard.
-// Each update (after the prototype sym/hmm.mjs, 79.9% right on the owner's memos with good notes):
-//   motion: the belief moves forward by `slow`..`fast` times the frames played since the last update (within a section)
-//   jumps:  `eps` of it may jump anywhere (`rho` after a pause with no notes for `pause` s), `pageB` times more likely
-//           to a place on the page showing
-//   notes:  multiplied by exp(-(cost - lowest)/tau), cost = the note matcher's row for the notes of the last `window` s
-// The notes arrive late (a transcriber needs some sound after a note to hear it): the belief says where the pianist was
-// at `upTo`; estimateFrame moves that on by the frames played since.
+
 import { MATCH_SETTINGS } from "./notematch.js";
 
 export const NOTE_BELIEF = { tau: 0.05, slow: 0.3, fast: 2.5, eps: 0.01, rho: 0.5, pause: 1.5, pageB: 10, radius: 12, rel: 0, every: 0 };
@@ -122,8 +115,7 @@ export class NoteBelief {
     return m;
   }
 
-  // The lesson frame the pianist is most likely at now: the best place moved on by `lagFrames` (default: the frames
-  // played since the notes it describes), not past its section's end
+  
   estimateFrame(lagFrames = this.sinceUpTo) {
     const { coarse } = this.best(), s = this.s;
     const frame = s.endFrame[coarse] + Math.round(lagFrames);

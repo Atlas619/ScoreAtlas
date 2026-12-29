@@ -19,8 +19,7 @@ export const SCORE_SETTINGS = {
   learnedMix: 1,
   // tempo words (Allegro, Andante, Tempo I...) set the tempo where no metronome mark was read (score.js wordTempos)
   tempoWords: false,
-  // optional: pedal ("bar": notes held to the end of their bar), voice (overtone strengths per key; from the calibration tried in 0.8), trust (doubtful
-  // bars count less: barTrust; tried, not used: 58.6% → 53.4% on the owner's memo), ring (seconds), withNotes
+  
 };
 
 // The learned sound a section is made with, or null for the synth's. The model (engine/lrefmodel.js, trained on the
@@ -90,8 +89,7 @@ export function scoreSection(score, settings = SCORE_SETTINGS) {
     });
   }
 
-  // the written notes' note names at each frame, for following by notes (engine/notes.js; tests only for now: it lost
-  // to following by sound on the owner's memo, 54.9% against 58.6%)
+  
   if (settings.withNotes) {
     const written = writtenNotes(notes, frames.map((f) => f.time - offset - 0.04), undefined, settings.ring !== undefined ? () => settings.ring : settings.ringOf);
     frames.forEach((f, i) => { f.nchroma = written.chroma.subarray(i * 12, i * 12 + 12); f.nonset = written.onset.subarray(i * 12, i * 12 + 12); });

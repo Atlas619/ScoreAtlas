@@ -1,21 +1,16 @@
 // Keeps several guesses alive: a belief (a probability) for every place in the piece, updated twice a second.
 //
-// The follower used to decide from one look at the last 2.5 s of playing at a time. That look is often wrong on
-// its own (another place sounds about as alike), but wrong places rarely stay ahead look after look while the
-// right one does, moving on with the music. So every half second the belief moves forward with the playing (at a
-// third to three times the written pace), mixes in a little "the pianist may have jumped anywhere", and is
-// multiplied by how well the last 2.5 s fit each place (the search's row, relative to its background). After a
-// pause a restart anywhere is more likely, and the page the pianist is looking at (plus the first bars of the next
-// one) more likely still.
+// One look at the last 2.5 s of playing is often wrong on its own (another place sounds about as alike), but wrong
+// places rarely stay ahead look after look while the right one does, moving on with the music. So every half second
+// the belief moves forward with the playing (at a third to three times the written pace), mixes in a little "the
+// pianist may have jumped anywhere", and is multiplied by how well the last 2.5 s fit each place (the search's row,
+// relative to its background). After a pause a restart anywhere is more likely, and the page the pianist is looking
+// at (plus the first bars of the next one) more likely still.
 //
 // The follower (follower.js, `belief`) still tracks note by note and keeps its common-sense rules; the belief only moves
 // it somewhere else when that place has become far likelier than where it is, the last seconds fit there clearly
-// better, and the usual page rules allow it (beliefAssist). Measured on the owner's whole-session Schumann memos
-// (43 min of practice, 1.0 test): the right bar 58.7% → 64.9% of the time (each half better: 66.3 → 71.6, 50.8 →
-// 57.8); the earlier Schumann memo, never tuned on: 58.4% → 62.2%; synthetic suites unchanged. Letting the belief
-// decide alone was a little better on the memos (66.8%) but hopped between identical copies of the music (run-throughs
-// 24/24 → 11/24). The page prior (pageB/nextB, the owner's "this page and the start of the next") made no measurable
-// difference (64.3–65.5% for 0, 10 and 100), nor did narrowing the page anchor to it.
+// better, and the usual page rules allow it (beliefAssist). Letting the belief decide alone finds the right bar about
+// as often, but hops between identical copies of the music. The page prior (pageB/nextB) makes little difference.
 
 import { FRAME_RATE } from "./features.js";
 

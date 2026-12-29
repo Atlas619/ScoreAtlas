@@ -1,10 +1,4 @@
-// Finds where in a taught piece the last couple of seconds of playing fit best, searching the whole piece.
-// The follower uses it when the pianist starts mid-piece, after a pause, and to notice a jump elsewhere.
-// It works on a coarse copy of the lesson (groups of 4 frames averaged), so even a long piece searches quickly.
-//
-// Method: subsequence dynamic time warping. The recent playing may begin anywhere in the lesson and may run
-// slower or faster (up to 3x); for every lesson moment we get the cost of the best way the recent playing
-// could have ended there.
+
 
 import { FRAME_RATE } from "./features.js";
 
@@ -83,7 +77,7 @@ export class Searcher {
     const M = parts.reduce((n, p) => n + p.length, 0);
     const C = { length: M, chroma: new Float32Array(M * 12), onset: new Float32Array(M * 12), sound: new Uint8Array(M) };
     this.first = new Int32Array(M); // where each coarse position's section starts (coarse index)
-    this.endFrame = new Int32Array(M); // the lesson frame each coarse position ends on
+    this.endFrame = new Int32Array(M); 
     this.coarseStart = []; // per section
     let at = 0;
     parts.forEach((p, k) => {
@@ -146,8 +140,7 @@ export class Searcher {
     }
   }
 
-  // The pianist's takes, coarsened like the lesson, each coarse position mapped (foldTo) to the sheet music's coarse
-  // position at the same share of the same played bar (-1: that bar isn't in the sheet music)
+  
   opinionTable(L, opinions) {
     const f = this.factor, M = this.coarse.length;
     const runs = new Map(); // played bar -> the sheet music's coarse positions in it (the first sheet music section only)

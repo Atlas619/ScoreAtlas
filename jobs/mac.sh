@@ -1,10 +1,4 @@
 #!/bin/bash
-# mac.sh PART REF [...]: what the lab's Linux can't, on GitHub's Macs -> out/
-#   native REF [OLD]      the app compiled for iPad and iPhone (as the owner's Xcode does it once iPhone is added) (unsigned) and started in the iPad and iPhone simulators, looked at over two minutes, with its own messages; OLD: the same app with another version's web part, to compare
-#   safari KIND           the live website and web app in the simulator's real Safari (KIND pad or phone)
-#   tests REF NAME ...    the app's browser tests in Safari's engine (what needs a fake microphone can't run there)
-#   jpeg REF             scans drawn by PDF.js with and without the browser's picture decoder: Safari's engine, then the real Safari of the iPad and iPhone simulators
-#   notes REF ...         the iPad's note listener by itself (main or a branch), against PyTorch's notes (tkwin/ref.py in the lab)
 W=$PWD; O=$W/out; J=$W/jobs/mac; mkdir -p $O; T() { perl -e 'alarm shift; exec @ARGV' "$@"; } # (macOS has no "timeout")
 say() { echo "$(date +%T) $*" | tee -a $O/summary.txt; }; part=$1; ref=$2; shift
 app() { git clone -q --filter=blob:none https://github.com/Atlas619/ScoreAtlas $HOME/app; cd $HOME/app; git checkout -q "$1"; say "$(git log --oneline -1)"; }

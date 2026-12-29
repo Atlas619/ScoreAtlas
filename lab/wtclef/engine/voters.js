@@ -1,6 +1,4 @@
-// Several followers of the same sheet music, made at tempos a little apart, listen together, and the place most of them
-// name is shown. Which look-alike a follower falls for when a bar was read wrong, or in the first seconds after a
-// restart, is mostly chance: at a tempo a few percent off it goes wrong at other moments (the numbers: docs/history.md).
+
 export const VOTE_SETTINGS = {
   // the other followers' tempos, times the first's, and the seconds of notes heard that each lines up (the first: MATCH_SETTINGS)
   others: [{ tempo: 0.96, window: 2 }, { tempo: 0.98, window: 3 }, { tempo: 1.02, window: 3 }, { tempo: 1.04, window: 2 }],

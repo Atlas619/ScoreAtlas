@@ -1,18 +1,4 @@
-// The pianist's tempo, learned from their playing (1.2.3).
-//
-// Sheet music without a tempo marking is made at 90 quarter notes a minute, and a marking is often far from how a
-// piece is played (the owner plays Encourage One Another about 2.2x and the Schumann about 1.5x the reference). The
-// follower copes with a different tempo (it may move up to 3 frames of the reference per frame heard), but a
-// reference made at the pianist's own tempo matches better: on the owner's memos, following by sound with the
-// reference at 2x for Encourage One Another went from 45-67% right to 72-82% (all five memos better), and at 1.5x
-// for the Schumann from 59.5% to 65.8%.
-//
-// playedPace measures, after a session, how fast the pianist moved through the reference where the follower was sure
-// of the place (4-second stretches with no unsure moment, moving on, no restart); nextScale turns the last sessions'
-// measures into the scale the sheet music is made at, changed only when it settles more than 25% away. When the
-// reference is much slower than the playing, the follower creeps along at about its own pace and catches up with
-// small jumps forward: those count (on the owner's Encourage One Another at 90, stretches without jumps read 1.1x,
-// with the catch-up jumps 2.1-2.4x, as the answer key says).
+
 
 export const TEMPO_SETTINGS = {
   sample: 0.5, // seconds between the places looked at
@@ -97,10 +83,7 @@ export const TEMPO_TRIES = {
   scales: [0.5, 0.7, 1.4, 2, 2.8], // ties go to the first
   maxSeconds: 600, // the session's last minutes replayed (each try replays them once)
   frameRate: 50,
-  // When no try covers enough of the session (the owner's long Schumann memos: practice with many restarts), the
-  // measures taken without that guard (the session itself and each try) still count when two or more of them agree:
-  // within `tol` of each other, each from at least `minWindows` windows; the agreeing group with the most windows wins
-  // (its window-weighted mean). null: off.
+  
   agree: { minWindows: 5, tol: 0.15 },
 };
 

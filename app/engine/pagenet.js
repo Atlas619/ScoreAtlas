@@ -1,6 +1,6 @@
-// The page finder's small network (docs/scanner.md; 104,000 numbers, trained by the lab on made-up scenes: printed music on tables,
-// pianos, stands, in rooms), in plain JavaScript. In: a picture 192 x 144 (or turned; any multiple of 16), out, at half that size:
-// how surely each spot belongs to the sheet, to its outline, and to the fold of an open book.
+// The page finder's small network (docs/scanner.md; 104,000 numbers, trained on made-up scenes: printed music on tables, pianos,
+// stands, in rooms), in plain JavaScript. In: a picture 192 x 144 (or turned; any multiple of 16), out, at half that size: how
+// surely each spot belongs to the sheet, to its outline, and to the fold of an open book.
 export function openNet(buf) {
   const n = new DataView(buf).getUint32(0, true), layers = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let at = 4 + n;
   return layers.map(([out, inn, k, st, dil, groups]) => {
@@ -11,7 +11,7 @@ export function openNet(buf) {
 }
 
 // one layer: channels one after another, each w x h; ReLU at the end but for the last layer. Several numbers in one pass, and no
-// subarray: that made Safari's engine 12 times slower (a look 292 ms instead of 24; Chrome's 52 and 32)
+// subarray: that makes Safari's engine 12 times slower
 function conv({ c, w, h, v }, l, relu = true) {
   const W = Math.ceil(w / l.st), H = Math.ceil(h / l.st), n = W * H, o = new Float32Array(l.out * n), each = c / l.groups;
   for (let a = 0; a < l.out; a++) {

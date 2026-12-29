@@ -1,11 +1,4 @@
-// What the one follower shows (docs/superpowers/specs/2026-12-19-one-follower-design.md): the page and the bar, from
-// the estimate (engine/onebelief.js), with a deliberate rule so a wrong page costs more than a late one:
-//   - the next page: turned a little before its first bar, as soon as most of the belief is in the last `lead` seconds
-//     of this page (at the pianist's tempo) or on the next page (never later than the turn would come anyway);
-//   - any other page: only when it holds `leave` of the belief for a while that grows with the distance (a page back:
-//     `dwellNear` s; `farPages` or more away: `dwellFar` s), so the page never changes while the belief wavers;
-//   - the pianist's own turn: shown at once (`flipped`).
-// The bar is the likeliest place on the page showing.
+
 
 import { FRAME_RATE } from "./features.js";
 

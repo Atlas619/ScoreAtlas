@@ -1,7 +1,4 @@
-// prov.mjs: what a lab run ran with, written into its results, so that two runs are only compared when they differ in what is tested.
-// (2026-12-22: the owner was given a comparison with an early learner's replay; the results didn't say what they were made with.)
-//   stamp(import.meta.url, inputs): { tool, engine, args, env, inputs } with files and folders as short fingerprints of their contents
-//   differ(a, b): [[what, a's, b's], ...]    LOGS: settings that only write logs
+
 import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto"; import { fileURLToPath } from "node:url";
 const LOGS = /^(MOMLOG|RAWLOG|MVLOG|FRESHLOG|PARDBG|PGDBG|CPDBG|CAPTURE|LABCACHE|FASTENG)$/;
 const short = (x) => createHash("sha1").update(x).digest("hex").slice(0, 10);

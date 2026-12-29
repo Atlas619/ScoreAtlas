@@ -14,9 +14,9 @@ export class Recorder {
     this.phase = 0; // where the next output sample falls, in input samples from the start of the next block
     this.prev = [0, 0]; // the last two input samples (for smoothing across blocks)
     this.full = false;
-    this.keep = Infinity; // samples kept in memory (tester builds: older ones, once saved elsewhere, are let go)
+    this.keep = Infinity; // samples kept in memory (test builds: older ones, once saved elsewhere, are let go)
     this.dropped = 0; // samples let go from the start (whole blocks)
-    this.released = 0; // samples saved elsewhere (the tester tape): only these may be let go (Infinity: any older than the window)
+    this.released = 0; // samples saved elsewhere (the test session's tape): only these may be let go (Infinity: any older than the window)
   }
 
   get duration() { return this.length / this.rate; }
@@ -25,7 +25,7 @@ export class Recorder {
   get keptStartTime() { return this.startTime === null ? null : this.startTime + this.dropped / this.rate; }
   get keptDuration() { return (this.length - this.dropped) / this.rate; }
 
-  // Tester builds: record up to maxSeconds, keeping only the last keepSeconds in memory once saved elsewhere
+  // Test builds: record up to maxSeconds, keeping only the last keepSeconds in memory once saved elsewhere
   extend(maxSeconds, keepSeconds) {
     this.max = Math.max(this.max, Math.round(this.rate * maxSeconds));
     this.keep = Math.round(this.rate * keepSeconds);

@@ -1,17 +1,17 @@
 // Several followers of the same sheet music, made at tempos a little apart, listen together, and the place most of them
 // name is shown. Which look-alike a follower falls for when a bar was read wrong, or in the first seconds after a
-// restart, is mostly chance: at a tempo a few percent off it goes wrong at other moments (the numbers: docs/history.md).
+// restart, is mostly chance: at a tempo a few percent off it goes wrong at other moments.
 export const VOTE_SETTINGS = {
   // the other followers' tempos, times the first's, and the seconds of notes heard that each lines up (the first: MATCH_SETTINGS)
   others: [{ tempo: 0.96, window: 2 }, { tempo: 0.98, window: 3 }, { tempo: 1.02, window: 3 }, { tempo: 1.04, window: 2 }],
   near: 1, // bars apart that still count as the same place
   hold: [0, 0.5, 1, 3, 5], // seconds a place two or more pages away must hold before its page shows, by how many followers aren't there
-  // Sure first (owner, 2026-12-24: "I'd rather the app wait a little longer and be sure than jump to the wrong spot"): seconds they
-  // must have agreed on a place that was jumped to before it counts, by how many aren't there (half of them or fewer: the last).
-  // Until then the page stays and no bar shows
+  // Sure first (better to wait a little longer and be sure than to jump to the wrong spot): seconds they must have agreed on a place
+  // that was jumped to before it counts, by how many aren't there (half of them or fewer: the last). Until then the page stays and no
+  // bar shows
   sure: [0.5, 0.5, 9, 9, 9],
   // ... or sooner, when what they hear speaks clearly for that place: once it is right with this chance, for `hold` seconds;
-  // below `weak` the wait goes on (up to the longest). The chance: a logistic model of 2,033 jumps in 23 public pieces
+  // below `weak` the wait goes on (up to the longest). The chance: a logistic model fitted on about 2,000 jumps
   clear: { chance: 0.85, hold: 0.3, weak: 0.4, weights: { base: -0.953, four: 0.616, five: 1.055, mass: 1.68, margin: 3.248, sound: -2.034 } },
 };
 

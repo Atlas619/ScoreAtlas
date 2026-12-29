@@ -1,4 +1,4 @@
-// probe.cjs [NAME ...]: what exactly happens in the six places that failed in Safari's engine on Linux (2026-12-24)
+
 const L = require("./lib.cjs"), http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright"); const T = Date.now(), say = (...a) => console.log(((Date.now() - T) / 1000).toFixed(1), ...a);
 const site = () => new Promise((r) => { const s = http.createServer((q, a) => { const f = path.join(L.REPO, "site", decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")); fs.readFile(f, (e, b) => { a.statusCode = e ? 404 : 200; a.setHeader("content-type", { ".html": "text/html", ".js": "text/javascript", ".webp": "image/webp", ".css": "text/css", ".svg": "image/svg+xml" }[path.extname(f)] || "application/octet-stream"); a.end(b); }); }).listen(0, () => r(s)); });
 const C = {

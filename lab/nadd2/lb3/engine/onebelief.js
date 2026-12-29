@@ -1,15 +1,4 @@
-// One estimate of where the pianist is (the "one follower" plan, docs/superpowers/specs/2026-12-19-one-follower-design.md).
-//
-// A probability for every (coarse place, tempo) pair, updated every half second of playing. Between updates the pianist
-// moves the way pianists do: on at their tempo (a little faster or slower), holds a note, or restarts: the same bar or a
-// few bars back, the start of the line, the line before, the page, the piece, a place they already restarted from this
-// session, and very rarely anywhere. After a pause the restarts are much likelier. The evidence is the same the follower
-// already has: how well the last seconds of sound fit each place (the search's row against its background) and, when
-// notes come in, how well the notes fit. The pianist's own page flips and "I'm here" count as strong evidence.
-//
-// Written copies of a passage get the same evidence, so they share the probability; between them the pianist model
-// decides (the copy right after where they just were), which is what the follower's copy rules do by hand today.
-// Nothing here decides what is shown: engine/oneshow.js does that.
+
 
 import { FRAME_RATE } from "./features.js";
 

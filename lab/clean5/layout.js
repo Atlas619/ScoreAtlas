@@ -298,9 +298,7 @@ function measuresFlat(gray, w, h, counts) {
   // staves are (lyrics between choir staves can leave gaps as big as the gaps between systems).
   let systems = bySystemLine(gray, w, all.slice().sort((a, b) => a.top - b.top), systemsWanted);
   if (!systems) {
-    // the page's own lines of music, clearly joined and all of one size, but fewer than the file says (a reading
-    // that broke the lines elsewhere: the Henle's page 30 came as 8 "lines" for 4, and each staff got boxes of its
-    // own): the file's line breaks are wrong here, so let the caller share the page's bars out by the picture instead
+    
     const multi = cleanGroups(joinedStaves(gray, w, all.slice().sort((a, b) => a.top - b.top))).filter((g) => g.length > 1);
     if (multi.length >= 2 && multi.length < systemsWanted && multi.every((g) => g.length === multi[0].length)) return null;
     // otherwise by spacing: try 4, 3, 2, 1 staves per system, keep that many of the strongest staves, and accept the

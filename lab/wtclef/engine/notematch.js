@@ -1,10 +1,4 @@
-// Following by notes (1.2): the notes heard (Basic Pitch) lined up with the written notes.
-// The written notes are grouped into events (notes that begin together). The notes heard, oldest first, are placed on
-// events in order (pitch-in-chord, after Peter, Hu & Widmer 2025): each note sits on an event; a note whose pitch the
-// event doesn't hold costs `miss` (an octave off: `octave`); moving on skips the events between at `skip` each; a new
-// onset on the same event (a repeat, an arpeggio) costs half a skip. row() gives, for every event, the cost (per note
-// heard) of the best placing that ends there: low where the last notes heard were most likely played.
-// Octaves matter: matching by note names only found the right place a third as often on the owner's memos.
+
 
 export const MATCH_SETTINGS = {
   miss: 1, // a note heard that its event doesn't hold

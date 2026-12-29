@@ -1,10 +1,4 @@
-// Practice insights from a Follow session with sheet music: which bars were played most, where the pianist hesitated
-// (stopped and went back, paused, or took much longer than the bars around), the tempo bar by bar, and repetitions
-// of a looped passage with the tempo of each.
-//
-// During the session it keeps, for every live frame, what was heard and where the follower placed it. The report
-// cuts the session into runs (stretches played straight through) and, for exact bar times, lines each run up with
-// the lesson again afterwards, seeing the whole run at once (much steadier than the moment-to-moment follower).
+
 
 export const PRACTICE_SETTINGS = {
   pause: 0.8, // seconds of silence inside a bar that count as a pause
@@ -101,8 +95,7 @@ export class PracticeLog {
     return out;
   }
 
-  // The lesson frame for each live frame of a run: the follower's own (carried over moments it wasn't sure, never
-  // going backwards), or, refined, the best path within `band` of it, found with the whole run in view
+  
   path(run, refine) {
     const len = run.i1 - run.i0 + 1;
     const online = new Int32Array(len);

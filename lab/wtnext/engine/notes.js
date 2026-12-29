@@ -1,16 +1,7 @@
-// Following by notes: instead of comparing the microphone's sound with a synthesized piano, compare the notes a
-// note-recognition model hears (Basic Pitch, see pitch.js) with the notes written in the sheet music. A real piano
-// and the synthesizer sound different; the notes they play don't. On the Schumann memo this found the right place
-// more often (lookups 52% → 58%).
-//
-// Both sides become the same kind of frame as features.js gives (50 a second, 12 note names): `chroma` (which note
-// names are sounding) and `onset` (which were just struck), so the follower works unchanged.
-//  - heard: from the model's note activations (88 keys, about 86 frames a second): activations over `floor` count
-//  - written: from the sheet music's notes laid out in time (scorelesson's timeline): a note sounds for its written
-//    length and rings softly a little longer (`ring`), as a piano does
+
 
 export const NOTE_SETTINGS = {
-  floor: 0.2, // model activations below this are taken for noise (0.05: 16% right, 0.15: 57%, 0.2: 58% on the memo)
+  floor: 0.2, 
   ring: 0.6, // seconds a written note keeps sounding (at half strength, fading) after its written end
   onsetDecay: 0.85, // how long a struck note stays "just struck" (per frame), as in features.js
   modelRate: 22050 / 256, // the model's frames per second

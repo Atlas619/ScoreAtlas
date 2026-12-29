@@ -1,4 +1,4 @@
-// The sound of a real piano, learned from recordings (tools/lref/train.py; the model is engine/lrefmodel.js): what each
+// The sound of a real piano, learned from recordings (the model is engine/lrefmodel.js): what each
 // key's sound looks like to the FeatureExtractor's 76 pitch energies (T), how it fades while held (G, per register, by
 // time since the press), after the key comes up (H: dampers, or the pedal keeping them up, by time since the release)
 // and, in models that have it, how each partial fades at its own rate (D, by register and distance above the key).

@@ -36,9 +36,7 @@ export const SETTINGS = {
   onsetThreshold: 0.12, // smallest rise that counts as a new note (log10 units, about 1.2 dB)
   onsetDecay: 0.85, // how long a struck note stays "just struck" (per frame)
   peakDecay: 0.995, // the note display compares against recent loudness, forgotten over a few seconds
-  displayRangeDb: 25, // the note display shows notes down to this many dB below the loudest
-  // Speech: a piano's strongest partials sit on the semitone grid (about 10 cents off on the owner's memo), a speaking
-  // voice's anywhere (about 25), and a voice's spectrum changes all the time; over the last half second
+  displayRangeDb: 25, 
   speechCents: 20, // average distance of the strongest peaks from the grid above which it may be a voice ...
   speechStable: 0.88, // ... when the spectrum also changes this much (correlation with 40 ms before under this)
   speechOn: 8, // frames (0.16 s) of that in a row before it counts as talking ...

@@ -1,14 +1,11 @@
-// Hearing a partner (2026-12-19, the owner: "make it so that the app switches automatically between playing alone and
-// playing with a partner depending on whether it hears the accompaniment part"). While following a piece with parts the
-// pianist doesn't play (a second piano, an accompaniment), a second follower listens for every part. In passages
-// where the pianist's part rests and the partner's plays (a concerto's tutti), only a partner can be heard: when that
-// follower tracks such music well, on or beside the page showing, for `need` seconds within `window` seconds over at
-// least `bars` different bars, a partner is playing.
+// Hearing a partner, so that the app can switch by itself between playing alone and playing with a partner. While
+// following a piece with parts the pianist doesn't play (a second piano, an accompaniment), a second follower listens
+// for every part. In passages where the pianist's part rests and the partner's plays (a concerto's tutti), only a
+// partner can be heard: when that follower tracks such music well, on or beside the page showing, for `need` seconds
+// within `window` seconds over at least `bars` different bars, a partner is playing.
 //
-// Measured on the owner's sessions (the Henle Schumann, Klavier II played by the teacher in session 4; solo practice
-// in sessions 1 and 2): heard 1 minute into session 4, never in the solo sessions. Playing along with the pianist's own
-// part was no clue: at the same place the pianist's part alone fit the sound better even while the teacher played
-// (the orchestra's harmonies are the solo's), so only the partner's own passages tell.
+// Playing along with the pianist's own part is no clue: at the same place the pianist's part alone can fit the sound
+// better even while a partner plays (the orchestra's harmonies are the solo's), so only the partner's own passages tell.
 import { FRAME_RATE } from "./features.js";
 
 export const PARTNER_SETTINGS = {
@@ -17,7 +14,7 @@ export const PARTNER_SETTINGS = {
   bars: 3, // over at least this many bars
   reach: 1, // on the page showing or the one beside it
   notes: true, // only while the notes heard vouch for that place (Listen for notes): by sound alone, the pianist playing
-  // the orchestra's theme where the solo has it (the Schumann's bars 12-19 = the oboe's 4-11) was taken for a partner
+  // the orchestra's theme where the solo has it would be taken for a partner
 };
 
 // Per measure of the sheet music with every part: 1 where the pianist's parts (`mine`, part indexes) rest and another

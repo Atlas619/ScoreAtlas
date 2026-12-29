@@ -1,5 +1,5 @@
-// Following by notes (1.2): a probability for every coarse place of the follower's search, moved by the notes heard.
-// Each update (after the prototype sym/hmm.mjs, 79.9% right on the owner's memos with good notes):
+// Following by notes: a probability for every coarse place of the follower's search, moved by the notes heard.
+// Each update:
 //   motion: the belief moves forward by `slow`..`fast` times the frames played since the last update (within a section)
 //   jumps:  `eps` of it may jump anywhere (`rho` after a pause with no notes for `pause` s), `pageB` times more likely
 //           to a place on the page showing

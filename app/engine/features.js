@@ -17,12 +17,12 @@ const PITCHES = MAX_MIDI - MIN_MIDI + 1;
 export const SETTINGS = {
   warmFrames: 25, // the first half second after the microphone starts is used to learn the room
   noiseFollow: 0.05, // while nothing is playing, how quickly the background estimate follows the room
-  noiseAhead: 4, // ... by at most this many times the present moment (the last chord is still in the average: a soft one right after a loud one wasn't heard)
+  noiseAhead: 4, // ... by at most this many times the present moment (the last chord is still in the average, and would hide a soft one right after a loud one)
   noiseFall: 0.2, // while music plays, how quickly the estimate may drop to a quieter level
   noiseRiseDbPer10s: 3, // ... and how slowly it may creep up (so held notes aren't mistaken for noise)
   noiseMargin: 2.5, // a frequency must be this many times louder than the background to count
   soundMargin: 2.5, // the whole sound must be this many times louder than the background to be music ...
-  minLevel: -80, // ... and it must be at least this loud (dB): in a silent room its own small sounds stood out and turned pages
+  minLevel: -80, // ... and it must be at least this loud (dB): in a silent room its own small sounds would stand out and turn pages
   noteMargin: 12, // ... or one note this many times louder than its own background (a fan rumbles below the notes only) ...
   noteHold: 5, // ... for this many moments on end, unless it follows playing (the room's hiss jumps that high at one note by chance) ...
   noteFade: 15, // ... and at most this many dB below its loudest just now (or a chord's last echo is taken for playing)
@@ -38,8 +38,8 @@ export const SETTINGS = {
   onsetDecay: 0.85, // how long a struck note stays "just struck" (per frame)
   peakDecay: 0.995, // the note display compares against recent loudness, forgotten over a few seconds
   displayRangeDb: 25, // the note display shows notes down to this many dB below the loudest
-  // Speech: a piano's strongest partials sit on the semitone grid (about 10 cents off on the owner's memo), a speaking
-  // voice's anywhere (about 25), and a voice's spectrum changes all the time; over the last half second
+  // Speech: a piano's strongest partials sit on the semitone grid (about 10 cents off), a speaking voice's anywhere
+  // (about 25), and a voice's spectrum changes all the time; over the last half second
   speechCents: 20, // average distance of the strongest peaks from the grid above which it may be a voice ...
   speechStable: 0.88, // ... when the spectrum also changes this much (correlation with 40 ms before under this)
   speechOn: 8, // frames (0.16 s) of that in a row before it counts as talking ...
@@ -134,15 +134,15 @@ export class FeatureExtractor {
     this.weights = Float64Array.from(weights);
   }
 
-  // The piano's tuning, from the strongest peaks while music sounds: an old piano a quarter tone flat was heard as a blur
-  // between two keys (right bar on 18 pieces, 50 cents flat: 62.5%, so 86.2%, in tune 88.6%). Pianos go flat, hardly ever sharp: 35 to 50 cents "sharp" is flat.
+  // The piano's tuning, from the strongest peaks while music sounds: without this, an old piano a quarter tone flat is
+  // heard as a blur between two keys. Pianos go flat, hardly ever sharp: 35 to 50 cents "sharp" is flat.
   learnTuning() {
     const n = ++this.tuneN, a = Math.max(0.002, 1 / n);
     this.tuneX += a * (this.peakX - this.tuneX);
     this.tuneY += a * (this.peakY - this.tuneY);
     if (n < 75 || n % 25 || Math.hypot(this.tuneX, this.tuneY) < 0.5) return;
     let c = (50 / Math.PI) * Math.atan2(this.tuneY, this.tuneX);
-    if (this.tuning) c += 100 * Math.round((this.tuning - c) / 100); // (nearest to what it was: at the edge it jumped a semitone to and fro)
+    if (this.tuning) c += 100 * Math.round((this.tuning - c) / 100); // (nearest to what it was: at the edge it would jump a semitone to and fro)
     c -= c > (this.tuning ? 45 : 35) ? 100 : 0;
     if (Math.abs(c - this.tuning) > (this.tuning ? 8 : this.cfg.tuneFrom)) this.tuneAt(c);
   }

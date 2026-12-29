@@ -20,7 +20,7 @@ export function parseXml(text) {
   const stack = [root];
   let i = 0;
   const n = text.length;
-  // just past the next `mark`, or the end of a file cut off before it (it was read from the start again, forever: 2026-12-24)
+  // just past the next `mark`, or the end of a file cut off before it (reading from the start again would never end)
   const past = (mark, from) => { const k = text.indexOf(mark, from); return k < 0 ? n : k + mark.length; };
   while (i < n) {
     const lt = text.indexOf("<", i);
