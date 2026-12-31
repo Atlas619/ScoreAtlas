@@ -59,7 +59,7 @@ h2 { font-size: clamp(32px, 3.9vw, 52px); line-height: 1.1; letter-spacing: -.02
 .btn:active, .badge:active { transform: scale(.97); }
 .badge { display: block; border-radius: 9px; transition: transform .16s; } .badge img { display: block; width: auto; height: 50px; }
 .small, .caption { color: var(--muted); font-size: 15px; line-height: 1.45; }
-.small { margin-top: 18px; }
+.small { margin-top: 18px; } .small a { position: relative; } .small a::after { content: ""; position: absolute; inset: -12px 0; } /* (easy to tap) */
 
 /* the first screen: the app on its stand, following a real performance */
 .hero { padding: clamp(88px, 9.5vw, 120px) 0 28px; background: var(--stand); }
@@ -249,7 +249,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
 <div class="wrap">
 <h1>Terms of Use</h1>
 <p class="updated">Last updated: December 24, 2026</p>
-<p>ScoreAtlas is made by Ethan Chen and is free: there is nothing to buy, so nothing to refund. By using the app or its music reader
+<p>ScoreAtlas is made by <a href="ethan/">Ethan Chen</a> and is free: there is nothing to buy, so nothing to refund. By using the app or its music reader
 you agree to these few terms. The app from the App Store also comes with
 <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Apple’s standard license agreement</a>.</p>
 </div>

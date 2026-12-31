@@ -64,7 +64,7 @@ h2 { font-size: clamp(32px, 3.9vw, 52px); line-height: 1.1; letter-spacing: -.02
 .btn:active, .badge:active { transform: scale(.97); }
 .badge { display: block; border-radius: 9px; transition: transform .16s; } .badge img { display: block; width: auto; height: 50px; }
 .small, .caption { color: var(--muted); font-size: 15px; line-height: 1.45; }
-.small { margin-top: 18px; }
+.small { margin-top: 18px; } .small a { position: relative; } .small a::after { content: ""; position: absolute; inset: -12px 0; } /* (easy to tap) */
 
 /* the first screen: the app on its stand, following a real performance */
 .hero { padding: clamp(88px, 9.5vw, 120px) 0 28px; background: var(--stand); }
@@ -396,7 +396,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
         <a class="btn" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">Get ScoreAtlas</a>
         <a class="btn quiet" href="support.html">Questions? Support</a>
       </div>
-      <p class="small">Made by a pianist. Free on the App Store, for iPad and iPhone.</p>
+      <p class="small">Made by <a href="ethan/">Ethan Chen</a>, a pianist. Free on the App Store, for iPad and iPhone.</p>
     </div>
   </section>
 </main>

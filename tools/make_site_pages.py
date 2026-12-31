@@ -70,7 +70,7 @@ def app_page(name, title):
 
 PRIVACY = f"""<h1>Privacy Policy</h1>
 <p class="updated">Last updated: {UPDATED}</p>
-<p>ScoreAtlas is made by Ethan Chen.</p>
+<p>ScoreAtlas is made by <a href="ethan/">Ethan Chen</a>.</p>
 <p class="short"><b>In short:</b> your music, recordings and markings stay on your iPad or iPhone. The only time anything leaves it is when you
 ask ScoreAtlas to read the music in a PDF: then that PDF goes to ScoreAtlas's own reader, which deletes it as soon as the notes
 are read (and when the reader improves, a PDF you already asked it to read may be sent once more, to read it better). No
@@ -230,12 +230,12 @@ afresh. If a new reading comes out worse, the old one stays. Settings → Readin
 (Settings → About, or Help) tells you what changed in the app.</p></details>
 
 <h2>Contact</h2>
-<p>Found a problem or have an idea? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or <a href="https://github.com/Atlas619/ScoreAtlas/issues">open an issue on GitHub</a>.</p>
+<p>Found a problem or have an idea? Email <a href="ethan/">Ethan Chen</a> at <a href="mailto:{EMAIL}">{EMAIL}</a>, or <a href="https://github.com/Atlas619/ScoreAtlas/issues">open an issue on GitHub</a>.</p>
 """
 
 TERMS = f"""<h1>Terms of Use</h1>
 <p class="updated">Last updated: {UPDATED}</p>
-<p>ScoreAtlas is made by Ethan Chen and is free: there is nothing to buy, so nothing to refund. By using the app or its music reader
+<p>ScoreAtlas is made by <a href="ethan/">Ethan Chen</a> and is free: there is nothing to buy, so nothing to refund. By using the app or its music reader
 you agree to these few terms. The app from the App Store also comes with
 <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Apple's standard license agreement</a>.</p>
 <h2>Your music</h2>
