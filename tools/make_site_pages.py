@@ -5,8 +5,8 @@ import os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.join(ROOT, "site")
-EMAIL = "heart.of.Eitanium@gmail.com"  # the public contact address
-UPDATED = "December 24, 2026"  # the day the privacy policy or the terms last changed
+EMAIL = "ethan@atlas619.com"  # the public contact address
+UPDATED = "December 30, 2026"  # the day the privacy policy or the terms last changed
 
 # every page carries its style sheet with it: it shows after one trip to the server, and a browser can't put a new page together
 # with an old style sheet it had kept (old colors and odd spacing until it was loaded again)
