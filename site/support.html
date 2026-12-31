@@ -194,6 +194,8 @@ footer nav a { display: inline-flex; align-items: center; min-height: 44px; colo
 footer nav a:hover { color: var(--ink); }
 @media (hover: hover) { :is(.top nav a:not(.pill), footer nav a):hover { background-position: 0 calc(50% + .7em); background-size: 100% 1.5px; } }
 footer small { width: 100%; font-size: 13px; line-height: 1.5; }
+footer small a { position: relative; color: inherit; } footer small a:hover { color: var(--ink); }
+footer small a::after { content: ""; position: absolute; inset: -7px 0 -20px; } /* (easy to tap, clear of the links above) */
 
 /* ---------- document pages (privacy, support, terms, open source): the first page's own pieces, the gray stand at the top and the white list on the light gray ---------- */
 .doc { min-height: calc(100svh - 150px); background: var(--panel); }
@@ -321,7 +323,7 @@ afresh. If a new reading comes out worse, the old one stays. Settings → Readin
   <div class="wrap">
     <a class="brand" href="./"><img src="img/icon-64.png" alt="" width="24" height="24">ScoreAtlas</a>
     <nav aria-label="More"><a href="privacy.html">Privacy</a><a href="support.html" aria-current="page">Support</a><a href="terms.html">Terms</a><a href="open-source.html">Open source</a></nav>
-    <small>© 2026 Ethan Chen</small>
+    <small>© 2026 <a href="ethan/">Ethan Chen</a></small>
   </div>
 </footer>
 </body>

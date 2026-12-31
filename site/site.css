@@ -182,6 +182,8 @@ footer nav a { display: inline-flex; align-items: center; min-height: 44px; colo
 footer nav a:hover { color: var(--ink); }
 @media (hover: hover) { :is(.top nav a:not(.pill), footer nav a):hover { background-position: 0 calc(50% + .7em); background-size: 100% 1.5px; } }
 footer small { width: 100%; font-size: 13px; line-height: 1.5; }
+footer small a { position: relative; color: inherit; } footer small a:hover { color: var(--ink); }
+footer small a::after { content: ""; position: absolute; inset: -7px 0 -20px; } /* (easy to tap, clear of the links above) */
 
 /* ---------- document pages (privacy, support, terms, open source): the first page's own pieces, the gray stand at the top and the white list on the light gray ---------- */
 .doc { min-height: calc(100svh - 150px); background: var(--panel); }

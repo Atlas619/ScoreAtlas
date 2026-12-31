@@ -70,7 +70,7 @@ The web app's files are at the top level because GitHub Pages serves them from t
 
 ## Credits
 
-ScoreAtlas is made by Ethan. Questions and problems: see the [support page](https://atlas619.com/support.html).
+ScoreAtlas is made by [Ethan Chen](https://atlas619.com/ethan). Questions and problems: see the [support page](https://atlas619.com/support.html).
 
 It builds on the work of others:
 

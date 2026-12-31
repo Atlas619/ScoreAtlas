@@ -199,6 +199,8 @@ footer nav a { display: inline-flex; align-items: center; min-height: 44px; colo
 footer nav a:hover { color: var(--ink); }
 @media (hover: hover) { :is(.top nav a:not(.pill), footer nav a):hover { background-position: 0 calc(50% + .7em); background-size: 100% 1.5px; } }
 footer small { width: 100%; font-size: 13px; line-height: 1.5; }
+footer small a { position: relative; color: inherit; } footer small a:hover { color: var(--ink); }
+footer small a::after { content: ""; position: absolute; inset: -7px 0 -20px; } /* (easy to tap, clear of the links above) */
 
 /* ---------- document pages (privacy, support, terms, open source): the first page's own pieces, the gray stand at the top and the white list on the light gray ---------- */
 .doc { min-height: calc(100svh - 150px); background: var(--panel); }
@@ -410,7 +412,7 @@ footer small { width: 100%; font-size: 13px; line-height: 1.5; }
       <a href="terms.html">Terms</a>
       <a href="open-source.html">Open source</a>
     </nav>
-    <small>© 2026 Ethan Chen. The music is Chopin’s Étude Op. 10 No. 12, played by Edward Neeman for Musopen, in the Mutopia Project edition by Roland Goretzki, both in the public domain. iPad, Apple Pencil and Safari are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.</small>
+    <small>© 2026 <a href="ethan/">Ethan Chen</a>. The music is Chopin’s Étude Op. 10 No. 12, played by Edward Neeman for Musopen, in the Mutopia Project edition by Roland Goretzki, both in the public domain. iPad, Apple Pencil and Safari are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.</small>
   </div>
 </footer>
 

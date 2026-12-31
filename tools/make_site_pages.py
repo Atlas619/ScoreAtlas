@@ -50,7 +50,7 @@ def site_page(name, title, desc, body):
   <div class="wrap">
     <a class="brand" href="./"><img src="img/icon-64.png" alt="" width="24" height="24">ScoreAtlas</a>
     <nav aria-label="More">{here('<a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="terms.html">Terms</a><a href="open-source.html">Open source</a>')}</nav>
-    <small>© 2026 Ethan Chen</small>
+    <small>© 2026 <a href="ethan/">Ethan Chen</a></small>
   </div>
 </footer>
 </body>
@@ -171,7 +171,7 @@ themselves.</p>
 the app's What's New page.</p>
 
 <h2>Contact</h2>
-<p>Questions? Email Ethan Chen at <a href="mailto:{EMAIL}">{EMAIL}</a>, or <a href="https://github.com/Atlas619/ScoreAtlas/issues">open an issue on GitHub</a>.</p>
+<p>Questions? Email <a href="ethan/">Ethan Chen</a> at <a href="mailto:{EMAIL}">{EMAIL}</a>, or <a href="https://github.com/Atlas619/ScoreAtlas/issues">open an issue on GitHub</a>.</p>
 """
 
 SUPPORT = f"""<h1>Support</h1>
