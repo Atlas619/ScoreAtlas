@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ethan Chen</title>
+<meta name="description" content="High school junior from San Diego. ScoreAtlas turns pages for pianists, and PDF Atlas, still in development, is meant to make government PDFs work for blind people.">
+<!-- the preview that shows when the link is pasted into a message -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://atlas619.com/ethan/">
+<meta property="og:title" content="Ethan Chen">
+<meta property="og:description" content="High school junior from San Diego. See how ScoreAtlas and PDF Atlas work.">
+<meta property="og:image" content="https://atlas619.com/ethan/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.webp" type="image/webp">
+<meta name="theme-color" content="#e8e8ec">
+<style>
+/* the look of atlas619.com: its gray stand, white controls that float, white lists, the device's own typeface, and one blue */
+:root{
+  color-scheme:light;
+  --stand:#e8e8ec;--panel:#f2f2f7;--float:rgba(255,255,255,.86);--fill:rgba(118,118,128,.12);--fill-strong:rgba(118,118,128,.22);
+  --ink:#1d1d1f;--muted:#5f5f64;--line:rgba(60,60,67,.14);--blue:#0066d6;--blue-fill:#0068db;--here:rgba(0,104,219,.2);--here-line:rgba(0,104,219,.6);
+  --float-shadow:0 0 0 .5px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.07);
+  --page-shadow:0 0 0 .5px rgba(0,0,0,.06),0 6px 24px rgba(0,0,0,.08);
+  --font:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:0;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 18px/1.5 var(--font);letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--blue);text-underline-offset:3px;text-decoration-thickness:1px;-webkit-tap-highlight-color:transparent}
+button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px;border-radius:8px}
+h1,h2,p,dl,dd,figure{margin:0}
+h1,h2{font-weight:700;text-wrap:balance}
+h1{font-size:clamp(46px,6.4vw,88px);line-height:1.02;letter-spacing:-.038em}
+h2{font-size:clamp(32px,3.9vw,52px);line-height:1.1;letter-spacing:-.028em}
+.wrap{width:min(1120px,100% - max(clamp(40px,7vw,96px),2*env(safe-area-inset-left),2*env(safe-area-inset-right)));margin-inline:auto}
+.lede{font-size:clamp(19px,1.7vw,23px);line-height:1.42;letter-spacing:-.016em;color:var(--muted);text-wrap:pretty}
+.lede.first{color:var(--ink)}
+.caption{color:var(--muted);font-size:15px;line-height:1.45;text-wrap:pretty}
+
+/* the controls at the top float over the page */
+.top{position:sticky;top:0;z-index:5;height:0;pointer-events:none}
+.top div{display:flex;justify-content:flex-end;padding:12px max(12px,env(safe-area-inset-right)) 12px 12px}
+.top nav{pointer-events:auto;display:flex;align-items:center;height:44px;padding:0 4px;border-radius:22px;background:var(--float);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);box-shadow:var(--float-shadow);font-size:15px}
+.top a{display:inline-flex;align-items:center;height:44px;padding:0 14px;color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
+:is(.top nav a:not(.pill),footer a){background:linear-gradient(currentColor,currentColor) no-repeat 100% calc(50% + .7em)/0 1.5px content-box;transition:background-size .28s cubic-bezier(.32,.72,0,1),color .15s}
+@media(hover:hover){:is(.top nav a:not(.pill),footer a):hover{background-position:0 calc(50% + .7em);background-size:100% 1.5px}}
+@media(max-width:340px){.top a{padding:0 11px}}
+.top .pill{position:relative;height:36px;margin-left:4px;padding:0 16px;border-radius:18px;background:var(--blue-fill);color:#fff}
+.top .pill::after{content:"";position:absolute;inset:-4px 0}
+
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:25px;background:var(--blue-fill);color:#fff;font-weight:600;font-size:17px;letter-spacing:-.01em;text-decoration:none;transition:background .15s,transform .14s cubic-bezier(.23,1,.32,1)}
+.btn:hover,.top .pill:hover{background:#005bc2}
+.btn.quiet{background:var(--fill);color:var(--ink)}.btn.quiet:hover{background:var(--fill-strong)}
+.btn:active{transform:scale(.97)}
+
+.hero{padding:clamp(88px,9.5vw,120px) 0 28px;background:var(--stand)}
+.hero .wrap{display:grid;gap:44px}
+.opening .lede{max-width:31em;margin-top:18px}.opening .lede+.lede{margin-top:.7em}
+.hero figure{width:min(100%,530px);justify-self:center}
+.hero .caption{max-width:38em;margin:20px auto 0;padding:0 24px;text-align:center;text-wrap:pretty}
+@media(min-width:900px) and (min-aspect-ratio:1/1){ /* side by side, all of it in the first screen */
+  .hero{padding:80px 0 22px}
+  .hero .wrap{grid-template-columns:minmax(0,1.1fr) auto;align-items:center;gap:clamp(40px,6vw,88px)}
+  .hero figure{width:min(42vw,max(320px,(100svh - 80px - 34px - 9vw - 84px)*.7),560px)}}
+/* the player: its page, controls and piano are the ones on atlas619.com, styles and code too */
+.ipad { padding: 2.2%; border-radius: 34px; background: #111113; box-shadow: 0 0 0 1px #3a3a3d inset, 0 2px 6px rgba(0, 0, 0, .12), 0 30px 60px -18px rgba(0, 0, 0, .3); }
+.screen { position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 834 / 1194; border-radius: 22px; background: var(--stand); }
+.hero .screen { container-type: size; }
+.sheet { position: absolute; inset: 14px 0 auto; height: 88%; height: calc(100cqh - 90px); aspect-ratio: 1240 / 1753; margin-inline: auto; background: #fff; box-shadow: var(--page-shadow); cursor: pointer; z-index: 2; clip-path: inset(-30px); transition: clip-path .45s cubic-bezier(.32, .72, 0, 1); }
+.sheet img { width: 100%; height: 100%; }
+/* the page turns from the top, as in the app: the new first line is there at once, the line being played goes last */
+.sheet.before, .sheet.after { box-shadow: none; } /* (one page's shadow, not all of theirs) */
+.sheet.after { z-index: 1; } .sheet.after ~ .sheet.after { z-index: 0; }
+.sheet.before { z-index: 3; clip-path: inset(100% -30px -30px); }
+.here { position: absolute; border: 1.5px solid var(--here-line); border-radius: 6px; background: var(--here); mix-blend-mode: multiply; pointer-events: none; }
+/* the sides turn the page, as in the app; the bars between them are for jumping to */
+.leaf { position: absolute; z-index: 4; top: 0; bottom: 74px; width: max(44px, 15%); padding: 0 3px; border: 0; background: none; color: var(--muted); display: flex; align-items: center; cursor: pointer; touch-action: manipulation; transition: opacity .2s; }
+.leaf.back { left: 0; } .leaf.on { right: 0; justify-content: flex-end; }
+.leaf:disabled { opacity: 0; pointer-events: none; } .leaf:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .leaf:hover { color: var(--ink); } }
+.player { position: absolute; z-index: 4; left: 50%; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 28px; background: var(--float); box-shadow: var(--float-shadow); transform: translateX(-50%); }
+.now { min-width: 5.4em; padding: 0 12px 0 8px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@container (max-width: 285px) { .now { display: none; } }
+.pause, .listen { flex: none; min-height: 44px; min-width: 76px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--fill); color: var(--ink); font: 600 15px/1 var(--font); white-space: nowrap; cursor: pointer; }
+.pause:hover, .listen:hover { background: var(--fill-strong); }
+.listen { display: inline-flex; align-items: center; gap: 7px; }
+
+/* the piano: under the iPad its keys go down as the recording was played; under "Now you play" they are yours */
+.piano { display: flex; align-items: stretch; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.piano { height: clamp(64px, 9vw, 128px); margin-top: 34px; border-top: 5px solid #1d1d1f; background: #c6c6cc; overflow: hidden; }
+.w { position: relative; flex: 1 1 0; min-width: 0; }
+.wk, .bk { display: block; border: 0; padding: 0; transform-origin: 50% 0; transition: transform .16s cubic-bezier(.23, 1, .32, 1), background-color .16s; }
+.wk { position: absolute; inset: 0 .5px 0 0; border-radius: 0 0 min(6px, .3vw) min(6px, .3vw); background: #fff; box-shadow: inset 0 -5px 6px -5px rgba(0, 0, 0, .22); }
+.bk { position: absolute; z-index: 1; top: 0; right: -31%; width: 62%; height: 62%; border-radius: 0 0 min(5px, .24vw) min(5px, .24vw); background: #1d1d1f; box-shadow: 0 2px 3px rgba(0, 0, 0, .3); }
+.wk.on { background: #a9cdf6; transform: scaleY(.985); transition-duration: .03s; } .bk.on { background: var(--blue-fill); transform: scaleY(.97); transition-duration: .03s; }
+@media (forced-colors: active) { .here { border: 3px solid Highlight; } }
+@media(scripting:none){.piano,#demo :is(.player,.leaf){display:none}}
+
+section{padding:clamp(64px,8vw,112px) 0}
+.soft{background:var(--panel)}
+h2+.lede{max-width:34em;margin-top:16px}
+.icon{width:68px;border-radius:15.5px;margin-bottom:18px}
+figure.heard{margin-top:clamp(36px,4.4vw,60px)}
+/* the music on paper and as the app hears it; a phone shows its first two thirds */
+.strip{overflow:hidden}.long svg,.long img{display:block;width:100%;height:auto}.long svg{position:relative;z-index:1}.long{position:relative}.long img{position:absolute;inset:0 0 auto}
+.long b{position:absolute;left:8px;z-index:2;padding:2px 6px 5px 0;background:#fff;font-weight:600;font-size:15px;line-height:1.2}
+.long .join{fill:none;stroke:var(--blue-fill);stroke-width:2;vector-effect:non-scaling-stroke}
+.long .names{image-rendering:pixelated}.long .roll{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round}
+figure .caption{max-width:46em;margin-top:18px}
+/* lists: white rounded ones on the light gray, lines alone on white */
+.cells>div{padding:18px 0;border-top:1px solid var(--line)}
+.cells dt{font-weight:600}.cells dd{color:var(--muted);font-size:17px;text-wrap:pretty}
+.cells{margin-top:clamp(28px,3.4vw,44px)}
+.cells>div{display:grid;align-items:baseline;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:4px clamp(20px,4vw,64px)}
+.soft .cells{border-radius:22px;background:#fff;overflow:hidden}
+.soft .cells>div{margin-left:22px;padding:18px 22px 18px 0}
+.soft .cells>div:first-child{border-top:0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:clamp(28px,3.4vw,44px)}
+.pair .caption{margin-top:14px;text-wrap:balance}.pair b{color:var(--ink);font-weight:600}
+.crop{position:relative;overflow:clip;border-radius:22px;background:#fff;box-shadow:var(--page-shadow);padding:10px 12px}
+.found{position:relative}
+.found i{position:absolute;border:1.5px solid var(--here-line);border-radius:4px;background:rgba(0,104,219,.1);mix-blend-mode:multiply}
+.found span{position:absolute;color:var(--blue);font-weight:600;font-size:clamp(11.5px,1.25vw,15px);line-height:1;white-space:nowrap;transform:translateY(-50%)}
+@media(min-width:561px) and (max-width:860px){.found span{font-size:15px}}
+.found i,.found span{opacity:0;transition:opacity .18s calc(var(--n)*45ms)}.seen :is(i,span){opacity:1}
+/* one line of the budget, on its way through the program */
+.ex{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 10px;margin:12px 0 4px;color:var(--ink);font-size:16px;line-height:24px}
+.ex span{display:inline-flex;align-items:baseline;padding:3px 10px 3px 4px;border:1.5px solid var(--here-line);border-radius:8px;background:rgba(0,104,219,.06);white-space:nowrap}
+.ex i{margin-right:8px;padding:0 7px;border-radius:5px;background:var(--blue-fill);color:#fff;font-style:normal;font-weight:600;font-size:13px;line-height:22px;font-variant-numeric:tabular-nums}
+.ex code{padding:4px 11px;border-radius:8px;background:var(--fill);font:500 16px/24px ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:nowrap}
+.ex small{color:var(--muted);font-size:15px}
+@media(max-width:860px){.pair,.cells>div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.long b{font-size:13px}}@media(max-width:640px){.long{width:max(152%,560px)}}
+@media(max-width:560px){.ex{gap:8px 5px;font-size:min(15px,3.8vw)}.ex span{padding:3px 6px 3px 3px}.ex i{margin-right:5px;padding:0 5px}}
+
+@media(max-width:860px){section:not(.closing){padding-top:80px}} /* (clear of the bar at the top) */
+@media(max-width:560px){.opening .cta{display:none}.hero .wrap{gap:32px}.btn{padding:0 18px}.cta{gap:8px}} /* (Email me stays at the top) */
+
+.closing{text-align:center}.closing h2{font-size:clamp(min(30px,8.4vw),3.9vw,52px)}.closing a{display:inline-block;padding:6px;text-decoration:none}
+@media(hover:hover){.closing a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 28px}
+footer nav{display:flex;gap:24px}
+footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){:root{--float:#fff}}
+</style>
+</head>
+<body>
+<header class="top"><div><nav aria-label="Page">
+  <a href="#scoreatlas">ScoreAtlas</a><a href="#pdfatlas">PDF Atlas</a><a class="pill" href="mailto:ethan@atlas619.com">Email me</a>
+</nav></div></header>
+<main>
+<div class="hero" id="demo"><div class="wrap">
+  <div class="opening">
+    <h1>Ethan Chen</h1>
+    <p class="lede first">I’m a high school junior from San&nbsp;Diego. These are the projects I’m working&nbsp;on.</p>
+    <p class="lede">ScoreAtlas is an app that listens to a pianist and turns the pages. PDF Atlas, which I’m still developing, is meant to make government PDFs work for blind people. I built both with Claude&nbsp;Code.</p>
+    <div class="cta"><a class="btn" href="mailto:ethan@atlas619.com">ethan@atlas619.com</a></div>
+  </div>
+  <figure>
+        <div class="ipad"><div class="screen">
+          <div class="sheet"><img src="page-1.webp" width="1240" height="1753" alt="The first page of Chopin’s Fantaisie-Impromptu. The bar being played is highlighted in blue, and the highlight moves along with the music." fetchpriority="high"></div>
+          <div class="sheet after"><img data-src="page-2.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-3.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-4.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-5.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-6.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-7.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-8.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-9.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-10.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-11.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-12.webp" width="1240" height="1753" alt=""></div>
+          <div class="sheet after"><img data-src="page-13.webp" width="1240" height="1753" alt=""></div>
+          <button class="leaf back" type="button" aria-label="Previous page" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="leaf on" type="button" aria-label="Next page"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9.500 5.500L16 12l-6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="player">
+            <button class="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor"/><path d="M15.7 8.8a4.6 4.6 0 0 1 0 6.4M18.3 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Hear it</span></button>
+            <button class="pause" type="button">Pause</button>
+            <span class="now" aria-hidden="true">Bar 9</span>
+          </div>
+        </div></div>
+  </figure>
+</div>
+<div class="piano" aria-hidden="true"></div>
+    <p class="caption">Frank Lévy plays Chopin’s Fantaisie-Impromptu for Musopen, and ScoreAtlas listens. The blue bar is exactly what it showed, through all 138 bars. Tap the side of the page to turn it, or any bar to jump there.</p>
+</div>
+
+<section id="scoreatlas"><div class="wrap">
+  <img class="icon" src="icon.webp" width="180" height="180" alt="">
+  <h2>ScoreAtlas</h2>
+  <p class="lede">I needed a way to turn pages while I played the piano, so I made an app that does it for me. It listens as you play, shows where you are in the music, turns the page, and finds you again if you stop or skip around.</p>
+  <div class="cta"><a class="btn" href="https://apps.apple.com/us/app/scoreatlas/id6844851225">App Store</a><a class="btn quiet" href="https://atlas619.com">Website</a><a class="btn quiet" href="https://github.com/Atlas619/ScoreAtlas">Code</a></div>
+  <dl class="cells">
+    <div><dt>Scanning the page</dt><dd>If your music is on paper, you can scan it with your camera. About ten times a second, a small neural network checks what the camera sees and finds the page. It was trained for this app on computer-made scenes of sheet music on desks and pianos, with shadows and fingers in the way. When the page looks clear, the app takes the photo by itself, then flattens the page and cleans it up. Your pages are saved as one PDF, and all of the scanning happens on your device.</dd></div>
+    <div><dt>Reading the page</dt><dd>Your scan, or any PDF of your sheet music, goes to my server, where an open-source program called Audiveris reads the notes off the page. The app then runs those notes through a piano synthesizer without playing them out loud, so it knows what the piece should sound like.</dd></div>
+    <div><dt>Listening to you</dt><dd>Music has 12 notes that repeat up the keyboard. Fifty times a second, the app measures how strong each one is in your playing, a reading called chroma. It learns the room’s background noise first, so a fan doesn’t count as music. The sound of you playing never leaves your device.</dd></div>
+    <div><dt>Matching the two</dt><dd>The app compares its own piano version with your playing as you go. A method called dynamic time warping stretches one to fit the other, so it keeps up when you slow down or speed up. It turns the page about a beat before you need&nbsp;it.</dd></div>
+    <div><dt>Finding you again</dt><dd>You might stop, repeat a part, or skip ahead. So about twice a second, the app compares the last 2.5 seconds you played with the whole piece and works out how likely you are to be at each spot. It runs five copies of this at once, each expecting a slightly different speed, and jumps to a new spot once four of them have agreed for half&nbsp;a&nbsp;second. In the App Store app, an open-source AI model called Transkun also picks out the individual notes, which helps tell similar passages&nbsp;apart.</dd></div>
+  </dl>
+  <figure class="heard">
+    <div class="strip" role="img" aria-label="Two bars of the Fantaisie-Impromptu as sheet music. Below them is the same music as the app hears it in the recording: first how strong each of the 12 note names is, then the single notes. Blue lines join the start of each bar on the page to the moment the app moved to it."><div class="long"><img src="bars.webp" srcset="bars-1120.webp 1120w, bars.webp 2240w" sizes="(max-width:640px) 140vw, 1120px" width="2240" height="618" loading="lazy" alt=""><svg viewBox="0 0 1200 861" aria-hidden="true">
+<path class="join" d="M22.0 250V331C22.0 367 1 355 1 391V861"/>
+<path class="join" d="M656.3 250V331C656.3 367 562 355 562 391V861"/>
+<image href="data:image/png;base64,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" y="435" width="1200" height="180" preserveAspectRatio="none" class="names"/>
+<path class="roll" d="M0 830.5h68M0 766.8h31M0 752.6h31M0 809.2h42M26 745.5h31M34 795.1h42M53 734.9h23M71 777.4h16M86 724.3h42M124 710.2h42M157 703.1h16M225 674.8h68M236 819.8h42M278 681.8h50M296 795.1h42M315 685.4h42M341 692.5h42M356 766.8h16M375 699.5h31M383 788.0h16M401 703.1h42M446 692.5h50M473 710.2h31M506 713.7h42M514 855.2h50M540 703.1h31M559 830.5h50M585 724.3h16M611 819.8h16M619 727.8h31M626 798.6h31M652 734.9h31M671 819.8h57M690 724.3h31M724 742.0h31M731 830.5h50M765 745.5h42M791 855.2h23M802 734.9h42M836 752.6h42M870 830.5h50M881 756.2h31M922 745.5h42M934 819.8h23M967 766.8h50M983 798.6h23M1027 770.3h50M1080 759.7h50M1151 766.8h46M1166 830.5h16"/></svg><b style="bottom:49.48%">How strong each of the 12 notes is</b><b style="bottom:23.00%">The individual notes Transkun picks out</b></div></div>
+    <figcaption class="caption">The sheet music is on top, and what the app hears is underneath. Each blue row is one of the 12 notes, and it gets darker when that note is stronger. The blue lines show when the app reached each new bar.</figcaption>
+  </figure>
+</div></section>
+
+<section class="soft" id="pdfatlas"><div class="wrap">
+  <h2>PDF Atlas</h2>
+  <p class="lede">Many blind people use a screen reader, a program that reads the screen out loud. For that to work well, a PDF needs real text, plus hidden labels that say what’s a heading and which amount goes with which row. A lot of government PDFs don’t have them, so PDF Atlas adds them.</p>
+  <div class="pair">
+    <figure>
+      <div class="crop"><img src="scan.webp" width="1285" height="670" loading="lazy" alt="The top of a scanned one-page budget from the Town of Cheriton for 2021/22, with income sources on the left and dollar amounts on the right."></div>
+      <figcaption class="caption"><b>Before.</b> This town budget is a scan. It’s only a picture, so there’s no text for a screen reader to&nbsp;read.</figcaption>
+    </figure>
+    <figure>
+      <div class="crop"><div class="found" id="marks"><img src="scan.webp" width="1285" height="670" loading="lazy" alt="The same budget with blue outlines. The title is marked as a heading, Proposed 2021/22 Budget as a column heading, each income source as a row heading, and each amount as a cell in its row."></div></div>
+      <figcaption class="caption"><b>After.</b> The page looks the same, but every part is now text with a label. Each blue outline is one labeled part.</figcaption>
+    </figure>
+  </div>
+  <dl class="cells">
+    <div><dt>Finding every piece</dt><dd>The program finds every piece of text on the page and gives it a number. A scan is only a picture, so the program has to recognize the words first. This is one line of the budget:
+      <p class="ex"><span><i>7</i>Bank Franchise</span> <span><i>8</i>$</span> <span><i>9</i>13,500.00</span></p></dd></div>
+    <div><dt>Labeling them</dt><dd>The program sends Claude AI a picture of the page and the numbered list. Claude works out what each piece is and what order to read them in. It answers in a short code instead of typing the page out again. For that line, it answers:
+      <p class="ex"><code>r 7 | 8 9</code> <small>“r” means a table row. Its first cell is piece 7, and its second is pieces 8 and&nbsp;9.</small></p></dd></div>
+    <div><dt>Writing the labels in</dt><dd>The program works out that Bank Franchise names the row, then writes the labels into the file as hidden tags. You can’t see them, but they tell a screen reader what it’s reading. On a scan, it lays invisible text over the picture first. Now the line&nbsp;is:
+      <p class="ex"><span><i>Row heading</i>Bank Franchise</span> <span><i>Cell</i>$ 13,500.00</span></p></dd></div>
+    <div><dt>Checking the result</dt><dd>Claude compares what a screen reader would get with the original page, then fixes any mistakes it finds. After that, the program checks that the page still looks the same, and an open-source tool called veraPDF tests the file against PDF/UA, the standard for accessible PDFs.</dd></div>
+  </dl>
+</div></section>
+
+<section class="closing"><div class="wrap">
+  <h2><a href="mailto:ethan@atlas619.com">ethan@atlas619.com</a></h2>
+</div></section>
+</main>
+<footer><div class="wrap"><span>Ethan Chen</span><nav aria-label="More"><a href="https://github.com/Atlas619">GitHub</a><a href="https://atlas619.com">atlas619.com</a></nav></div></footer>
+<script>
+{
+  const $=id=>document.getElementById(id);
+  // Boxes read from the fixed PDF, in thousandths of the picture: left, top, width, height
+  const boxes=[[27,28,418,113],[817,160,125,172],[26,286,208,43],[27,420,162,40],[805,420,146,44],[28,487,221,39],[804,482,147,47],[25,547,318,48],[804,546,147,47],[27,614,224,43],[805,614,145,43],[28,682,226,39],[804,675,146,50],[26,745,291,45],[804,742,146,46],[26,810,163,39],[804,805,147,48],[28,877,268,39],[804,871,146,46],[27,942,161,39],[805,938,145,44]];
+  const words=[['Heading','left:46%;top:8.5%'],['Column heading','right:20%;top:24.5%'],['Row heading','left:21%;top:44%'],['Cell','right:21%;top:44%']];
+  const marks=$('marks');
+  marks.insertAdjacentHTML('beforeend',boxes.map(([x,y,w,h],n)=>`<i style="--n:${n};left:${x/10-.3}%;top:${y/10-.9}%;width:${w/10+.6}%;height:${Math.max(h,47)/10+.9}%"></i>`).join('')+words.map(([t,s],n)=>`<span aria-hidden="true" style="--n:${n+3};${s}">${t}</span>`).join(''));
+  new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){marks.classList.add('seen');o.disconnect()}},{threshold:.4}).observe(marks);
+}
+</script>
+<script>
+  // The page at the top is the app at work: ScoreAtlas followed this recording through the microphone, and LINE is what it
+  // showed ([second, page, bar], bar -1: none yet). BARS are the bars it found in this PDF ([page, left, top, width, height]
+  // in thousandths of the page). Silent until asked; tap a bar to go on from there, or the side of the page to turn it.
+  // (Here each page turns halfway through its last bar, a little later than the app turned it. Bars 41 and 42 have the same notes, and the app was 3 s late there: that page turns by the playing, so bar 43 is never lit.)
+  (() => {
+    const BARS = [[0,134,140,177,105],[0,311,140,71,105],[0,382,140,271,105],[0,653,140,272,105],[0,62,309,479,105],[0,541,309,385,105],[0,62,478,470,107],[0,532,478,394,107],[0,62,648,477,106],[0,539,648,386,106],[0,62,817,474,105],[0,535,817,390,105],[1,62,72,485,106],[1,547,72,378,106],[1,62,256,478,107],[1,540,256,385,107],[1,62,440,485,107],[1,547,440,378,107],[1,62,624,476,107],[1,538,624,388,107],[1,62,809,476,107],[1,538,809,387,107],[2,62,72,476,116],[2,538,72,387,116],[2,62,262,479,106],[2,541,262,385,106],[2,62,442,470,108],[2,532,442,394,108],[2,62,623,475,106],[2,536,623,389,106],[2,62,802,477,106],[2,539,802,386,106],[3,62,72,486,105],[3,548,72,377,105],[3,62,231,478,111],[3,540,231,385,111],[3,62,398,477,110],[3,539,398,387,110],[3,62,564,430,104],[3,492,564,436,104],[3,62,796,350,113],[3,412,796,256,113],[3,668,796,257,113],[4,62,72,354,110],[4,415,72,251,110],[4,667,72,259,110],[4,62,257,335,107],[4,396,257,249,107],[4,645,257,280,107],[4,62,440,352,106],[4,414,440,255,106],[4,669,440,257,106],[4,62,622,366,113],[4,428,622,250,113],[4,677,622,248,113],[4,62,810,343,106],[4,405,810,277,106],[4,682,810,244,106],[5,61,72,345,118],[5,406,72,261,118],[5,667,72,258,118],[5,62,263,353,110],[5,415,263,255,110],[5,669,263,256,110],[5,62,445,496,113],[5,558,445,368,113],[5,62,631,477,107],[5,539,631,386,107],[5,62,811,495,106],[5,556,811,369,106],[6,61,72,478,118],[6,539,72,386,118],[6,62,263,485,110],[6,546,263,379,110],[6,62,446,478,106],[6,540,446,385,106],[6,62,624,496,113],[6,558,624,368,113],[6,62,811,477,107],[6,539,811,386,107],[7,62,72,445,106],[7,507,72,420,106],[7,62,283,489,106],[7,551,283,375,106],[7,62,459,470,108],[7,532,459,394,108],[7,62,637,477,106],[7,539,637,386,106],[7,62,813,474,106],[7,535,813,390,106],[8,62,72,485,106],[8,547,72,378,106],[8,62,256,478,107],[8,540,256,385,107],[8,62,440,485,107],[8,547,440,378,107],[8,62,624,476,107],[8,538,624,388,107],[8,62,809,476,107],[8,538,809,387,107],[9,62,72,476,116],[9,538,72,387,116],[9,62,262,479,106],[9,541,262,385,106],[9,62,442,470,108],[9,532,442,394,108],[9,62,623,475,106],[9,536,623,389,106],[9,62,802,477,106],[9,539,802,386,106],[10,62,72,486,106],[10,548,72,377,106],[10,62,253,478,111],[10,540,253,385,111],[10,62,439,477,110],[10,539,439,387,110],[10,62,624,471,106],[10,533,624,392,106],[10,62,806,479,106],[10,541,806,385,106],[11,62,72,479,106],[11,541,72,385,106],[11,62,254,479,106],[11,541,254,385,106],[11,62,436,479,106],[11,541,436,385,106],[11,62,619,479,106],[11,541,619,385,106],[11,62,802,475,114],[11,536,802,389,114],[12,62,72,481,106],[12,543,72,383,106],[12,62,254,479,106],[12,541,254,385,106],[12,62,437,395,114],[12,457,437,311,114],[12,768,437,79,114],[12,847,437,78,114]];
+    const LINE = [[0,0,-1],[2.9,0,1],[4.9,0,2],[7.8,0,3],[9.4,0,4],[11.1,0,5],[12.7,0,6],[14.2,0,7],[15.9,0,8],[17.7,0,9],[18.9,0,10],[20.3,0,11],[21.0,1,-1],[21.7,1,12],[23.7,1,13],[25.6,1,14],[27.0,1,15],[29.1,1,16],[31.3,1,17],[32.7,1,18],[34.2,1,19],[35.6,1,20],[37.0,1,21],[37.7,2,-1],[38.4,2,22],[40.6,2,23],[42.5,2,24],[44.3,2,25],[45.7,2,26],[47.0,2,27],[48.8,2,28],[50.1,2,29],[51.4,2,30],[52.9,2,31],[53.5,3,-1],[54.2,3,32],[55.7,3,33],[57.1,3,34],[59.0,3,35],[60.9,3,36],[63.6,3,37],[65.1,3,38],[67.2,3,39],[69.5,3,40],[75.2,3,41],[76.0,4,-1],[78.5,4,43],[80.6,4,44],[83.1,4,45],[85.8,4,46],[87.8,4,47],[90.4,4,48],[93.7,4,49],[96.3,4,50],[99.1,4,51],[102.2,4,52],[105.0,4,53],[107.6,4,54],[109.5,4,55],[112.8,4,56],[115.9,4,57],[117.3,5,-1],[118.8,5,58],[121.6,5,59],[125.1,5,60],[128.8,5,61],[132.4,5,62],[135.1,5,63],[138.9,5,64],[140.9,5,65],[143.8,5,66],[146.5,5,67],[150.2,5,68],[153.8,5,69],[155.1,6,-1],[156.3,6,70],[159.1,6,71],[162.4,6,72],[165.8,6,73],[169.9,6,74],[173.0,6,75],[176.9,6,76],[180.2,6,77],[183.1,6,78],[185.3,6,79],[186.9,7,-1],[188.4,7,80],[191.8,7,81],[195.5,7,82],[196.5,7,83],[198.0,7,84],[199.4,7,85],[201.0,7,86],[202.5,7,87],[203.9,7,88],[205.3,7,89],[206.1,8,-1],[206.8,8,90],[209.2,8,91],[211.1,8,92],[212.4,8,93],[214.9,8,94],[216.8,8,95],[218.6,8,96],[220.5,8,97],[222.1,8,98],[224.3,8,99],[225.2,9,-1],[226.0,9,100],[228.5,9,101],[231.2,9,102],[233.4,9,103],[234.9,9,104],[236.4,9,105],[238.0,9,106],[240.1,9,107],[241.6,9,108],[243.0,9,109],[243.6,10,-1],[244.2,10,110],[245.7,10,111],[247.2,10,112],[249.1,10,113],[251.1,10,114],[253.7,10,115],[255.3,10,116],[257.6,10,117],[259.7,10,118],[262.7,10,119],[263.6,11,-1],[264.6,11,120],[267.0,11,121],[269.0,11,122],[271.5,11,123],[272.9,11,124],[274.7,11,125],[276.6,11,126],[279.9,11,127],[281.9,11,128],[285.6,11,129],[286.5,12,-1],[287.4,12,130],[289.6,12,131],[292.0,12,132],[294.6,12,133],[296.9,12,134],[298.9,12,135],[303.9,12,136],[304.5,12,135],[305.7,12,136],[307.5,12,137],[308.3,12,136],[311.7,12,137]];
+    const END = 323.0, START = LINE.find((l) => l[2] === 8)[0]; // seconds; it starts a few bars before the first page turn: that is what it is all about
+    const demo = document.getElementById("demo"), $ = (q) => demo.querySelector(q), sheets = [...demo.querySelectorAll(".sheet")];
+    const screen = $(".screen"), now = $(".now"), button = $(".pause"), listen = $(".listen"), back = $(".leaf.back"), on = $(".leaf.on");
+    const here = document.createElement("div"); here.className = "here"; here.hidden = true;
+    const moves = !matchMedia("(prefers-reduced-motion: reduce)").matches; let at = START, since = 0, playing = false, wanted = moves, inView = false, audio = null, shown = null, timer = 0, last = -1;
+    const load = (p) => { const i = sheets[p] && sheets[p].querySelector("img[data-src]"); if (!i) return;
+      const src = i.dataset.src; i.removeAttribute("data-src"); i.src = src;
+      i.addEventListener("load", () => show(), { once: true }); // (turned to while paused: it comes as soon as it is there)
+      i.addEventListener("error", () => setTimeout(() => { i.dataset.src = src.split("?")[0] + "?" + Date.now(); show(); }, 3000), { once: true }); // (a bad connection: asked for again; Safari doesn't ask twice for the same address)
+    };
+    const there = (p) => { const i = sheets[p].querySelector("img"); return i.complete && i.naturalWidth > 0; };
+    const time = () => (audio && audio.readyState ? audio.currentTime : audio ? at : playing ? at + (performance.now() - since) / 1000 : at);
+    const seek = (t) => { at = t; since = performance.now(); if (audio && audio.readyState) audio.currentTime = t; show(); };
+    const show = () => {
+      if (!audio && time() >= END) { at = LINE[1][0]; since = performance.now(); } // from the beginning again
+      const t = time();
+      let entry = LINE[0]; for (const x of LINE) { if (x[0] > t) break; entry = x; }
+      if (entry === shown) return;
+      if (!there(entry[1])) { load(entry[1]); return; } // (a slow connection: the page stays until the next one is there)
+      shown = entry;
+      const [, page, bar] = entry;
+      load(page); if (document.readyState === "complete") load(page + 1);
+      sheets.forEach((s, i) => { s.classList.toggle("before", i < page); s.classList.toggle("after", i > page); });
+      back.disabled = !page; on.disabled = page === sheets.length - 1;
+      here.hidden = bar < 0;
+      if (entry === LINE[0]) now.textContent = "Listening";
+      if (bar < 0) return;
+      const [, x, y, w, h] = BARS[bar];
+      sheets[page].append(here);
+      here.style.cssText = `left:${x / 10}%;width:${w / 10}%;top:${y / 10}%;height:${h / 10}%`;
+      if (moves && here.animate && bar !== last + 1) here.animate({ opacity: [0, 1], scale: ["1.12 1.2", "1 1"] }, { duration: 260, easing: "cubic-bezier(.23, 1, .32, 1)" }); // (somewhere else: it closes in on its bar)
+      last = bar;
+      now.textContent = `Bar ${bar + 1}`;
+    };
+
+    // a button's word changes, and its width with it
+    const say = (el, text) => { if (el.textContent === text) return; const b = el.closest("button"), was = b.offsetWidth; el.textContent = text; if (!moves || !b.animate || !was) return; const how = { duration: 280, easing: "cubic-bezier(.32, .72, 0, 1)" }; if (el !== b) el.animate({ opacity: [0, 1], translate: ["0 9px", "0 0"] }, how); if (b.offsetWidth !== was) b.animate({ width: [`${was}px`, `${b.offsetWidth}px`] }, how); };
+    window.demo = { say, time, playing: () => playing, quiet: () => { if (audio) silent(audio); } }; // for play.js
+    const update = () => {
+      const on = wanted && !document.hidden && (inView || !!audio); // the sound goes on while you read; the silent page rests
+      say(button, wanted ? "Pause" : "Play");
+      listen.setAttribute("aria-pressed", String(!!audio));
+      say(listen.querySelector("span"), audio ? "Sound off" : "Hear it");
+      if (on !== playing) {
+        at = time(); playing = on; since = performance.now();
+        if (audio) { if (on) { const mine = audio; mine.play().catch((e) => { if (e.name !== "AbortError") silent(mine); }); } else audio.pause(); }
+        clearInterval(timer);
+        if (on) timer = setInterval(show, 100);
+        if (window.demo.changed) window.demo.changed();
+      }
+    };
+    const silent = (mine) => { if (!mine || mine !== audio) return; const t = time(); mine.pause(); audio = null; at = t; since = performance.now(); update(); }; // the page goes on without the sound
+    button.addEventListener("click", () => { wanted = !wanted; update(); });
+    listen.addEventListener("click", () => {
+      if (audio) return silent(audio);
+      at = time();
+      if (window.demo.sounds) window.demo.sounds();
+      audio = new Audio("sound.mp4");
+      audio.loop = true;
+      audio.addEventListener("loadedmetadata", (e) => { if (e.target === audio) audio.currentTime = at; });
+      audio.addEventListener("error", (e) => silent(e.target));
+      wanted = true; playing = false;
+      update();
+    });
+    screen.addEventListener("click", (e) => {
+      const page = sheets.findIndex((s) => s.contains(e.target)); if (page < 0) return;
+      const r = sheets[page].querySelector("img").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, y = (e.clientY - r.top) / r.height * 1000;
+      const hit = BARS.findIndex(([p, l, t, w, h]) => p === page && x >= l && x <= l + w && y >= t - 20 && y <= t + h + 20);
+      if (hit >= 0) seek(hit ? (LINE.find((l) => l[2] === hit) || LINE.find((l) => l[2] === hit - 1))[0] : 0);
+    });
+    const flip = (p) => { if (shown && sheets[p]) seek(p ? LINE.find((l) => l[1] === p && l[2] >= 0)[0] : 0); }; // (the music goes on from the top of that page)
+    back.addEventListener("click", () => flip(shown[1] - 1)); on.addEventListener("click", () => flip(shown[1] + 1));
+    document.addEventListener("visibilitychange", update);
+    const begin = () => { show(); new IntersectionObserver((e) => { inView = e[0].isIntersecting; update(); }).observe(screen); }; // (once the first page is there)
+    update(); // (what the button says)
+    if (there(0)) begin(); else sheets[0].querySelector("img").addEventListener("load", begin, { once: true });
+    addEventListener("load", () => load((shown ? shown[1] : 0) + 1)); // (the next page, once everything seen first is there)
+  })();
+// The piano under the iPad: its keys go down as the recording was played (atlas619.com's play.js, the part for this)
+(() => {
+  const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls }), BLACK = [1, 3, 6, 8, 10];
+  // a keyboard: white keys side by side, each black one on the edge between two of them
+  const keyboard = (box, from, to, tag) => {
+    const keys = {};
+    for (let n = from; n <= to; n++) {
+      const black = BLACK.includes(n % 12), k = el(tag, black ? "bk" : "wk");
+      if (black) box.lastElementChild.append(k); else { const w = el("span", "w"); w.append(k); box.append(w); }
+      keys[n] = k;
+    }
+    return keys;
+  };
+
+  /* ---------- the piano in the first screen ---------- */
+  const big = document.querySelector(".piano"), all = keyboard(big, 21, 108, "i"), demo = window.demo;
+  let notes = [], next = 0, last = -1, running = false, seen = false; const down = new Map();
+  const clear = () => { for (const n of down.keys()) all[n].classList.remove("on"); down.clear(); };
+  const move = () => {
+    running = seen && demo.playing();
+    if (!running) { if (!demo.playing()) clear(); return; }
+    const t = demo.time();
+    if (t < last || t - last > 1) { clear(); next = notes.findIndex((x) => x[0] >= t); if (next < 0) next = notes.length; }
+    last = t;
+    for (; next < notes.length && notes[next][0] <= t; next++) { const [a, d, n] = notes[next]; down.set(n, a + d); all[n].classList.remove("on"); void all[n].offsetWidth; all[n].classList.add("on"); }
+    for (const [n, end] of down) if (end <= t) { all[n].classList.remove("on"); down.delete(n); }
+    requestAnimationFrame(move);
+  };
+  const wake = () => { if (!running && notes.length) { if (seen && demo.playing()) { running = true; requestAnimationFrame(move); } else if (!demo.playing()) clear(); } };
+  demo.changed = wake;
+  new IntersectionObserver((e) => { seen = e[0].isIntersecting; wake(); }).observe(big);
+  const hear = () => fetch("notes.json").then((r) => r.json()).then((flat) => { // (each note: hundredths of a second since the one before, how long, which key)
+    let t = 0; for (let i = 0; i < flat.length; i += 3) { t += flat[i]; notes.push([t / 100, flat[i + 1] / 100, flat[i + 2]]); } wake();
+  }).catch(() => {});
+  if (document.readyState === "complete") hear(); else addEventListener("load", hear);
+})();
+</script>
+</body>
+</html>
